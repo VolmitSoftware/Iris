@@ -520,6 +520,17 @@ public final class PondPlanner {
                 inside[node] = bound.bounds(x, z);
             }
         }
+        for (int node = 0; node < ground.length; node++) {
+            if (samples.closed(node)) {
+                // Closed ground holds no water back, so a pond stands only where other ground holds it.
+                if (inside == null) {
+                    inside = new boolean[ground.length];
+                    Arrays.fill(inside, true);
+                }
+                inside[node] = false;
+                ocean[node] = true;
+            }
+        }
         return new Box(originX, originZ, width, depth, step, ground, lift, ocean, inside);
     }
 

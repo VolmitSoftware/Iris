@@ -40,7 +40,7 @@ final class StudioLand {
     private CompletableFuture<Answer> answer;
 
     /** {@code archive} is null when it would be too large. */
-    private record Land(byte[] archive, String sha256, SortedSet<String> biomes, List<LandLoss> missing) {
+    private record Land(byte[] archive, String sha256, SortedSet<String> biomes, List<LandLoss> missing, List<LandLoss> ground) {
     }
 
     /** The source may be a whole world, so it is held weakly. */
@@ -131,10 +131,10 @@ final class StudioLand {
         List<LandLoss> missing = new ArrayList<>(capture.missing());
         try {
             byte[] archive = archive(capture.files());
-            return new Land(archive, EditorSnapshot.digest(archive), capture.biomes(), missing);
+            return new Land(archive, EditorSnapshot.digest(archive), capture.biomes(), missing, capture.lostGround());
         } catch (IOException tooLarge) {
             missing.add(new LandLoss("archive", "", "", tooLarge.getMessage()));
-            return new Land(null, "", capture.biomes(), missing);
+            return new Land(null, "", capture.biomes(), missing, capture.lostGround());
         }
     }
 
@@ -152,7 +152,7 @@ final class StudioLand {
         StringBuilder digest = new StringBuilder();
         answer.dimensions().forEach((id, land) -> {
             JsonArray missing = new JsonArray();
-            land.missing().forEach(loss -> missing.add(json(loss)));
+            land.missing().forEach(loss -> missing.add(json(loss, land.ground().contains(loss))));
             JsonArray biomes = new JsonArray(land.biomes().size());
             land.biomes().forEach(biomes::add);
             JsonObject dimension = new JsonObject();
@@ -169,12 +169,14 @@ final class StudioLand {
         return body;
     }
 
-    private static JsonObject json(LandLoss loss) {
+    /** @param ground whether Iris refuses the land without this part */
+    private static JsonObject json(LandLoss loss, boolean ground) {
         JsonObject json = new JsonObject();
         json.addProperty("part", loss.part());
         json.addProperty("class", loss.type());
         json.addProperty("mod", loss.owner());
         json.addProperty("reason", loss.reason());
+        json.addProperty("ground", ground);
         return json;
     }
 

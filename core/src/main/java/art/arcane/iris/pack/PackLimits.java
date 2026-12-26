@@ -33,6 +33,10 @@ public final class PackLimits {
     public static final int MAX_STACK_SPACER = 256;
     public static final int MIN_STACK_BLEND_AMPLITUDE = 0;
     public static final int MAX_STACK_BLEND_AMPLITUDE = 256;
+    public static final double MIN_LAND_BEND = 0D;
+    public static final double MAX_LAND_BEND = 1D;
+    public static final int MIN_LAND_BORDER = 16;
+    public static final int MAX_LAND_BORDER = 512;
     public static final double MIN_STRUCTURE_FREQUENCY = 0.01D;
     public static final double MAX_STRUCTURE_FREQUENCY = 16D;
     public static final int MAX_STRUCTURE_Y_BAND = 4064;

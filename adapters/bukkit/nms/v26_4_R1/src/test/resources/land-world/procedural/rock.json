@@ -1,0 +1,6 @@
+{
+  "variants": 3,
+  "seed": 6,
+  "materials": [{"role": "rock", "block": "minecraft:mossy_cobblestone"}],
+  "parts": [{"role": "rock", "offset": {"y": 1}, "blob": {"radius": [2, 4], "height": 2}}]
+}

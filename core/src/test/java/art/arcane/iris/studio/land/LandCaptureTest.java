@@ -2,6 +2,7 @@ package art.arcane.iris.studio.land;
 
 import art.arcane.iris.spi.PlatformLand;
 import art.arcane.volmlib.nativelib.terrain.land.NativeLandDimension;
+import art.arcane.volmlib.nativelib.terrain.land.LandFormat;
 import art.arcane.volmlib.nativelib.terrain.land.LandLoss;
 import art.arcane.volmlib.nativelib.terrain.land.LandPart;
 import art.arcane.volmlib.nativelib.terrain.land.LandTerrain;
@@ -59,7 +60,13 @@ public class LandCaptureTest {
                 "data/mod/worldgen/carver/tunnel.json",
                 "data/mod/worldgen/placed_feature/pebble.json",
                 "data/mod/worldgen/feature/pebble.json",
-                "data/mod/tags/block/diggable.json"), capture.files().keySet());
+                "data/mod/tags/block/diggable.json",
+                "data/minecraft/tags/block/uncarvable.json",
+                "data/minecraft/tags/block/blocks_motion_in_heightmap.json",
+                "data/minecraft/tags/worldgen/biome/is_ocean.json",
+                "data/minecraft/tags/worldgen/biome/is_deep_ocean.json",
+                "data/minecraft/tags/worldgen/biome/is_river.json",
+                "data/minecraft/tags/worldgen/biome/is_beach.json"), capture.files().keySet());
         assertEquals(List.of(), capture.missing());
         assertEquals(json(NOISE), capture.files().get("data/mod/dimension/deep/hills.json"));
         assertEquals(json("{\"replace\":true,\"values\":[\"minecraft:stone\",\"mod:slate\"]}"),
@@ -131,6 +138,29 @@ public class LandCaptureTest {
         assertTrue(capture.files().containsKey("data/mod/worldgen/material_rule/ground.json"));
         assertEquals(json(NOISE), capture.files().get("data/mod/dimension/deep/hills.json"));
         assertEquals(List.of(loss), capture.missing());
+    }
+
+    @Test
+    public void of_tagsThatOnlyCodeNames_areThoseOfTheGame() {
+        game.put("worldgen/biome", "mod:sea", "{\"features\":[]}");
+        game.tags.put("worldgen/biome#minecraft:is_ocean", List.of("mod:sea"));
+        game.tags.put("block#minecraft:nether_carver_replaceables", List.of("mod:slate"));
+        game.format = new LandFormat(101, 1);
+        LandCapture capture = capture();
+        assertEquals(json("{\"replace\":true,\"values\":[\"mod:sea\"]}"), capture.files().get("data/minecraft/tags/worldgen/biome/is_ocean.json"));
+        assertFalse(capture.files().containsKey("data/mod/worldgen/biome/sea.json"));
+        assertEquals(json("{\"replace\":true,\"values\":[\"mod:slate\"]}"),
+                capture.files().get("data/minecraft/tags/block/nether_carver_replaceables.json"));
+        assertTrue(capture.files().containsKey("data/minecraft/tags/block/overworld_carver_replaceables.json"));
+        assertFalse(capture.files().containsKey("data/minecraft/tags/block/uncarvable.json"));
+    }
+
+    @Test
+    public void of_tagThatOnlyCodeNamesIsGone_losesGround() {
+        game.tags.remove("block#minecraft:uncarvable");
+        LandLoss loss = new LandLoss("tags/block/minecraft:uncarvable", "", "", "The game does not give this tag.");
+        assertEquals(List.of(loss), capture().missing());
+        assertEquals(List.of(loss), capture().lostGround());
     }
 
     @Test

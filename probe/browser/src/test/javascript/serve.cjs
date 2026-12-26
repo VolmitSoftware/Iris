@@ -23,13 +23,15 @@ function field(pack, open, grid) {
 
 const TARGETS = ['region', 'biome', 'height', 'land', 'sea', 'shore', 'cave', 'surface'];
 
-function map(pack, world, grid, targets = TARGETS) {
+function map(pack, world, grid, targets = TARGETS, grounds = []) {
     const size = grid.width * grid.height, opened = pack.world(world);
     const arrays = Object.fromEntries(targets.map((name) => [name, name === 'height' ? new Float64Array(size) : new Uint16Array(size)]));
     opened.fill(arrays, grid);
     const {height, ...numbers} = arrays;
     return {
-        missing: opened.missing, bottom: opened.bottom, top: opened.top, fluid: opened.fluid,
+        colors: Object.fromEntries(opened.biomes.map((name, index) => [name, opened.colors[index]]).filter(([, color]) => color)),
+        ground: grounds.map(([x, z]) => opened.ground(x, z)),
+        missing: opened.missing, bendStep: opened.bendStep, bottom: opened.bottom, top: opened.top, fluid: opened.fluid,
         ...Object.fromEntries(Object.entries(numbers).map(([name, cells]) => {
             const keys = name === 'region' ? opened.regions : opened.biomes;
             return [name, Array.from(cells, (number) => number === 65535 ? '' : keys[number])];
@@ -63,12 +65,12 @@ function packOf(noise, files) {
     return pack;
 }
 
-function answer(pack, {check, open, world, chests, cave, box, grid, targets, places}) {
+function answer(pack, {check, open, world, chests, cave, box, grid, targets, places, grounds}) {
     if (check !== undefined) {
         return described(pack.check(check));
     }
     try {
-        return chests ? Array.from(pack.chests(chests)) : world ? map(pack, world, grid, targets) : cave ? dig(pack, cave, box)
+        return chests ? Array.from(pack.chests(chests)) : world ? map(pack, world, grid, targets, grounds) : cave ? dig(pack, cave, box)
             : places ? read(pack, open, places) : field(pack, open, grid);
     } catch (problem) {
         if (!(problem instanceof IrisNoise.Problem)) {

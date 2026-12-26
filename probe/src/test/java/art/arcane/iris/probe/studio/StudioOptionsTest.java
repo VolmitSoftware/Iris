@@ -26,6 +26,8 @@ import art.arcane.iris.generation.noise.NoiseStyle;
 import art.arcane.iris.generation.procedural.built.BuildRole;
 import art.arcane.iris.generation.procedural.part.ProceduralPart;
 import art.arcane.iris.generation.procedural.part.ProceduralValue;
+import art.arcane.iris.generation.terrain.IrisDimension;
+import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.studio.map.components.TileType;
 import art.arcane.volmlib.util.interpolation.InterpolationMethod;
 import art.arcane.volmlib.util.math.RNG;
@@ -47,6 +49,7 @@ import java.util.TreeSet;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 public final class StudioOptionsTest {
@@ -222,6 +225,24 @@ public final class StudioOptionsTest {
         assertTrue(types, types.contains("{\"folder\":\"biomes\",\"extension\":\"json\",\"class\":\"IrisBiome\"}"));
         assertTrue(types, types.contains("{\"folder\":\"objects\",\"extension\":\"iob\",\"class\":\"IrisObject\"}"));
         assertTrue(types, types.contains("{\"folder\":\"images\",\"extension\":\"png\",\"class\":\"IrisImage\"}"));
+    }
+
+    @Test
+    public void landReplacesSettingsThatARegionHas() throws NoSuchFieldException {
+        List<String> replaced = strings("replacedByLand");
+        assertTrue(replaced.toString(), replaced.containsAll(List.of("landBiomes", "seaBiomes", "hydrologyPolicy")));
+        for (String setting : replaced) {
+            assertNotNull(IrisRegion.class.getDeclaredField(setting));
+        }
+    }
+
+    @Test
+    public void landLeavesOutSettingsThatADimensionHas() throws NoSuchFieldException {
+        List<String> refused = strings("refusedBesideLand");
+        assertEquals(List.of("terrainTransform", "dimensionStack", "upperDimension"), refused);
+        for (String setting : refused) {
+            assertNotNull(IrisDimension.class.getDeclaredField(setting));
+        }
     }
 
     private static List<String> names(Enum<?>[] values) {

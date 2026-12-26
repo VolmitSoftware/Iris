@@ -1,0 +1,15 @@
+{
+  "variants": 3,
+  "seed": 5,
+  "materials": [
+    {"role": "wood", "block": "minecraft:cherry_log"},
+    {"role": "leaves", "block": "minecraft:cherry_leaves"}
+  ],
+  "parts": [
+    {
+      "role": "wood",
+      "stem": {"length": [6, 9], "radius": 0.5},
+      "children": [{"role": "leaves", "mode": "FILL", "blob": {"radius": 3}, "at": 1}]
+    }
+  ]
+}

@@ -326,7 +326,7 @@ public final class DecoratorCompiler {
 
     private String patterned(Candidate candidate) {
         IrisDecorator decorator = candidate.decorator();
-        DecoratorCoverage.Pattern pattern = patterns.computeIfAbsent(candidate.coverage(), coverage -> DecoratorCoverage.pattern(coverage, syntax.target()));
+        DecoratorCoverage.Pattern pattern = patterns.computeIfAbsent(candidate.coverage(), DecoratorCoverage::pattern);
         String salt = name(candidate) + "|" + decorator.getStyle().getStyle() + "|" + decorator.getStyle().getZoom() + "|" + decorator.getChance();
         JsonObject provider = new JsonObject();
         provider.addProperty("type", "minecraft:noise_threshold");

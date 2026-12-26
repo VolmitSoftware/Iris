@@ -15,6 +15,7 @@ import art.arcane.iris.generation.hydrology.plan.HydrologySettings;
 import art.arcane.iris.generation.hydrology.underground.CavePolicies;
 import art.arcane.iris.generation.hydrology.underground.CavePoolFiller;
 import art.arcane.iris.generation.hydrology.underground.CaveVoxel;
+import art.arcane.iris.generation.land.LandRuntime;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.EnginePlatformHooks;
 import art.arcane.iris.generation.runtime.IrisComplex;
@@ -29,6 +30,7 @@ import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.generation.terrain.Terrain3DColumn;
 import art.arcane.iris.structure.placement.IrisStructurePlacement;
 import art.arcane.iris.structure.placement.StructureDistribution;
+import art.arcane.iris.testsupport.BoxLand;
 import art.arcane.iris.world.IrisWorld;
 import art.arcane.iris.world.storage.matter.IrisMatterSupport;
 import art.arcane.iris.world.storage.matter.PreObjectMatterCell;
@@ -135,6 +137,25 @@ public class MantleCarvedTerrainTest {
         assertEquals(CaveVoxel.FOREIGN, carved.voxel(3, 20, 19));
         assertEquals(CaveVoxel.FOREIGN, carved.voxel(4, 30, 20));
         assertEquals(CaveVoxel.SOLID, carved.voxel(-4, 30, 4));
+    }
+
+    @Test
+    public void landOfAnotherDimensionAndSixBlocksBesideItReadAsForeign() {
+        Scene scene = new Scene();
+        cavern(scene.chunk(0, 0), 3, 20, 3, (byte) 0);
+        cavern(scene.chunk(0, 0), 4, 20, 3, (byte) 0);
+        cavern(scene.chunk(0, 0), 12, 20, 3, (byte) 0);
+        LandRuntime land = mock(LandRuntime.class);
+        when(land.plan()).thenReturn(new BoxLand(48, new BoxLand.Box(10, -100, 200, 100)));
+        when(scene.complex.getLand()).thenReturn(land);
+
+        MantleCarvedTerrain carved = scene.carved();
+
+        assertEquals(CaveVoxel.AIR, carved.voxel(3, 20, 3));
+        assertEquals(CaveVoxel.SOLID, carved.voxel(3, 21, 3));
+        assertEquals(CaveVoxel.FOREIGN, carved.voxel(4, 20, 3));
+        assertEquals(CaveVoxel.FOREIGN, carved.voxel(4, 21, 3));
+        assertEquals(CaveVoxel.FOREIGN, carved.voxel(12, 20, 3));
     }
 
     @Test

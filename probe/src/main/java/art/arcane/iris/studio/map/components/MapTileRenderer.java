@@ -58,6 +58,8 @@ public final class MapTileRenderer {
     private static final int NOISE_HIGH = rgb(255, 255, 255);
     private static final double DARKEST_PICK_SHADE = 0.3D;
     private static final double POOL_REFRESH_BLOCKS_PER_PIXEL = 4D;
+    /** Where the land of another dimension shows, no noise of Iris picks the biomes. */
+    private static final double UNPICKED = 1D;
 
     private final Engine engine;
     private final MapLabels labels = new MapLabels();
@@ -116,7 +118,7 @@ public final class MapTileRenderer {
 
     public static int heightColor(double height, MapStyle.HeightRange range) {
         double seaLevel = range.seaLevel();
-        if (height <= seaLevel) {
+        if (Math.round(height) < seaLevel) {
             double waterDepthRange = Math.max(1D, seaLevel - range.lowest());
             return blend(DEEP_WATER, SHALLOW_WATER, (height - range.lowest()) / waterDepthRange);
         }
@@ -212,6 +214,9 @@ public final class MapTileRenderer {
         if (region == null) {
             return new UnitNoise((gridIndex, x, z) -> 0D);
         }
+        if (region.getLand() != null) {
+            return new UnitNoise((gridIndex, x, z) -> UNPICKED);
+        }
         return new UnitNoise(biomePickNoise(complex, region, grid));
     }
 
@@ -221,6 +226,9 @@ public final class MapTileRenderer {
         Map<IrisRegion, Map<InferredType, ProceduralStream<Double>>> noiseByRegion = new IdentityHashMap<>();
         return (gridIndex, x, z) -> {
             IrisRegion region = regions.get(x, z);
+            if (region.getLand() != null) {
+                return UNPICKED;
+            }
             return noiseByRegion.computeIfAbsent(region, subject -> new EnumMap<>(InferredType.class))
                     .computeIfAbsent(complex.baseTypeIn(region, x, z), type -> complex.biomePickNoiseStream(region, type))
                     .get(x, z);

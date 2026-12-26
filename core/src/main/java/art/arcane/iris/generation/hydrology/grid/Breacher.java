@@ -12,7 +12,8 @@ public final class Breacher {
     private Breacher() {
     }
 
-    public static void breach(DemGrid raw, float[] filled, Basin basin) {
+    /** @param closed cells that stay as they are; the way out goes around them */
+    public static void breach(DemGrid raw, float[] filled, Basin basin, BitSet closed) {
         float[] heights = raw.values();
         if (filled.length != heights.length) {
             throw new IllegalArgumentException("Filled surface has " + filled.length + " cells, grid has " + heights.length);
@@ -20,11 +21,11 @@ public final class Breacher {
         int floor = basin.floorIndex();
         int spill = basin.spillIndex();
         float floorHeight = heights[floor];
-        BitSet inside = new BitSet(heights.length);
+        BitSet inside = (BitSet) closed.clone();
         for (int cell : basin.cells()) {
             inside.set(cell);
         }
-        int[] toSpill = route(raw, floor, floorHeight, new BitSet(), cell -> cell == spill);
+        int[] toSpill = route(raw, floor, floorHeight, closed, cell -> cell == spill);
         int[] onward = route(raw, spill, floorHeight, inside,
                 cell -> filled[cell] < floorHeight || D8Router.receiver(raw, filled, cell) < 0);
         int[] path = Arrays.copyOf(toSpill, toSpill.length + onward.length - 1);

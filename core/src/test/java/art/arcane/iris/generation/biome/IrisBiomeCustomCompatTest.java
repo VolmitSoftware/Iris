@@ -5,6 +5,8 @@ import art.arcane.iris.generation.terrain.IrisDimensionTypeOptions;
 import art.arcane.iris.pack.validation.ContentGate;
 import art.arcane.iris.pack.validation.PackCompatReport;
 import art.arcane.iris.pack.datapack.IDataFixer;
+import art.arcane.iris.pack.datapack.v1206.DataFixerV1206;
+import art.arcane.iris.pack.datapack.v1217.DataFixerV1217;
 import art.arcane.iris.spi.PlatformRegistries;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.json.JSONArray;
@@ -89,5 +91,55 @@ public class IrisBiomeCustomCompatTest {
         JSONObject json = new JSONObject(customBiome().generateJson(PASSTHROUGH, gateWithEntities()));
 
         assertEquals(0, json.getJSONObject("spawners").length());
+    }
+
+    @Test
+    public void everyFixerKeepsMissingEntitiesOut() {
+        for (IDataFixer fixer : List.of(new DataFixerV1206(), new DataFixerV1217())) {
+            JSONObject json = new JSONObject(customBiome().generateJson(fixer, gateWithEntities("minecraft:zombie")));
+            JSONArray spawns = json.getJSONObject("spawners").getJSONArray("misc");
+
+            assertEquals(1, spawns.length());
+            assertEquals("minecraft:zombie", spawns.getJSONObject(0).getString("type"));
+        }
+    }
+
+    @Test
+    public void generateJsonOmitsAMissingParticle() {
+        IrisBiomeCustom biome = biomeWithParticle("firefly");
+
+        JSONObject old = new JSONObject(biome.generateJson(new DataFixerV1206(), gateWithParticles("minecraft:ash")));
+        JSONObject current = new JSONObject(biome.generateJson(new DataFixerV1217(), gateWithParticles("minecraft:ash")));
+
+        assertFalse(old.getJSONObject("effects").has("particle"));
+        assertFalse(current.getJSONObject("attributes").has("minecraft:visual/ambient_particles"));
+    }
+
+    @Test
+    public void generateJsonKeepsAPresentParticle() {
+        JSONObject json = new JSONObject(biomeWithParticle("firefly")
+                .generateJson(PASSTHROUGH, gateWithParticles("minecraft:ash", "minecraft:firefly")));
+
+        assertEquals("minecraft:firefly", json.getJSONObject("effects").getJSONObject("particle")
+                .getJSONObject("options").getString("type"));
+    }
+
+    @Test
+    public void generateJsonKeepsTheParticleWhenTheRegistryCannotBeRead() {
+        JSONObject json = new JSONObject(biomeWithParticle("firefly").generateJson(PASSTHROUGH, gateWithParticles()));
+
+        assertTrue(json.getJSONObject("effects").has("particle"));
+    }
+
+    private static IrisBiomeCustom biomeWithParticle(String particle) {
+        return new IrisBiomeCustom().setId("lantern_grotto")
+                .setAmbientParticle(new IrisBiomeCustomParticle().setParticle(particle));
+    }
+
+    private static ContentGate gateWithParticles(String... present) {
+        PlatformRegistries registries = mock(PlatformRegistries.class);
+        when(registries.blockKeys()).thenReturn(List.of("minecraft:stone"));
+        when(registries.particleKeys()).thenReturn(List.of(present));
+        return new ContentGate(registries, Map.of(), new PackCompatReport());
     }
 }

@@ -76,7 +76,7 @@ public class ModeOverworld extends IrisEngineMode implements EngineMode {
         registerTerrainStage(sCave);
         registerTerrainStage(sPost);
         registerTerrainStage(sFloatingTerrainSolid);
-        registerStage(counted(CAVE_WALLS, (x, z, k, p, m, c) -> cave.decorateNaturalCaves(x, z, k, c)));
+        registerStage(outsideLand(counted(CAVE_WALLS, (x, z, k, p, m, c) -> cave.decorateNaturalCaves(x, z, k, c))));
         // Never burst these three: all of them write the same block hunk (and sDecorant reads
         // the surface sInsertMatter writes), so parallel order is scheduler-dependent. The
         // production path already runs them inline in this order; sequential registration
@@ -86,13 +86,27 @@ public class ModeOverworld extends IrisEngineMode implements EngineMode {
         registerStage(sDeposit);
         registerStage(sInsertMatter);
         registerStage(sDecorant);
-        registerStage(sFloatingDecorate);
+        registerStage(outsideLand(sFloatingDecorate));
         // Matter puts the bare rock of planned rooms back, and plants must be judged on the painted floor.
-        registerStage(counted(CAVE_WALLS, (x, z, k, p, m, c) -> cave.preserveSubterrain(x, z, k)));
+        registerStage(outsideLand(counted(CAVE_WALLS, (x, z, k, p, m, c) -> cave.preserveSubterrain(x, z, k))));
         registerStage(sPerfection);
         if (getEngine().getDimensionStackContext() == null) {
             registerStage(sCustom);
         }
+    }
+
+    /** A chunk that is all land of another dimension has no caves, rooms and islands of Iris. */
+    private static EngineStage outsideLand(EngineStage stage) {
+        return (x, z, blocks, biomes, multicore, context) -> {
+            if (!context.isAllLand()) {
+                stage.generate(x, z, blocks, biomes, multicore, context);
+            }
+        };
+    }
+
+    @Override
+    public void generateLandMatter(int x, int z, boolean multicore, ChunkContext context) {
+        generateTerrainMatterForChunk(x >> 4, z >> 4, multicore, context);
     }
 
     void generateTerrainMatterForChunk(int x, int z, boolean multicore, ChunkContext context) {

@@ -238,8 +238,9 @@ final class SinkingRiverPlanner {
         if (arm == null || !keepsTo(window, arm) || !apart(arm) || !clearOfOthers(arm, taken)) {
             return null;
         }
-        return new WaterCave(id, WaterCave.Kind.SINKING_RIVER, river.id(), fluid(river), config.biome(), config.roughness(), List.of(arm), List.of(),
-                null, new long[0]);
+        WaterCave cave = new WaterCave(id, WaterCave.Kind.SINKING_RIVER, river.id(), fluid(river), config.biome(), config.roughness(), List.of(arm),
+                List.of(), null, new long[0]);
+        return cave.enters(fine.source().closed()) ? null : cave;
     }
 
     private static int pointBefore(Reach river, int cut, float distance) {

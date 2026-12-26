@@ -6,21 +6,25 @@ import art.arcane.volmlib.util.collection.KList;
 
 import io.papermc.paper.plugin.lifecycle.event.registrar.ReloadableRegistrarEvent;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.RegistryDataLoader;
 import net.minecraft.server.packs.PackLocationInfo;
+import net.minecraft.server.packs.PackResources;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.PathPackResources;
 import net.minecraft.server.packs.repository.PackSource;
 import net.minecraft.server.packs.repository.ServerPacksSource;
 import net.minecraft.server.packs.resources.MultiPackResourceManager;
+import net.minecraft.tags.TagLoader;
 
 import java.io.IOException;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -76,23 +80,34 @@ final class HeadlessNativeRegistries implements AutoCloseable {
     static HeadlessNativeRegistries load(Path directory) {
         PackLocationInfo location = new PackLocationInfo("iris-headless", Component.literal("Iris"),
                 PackSource.WORLD, Optional.empty());
-        MultiPackResourceManager resources = new MultiPackResourceManager(PackType.SERVER_DATA, List.of(
-                ServerPacksSource.createVanillaPackSource().fullResources(), new PathPackResources(location, directory)));
+        return load(directory, List.of(new PathPackResources(location, directory)));
+    }
+
+    /** Vanilla with {@code packs} on top, the lowest first. Closing it deletes {@code directory}. */
+    static HeadlessNativeRegistries load(Path directory, List<PackResources> packs) {
+        List<PackResources> stack = new ArrayList<>();
+        stack.add(ServerPacksSource.createVanillaPackSource().fullResources());
+        stack.addAll(packs);
+        MultiPackResourceManager resources = new MultiPackResourceManager(PackType.SERVER_DATA, stack);
         try {
             RegistryAccess.Frozen builtins = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
+            List<Registry.PendingTags<?>> tags = TagLoader.loadTagsForExistingRegistries(resources, builtins,
+                    ReloadableRegistrarEvent.Cause.INITIAL);
+            List<HolderLookup.RegistryLookup<?>> worldContext = TagLoader.buildUpdatedLookups(builtins, tags);
             RegistryAccess.Frozen loaded;
             RegistryAccess.Frozen dimensions;
             try (ExecutorService executor = Executors.newFixedThreadPool(4)) {
-                loaded = RegistryDataLoader.load(resources, builtins.listRegistries().toList(),
+                loaded = RegistryDataLoader.load(resources, worldContext,
                         RegistryDataLoader.WORLD_REGISTRIES, executor, ReloadableRegistrarEvent.Cause.INITIAL).join();
                 List<HolderLookup.RegistryLookup<?>> dimensionContext =
-                        Stream.concat(builtins.listRegistries(), loaded.listRegistries()).toList();
+                        Stream.concat(worldContext.stream(), loaded.listRegistries()).toList();
                 dimensions = RegistryDataLoader.load(resources, dimensionContext,
                         RegistryDataLoader.DIMENSION_REGISTRIES, executor, ReloadableRegistrarEvent.Cause.INITIAL).join();
             }
             RegistryAccess.Frozen registries = new RegistryAccess.ImmutableRegistryAccess(Stream.of(
                     builtins.registries(), loaded.registries(), dimensions.registries()).flatMap(Function.identity())).freeze();
             HeadlessNativeBootstrap.bindComponents(registries);
+            tags.forEach(Registry.PendingTags::apply);
             return new HeadlessNativeRegistries(directory, resources, registries);
         } catch (RuntimeException failure) {
             resources.close();

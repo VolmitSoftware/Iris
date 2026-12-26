@@ -78,7 +78,7 @@ public final class SourceGenerator {
                     "caveLavaHeight", "varyCaveWalls", "caveDensitySamplingStep")),
             Map.entry(IrisRegion.class, List.of("name", "rarity", "landBiomes", "seaBiomes", "shoreBiomes", "caveBiomes", "landBiomeZoom",
                     "seaBiomeZoom", "shoreBiomeZoom", "caveBiomeZoom", "shoreHeightMin", "shoreHeightMax", "shoreHeightZoom",
-                    "shoreMinimumWidth", "hydrologyPolicy")),
+                    "shoreMinimumWidth", "hydrologyPolicy", "land")),
             Map.entry(IrisBiome.class, List.of("rarity", "children", "childStyle", "childShrinkFactor", "generators", "terrain3D", "carvingBiome",
                     "hydrologyPolicy")),
             Map.entry(IrisCaveProfile.class, List.of("enabled", "verticalRange", "verticalEdgeFade", "verticalEdgeFadeStrength", "baseDensityStyle",

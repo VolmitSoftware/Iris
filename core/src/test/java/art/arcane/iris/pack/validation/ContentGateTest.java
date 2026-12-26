@@ -178,14 +178,16 @@ public class ContentGateTest {
         registries.entities.add("somemod:beast");
         registries.biomes.add("somemod:grove");
         registries.structures.add("somemod:tower");
+        registries.particles.add("somemod:glow");
         ContentGate gate = new ContentGate(registries, () -> Map.of("somemod:reed", "minecraft:sand"), new PackCompatReport(), null,
-                Set.of("somemod:reed", "somemod:ore", "somemod:beast", "somemod:grove", "somemod:tower"));
+                Set.of("somemod:reed", "somemod:ore", "somemod:beast", "somemod:grove", "somemod:glow", "somemod:tower"));
 
         assertEquals(KeyStatus.MISSING, gate.block("somemod:ore"));
         assertNull(gate.resolveBlock("somemod:ore[lit=true]"));
         assertEquals("minecraft:sand", gate.resolveBlock("somemod:reed").resolvedKey());
         assertEquals(KeyStatus.MISSING, gate.entity("somemod:beast"));
         assertEquals(KeyStatus.MISSING, gate.biome("somemod:grove"));
+        assertEquals(KeyStatus.MISSING, gate.particle("somemod:glow"));
         assertEquals(KeyStatus.PRESENT, gate.item("somemod:reed"));
         assertEquals(KeyStatus.PRESENT, gate.structure("somemod:tower"));
         assertEquals(KeyStatus.PRESENT, gate.block("somemod:planks"));

@@ -34,6 +34,8 @@ public final class BiomeSearchFilter {
     private final boolean transitions;
     private final int minHeight;
     private final int caveSwitchY;
+    private final LandBiomeSampler land;
+    private final boolean landBiomes;
 
     private BiomeSearchFilter(Engine engine, Set<String> biomes) {
         this.engine = engine;
@@ -53,6 +55,8 @@ public final class BiomeSearchFilter {
         transitions = complex.getTransitionGenerationPlan() != null;
         minHeight = engine.getMinHeight();
         caveSwitchY = Math.max(-8 - minHeight, 40);
+        land = LandBiomeSampler.of(engine);
+        landBiomes = land != null && this.biomes.stream().anyMatch(land::knows);
     }
 
     public static BiomeSearchFilter of(Engine engine, Set<String> biomeKeys) {
@@ -63,6 +67,9 @@ public final class BiomeSearchFilter {
     public Column column(int x, int z) {
         if (unfiltered || hydrology && !engine.answersFromNaturalTerrain(x, z)) {
             return ALL;
+        }
+        if (land != null && land.isLand(x, z)) {
+            return landBiomes ? ALL : NONE;
         }
         if (surfaceAdmits(x, z)) {
             return ALL;

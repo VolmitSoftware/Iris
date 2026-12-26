@@ -275,6 +275,45 @@ public class SavedBiomeRuntimeTest {
     }
 
     @Test
+    public void onlyRegionsWithLandKnowTheBiomesOfADatapack() throws Exception {
+        String epochId = "a".repeat(64);
+        Path pack = history.paths().packRoot(epochId);
+        Files.createDirectories(pack.resolve("dimensions"));
+        Files.createDirectories(pack.resolve("regions"));
+        Files.writeString(pack.resolve("dimensions/main.json"), "{\"regions\":[\"wilds\",\"home\"]}");
+        Files.writeString(pack.resolve("regions/wilds.json"), "{\"land\":{\"dimension\":\"minecraft:overworld\"}}");
+        Files.writeString(pack.resolve("regions/home.json"), "{}");
+        GenerationEpoch epoch = history.manifest().epoch(epochId).orElseThrow();
+        GenerationEpoch.DimensionContract contract = mock(GenerationEpoch.DimensionContract.class);
+        when(epoch.dimensionContract()).thenReturn(contract);
+        when(epoch.registryContract()).thenReturn(GenerationRegistryContract.empty());
+        when(contract.dimensionKey()).thenReturn("main");
+        when(history.packRoot(1L)).thenReturn(pack);
+        List<SavedBiomeChunk.Cell> cells = List.of(new SavedBiomeChunk.Cell(1L, "minecraft:cherry_grove", "wilds", InferredType.LAND),
+                new SavedBiomeChunk.Cell(1L, "minecraft:cherry_grove", "home", InferredType.LAND),
+                new SavedBiomeChunk.Cell(1L, "removed", "wilds", InferredType.LAND));
+        SavedBiomeChunk.Builder builder = SavedBiomeChunk.builder(new SavedBiomeChunk.Header(0, 0, 1L, 0, 128));
+        for (int x = 0; x < 16; x++) {
+            for (int z = 0; z < 16; z++) {
+                SavedBiomeChunk.Cell cell = cells.get(x % 3);
+                builder.column(x, z, new SavedBiomeChunk.Column(cell, cell, List.of(new SavedBiomeChunk.Span(0, 128, cell))));
+            }
+        }
+        when(store.get(0, 0)).thenReturn(Optional.of(builder.build()));
+        try (SavedBiomeRuntime runtime = new SavedBiomeRuntime(engine, history)) {
+            assertTrue(assertThrows(SavedBiomeUnavailableException.class, () -> runtime.prepareChunk(0, 0)).isLoading());
+            awaitIdle(runtime);
+            BiomeEnvironment land = runtime.resolve(0, 64, 0, true).orElseThrow();
+            assertEquals("minecraft:cherry_grove", land.biome().getLoadKey());
+            assertEquals("wilds", land.region().getLoadKey());
+            for (int unknown = 1; unknown < 3; unknown++) {
+                int x = unknown;
+                assertFalse(assertThrows(SavedBiomeUnavailableException.class, () -> runtime.resolve(x, 64, 0, true)).isLoading());
+            }
+        }
+    }
+
+    @Test
     public void archivedFocusedChildResolvesSurfaceCaveAndFloodedRulesWithItsAuthoredRegion() throws Exception {
         assertFocusedEnvironments(true, false);
     }

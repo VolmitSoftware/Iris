@@ -79,7 +79,7 @@ final class HeadlessTerrainContext implements AutoCloseable {
         NativeStructureVolumeSource<Engine, NativeStructureStartPlan> volumes = new NativeStructureVolumeSource<>(
                 new NativeStructureVolumeSource.Context(runtime.registries(), templates, options.levelKey(),
                         LevelHeightAccessor.create(engine.getMinHeight(), engine.getHeight()),
-                        () -> generator, generator::getBiomeSource, () -> state),
+                        () -> generator, generator::getBiomeSource, () -> state, () -> null),
                 new IrisStructureVolumePolicy((String key) -> VanillaStructureBiomes.structureBiomeKeys(runtime.registries(), key)));
         NativeStructureVolumeIndex.install(engine, volumes::volumesAt);
     }

@@ -37,12 +37,15 @@ import art.arcane.iris.generation.runtime.IrisEngine;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.GenerationSessionException;
 import art.arcane.iris.generation.runtime.GenerationSessionLease;
+import art.arcane.iris.generation.runtime.ThreadSlots;
 import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.biome.IrisBiomeCustom;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.context.IrisContext;
+import art.arcane.iris.generation.land.LandRuntime;
 import art.arcane.iris.generation.locator.BiomeSearchFilter;
+import art.arcane.iris.structure.nativegen.LandBiomeHolders;
 import art.arcane.volmlib.util.math.RNG;
 
 import java.io.IOException;
@@ -70,6 +73,8 @@ final class ModdedBiomePolicy<H, S> implements NativeModdedBiomePolicy<H, S> {
     // Pack generation. Every cache on this source is keyed by it, which is what keeps memoized tables from
     // surviving a repoint with the previous pack's content.
     private final AtomicLong packGeneration = new AtomicLong();
+    private final LandBiomeHolders<H> landBiomes = new LandBiomeHolders<>(this::registeredBiome);
+    private volatile ThreadSlots<LandChunk<H>> landChunks = ThreadSlots.bindings();
     private volatile BiomeHolderTable<H> visibleBiomeCache = new BiomeHolderTable<>();
     private volatile BiomeHolderTable<H> structureBiomeCache = new BiomeHolderTable<>();
     private volatile BiomeHolderTable<H> surfaceStructureBiomeCache = new BiomeHolderTable<>();
@@ -97,6 +102,8 @@ final class ModdedBiomePolicy<H, S> implements NativeModdedBiomePolicy<H, S> {
         structureBiomeCache = new BiomeHolderTable<>();
         surfaceStructureBiomeCache = new BiomeHolderTable<>();
         naturalStructureBiomeCache = new BiomeHolderTable<>();
+        landBiomes.clear();
+        landChunks = ThreadSlots.bindings();
         warnedUnresolvedBiomeKeys.clear();
         possibleStructureBiomeKeys = null;
         biomeKeySets = null;
@@ -108,6 +115,8 @@ final class ModdedBiomePolicy<H, S> implements NativeModdedBiomePolicy<H, S> {
         structureBiomeCache.evictRuntime(runtimeIdentity);
         surfaceStructureBiomeCache.evictRuntime(runtimeIdentity);
         naturalStructureBiomeCache.evictRuntime(runtimeIdentity);
+        landBiomes.evictRuntime(runtimeIdentity);
+        landChunks = ThreadSlots.bindings();
     }
 
     /**
@@ -195,11 +204,13 @@ final class ModdedBiomePolicy<H, S> implements NativeModdedBiomePolicy<H, S> {
             if (needsVisibleFallback(keys, registry)) {
                 visibleBiomeKeys.add("minecraft:plains");
             }
+            Set<H> landBiomes = possibleLandBiomes();
             // Registry-ordered, never a hash-ordered walk: see possibleBiomes().
             registry.forEach((H reference) -> {
                 String key = holderKey(reference);
                 if (isGeneratedBiomeKey(key, generatedBiomeKeys)
-                        || isGeneratedBiomeKey(key, visibleBiomeKeys)) {
+                        || isGeneratedBiomeKey(key, visibleBiomeKeys)
+                        || landBiomes.contains(reference)) {
                     possible.add(reference);
                 }
             });
@@ -220,10 +231,12 @@ final class ModdedBiomePolicy<H, S> implements NativeModdedBiomePolicy<H, S> {
         boolean includeFallback = registry == null
                 ? keys.visibleFallbackPossible()
                 : needsVisibleFallback(keys, registry);
+        Set<H> landBiomes = registry == null ? Set.of() : possibleLandBiomes();
         ArrayList<H> visible = new ArrayList<>();
         for (H biome : resolvePossibleBiomes().ordered()) {
             String key = holderKey(biome);
             if (isGeneratedBiomeKey(key, visibleBiomeKeys)
+                    || landBiomes.contains(biome)
                     || includeFallback && "minecraft:plains".equals(key)) {
                 visible.add(biome);
             }
@@ -325,6 +338,9 @@ final class ModdedBiomePolicy<H, S> implements NativeModdedBiomePolicy<H, S> {
             return query.search().search(candidates, (blockX, blockZ) -> {
                 int quartX = blockX >> 2;
                 int quartZ = blockZ >> 2;
+                if (landBiomes.nowhere(engine.getCacheID(), land(engine), quartX << 2, quartZ << 2) != null) {
+                    return blockY -> locateVisibleBiome(engine, quartX, blockY >> 2, quartZ, query.sampler());
+                }
                 BiomeSearchFilter.Column column = filter.column(quartX << 2, quartZ << 2);
                 return blockY -> column.admits(((blockY >> 2) << 2) - minHeight)
                         ? locateVisibleBiome(engine, quartX, blockY >> 2, quartZ, query.sampler())
@@ -466,8 +482,10 @@ final class ModdedBiomePolicy<H, S> implements NativeModdedBiomePolicy<H, S> {
         }
         H resolved;
         try {
-            resolved = ProvisionalSampling.memoizable(() -> resolveVisibleBiome(
-                    engine, quartX, quartY, quartZ, sampler, null));
+            resolved = ProvisionalSampling.memoizable(() -> {
+                H land = chunkLandBiome(engine, quartX, quartY, quartZ);
+                return land != null ? land : resolveVisibleBiome(engine, quartX, quartY, quartZ, sampler, null);
+            });
         } catch (ProvisionalSampling.Unmemoizable provisional) {
             return provisional.value();
         }
@@ -633,6 +651,10 @@ final class ModdedBiomePolicy<H, S> implements NativeModdedBiomePolicy<H, S> {
         }
         int blockX = quartX << 2;
         int blockZ = quartZ << 2;
+        H nowhere = landBiomes.nowhere(engine.getCacheID(), land(engine), blockX, blockZ);
+        if (nowhere != null) {
+            return nowhere;
+        }
         IrisBiome irisBiome = resolveSurfaceStructureBiome(engine, blockX, blockZ);
         if (irisBiome == null) {
             throw new IllegalStateException("Iris returned no surface structure biome at quart "
@@ -650,6 +672,10 @@ final class ModdedBiomePolicy<H, S> implements NativeModdedBiomePolicy<H, S> {
     private H resolveStructureBiome(Engine engine, int quartX, int quartY, int quartZ,
                                                 S sampler) {
         NativeBiomeSourceAccess.RegistryView<H> registry = biomeRegistry();
+        H nowhere = landBiomes.nowhere(engine.getCacheID(), land(engine), quartX << 2, quartZ << 2);
+        if (nowhere != null) {
+            return nowhere;
+        }
         BiomeResolution resolution = resolveStructureBiomeResolution(
                 engine, quartX, quartY, quartZ);
         if (resolution == null) {
@@ -677,6 +703,10 @@ final class ModdedBiomePolicy<H, S> implements NativeModdedBiomePolicy<H, S> {
             DimensionStackLayout stackLayout
     ) {
         NativeBiomeSourceAccess.RegistryView<H> registry = biomeRegistry();
+        H land = landBiomes.at(engine.getCacheID(), land(engine), quartX << 2, quartY << 2, quartZ << 2);
+        if (land != null && !isHistorical(engine, quartX, quartY, quartZ)) {
+            return land;
+        }
         BiomeResolution resolution = resolveBiomeResolution(
                 engine, quartX, quartY, quartZ, true, stackLayout);
         if (resolution == null || registry == null) {
@@ -726,6 +756,35 @@ final class ModdedBiomePolicy<H, S> implements NativeModdedBiomePolicy<H, S> {
         return resolved == null
                 ? fallbackBiome(registry, unresolvedBiomeKey, quartX, quartY, quartZ, sampler)
                 : resolved;
+    }
+
+    /** The biome that a finished chunk has in a cell of land, or null. */
+    private H chunkLandBiome(Engine engine, int quartX, int quartY, int quartZ) {
+        LandRuntime runtime = land(engine);
+        if (runtime == null || isHistorical(engine, quartX, quartY, quartZ)) {
+            return null;
+        }
+        ThreadSlots<LandChunk<H>> chunks = landChunks;
+        LandChunk<H> chunk = chunks.get();
+        if (chunk == null || !chunk.isAt(runtime, quartX >> 2, quartZ >> 2)) {
+            chunk = new LandChunk<>(runtime, quartX >> 2, quartZ >> 2,
+                    landBiomes.chunk(engine.getCacheID(), runtime, quartX >> 2, quartZ >> 2));
+            chunks.set(chunk);
+        }
+        return chunk.biomes() == null ? null : chunk.biomes().at(quartX & 3, quartY << 2, quartZ & 3);
+    }
+
+    private static boolean isHistorical(Engine engine, int quartX, int quartY, int quartZ) {
+        return engine.getComplex().historicalPhysicalBiomeKeyAt(quartX << 2, quartY << 2, quartZ << 2).isPresent();
+    }
+
+    private Set<H> possibleLandBiomes() {
+        Engine engine = boundEngineOrNull();
+        return engine == null ? Set.of() : landBiomes.possible(engine.getCacheID(), land(engine));
+    }
+
+    private static LandRuntime land(Engine engine) {
+        return isReady(engine) ? engine.getComplex().getLand() : null;
     }
 
     private BiomeResolution resolveBiomeResolution(Engine engine, int quartX, int quartY, int quartZ) {
@@ -887,6 +946,11 @@ final class ModdedBiomePolicy<H, S> implements NativeModdedBiomePolicy<H, S> {
         }
         int blockX = quartX << 2;
         int blockZ = quartZ << 2;
+        H nowhere = landBiomes.nowhere(engine.getCacheID(), land(engine), blockX, blockZ);
+        if (nowhere != null) {
+            return nowhere;
+        }
+        long revision = ProvisionalSampling.revision();
         IrisBiome irisBiome = engine.getComplex().getNaturalTrueBiomeStream().get(blockX, blockZ);
         if (irisBiome == null) {
             throw new IllegalStateException("Iris returned no natural structure biome at block " + blockX + "," + blockZ);
@@ -896,7 +960,9 @@ final class ModdedBiomePolicy<H, S> implements NativeModdedBiomePolicy<H, S> {
             throw new IllegalStateException("Iris natural structure biome derivative '"
                     + irisBiome.getStructureDerivativeKey() + "' is not registered at block " + blockX + "," + blockZ);
         }
-        cache.put(runtimeIdentity, key, resolved);
+        if (ProvisionalSampling.revision() == revision) {
+            cache.put(runtimeIdentity, key, resolved);
+        }
         return resolved;
     }
 
@@ -1281,6 +1347,13 @@ final class ModdedBiomePolicy<H, S> implements NativeModdedBiomePolicy<H, S> {
             int blockZ,
             RNG rng
     ) {
+    }
+
+    /** @param biomes null when all of the chunk is Iris */
+    private record LandChunk<H>(LandRuntime runtime, int chunkX, int chunkZ, LandBiomeHolders.Chunk<H> biomes) {
+        private boolean isAt(LandRuntime runtime, int chunkX, int chunkZ) {
+            return this.runtime == runtime && this.chunkX == chunkX && this.chunkZ == chunkZ;
+        }
     }
 
     private record OwnedBiome(IrisDimension dimension, IrisData data, IrisBiome biome) {

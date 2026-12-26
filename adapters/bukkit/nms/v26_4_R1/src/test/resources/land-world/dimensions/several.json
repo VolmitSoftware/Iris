@@ -1,0 +1,45 @@
+{
+  "name": "Several",
+  "version": 1,
+  "mode": {"type": "OVERWORLD"},
+  "environment": "NORMAL",
+  "dimensionHeight": {"min": -96, "max": 384},
+  "logicalHeight": 384,
+  "fluidHeight": 50,
+  "landChance": 0.7,
+  "regions": ["country", "overworld", "nether"],
+  "regionZoom": 5,
+  "regionStyle": {"style": "CELLULAR", "fracture": {"style": "SIMPLEX", "octaves": 2, "multiplier": 60}},
+  "continentalStyle": {"style": "NOWHERE_CELLULAR", "fracture": {"style": "SIMPLEX", "octaves": 2, "multiplier": 40}},
+  "landBiomeStyle": {"style": "CELLULAR"},
+  "caves": ["noise"],
+  "ores": [
+    {
+      "threshold": 1,
+      "range": {"min": 0, "max": 0},
+      "palette": {"palette": [{"block": "minecraft:bedrock"}]},
+      "chanceStyle": {"style": "FLAT"}
+    }
+  ],
+  "deposits": [
+    {
+      "minHeight": 20,
+      "maxHeight": 180,
+      "minPerChunk": 2,
+      "maxPerChunk": 6,
+      "minSize": 8,
+      "maxSize": 25,
+      "palette": [{"block": "minecraft:raw_copper_block"}]
+    }
+  ],
+  "hydrology": {
+    "enabled": true,
+    "fluids": [
+      {"name": "water", "palette": {"palette": [{"block": "minecraft:water"}]}},
+      {"name": "lava", "palette": {"palette": [{"block": "minecraft:lava"}]}}
+    ]
+  },
+  "structures": [
+    {"structures": ["hut"], "distribution": "RANDOM_SPREAD", "spacing": 6, "separation": 2, "salt": 3}
+  ]
+}

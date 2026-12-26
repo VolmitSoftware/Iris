@@ -44,7 +44,7 @@ public class LandEncoderTest {
     public static void load() {
         GameRegistries game = GameRegistries.load();
         registries = game.access();
-        reading = RegistryOps.create(JsonOps.INSTANCE, game.reading());
+        reading = RegistryOps.create(JsonOps.INSTANCE, game.access());
         writing = RegistryOps.create(JsonOps.INSTANCE, registries);
         encoder = new LandEncoder(registries, GAME, type -> "testmod");
     }

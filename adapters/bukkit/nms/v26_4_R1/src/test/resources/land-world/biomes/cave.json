@@ -1,0 +1,7 @@
+{
+  "name": "Cave",
+  "derivative": "minecraft:dripstone_caves",
+  "vanillaDerivative": "minecraft:dripstone_caves",
+  "layers": [{"minHeight": 1, "maxHeight": 2, "palette": [{"block": "minecraft:calcite"}]}],
+  "generators": [{"generator": "hills", "min": 2, "max": 6}]
+}

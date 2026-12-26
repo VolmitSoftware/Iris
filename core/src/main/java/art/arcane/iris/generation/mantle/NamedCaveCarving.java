@@ -73,7 +73,7 @@ final class NamedCaveCarving {
     }
 
     record Terrain(int[] surface, long[] wet, int[] caps, int[] cutOffCeilings, int[] upper, int margin,
-                   IrisRegion[] regions, IrisBiome[] biomes, IrisBiome[] underground, WaterCaveCorridor corridor) {
+                   IrisRegion[] regions, IrisBiome[] biomes, IrisBiome[] underground, WaterCaveCorridor corridor, double[] landRoom) {
         boolean cutsOff(int column, int y) {
             return cutOffCeilings != null && y > cutOffCeilings[column];
         }
@@ -116,7 +116,7 @@ final class NamedCaveCarving {
                     IrisCave cave = ordered.get(rank);
                     if (rank == ranks.size()) ranks.add(new LinkedHashMap<>());
                     Mask mask = ranks.get(rank).computeIfAbsent(cave.getLoadKey(), k -> new Mask(cave, new double[256]));
-                    mask.weights[c] = edgeWeight(field, index, terrain.margin, cave);
+                    mask.weights[c] = edgeWeight(field, index, terrain.margin, cave) * (terrain.landRoom == null ? 1D : terrain.landRoom[c]);
                     if (underground != null) {
                         for (var local : underground.getCaveBindings().shapes()) {
                             if (local == cave) mask.cover[c] = underground.getCaveMinDepthBelowSurface();

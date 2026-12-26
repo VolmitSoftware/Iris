@@ -11,6 +11,7 @@ import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.loading.ResourceLoader;
+import art.arcane.iris.structure.nativegen.LandBiomeHolders;
 import art.arcane.iris.testsupport.BukkitTestServer;
 import art.arcane.iris.world.IrisWorld;
 import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;
@@ -126,6 +127,7 @@ public class BukkitBiomeLocateTest {
         set(policy, "biomeCustomRegistry", registry);
         set(policy, "biomeRegistry", registry);
         set(policy, "fallbackBiome", fallback);
+        set(policy, "landBiomes", new LandBiomeHolders<>(registry::lookup));
         set(policy, "runtimeBiomeStates", new ConcurrentHashMap<>());
         return policy;
     }

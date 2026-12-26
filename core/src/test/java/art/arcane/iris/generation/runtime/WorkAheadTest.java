@@ -24,7 +24,10 @@ import org.junit.Test;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.LockSupport;
 import java.util.stream.IntStream;
 
 import static org.junit.Assert.assertEquals;
@@ -60,6 +63,23 @@ public class WorkAheadTest {
         WorkAhead.find(mock(Engine.class), answers);
 
         assertEquals(13, found.size());
+    }
+
+    @Test
+    public void oneThatIsCancelledHoldsUpNoOther() {
+        Set<Integer> found = ConcurrentHashMap.newKeySet();
+        List<Runnable> answers = new ArrayList<>();
+        IntStream.range(0, 20).forEach(answer -> answers.add(() -> {
+            if (answer == 19) {
+                throw new CancellationException("answer " + answer);
+            }
+            LockSupport.parkNanos(TimeUnit.MILLISECONDS.toNanos(5L));
+            found.add(answer);
+        }));
+
+        WorkAhead.find(mock(Engine.class), answers);
+
+        assertEquals(19, found.size());
     }
 
     @Test

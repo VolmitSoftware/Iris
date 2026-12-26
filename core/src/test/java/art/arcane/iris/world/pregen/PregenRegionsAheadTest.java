@@ -7,6 +7,7 @@ import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.volmlib.util.math.Position2;
 import org.junit.Test;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 
 import java.util.ArrayList;
@@ -14,6 +15,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.BooleanSupplier;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -164,6 +166,26 @@ public class PregenRegionsAheadTest {
         assertFalse(hydrology.isPrepared(-2, 3));
         structures.complete(null);
         assertTrue(hydrology.isPrepared(-2, 3));
+    }
+
+    @Test
+    public void closingEndsTheLookAheadAndWaitsForWhatStillRuns() throws Exception {
+        Engine engine = mock(Engine.class);
+        CompletableFuture<Void> structures = new CompletableFuture<>();
+        when(engine.prepareStructures(any(), any())).thenReturn(structures);
+        PregenHydrology hydrology = new PregenHydrology(() -> engine);
+        hydrology.prepare(regions(1));
+        ArgumentCaptor<BooleanSupplier> wanted = ArgumentCaptor.forClass(BooleanSupplier.class);
+        verify(engine).prepareStructures(any(), wanted.capture());
+        assertTrue(wanted.getValue().getAsBoolean());
+
+        Thread closing = Thread.ofPlatform().start(hydrology::close);
+        closing.join(200L);
+        assertFalse(wanted.getValue().getAsBoolean());
+        assertTrue("The world may close as soon as this returns", closing.isAlive());
+        structures.complete(null);
+        closing.join(4_000L);
+        assertFalse(closing.isAlive());
     }
 
     @Test

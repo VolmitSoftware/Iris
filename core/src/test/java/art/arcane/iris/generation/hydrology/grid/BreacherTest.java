@@ -20,7 +20,7 @@ public class BreacherTest {
         assertEquals(1, before.size());
         assertEquals(40f, before.get(0).maxDepth(), 1e-3f);
         float[] untouched = filled.clone();
-        Breacher.breach(raw, filled, before.get(0));
+        Breacher.breach(raw, filled, before.get(0), new BitSet());
         assertArrayEquals(untouched, filled, 0f);
         assertTrue(BasinExtractor.basins(raw, PriorityFlood.fill(raw, seeds, 1e-3f), 0.5f, 0f).isEmpty());
     }
@@ -32,7 +32,7 @@ public class BreacherTest {
         float[] filled = PriorityFlood.fill(raw, seeds, 1e-3f);
         List<Basin> before = BasinExtractor.basins(raw, filled, 0.5f, 0f);
         assertEquals(1, before.size());
-        Breacher.breach(raw, filled, before.get(0));
+        Breacher.breach(raw, filled, before.get(0), new BitSet());
         float lowestEdge = Float.POSITIVE_INFINITY;
         for (int j = 0; j < raw.depth(); j++) {
             lowestEdge = Math.min(lowestEdge, raw.get(0, j));
@@ -57,7 +57,7 @@ public class BreacherTest {
         List<Basin> before = BasinExtractor.basins(raw, filled, 0.5f, 0f);
         assertEquals(1, before.size());
         float[] original = raw.values().clone();
-        Breacher.breach(raw, filled, before.get(0));
+        Breacher.breach(raw, filled, before.get(0), new BitSet());
         int carved = 0;
         for (int cell = 0; cell < original.length; cell++) {
             if (raw.values()[cell] < original[cell]) {
@@ -99,7 +99,7 @@ public class BreacherTest {
         assertEquals(70, upstream.floorIndex() % width);
         float targetLevel = raw.get(39, 0);
         float[] original = raw.values().clone();
-        Breacher.breach(raw, filled, upstream);
+        Breacher.breach(raw, filled, upstream, new BitSet());
         for (int cell = 0; cell < original.length; cell++) {
             assertTrue(raw.values()[cell] >= Math.min(original[cell], targetLevel));
         }
@@ -117,7 +117,7 @@ public class BreacherTest {
         float[] filled = PriorityFlood.fill(raw, seeds, 1e-3f);
         List<Basin> before = BasinExtractor.basins(raw, filled, 0.5f, 0f);
         assertEquals(1, before.size());
-        Breacher.breach(raw, filled, before.get(0));
+        Breacher.breach(raw, filled, before.get(0), new BitSet());
         assertTrue(BasinExtractor.basins(raw, PriorityFlood.fill(raw, seeds, 1e-3f), 0.5f, 0f).isEmpty());
     }
 
@@ -138,7 +138,7 @@ public class BreacherTest {
                 failures.add(island + ": spill on the bump");
             }
             try {
-                Breacher.breach(raw, filled, basins.get(0));
+                Breacher.breach(raw, filled, basins.get(0), new BitSet());
             } catch (IllegalStateException failure) {
                 failures.add(island + ": " + failure.getMessage());
             }
@@ -148,7 +148,7 @@ public class BreacherTest {
         float[] filled = PriorityFlood.fill(raw, GridFixtures.edgeSeeds(raw), 1e-3f);
         Basin basin = BasinExtractor.basins(raw, filled, 0.5f, 0f).get(0);
         assertEquals(raw.index(4, 2), basin.spillIndex());
-        Breacher.breach(raw, filled, basin);
+        Breacher.breach(raw, filled, basin, new BitSet());
     }
 
     static DemGrid islandBasin() {

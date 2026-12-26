@@ -2,6 +2,8 @@ package art.arcane.iris.structure.object;
 
 import art.arcane.iris.generation.decoration.IrisVacuumSettings;
 
+import art.arcane.iris.generation.land.LandPlan;
+import art.arcane.iris.generation.land.LandRuntime;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.generation.block.B;
@@ -13,6 +15,8 @@ final class PlacementModuleVacuum implements PlacementModule {
     static final PlacementLifecycleDependency COLLECT = new PlacementLifecycleDependency("vacuum.collect");
     static final PlacementLifecycleDependency FINISH = new PlacementLifecycleDependency("vacuum.finish");
     private static final long VACUUM_WAVE_SEED = 7392113L;
+    /** Deep enough under a datapack's ground to miss its soil. */
+    private static final int LAND_ROCK_DEPTH = 8;
 
     @Override
     public void install(PlacementLifecycleBuilder lifecycle) {
@@ -72,7 +76,7 @@ final class PlacementModuleVacuum implements PlacementModule {
                 }
                 targetY = Math.max(worldMin + 1, Math.min(worldMax, targetY));
                 if (targetY > origY) {
-                    NativeBlockState fill = complex != null ? complex.getRockStream().get(cx, cz) : null;
+                    NativeBlockState fill = complex != null ? rock(placer, complex, cx, origY, cz) : null;
                     if (B.isAir(fill)) {
                         fill = IrisObject.States.stone();
                     }
@@ -88,5 +92,14 @@ final class PlacementModuleVacuum implements PlacementModule {
                 }
             }
         }
+    }
+
+    private static NativeBlockState rock(IObjectPlacer placer, IrisComplex complex, int x, int ground, int z) {
+        LandRuntime land = complex.getLand();
+        if (land == null || land.plan().owner(x, z) == LandPlan.IRIS) {
+            return complex.getRockStream().get(x, z);
+        }
+        NativeBlockState own = placer.getTerrain(x, ground - LAND_ROCK_DEPTH, z);
+        return B.isSolid(own) ? own : complex.getRockStream().get(x, z);
     }
 }

@@ -370,6 +370,11 @@ public final class HintedLocator<T> implements Locator<T> {
         if (engine.getFocus() != null || engine.getFocusRegion() != null) {
             return SearchPlan.unpruned();
         }
+        LandBiomeSampler land = LandBiomeSampler.of(engine);
+        if (land != null && land.knows(biomeKey)) {
+            Locator<IrisBiome> landExact = (e, c) -> land.has(biomeKey, (c.getX() << 4) + 8, (c.getZ() << 4) + 8);
+            return SearchPlan.of((x, z) -> land.has(biomeKey, x, z), BIOME_STRIDE_CHUNKS, landExact);
+        }
         if (engine.getDimensionStackContext() != null) {
             for (IrisBiome biome : engine.getAllBiomes()) {
                 if (biome != null && biomeKey.equals(biome.getLoadKey())) {

@@ -25,6 +25,8 @@ import art.arcane.volmlib.nativelib.terrain.StructureLocateLimitException;
 
 
 
+import art.arcane.iris.generation.land.LandPlan;
+import art.arcane.iris.generation.land.LandRuntime;
 import art.arcane.iris.generation.runtime.GenerationFailures;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.IrisComplex;
@@ -657,7 +659,14 @@ public final class IrisStructureLocator {
 
     /** Whether the start of {@link #naturalStart} lies under the sea and the placement keeps out of it. */
     static boolean isNaturallySubmerged(Engine engine, IrisStructurePlacement placement, Start start) {
-        return !placement.isUnderwater() && start.y() - engine.getMinHeight() < engine.getDimension().getFluidHeight();
+        if (placement.isUnderwater()) {
+            return false;
+        }
+        int ground = start.y() - engine.getMinHeight();
+        LandRuntime land = engine.getComplex().getLand();
+        // Dry ground of a datapack can lie below the sea.
+        return land == null || land.plan().owner(start.x(), start.z()) == LandPlan.IRIS ? ground < engine.getDimension().getFluidHeight()
+                : ground < Math.round(engine.getComplex().getWaterHeadStream().getDouble(start.x(), start.z()));
     }
 
     /**

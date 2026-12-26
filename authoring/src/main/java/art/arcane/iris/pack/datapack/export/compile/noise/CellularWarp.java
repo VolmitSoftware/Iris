@@ -1,6 +1,5 @@
 package art.arcane.iris.pack.datapack.export.compile.noise;
 
-import art.arcane.iris.pack.datapack.DataVersion;
 import art.arcane.iris.pack.datapack.export.ir.Field;
 import art.arcane.volmlib.util.noise.NoiseType;
 
@@ -14,9 +13,9 @@ final class CellularWarp {
     private CellularWarp() {
     }
 
-    static Offsets signature(String prefix, Signature signature, double zoom, NoiseRegistry registry, DataVersion target) {
+    static Offsets signature(String prefix, Signature signature, double zoom, NoiseRegistry registry) {
         String leafId = LeafNoise.register(registry);
-        IrisSampleFit.Profile vanilla = IrisSampleFit.vanilla(target);
+        IrisSampleFit.Profile vanilla = IrisSampleFit.vanilla();
         Offsets inner = NONE;
         List<Level> levels = signature.levels();
         for (int index = levels.size() - 1; index >= 0; index--) {

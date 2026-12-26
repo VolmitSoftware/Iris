@@ -30,6 +30,8 @@ import art.arcane.iris.generation.stream.BakedStream;
 import art.arcane.iris.generation.stream.GenerationStreams;
 import art.arcane.iris.generation.stream.CachedStream2D;
 import art.arcane.iris.generation.stream.ProvisionalSampling;
+import art.arcane.iris.generation.datapack.terrain.LandBeard;
+import art.arcane.iris.generation.subterrain.SubterrainBounds;
 import art.arcane.iris.generation.subterrain.SubterrainPlanner;
 import art.arcane.iris.generation.subterrain.SubterrainRasterizer;
 
@@ -55,6 +57,11 @@ import art.arcane.iris.generation.hydrology.water.HydrologyTier;
 import art.arcane.iris.generation.image.IrisImageMapApplication;
 import art.arcane.iris.generation.image.IrisImageMapRuntime;
 import art.arcane.iris.generation.image.LandmarkPlanner;
+import art.arcane.iris.generation.land.BareTerrainFiles;
+import art.arcane.iris.generation.land.Land;
+import art.arcane.iris.generation.land.LandPlan;
+import art.arcane.iris.generation.land.LandRegions;
+import art.arcane.iris.generation.land.LandRuntime;
 import art.arcane.iris.generation.mantle.ObjectContinuationBundle;
 import art.arcane.iris.generation.memory.MemoryBudget;
 import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;
@@ -109,14 +116,16 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 
 @Data
-@EqualsAndHashCode(exclude = {"data", "boundsSampler", "sharedBaseHeights", "sharedBoundsBiomes", "contextRegionStream", "regionLinks", "baseHeights", "bakeCache", "regionSource", "baseBiomeSource", "caveSource", "rockSource", "fluidSource", "inferredByType", "naturalHeightSource", "naturalTrueBiomeSource", "trueBiomeSource", "terrainGenerators", "biomeLayout", "terrainFiles", "imageMapRuntime", "terrainEngine", "terrain3D", "hydrologyRuntime", "shoreBiomes", "waterVegetation", "effectiveChunks", "biomeLineages"})
-@ToString(exclude = {"data", "boundsSampler", "sharedBaseHeights", "sharedBoundsBiomes", "contextRegionStream", "regionLinks", "baseHeights", "bakeCache", "regionSource", "baseBiomeSource", "caveSource", "rockSource", "fluidSource", "inferredByType", "naturalHeightSource", "naturalTrueBiomeSource", "trueBiomeSource", "terrainGenerators", "biomeLayout", "terrainFiles", "imageMapRuntime", "terrainEngine", "terrain3D", "hydrologyRuntime", "shoreBiomes", "waterVegetation", "effectiveChunks", "biomeLineages"})
+@EqualsAndHashCode(exclude = {"data", "boundsSampler", "sharedBaseHeights", "sharedBoundsBiomes", "contextRegionStream", "regionLinks", "baseHeights", "bakeCache", "regionSource", "baseBiomeSource", "caveSource", "rockSource", "fluidSource", "inferredByType", "naturalHeightSource", "naturalTrueBiomeSource", "trueBiomeSource", "terrainGenerators", "biomeLayout", "terrainFiles", "imageMapRuntime", "terrainEngine", "terrain3D", "land", "landRegions", "landStreams", "irisHeightStream", "irisRegionStream", "hydrologyRuntime", "shoreBiomes", "waterVegetation", "effectiveChunks", "biomeLineages"})
+@ToString(exclude = {"data", "boundsSampler", "sharedBaseHeights", "sharedBoundsBiomes", "contextRegionStream", "regionLinks", "baseHeights", "bakeCache", "regionSource", "baseBiomeSource", "caveSource", "rockSource", "fluidSource", "inferredByType", "naturalHeightSource", "naturalTrueBiomeSource", "trueBiomeSource", "terrainGenerators", "biomeLayout", "terrainFiles", "imageMapRuntime", "terrainEngine", "terrain3D", "land", "landRegions", "landStreams", "irisHeightStream", "irisRegionStream", "hydrologyRuntime", "shoreBiomes", "waterVegetation", "effectiveChunks", "biomeLineages"})
 public class IrisComplex implements DataProvider {
     private static final long NEGATIVE_ZERO_BITS = Double.doubleToRawLongBits(-0D);
     private static final AtomicLong lastBoundsFailureLog = new AtomicLong(0L);
     private static final int BEACH_HEIGHT = 3;
     private static final double SEAM_DAM_REACH = GenerationBlend.newEpochWeight(1D, TransitionDisplacementField.SEAM_BLEND_WIDTH);
     private static final int CONTAINMENT_DISTANCE = 2;
+    /** Rock that stays between a room of Iris and the land of another dimension, whose lakes would run in. */
+    private static final int LAND_WALL = 6;
     private static final List<InferredType> INFERRED_BIOME_PREPARATION_ORDER =
             List.of(InferredType.LAND, InferredType.CAVE, InferredType.SEA, InferredType.SHORE);
     @Getter(AccessLevel.NONE)
@@ -217,6 +226,19 @@ public class IrisComplex implements DataProvider {
     @Getter(AccessLevel.NONE)
     private final transient ProceduralStream<IrisRegion> contextRegionStream;
     private Set<IrisBiome> generatorBiomes;
+    /** Null in a dimension whose regions have no land of other dimensions. */
+    @Setter(AccessLevel.NONE)
+    private final transient LandRuntime land;
+    @Getter(AccessLevel.NONE)
+    @Setter(AccessLevel.NONE)
+    private final transient LandRegions landRegions;
+    @Getter(AccessLevel.NONE)
+    @Setter(AccessLevel.NONE)
+    private final transient LandStreams landStreams;
+    /** The ground without any land, for planning. The same as {@link #naturalHeightStream} where no region has land. */
+    @Getter(AccessLevel.NONE)
+    @Setter(AccessLevel.NONE)
+    private final transient ProceduralStream<Double> irisHeightStream;
     @Setter(AccessLevel.NONE)
     private final transient HydrologyRuntime hydrologyRuntime;
     @Getter(AccessLevel.NONE)
@@ -263,14 +285,13 @@ public class IrisComplex implements DataProvider {
                 engine.getSeedManager().getBodies(),
                 engine.getDimension().getMinHeight(), engine.getDimension().getMaxHeight(),
                 (x, z) -> regionStream.get(x, z).getLoadKey()),
-                bounds -> transitionGenerationPlan == null || transitionGenerationPlan.allowsNewFootprint(
-                        bounds.minX(), bounds.minZ(), bounds.maxX(), bounds.maxZ()));
+                this::allowsSubterrainRoom);
         this.transitionGenerationPlan = transitionGenerationPlan;
         UUID focusUUID = UUID.nameUUIDFromBytes("focus".getBytes());
         this.rng = new RNG(engine.getSeedManager().getComplex());
         this.data = engine.getData();
         this.packRuntime = PackRuntime.of(engine, data);
-        terrainFiles = new PackTerrainFiles(this);
+        PackTerrainFiles packFiles = new PackTerrainFiles(this);
         imageMapRuntime = fixedMaps == null ? IrisImageMapRuntime.compile(engine) : fixedMaps;
         if (fixedMaps == null && !engine.getDimension().getLandmarks().isEmpty()) {
             // A separate terrain graph owns its own biome and height caches. It never observes a template
@@ -295,6 +316,7 @@ public class IrisComplex implements DataProvider {
         Map<InferredType, ProceduralStream<IrisBiome>> inferredStreams = new EnumMap<>(InferredType.class);
         inferredByType = inferredStreams;
         KList<IrisRegion> preparedRegions = new KList<>();
+        KList<IrisRegion> regionsWithLand = new KList<>();
 
         if (focusBiome != null) {
             focusBiome = focusBiome.withInferredType(InferredType.LAND);
@@ -308,22 +330,26 @@ public class IrisComplex implements DataProvider {
 
         //@builder
         if (focusRegion != null) {
-            prepareInferredBiomes(focusRegion, preparedRegions);
-            generatorBiomes.addAll(focusRegion.getNaturalBiomes(this));
+            prepareRegion(packFiles, focusRegion, preparedRegions, regionsWithLand);
         } else {
             engine.getDimension().getRegionKeys().forEach(regionKey -> {
                 IrisRegion region = data.getRegionLoader().load(regionKey);
                 if (region == null || region.isCompatExcluded()) {
                     return;
                 }
-                prepareInferredBiomes(region, preparedRegions);
-                generatorBiomes.addAll(region.getNaturalBiomes(this));
+                prepareRegion(packFiles, region, preparedRegions, regionsWithLand);
             });
             for (IrisRegion region : imageMapRuntime.getMappedRegions()) {
-                prepareInferredBiomes(region, preparedRegions);
-                generatorBiomes.addAll(region.getNaturalBiomes(this));
+                prepareRegion(packFiles, region, preparedRegions, regionsWithLand);
             }
             generatorBiomes.addAll(imageMapRuntime.getMappedBiomes());
+        }
+        LandRegions.BareRegion bare = regionsWithLand.isEmpty()
+                || focusRegion == null && !LandRegions.needsBare(engine.getDimension(), packFiles) ? null : LandRegions.BareRegion.create();
+        terrainFiles = bare == null ? packFiles : new BareTerrainFiles(packFiles, bare);
+        if (bare != null) {
+            preparedRegions.add(bare.region());
+            generatorBiomes.add(bare.biome());
         }
         reuseNaturalBaseBiome = BiomeLayout.hasFixedNoise(engine.getDimension(), generatorBiomes);
         biomeLayout = new BiomeLayout(new BiomeLayout.Source(terrainFiles, packRuntime, rng,
@@ -346,11 +372,15 @@ public class IrisComplex implements DataProvider {
         fluidStream = new BakedStream<>(bakeCache, BakePlane.FLUID, fluidSource);
         regionStyleStream = RegionSelection.noise(engine.getDimension(), rng, packRuntime);
         regionIdentityStream = regionStyleStream.fit(Integer.MIN_VALUE, Integer.MAX_VALUE);
-        regionSource = focusedRegions != null ? focusedRegions
+        ProceduralStream<IrisRegion> pickedRegions = focusedRegions != null ? focusedRegions
                 : RegionSelection.select(new RegionSelection.Options(
                         engine.getDimension(), data, regionStyleStream, imageMapRuntime, null));
-        regionStream = focusedRegions != null ? focusedRegions : new BakedStream<>(bakeCache, BakePlane.REGION, regionSource);
-        contextRegionStream = fixedMaps != null ? regionStream : GenerationStreams.contextInjecting(regionStream, engine, (c, x, z) -> c.getRegion().get(x, z));
+        landRegions = regionsWithLand.isEmpty() ? null : new LandRegions(new LandRegions.Options(engine.getDimension(), packFiles,
+                regionStyleStream, pickedRegions, regionsWithLand, bare, MemoryBudget.get()));
+        regionSource = landRegions == null ? pickedRegions : ProceduralStream.of(landRegions::own, pickedRegions);
+        regionStream = focusedRegions != null && landRegions == null ? focusedRegions
+                : new BakedStream<>(bakeCache, BakePlane.REGION, regionSource);
+        contextRegionStream = fixedMaps != null || landRegions != null ? regionStream : GenerationStreams.contextInjecting(regionStream, engine, (c, x, z) -> c.getRegion().get(x, z));
         caveSource = contextRegionStream
                 .convert((r) -> biomeLayout.regions().stream(r, InferredType.CAVE))
                 .convertAware2D((stream, x, z) -> biomeLayout.implode(stream.get(x, z), x, z));
@@ -412,11 +442,26 @@ public class IrisComplex implements DataProvider {
         transitionDisplacement = transitionGenerationPlan == null ? null : new TransitionDisplacementField(
                 transitionGenerationPlan, new TransitionDisplacementField.Sources(
                 (x, z) -> unblendedNaturalHeightStream.getDouble(x, z), engine.getHeight()));
-        naturalHeightSource = transitionDisplacement == null
+        ProceduralStream<Double> irisHeight = transitionDisplacement == null
                 ? unblendedNaturalHeightStream
                 : ProceduralStream.ofDouble((x, z) -> transitionDisplacement.height(
                 blockCoordinate(x), blockCoordinate(z), unblendedNaturalHeightStream.getDouble(x, z)));
+        land = LandRuntime.create(new LandRuntime.Options(engine.getDimension(), engine.getSeedManager().getSeed(), landRegions,
+                (x, z) -> irisHeight.getDouble(x, z) + engine.getMinHeight(), MemoryBudget.get(),
+                dimension -> engine.getPlatformHooks().landSource(engine).files(dimension),
+                landmarkTerrain == null ? null : landmarkTerrain.land));
+        landStreams = land == null ? null : new LandStreams(land, landRegions, new LandStreams.Shown(regionStream, baseBiomeStream,
+                landBiomeStream, seaBiomeStream, shoreBiomeStream, caveBiomeStream), new LandStreams.World(engine.getMinHeight(), engine.getMaxHeight(), fluidHeight), fixedMaps != null,
+                () -> terrainEngine.getPlatformHooks().isMainThread());
+        if (land != null && fixedMaps == null) {
+            land.beards(this::landBeard);
+        }
+        naturalHeightSource = land == null ? irisHeight : ProceduralStream.ofDouble((x, z) -> {
+            double ground = landStreams.ground(blockCoordinate(x), blockCoordinate(z));
+            return Double.isNaN(ground) ? landStreams.bent(x, z, irisHeight.getDouble(x, z)) : ground;
+        });
         naturalHeightStream = new BakedDoubleStream(bakeCache, BakePlane.NATURAL_HEIGHT, naturalHeightSource);
+        irisHeightStream = land == null ? naturalHeightStream : irisHeight;
         naturalTrueBiomeSource = focusedBiomes != null ? focusedBiomes
                 : ProceduralStream.of(this::sampleNaturalTrueBiome, this::sampleNaturalTrueBiome,
                 Interpolated.of(value -> 0D, value -> null));
@@ -471,6 +516,26 @@ public class IrisComplex implements DataProvider {
                 isNaturalTerrainContext() ? slopeStream.getDouble(x, z) : effectiveSlope.getDouble(x, z));
     }
 
+    /** Forgets everything that was read from land chunks, which are made anew. */
+    void forgetLand() {
+        if (land == null) {
+            return;
+        }
+        land.beards(this::landBeard);
+        bakeCache.clear();
+        for (ProceduralStream<Double> cached : List.of(naturalSlopeStream, waterHeadStream, heightFluidStream)) {
+            // Without room everything goes, and the budget gives the room back.
+            if (cached instanceof MemoryBudget.Participant cache) {
+                cache.limit(0L);
+            }
+        }
+    }
+
+    private LandBeard landBeard(Land source, int chunkX, int chunkZ) {
+        LandRuntime.Beards beards = terrainEngine.getLandBeards();
+        return beards == null ? null : beards.of(source, chunkX, chunkZ);
+    }
+
     /**
      * Registers a cache of this complex under the memory budget; {@link #close()} takes it out again.
      */
@@ -507,11 +572,11 @@ public class IrisComplex implements DataProvider {
     }
 
     public Terrain3DColumn naturalTerrainColumn(int x, int z) {
-        if (terrain3D == null || !terrain3D.active()) {
+        if (terrain3D == null || !terrain3D.active() || landStreams != null && landStreams.isLand(x, z)) {
             return null;
         }
         Terrain3DColumn column = terrain3D.column(x, z);
-        if (transitionDisplacement != null && column.shaped()) {
+        if ((transitionDisplacement != null || landStreams != null) && column.shaped()) {
             int offset = (int) Math.round(naturalHeightStream.getDouble(x, z)) - column.topY();
             column = column.displaced(offset, terrainEngine.getHeight());
         }
@@ -586,11 +651,15 @@ public class IrisComplex implements DataProvider {
         if (effectiveChunks.get().outlined()) {
             throw new IllegalStateException("Chunk " + chunkX + "," + chunkZ + " cannot be generated from an outline of its water.");
         }
+        if (isLandChunk(chunkX, chunkZ)) {
+            effectiveChunks.get().put(chunkX, chunkZ, EffectiveWater.Chunk.EMPTY);
+            return;
+        }
         ChunkWaterRaster[] around = new ChunkWaterRaster[9];
         for (int slot = 0; slot < around.length; slot++) {
             int rasterX = chunkX + slot % 3 - 1;
             int rasterZ = chunkZ + slot / 3 - 1;
-            around[slot] = hydrologyRuntime.raster(rasterX, rasterZ);
+            around[slot] = waterRaster(rasterX, rasterZ);
             if (around[slot].provisional()) {
                 throw new IllegalStateException("Chunk " + chunkX + "," + chunkZ + " cannot be generated: the water raster of chunk "
                         + rasterX + "," + rasterZ + " is not planned on this thread. Hydrology generates only off the server thread.");
@@ -600,6 +669,15 @@ public class IrisComplex implements DataProvider {
         if (!terrainEngine.isPreview()) {
             hydrologyRuntime.prepareAhead(chunkX, chunkZ);
         }
+    }
+
+    /** The water that Iris plans for a chunk. Nothing is planned for one that is all land. */
+    private ChunkWaterRaster waterRaster(int chunkX, int chunkZ) {
+        return isLandChunk(chunkX, chunkZ) ? ChunkWaterRaster.EMPTY : hydrologyRuntime.raster(chunkX, chunkZ);
+    }
+
+    private boolean isLandChunk(int chunkX, int chunkZ) {
+        return land != null && land.plan().reach(chunkX, chunkZ) == LandPlan.Reach.LAND;
     }
 
     private EffectiveWater.Chunk effectiveChunk(int chunkX, int chunkZ) {
@@ -616,7 +694,7 @@ public class IrisComplex implements DataProvider {
             return chunk;
         }
         ChunkWaterRaster[] around = new ChunkWaterRaster[9];
-        around[4] = runtime.raster(chunkX, chunkZ);
+        around[4] = waterRaster(chunkX, chunkZ);
         if (around[4].provisional()) {
             ProvisionalSampling.mark();
             return EffectiveWater.Chunk.EMPTY;
@@ -626,7 +704,7 @@ public class IrisComplex implements DataProvider {
                 if (slot == 4) {
                     continue;
                 }
-                around[slot] = runtime.raster(chunkX + slot % 3 - 1, chunkZ + slot / 3 - 1);
+                around[slot] = waterRaster(chunkX + slot % 3 - 1, chunkZ + slot / 3 - 1);
                 if (around[slot].provisional()) {
                     ProvisionalSampling.mark();
                     return null;
@@ -754,13 +832,14 @@ public class IrisComplex implements DataProvider {
         return evaluations;
     }
 
+    /** The heights that rivers are planned with. They leave out the land of other dimensions. */
     public void sampleHydrologyHeights(int[] xs, int[] zs, int from, int to, boolean baseOnly, double[] heights) {
         int count = to - from;
         if (count <= 0) {
             return;
         }
         if (!heightBatch) {
-            ProceduralStream<Double> stream = baseOnly ? baseTerrainHeightStream : naturalHeightStream;
+            ProceduralStream<Double> stream = baseOnly ? baseTerrainHeightStream : irisHeightStream;
             for (int index = 0; index < count; index++) {
                 heights[index] = stream.getDouble(xs[from + index], zs[from + index]);
             }
@@ -807,7 +886,7 @@ public class IrisComplex implements DataProvider {
             return;
         }
         for (int index = 0; index < count; index++) {
-            heights[index] = naturalHeightStream.getDouble(xs[from + index], zs[from + index]);
+            heights[index] = irisHeightStream.getDouble(xs[from + index], zs[from + index]);
         }
     }
 
@@ -927,7 +1006,9 @@ public class IrisComplex implements DataProvider {
         }
 
         private void naturalPlane(int chunkX, int chunkZ, long[] missing, double[] values) {
-            prefetchBaseHeights(chunkX, chunkZ, missing);
+            if (!isLandChunk(chunkX, chunkZ)) {
+                prefetchBaseHeights(chunkX, chunkZ, missing);
+            }
             int originX = chunkX << 4;
             int originZ = chunkZ << 4;
             for (int index = 0; index < 256; index++) {
@@ -983,6 +1064,9 @@ public class IrisComplex implements DataProvider {
 
     /** The biome list the given region picks this spot's base biome from. */
     public InferredType baseTypeIn(IrisRegion region, double x, double z) {
+        if (landStreams != null && region.getLand() != null) {
+            return landStreams.biomeAsIfIn(region, blockCoordinate(x), blockCoordinate(z)).getInferredType();
+        }
         return baseTypeStream == bridgeStream ? bridgeStream.get(x, z) : biomeLayout.regions().baseType(region, bridgeStream.get(x, z));
     }
 
@@ -1020,6 +1104,10 @@ public class IrisComplex implements DataProvider {
         if (focusBiome != null) {
             return new BiomePick(focusBiome, focusBiome.getInferredType());
         }
+        if (landStreams != null && region.getLand() != null) {
+            IrisBiome biome = landStreams.biomeAsIfIn(region, blockCoordinate(x), blockCoordinate(z));
+            return new BiomePick(biome, biome.getInferredType());
+        }
         InferredType type = baseTypeIn(region, x, z);
         return new BiomePick(biomeLayout.implode(biomeLayout.regions().stream(region, type).get(x, z), x, z), type);
     }
@@ -1030,7 +1118,7 @@ public class IrisComplex implements DataProvider {
      */
     public BiomePick surfacePickAsIfIn(IrisRegion region, double x, double z) {
         BiomePick base = basePickIn(region, x, z);
-        if (focusBiome != null) {
+        if (focusBiome != null || landStreams != null && region.getLand() != null) {
             return base;
         }
         IrisBiome surface = SurfaceBiomes.resolve(heightStream.getDouble(x, z), base.biome(), region, x, z, fluidHeight,
@@ -1256,6 +1344,9 @@ public class IrisComplex implements DataProvider {
     }
 
     private ChunkWaterRaster hydrologyRasterAt(int blockX, int blockZ) {
+        if (land != null && land.plan().waterWeight(blockX, blockZ) == 0D) {
+            return ChunkWaterRaster.EMPTY;
+        }
         ChunkWaterRaster raster = hydrologyRuntime.rasterAt(blockX, blockZ);
         if (raster.provisional()) {
             ProvisionalSampling.mark();
@@ -1264,7 +1355,8 @@ public class IrisComplex implements DataProvider {
     }
 
     private double seamWeight(int blockX, int blockZ) {
-        return transitionDisplacement == null ? 1D : transitionDisplacement.seamWeight(blockX, blockZ);
+        double weight = transitionDisplacement == null ? 1D : transitionDisplacement.seamWeight(blockX, blockZ);
+        return land == null ? weight : weight * land.plan().waterWeight(blockX, blockZ);
     }
 
     private int seamGround(ChunkWaterRaster raster, int blockX, int blockZ, double weight) {
@@ -1348,6 +1440,10 @@ public class IrisComplex implements DataProvider {
     double resolveWaterHead(double x, double z) {
         int blockX = blockCoordinate(x);
         int blockZ = blockCoordinate(z);
+        double standing = landStreams == null ? Double.NaN : landStreams.waterHead(blockX, blockZ);
+        if (!Double.isNaN(standing)) {
+            return standing;
+        }
         long column = waterColumn(blockX, blockZ);
         if (column != EffectiveWater.NATURAL && EffectiveWater.head(column) != EffectiveWater.DRY) {
             return EffectiveWater.head(column);
@@ -1372,7 +1468,25 @@ public class IrisComplex implements DataProvider {
         return effectiveRole(raster, blockX, blockZ, effectiveColumn(raster, blockX, blockZ, seamWeight(blockX, blockZ)));
     }
 
+    /** The biome that stands for the land's own at its ground, or null in a column of Iris. */
+    private IrisBiome landBiomeAt(double x, double z) {
+        return landStreams == null ? null : landStreams.biome(blockCoordinate(x), blockCoordinate(z));
+    }
+
+    /**
+     * The biome that stands for the land's own at a height, or null in a column of Iris.
+     *
+     * @param y counts from the world's bottom
+     */
+    public IrisBiome landBiomeAt(int x, int y, int z) {
+        return landStreams == null ? null : landStreams.biome(x, y, z);
+    }
+
     private IrisBiome sampleNaturalTrueBiome(double x, double z) {
+        IrisBiome ofLand = landBiomeAt(x, z);
+        if (ofLand != null) {
+            return ofLand;
+        }
         IrisBiome mapped = imageMapRuntime.sampleBiome(x, z);
         return mapped == null
                 ? fixBiomeType(naturalHeightStream.getDouble(x, z), baseBiomeStream.get(x, z), regionStream.get(x, z), x, z,
@@ -1381,6 +1495,10 @@ public class IrisComplex implements DataProvider {
     }
 
     private IrisBiome sampleNaturalTrueBiome(double x, double y, double z) {
+        IrisBiome ofLand = landBiomeAt(x, z);
+        if (ofLand != null) {
+            return ofLand;
+        }
         IrisBiome mapped = imageMapRuntime.sampleBiome(x, z);
         return mapped == null
                 ? fixBiomeType(naturalHeightStream.getDouble(x, y, z), baseBiomeStream.get(x, z), regionStream.get(x, z), x, z,
@@ -1400,6 +1518,41 @@ public class IrisComplex implements DataProvider {
 
     public boolean isPlatformMainThread() {
         return terrainEngine.getPlatformHooks().isMainThread();
+    }
+
+    /** The region that shows. {@link #getIrisRegionStream} leaves out regions with land. */
+    public ProceduralStream<IrisRegion> getRegionStream() {
+        return landStreams == null ? regionStream : landStreams.shown().region();
+    }
+
+    /** The region that Iris picks for itself, also where the land of another dimension shows. For planning. */
+    public ProceduralStream<IrisRegion> getIrisRegionStream() {
+        return regionStream;
+    }
+
+    public ProceduralStream<IrisBiome> getBaseBiomeStream() {
+        return landStreams == null ? baseBiomeStream : landStreams.shown().base();
+    }
+
+    /** The base biome that Iris picks for itself, also where the land of another dimension shows. For planning. */
+    public ProceduralStream<IrisBiome> getIrisBaseBiomeStream() {
+        return baseBiomeStream;
+    }
+
+    public ProceduralStream<IrisBiome> getLandBiomeStream() {
+        return landStreams == null ? landBiomeStream : landStreams.shown().land();
+    }
+
+    public ProceduralStream<IrisBiome> getSeaBiomeStream() {
+        return landStreams == null ? seaBiomeStream : landStreams.shown().sea();
+    }
+
+    public ProceduralStream<IrisBiome> getShoreBiomeStream() {
+        return landStreams == null ? shoreBiomeStream : landStreams.shown().shore();
+    }
+
+    public ProceduralStream<IrisBiome> getCaveBiomeStream() {
+        return landStreams == null ? caveBiomeStream : landStreams.shown().cave();
     }
 
     public ProceduralStream<Double> getRawHeightStream() {
@@ -1560,6 +1713,10 @@ public class IrisComplex implements DataProvider {
 
     /** The surface biome a column would have without any river content, from natural streams only. */
     public IrisBiome naturalSurfaceBiome(int x, int z) {
+        IrisBiome ofLand = landBiomeAt(x, z);
+        if (ofLand != null) {
+            return ofLand;
+        }
         IrisBiome mapped = imageMapRuntime.sampleBiome(x, z);
         if (mapped != null) {
             return mapped;
@@ -1580,6 +1737,10 @@ public class IrisComplex implements DataProvider {
     }
 
     private IrisBiome resolveHydrologySurfaceBiome(double terrainHeight, double x, double z) {
+        IrisBiome ofLand = landBiomeAt(x, z);
+        if (ofLand != null) {
+            return ofLand;
+        }
         IrisBiome shore = hydrologyShoreBiome(terrainHeight, x, z);
         if (shore != null) {
             return shore;
@@ -1604,6 +1765,10 @@ public class IrisComplex implements DataProvider {
 
     /** Every biome {@link #getTrueBiomeStream} may answer with here, whatever rivers come by; none of them are planned for it. */
     public KList<IrisBiome> possibleTrueBiomes(int x, int z) {
+        IrisBiome ofLand = landBiomeAt(x, z);
+        if (ofLand != null) {
+            return new KList<>(ofLand);
+        }
         IrisBiome base = baseBiomeStream.get(x, z);
         if (focusBiome != null) {
             return new KList<>(base);
@@ -1688,7 +1853,7 @@ public class IrisComplex implements DataProvider {
     }
 
     public boolean belowSurfaceFloor(int x, int z) {
-        if (focusBiome != null) {
+        if (focusBiome != null || landStreams != null && landStreams.isLand(x, z)) {
             return false;
         }
         return SurfaceBiomes.belowSurfaceFloor(heightStream.getDouble(x, z), trueBiomeStream.get(x, z),
@@ -1742,11 +1907,24 @@ public class IrisComplex implements DataProvider {
         }
     }
 
-    private void prepareInferredBiomes(IrisRegion region, KList<IrisRegion> preparedRegions) {
-        for (InferredType type : INFERRED_BIOME_PREPARATION_ORDER) {
-            terrainFiles.biomes(region, type);
+    /** A focus biome shows everywhere, so the land of its region stays away. */
+    private void prepareRegion(TerrainFiles files, IrisRegion region, KList<IrisRegion> prepared, KList<IrisRegion> withLand) {
+        if (region.getLand() != null && focusBiome == null) {
+            withLand.add(region);
+            return;
         }
-        preparedRegions.add(region);
+        for (InferredType type : INFERRED_BIOME_PREPARATION_ORDER) {
+            files.biomes(region, type);
+        }
+        prepared.add(region);
+        generatorBiomes.addAll(region.getNaturalBiomes(this));
+    }
+
+    private boolean allowsSubterrainRoom(SubterrainBounds bounds) {
+        return (transitionGenerationPlan == null || transitionGenerationPlan.allowsNewFootprint(
+                bounds.minX(), bounds.minZ(), bounds.maxX(), bounds.maxZ()))
+                && (land == null || !land.plan().touches(bounds.minX() - LAND_WALL, bounds.minZ() - LAND_WALL,
+                bounds.maxX() + LAND_WALL, bounds.maxZ() + LAND_WALL));
     }
 
     private static <T extends IrisRegistrant> T compatUsable(T registrant) {
@@ -2034,6 +2212,10 @@ public class IrisComplex implements DataProvider {
             terrainTransform.close();
         }
         hydrologyRuntime.close();
+        if (land != null) {
+            land.close();
+            landRegions.close();
+        }
         if (terrain3D != null) {
             terrain3D.clear();
         }

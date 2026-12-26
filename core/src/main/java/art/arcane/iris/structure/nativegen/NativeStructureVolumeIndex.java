@@ -98,8 +98,8 @@ public final class NativeStructureVolumeIndex {
         return index == null ? NativeStructureVolume.NONE : index.resolve(engine, minX, minZ, maxX, maxZ);
     }
 
-    /** Hands over what finds the structures that could reach one of the chunks, a row of their starts at a time. */
-    public static void plan(Engine engine, ChunkArea chunks, Consumer<Runnable> unknown) {
+    /** Hands over what finds the structures that could reach one of the chunks while they are {@code wanted}, a row of their starts at a time. */
+    public static void plan(Engine engine, ChunkArea chunks, BooleanSupplier wanted, Consumer<Runnable> unknown) {
         NativeStructureVolumeIndex index = INDEXES.get(engine);
         if (index == null) {
             return;
@@ -108,7 +108,7 @@ public final class NativeStructureVolumeIndex {
         for (int row = origins.minX(); row <= origins.maxX(); row++) {
             int chunkX = row;
             unknown.accept(() -> {
-                for (int chunkZ = origins.minZ(); chunkZ <= origins.maxZ(); chunkZ++) {
+                for (int chunkZ = origins.minZ(); chunkZ <= origins.maxZ() && wanted.getAsBoolean(); chunkZ++) {
                     index.originVolumes(engine, chunkX, chunkZ);
                 }
             });

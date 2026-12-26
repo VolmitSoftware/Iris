@@ -80,7 +80,8 @@ final class CaveDesign {
         NamedCaveCarving.Mask mask = new NamedCaveCarving.Mask(shape.cave, weights);
         long[] wet = new long[COLUMNS];
         Arrays.fill(wet, SurfaceFluidBoundaryPlan.boundary(Integer.MAX_VALUE, Integer.MAX_VALUE));
-        NamedCaveCarving.Terrain terrain = new NamedCaveCarving.Terrain(surface, wet, null, null, null, 0, null, null, null, WaterCaveCorridor.NONE);
+        NamedCaveCarving.Terrain terrain = new NamedCaveCarving.Terrain(surface, wet, null, null, null, 0, null, null, null, WaterCaveCorridor.NONE,
+                null);
         shape.carve(chunkX << 4, chunkZ << 4, mask, terrain, band, new boolean[COLUMNS], cells, pillars, false);
     }
 }

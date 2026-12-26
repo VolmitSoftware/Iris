@@ -982,7 +982,38 @@ project(':adapters:bukkit:nms:v26_4_R1') {
         }
     }
 
+    tasks.register('datapackLandProbe', JavaExec) {
+        group = 'verification'
+        description = 'Compares the land that Iris reads from datapacks with the land that the game makes of them, or the cost of both.'
+        dependsOn(offlineClasses)
+        mainClass = 'art.arcane.iris.probe.LandPackProbe'
+        classpath = sourceSets.offline.runtimeClasspath
+        maxHeapSize = '8G'
+        jvmArgs('--add-modules', 'jdk.incubator.vector', '-Djava.awt.headless=true')
+        doFirst {
+            args([providers.gradleProperty('probeMode').getOrElse('compare'),
+                    providers.gradleProperty('probeDimension').getOrElse('minecraft:overworld'),
+                    providers.gradleProperty('probePreset').getOrElse('minecraft:normal'),
+                    providers.gradleProperty('probeChunks').getOrElse('12'),
+                    providers.gradleProperty('probeSeed').getOrElse('0')])
+            args(providers.gradleProperty('probePacks').getOrElse('').tokenize(',').collect { String pack -> rootProject.file(pack).absolutePath })
+        }
+    }
 
+    tasks.register('landWorldProbe', JavaExec) {
+        group = 'verification'
+        description = 'Draws the border between Iris and the land of datapacks, or measures what its chunks cost.'
+        dependsOn(testClasses)
+        mainClass = 'art.arcane.iris.probe.LandWorldProbe'
+        classpath = sourceSets.test.runtimeClasspath
+        maxHeapSize = providers.gradleProperty('probeHeap').getOrElse('4G')
+        jvmArgs('--add-modules', 'jdk.incubator.vector', '-Djava.awt.headless=true', '-XX:+EnableDynamicAgentLoading')
+        doFirst {
+            args(providers.gradleProperty('probeMode').getOrElse('pictures'), providers.gradleProperty('probeSeed').getOrElse('264'),
+                    providers.gradleProperty('probeOutput').getOrElse(layout.buildDirectory.dir('land-world').get().asFile.absolutePath))
+            args(providers.gradleProperty('probePacks').getOrElse('').tokenize(',').collect { String pack -> rootProject.file(pack).absolutePath })
+        }
+    }
 }
 
 project(':adapters:bukkit:nms:v26_4_R1') {

@@ -1,0 +1,15 @@
+{
+  "name": "Hills",
+  "derivative": "minecraft:plains",
+  "vanillaDerivative": "minecraft:plains",
+  "layers": [
+    {"minHeight": 1, "maxHeight": 1, "palette": [{"block": "minecraft:grass_block"}]},
+    {"minHeight": 2, "maxHeight": 4, "palette": [{"block": "minecraft:dirt"}]}
+  ],
+  "generators": [{"generator": "hills", "min": 8, "max": 45}],
+  "decorators": [{"chance": 0.1, "palette": [{"block": "minecraft:short_grass"}]}],
+  "objects": [
+    {"chance": 0.6, "density": 2, "place": ["procedural/tree"]},
+    {"chance": 0.2, "density": 1, "place": ["procedural/rock"], "mode": "STILT"}
+  ]
+}

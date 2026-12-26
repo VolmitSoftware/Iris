@@ -61,7 +61,7 @@ public final class MaterialProgramCompiler {
 
     public MaterialProgramCompiler(PackCompileContext context, BlockStateResolver blocks) {
         this.context = context;
-        this.palettes = new SurfacePalettes(context.namespace(), context.noises(), blocks, context.capabilities().target());
+        this.palettes = new SurfacePalettes(context.namespace(), context.noises(), blocks);
         this.dimension = context.dimensionDef();
         this.diagnostics = context.diagnostics();
     }

@@ -1,6 +1,5 @@
 package art.arcane.iris.pack.datapack.export.compile.noise;
 
-import art.arcane.iris.pack.datapack.DataVersion;
 import art.arcane.iris.pack.datapack.export.ir.Axis;
 import art.arcane.iris.pack.datapack.export.ir.Field;
 import art.arcane.iris.pack.datapack.export.VanillaResourceIdentifier;
@@ -11,7 +10,6 @@ public final class HexLattice {
     public static final double COLUMN_SPACING = Math.sqrt(3.0D);
     public static final double ROW_SPACING = 3.0D;
     public static final double VALUE_FREQUENCY = 0.18D;
-    private static final DataVersion TARGET = DataVersion.V26_3;
     private static final double RANGE_LIMIT = 1.0e6D;
     private static final String NAMESPACE_PREFIX = "cell/";
 
@@ -36,7 +34,7 @@ public final class HexLattice {
     public static Field centerValue(String instanceId, double hexSizeBlocks, Field warpX, Field warpZ, NoiseRegistry registry) {
         Objects.requireNonNull(registry, "registry");
         Centers centers = centers(instanceId, hexSizeBlocks, warpX, warpZ);
-        IrisSampleFit.Profile vanilla = IrisSampleFit.vanilla(TARGET);
+        IrisSampleFit.Profile vanilla = IrisSampleFit.vanilla();
         IrisSampleFit.Profile iris = IrisSampleFit.simplexSlice();
         double factor = VALUE_FREQUENCY * vanilla.correlationLength() / iris.correlationLength();
         String prefix = prefix(instanceId);

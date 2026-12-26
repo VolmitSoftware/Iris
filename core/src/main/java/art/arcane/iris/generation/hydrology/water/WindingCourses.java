@@ -2,6 +2,7 @@ package art.arcane.iris.generation.hydrology.water;
 
 import art.arcane.iris.generation.hydrology.config.IrisMeanderShape;
 import art.arcane.iris.generation.hydrology.grid.CellHash;
+import art.arcane.iris.generation.hydrology.grid.ClosedGround;
 import art.arcane.iris.generation.hydrology.grid.DemGrid;
 import art.arcane.iris.generation.hydrology.plan.WindowKey;
 
@@ -37,17 +38,20 @@ final class WindingCourses {
     private final float[][] catchments;
     private final HydrologyTier[] tiers;
     private final PondLookup ponds;
+    private final ClosedGround closed;
     private final long seed;
     private final int[] main;
     private final Course[] courses;
 
-    private WindingCourses(DemGrid grid, List<ReachTracer.Chain> chains, float[][] catchments, HydrologyTier[] tiers, PondLookup ponds, long seed) {
+    private WindingCourses(DemGrid grid, List<ReachTracer.Chain> chains, float[][] catchments, HydrologyTier[] tiers, PondLookup ponds, ClosedGround closed,
+                                          long seed) {
         this.grid = grid;
         this.chains = chains;
         this.downstream = ReachTracer.downstream(chains);
         this.catchments = catchments;
         this.tiers = tiers;
         this.ponds = ponds;
+        this.closed = closed;
         this.seed = seed;
         this.main = mainFeeders();
         this.courses = new Course[chains.size()];
@@ -58,8 +62,9 @@ final class WindingCourses {
     }
 
     /** The course of every chain, null for chains whose tier does not wind. */
-    static Course[] draw(DemGrid grid, List<ReachTracer.Chain> chains, float[][] catchments, HydrologyTier[] tiers, PondLookup ponds, long seed) {
-        WindingCourses winding = new WindingCourses(grid, chains, catchments, tiers, ponds, seed);
+    static Course[] draw(DemGrid grid, List<ReachTracer.Chain> chains, float[][] catchments, HydrologyTier[] tiers, PondLookup ponds, ClosedGround closed,
+                                          long seed) {
+        WindingCourses winding = new WindingCourses(grid, chains, catchments, tiers, ponds, closed, seed);
         for (int chain = 0; chain < tiers.length; chain++) {
             if (winding.winds(chain) && winding.courses[chain] == null) {
                 winding.drawRiver(winding.mouthOf(chain));
@@ -239,7 +244,7 @@ final class WindingCourses {
                 lateral[point] = swing.at(point * valley.step());
             }
         }
-        double[] open = awayFromPonds(valley, river);
+        double[] open = roomToWind(valley, river);
         for (int point = 0; point < count; point++) {
             double ramp = Math.min(length / 2D, END_CALM * valley.bendLength()[point]);
             double along = point * valley.step();
@@ -300,17 +305,17 @@ final class WindingCourses {
         return WindowKey.containing(grid.blockX(cell), grid.blockZ(cell));
     }
 
-    private double[] awayFromPonds(Valley valley, List<Integer> river) {
+    private double[] roomToWind(Valley valley, List<Integer> river) {
         int count = valley.xs().length;
         double[] open = new double[count];
         Arrays.fill(open, 1D);
-        if (ponds.isEmpty()) {
+        if (ponds.isEmpty() && closed == ClosedGround.NONE) {
             return open;
         }
         int ramp = (int) Math.ceil(SHORE_RAMP / valley.step());
         double halfWidth = tiers[river.get(river.size() - 1)].halfWidth(last(catchments[river.get(river.size() - 1)]));
         for (int point = 0; point < count; point++) {
-            if (!besidePond(valley, point, valley.bendLength()[point] / 4D + halfWidth + SHORE_MARGIN)) {
+            if (!hemmedIn(valley, point, valley.bendLength()[point] / 4D + halfWidth + SHORE_MARGIN)) {
                 continue;
             }
             for (int near = Math.max(0, point - ramp); near <= Math.min(count - 1, point + ramp); near++) {
@@ -320,10 +325,12 @@ final class WindingCourses {
         return open;
     }
 
-    private boolean besidePond(Valley valley, int point, double reach) {
+    private boolean hemmedIn(Valley valley, int point, double reach) {
         double[] normal = valley.normal(point);
         for (double aside = -reach; aside <= reach; aside += SPACING) {
-            if (ponds.at((int) Math.round(valley.xs()[point] + aside * normal[0]), (int) Math.round(valley.zs()[point] + aside * normal[1])) >= 0) {
+            int x = (int) Math.round(valley.xs()[point] + aside * normal[0]);
+            int z = (int) Math.round(valley.zs()[point] + aside * normal[1]);
+            if (ponds.at(x, z) >= 0 || closed.contains(x, z)) {
                 return true;
             }
         }

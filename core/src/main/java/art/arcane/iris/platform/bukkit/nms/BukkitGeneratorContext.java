@@ -8,6 +8,7 @@ import art.arcane.iris.platform.generation.BukkitChunkGenerator;
 import art.arcane.iris.platform.bukkit.BukkitWorldBinding;
 import art.arcane.iris.structure.nativegen.IrisStructurePolicy;
 import art.arcane.iris.structure.nativegen.ImportedFeaturePolicy;
+import art.arcane.iris.structure.nativegen.IrisLandPolicy;
 import art.arcane.iris.structure.nativegen.IrisStructureVolumePolicy;
 import art.arcane.iris.structure.nativegen.NativeStructureOwnershipRecord;
 import art.arcane.iris.structure.nativegen.NativeStructureStartPlan;
@@ -24,6 +25,7 @@ import art.arcane.volmlib.nativelib.terrain.NativeGenerationScope;
 import art.arcane.volmlib.nativelib.terrain.NativeTerrainColumnPolicy;
 import art.arcane.volmlib.nativelib.terrain.NativeStructureBootstrapPolicy;
 import art.arcane.volmlib.nativelib.terrain.feature.NativeImportedFeaturePolicy;
+import art.arcane.volmlib.nativelib.terrain.land.NativeLandPolicy;
 import art.arcane.volmlib.nativelib.terrain.structure.StructureVolumePolicy;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
@@ -66,6 +68,9 @@ public final class BukkitGeneratorContext extends BukkitGenerationPolicy impleme
 
     @Override
     public NativeImportedFeaturePolicy<IrisDimension> importedFeatures() { return new ImportedFeaturePolicy(current()); }
+
+    @Override
+    public NativeLandPolicy<IrisDimension> land() { return new IrisLandPolicy(this::current); }
 
     @Override
     public NativeStructureBootstrapPolicy bootstrap() { return new BukkitStructureBootstrapPolicy(current(), options.world().getName()); }

@@ -56,7 +56,7 @@ public final class IrisHydrologyTerrainSource implements HydrologyTerrainSource,
         this.settings = Objects.requireNonNull(settings, "settings");
         this.pool = pool;
         this.parallelism = Math.max(1, parallelism);
-        this.regions = Objects.requireNonNull(complex.getRegionStream(), "region stream");
+        this.regions = Objects.requireNonNull(complex.getIrisRegionStream(), "region stream");
         this.continents = Objects.requireNonNull(complex.getBridgeStream(), "continent stream");
         this.focus = complex.getFocusBiome();
         this.binding = Objects.requireNonNull(binding, "binding");

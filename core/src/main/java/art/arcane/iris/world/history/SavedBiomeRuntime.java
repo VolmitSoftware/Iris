@@ -1,5 +1,6 @@
 package art.arcane.iris.world.history;
 
+import art.arcane.iris.generation.land.LandBiomes;
 import art.arcane.iris.generation.runtime.GenerationClosedException;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.generation.runtime.IrisEngine;
@@ -646,6 +647,9 @@ public final class SavedBiomeRuntime implements AutoCloseable {
             IrisRegion region = data.getRegionLoader().load(cell.regionKey());
             if (region == null) {
                 region = focusRegions.get(cell.regionKey());
+            }
+            if (biome == null && region != null && region.getLand() != null && cell.biomeKey().indexOf(':') >= 0) {
+                biome = LandBiomes.named(cell.biomeKey());
             }
             if (biome == null || region == null) {
                 throw new SavedBiomeUnavailableException("Historical biome " + cell.biomeKey() + " in region "

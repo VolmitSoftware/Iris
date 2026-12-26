@@ -3,6 +3,7 @@ package art.arcane.iris.generation.locator;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.cave.CaveHost;
 import art.arcane.iris.generation.cave.IrisCave;
+import art.arcane.iris.generation.land.LandBiomes;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.terrain.ShoreBiomeLineages;
 import art.arcane.iris.world.history.GenerationFindCatalog;
@@ -63,7 +64,7 @@ public final class CaveCatalog {
             }
             for (var cave : designs.values()) roots.addAll(cave.biomes());
         }
-        all.removeIf(b -> !roots.contains(b.getLoadKey()) && !(underground
+        all.removeIf(b -> !roots.contains(b.getLoadKey()) && !(!underground && LandBiomes.isLand(b)) && !(underground
                 ? GenerationFindCatalog.hasRetainedCaveBiome(engine, b.getLoadKey())
                 : GenerationFindCatalog.hasRetainedSurfaceBiome(engine, b.getLoadKey())));
         return all;

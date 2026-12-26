@@ -158,8 +158,15 @@
             /** Load keys. The targets receive indices into these lists, 65535 where the region lists no such biome. */
             this.regions = Array.from(world.regions());
             this.biomes = Array.from(world.biomes());
+            /** #rrggbb for the biomes that come with the land of another dimension, empty for those of the pack. */
+            this.colors = Array.from(world.colors());
             /** What the pack has and this does not show: 'rivers', 'terrain3D', 'terrainTransform'. */
             this.missing = Array.from(world.missing());
+            /**
+             * The most blocks between two cells of a grid whose heights show how the ground bends where land from
+             * another dimension begins, 0 where none does.
+             */
+            this.bendStep = world.bendStep();
             /** World Y of the lowest block, of the height limit and of the fluid. */
             this.bottom = world.bottom();
             this.top = world.top();
@@ -189,6 +196,14 @@
             });
             const {x, z, step, width, column = 0, row = 0} = grid;
             guarded(() => this.#world.fill(bits, arrays, x, z, step, column, row, width, from, to));
+        }
+
+        /**
+         * The blocks of the land of another dimension around the column x, z, as its biome usually has them: the fluid
+         * over the ground or an empty name, then the ground from the top down. Empty in a column of Iris.
+         */
+        ground(x, z) {
+            return Array.from(this.#world.ground(x, z));
         }
 
         /** Like the run of a field. */

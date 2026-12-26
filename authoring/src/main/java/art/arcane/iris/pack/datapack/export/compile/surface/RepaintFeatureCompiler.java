@@ -38,7 +38,7 @@ public final class RepaintFeatureCompiler {
     public RepaintFeatureCompiler(PackCompileContext context, ExportedBiomes biomes, BlockStateResolver blocks, FeatureCatalog catalog) {
         this.context = context;
         this.biomes = biomes;
-        this.palettes = new SurfacePalettes(context.namespace(), context.noises(), blocks, context.capabilities().target());
+        this.palettes = new SurfacePalettes(context.namespace(), context.noises(), blocks);
         this.catalog = catalog;
         this.syntax = catalog.syntax();
     }

@@ -2,8 +2,10 @@ package art.arcane.iris.generation.image;
 
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.generation.terrain.IrisDimension;
+import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.generation.terrain.ProceduralTerrainHeightSampler;
 import art.arcane.volmlib.util.collection.KList;
+import art.arcane.volmlib.util.collection.KMap;
 import com.google.gson.Gson;
 import org.junit.Rule;
 import org.junit.Test;
@@ -14,6 +16,9 @@ import java.awt.image.BufferedImage;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
@@ -132,6 +137,36 @@ public class IrisImageMapRuntimeTest {
             assertThrows(IrisImageMapValidationException.class,
                     () -> IrisImageMapRuntime.compile(data, dimension, -64));
             assertEquals(0L, data.getImageLoader().getSize());
+        } finally {
+            data.close();
+        }
+    }
+
+    @Test
+    public void mappedRegionsWithTheSameContentStayApart() throws Exception {
+        File pack = temporaryFolder.newFolder("region-pack");
+        Files.createDirectories(pack.toPath().resolve("regions"));
+        for (String region : List.of("west", "east")) {
+            Files.writeString(pack.toPath().resolve("regions/" + region + ".json"), "{\"name\": \"Twin\"}");
+        }
+        BufferedImage halves = new BufferedImage(2, 1, BufferedImage.TYPE_INT_RGB);
+        halves.setRGB(1, 0, 0xFFFFFF);
+        writeMap(pack, "twins", "twins", halves, new IrisImageMap()
+                .setSource("twins")
+                .setType(IrisImageMapType.COLOR_MAP)
+                .setColors(new KMap<String, String>().qput("#000000", "west").qput("#FFFFFF", "east"))
+                .setOutOfBounds(IrisImageMapOutOfBounds.CLAMP));
+        IrisDimension dimension = new IrisDimension();
+        dimension.getImageMaps().add(new IrisImageMapBinding()
+                .setKey("twins")
+                .setMap("twins")
+                .setApplication(IrisImageMapApplication.REGION));
+        IrisData data = IrisData.openDatapackCompiler(pack);
+        try {
+            IrisImageMapRuntime runtime = IrisImageMapRuntime.compile(data, dimension, -64);
+            assertEquals(Set.of("west", "east"), runtime.getMappedRegions().stream().map(IrisRegion::getLoadKey).collect(Collectors.toSet()));
+            assertEquals("west", runtime.sampleRegion(-1D, 0D).getLoadKey());
+            assertEquals("east", runtime.sampleRegion(1D, 0D).getLoadKey());
         } finally {
             data.close();
         }

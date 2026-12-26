@@ -1,5 +1,7 @@
 package art.arcane.iris.studio.land;
 
+import art.arcane.iris.generation.datapack.pack.FixedNames;
+import art.arcane.iris.generation.datapack.pack.PackFormat;
 import art.arcane.iris.spi.PlatformLand;
 import art.arcane.volmlib.nativelib.terrain.land.NativeLandDimension;
 import art.arcane.volmlib.nativelib.terrain.land.LandFormat;
@@ -27,6 +29,7 @@ public final class FakeLand implements NativeLand, PlatformLand {
     public final Map<String, List<String>> tags = new HashMap<>();
     public final Map<String, LiveBiome> biomes = new HashMap<>();
     public final Map<String, Object> worlds = new HashMap<>();
+    public final Map<String, String> datapackOf = new HashMap<>();
     public final List<String> irisWorlds = new ArrayList<>();
     public final List<String> captured = new ArrayList<>();
     private final Map<String, LandTerrain> unloaded = new HashMap<>();
@@ -35,6 +38,13 @@ public final class FakeLand implements NativeLand, PlatformLand {
     public Object datapacks = new Object();
     public LandFormat format = new LandFormat(129, 0);
     public RuntimeException failure;
+
+    /** The tags that Iris asks every game for hold nothing. */
+    public FakeLand() {
+        FixedNames.biomeTags().forEach(tag -> tags.put("worldgen/biome#" + tag, List.of()));
+        Stream.of(PackFormat.of(48), PackFormat.CURRENT).flatMap(game -> FixedNames.blockTags(game).stream())
+                .forEach(tag -> tags.put("block#" + tag, List.of()));
+    }
 
     public FakeLand put(String registry, String key, String json, LandLoss... losses) {
         registries.computeIfAbsent(registry, ignored -> new TreeMap<>()).put(key, new LandPart(json, List.of(losses)));
@@ -64,6 +74,16 @@ public final class FakeLand implements NativeLand, PlatformLand {
     public List<NativeLandDimension> dimensions() {
         return Stream.concat(terrains.keySet().stream()
                 .map(id -> new NativeLandDimension(id, id, worlds.computeIfAbsent(id, ignored -> new Object()))), stems.stream()).toList();
+    }
+
+    @Override
+    public List<NativeLandDimension> dimensions(String id) {
+        return dimensions().stream().filter(dimension -> dimension.id().equals(id)).toList();
+    }
+
+    @Override
+    public String datapack(String registry, String key) {
+        return datapackOf.getOrDefault(registry + '/' + key, "");
     }
 
     @Override

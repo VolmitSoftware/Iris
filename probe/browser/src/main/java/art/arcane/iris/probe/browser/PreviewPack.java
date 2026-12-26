@@ -299,6 +299,15 @@ public final class PreviewPack {
         }
     }
 
+    /** The text of the land of a dimension. */
+    String land(String dimension, PackProblem.Place user) {
+        String text = files.get(PreviewLand.path(dimension));
+        if (text == null) {
+            throw user.problem(PreviewLand.missing(dimension));
+        }
+        return text;
+    }
+
     String text(String path, PackProblem.Place user) {
         String text = files.get(path);
         if (text == null) {

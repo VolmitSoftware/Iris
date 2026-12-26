@@ -17,6 +17,11 @@ import art.arcane.iris.world.history.GenerationPackFingerprint;
 import art.arcane.iris.world.history.GenerationRegistryContract;
 import art.arcane.iris.world.IrisWorld;
 import art.arcane.iris.generation.mantle.EngineMantle;
+import art.arcane.iris.generation.mantle.ChunkArea;
+import art.arcane.iris.generation.mantle.IrisStructureComponent;
+import art.arcane.iris.generation.mantle.MantleComponent;
+import art.arcane.volmlib.util.mantle.flag.MantleFlag;
+import art.arcane.volmlib.util.mantle.flag.ReservedFlag;
 import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
@@ -35,6 +40,8 @@ import org.mockito.MockedStatic;
 import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashSet;
+import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
@@ -44,6 +51,9 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.locks.LockSupport;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertEquals;
@@ -350,6 +360,49 @@ public class EngineShutdownDrainTest {
             fixture.shutdown.close();
         }
         assertTrue(fixture.engine.closed);
+    }
+
+    @Test
+    public void structureLookAheadEndsBeforeItsHistoryRouterCloses() throws Exception {
+        ShutdownFixture fixture = new ShutdownFixture();
+        CountDownLatch planning = new CountDownLatch(1);
+        CountDownLatch routerClosed = new CountDownLatch(1);
+        AtomicBoolean plannedWithoutRouter = new AtomicBoolean();
+        fixture.planAhead(() -> {
+            planning.countDown();
+            await(fixture.engine.getClosing()::get);
+            plannedWithoutRouter.set(awaitQuietly(routerClosed, 200L));
+        });
+        doAnswer(invocation -> {
+            routerClosed.countDown();
+            return null;
+        }).when(fixture.engine).closeAttachedGenerationHistoryRuntimeRouter();
+        CompletableFuture<Void> planned = fixture.engine.prepareStructures(new ChunkArea(0, 0, 31, 31), () -> true);
+        assertTrue(planning.await(5, TimeUnit.SECONDS));
+
+        try (MockedStatic<NativeStructureOwnershipStore> ownership = mockStatic(NativeStructureOwnershipStore.class)) {
+            fixture.shutdown.close();
+        }
+
+        planned.get(5, TimeUnit.SECONDS);
+        assertFalse("A structure was planned after its router had closed", plannedWithoutRouter.get());
+        assertTrue(fixture.engine.closed);
+    }
+
+    private static void await(BooleanSupplier condition) {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5L);
+        while (!condition.getAsBoolean()) {
+            assertTrue("The engine never closed", System.nanoTime() < deadline);
+            LockSupport.parkNanos(TimeUnit.MILLISECONDS.toNanos(1L));
+        }
+    }
+
+    private static boolean awaitQuietly(CountDownLatch latch, long milliseconds) {
+        try {
+            return latch.await(milliseconds, TimeUnit.MILLISECONDS);
+        } catch (InterruptedException interruption) {
+            throw new IllegalStateException(interruption);
+        }
     }
 
     @Test
@@ -936,6 +989,27 @@ public class EngineShutdownDrainTest {
             setField(engine, "runtimeBuilder", builder);
             when(engine.getGenerationHistoryRuntimeRouter()).thenReturn(Optional.empty());
             return kernel;
+        }
+
+        private void planAhead(Runnable answer) throws Exception {
+            EngineBackgroundTasks tasks = new EngineBackgroundTasks();
+            tasks.openBackgroundTaskAdmission();
+            GenerationSessionManager admitted = new GenerationSessionManager();
+            setField(engine, "backgroundTasks", tasks);
+            setField(engine, "generationSessions", admitted);
+            setField(engine, "structureLookAheads", new HashSet<>());
+            setField(engine, "nativeStructureVolumeQueriesEnabled", new AtomicBoolean());
+            when(engine.getGenerationSessions()).thenReturn(admitted);
+            when(engine.getActiveGenerationRuntimeBinding()).thenReturn(new IrisEngine.GenerationRuntimeBinding(engine, generation));
+            IrisStructureComponent structures = mock(IrisStructureComponent.class);
+            doAnswer(invocation -> {
+                invocation.<Consumer<Runnable>>getArgument(1).accept(answer);
+                return null;
+            }).when(structures).plan(any(), any());
+            when(mantle.getRegisteredComponents()).thenReturn(Map.<MantleFlag, MantleComponent>of(ReservedFlag.JIGSAW, structures));
+            doCallRealMethod().when(engine).acquireGenerationLease(anyString());
+            doCallRealMethod().when(engine).prepareStructures(any(), any());
+            doCallRealMethod().when(engine).awaitStructureLookAhead();
         }
 
         private void attachHistory(GenerationHistory history) throws Exception {

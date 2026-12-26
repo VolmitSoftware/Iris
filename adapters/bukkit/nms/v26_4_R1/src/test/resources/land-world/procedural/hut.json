@@ -1,0 +1,8 @@
+{
+  "variants": 2,
+  "seed": 4,
+  "materials": [{"role": "wall", "block": "minecraft:mangrove_planks"}],
+  "parts": [
+    {"building": {"width": 9, "depth": 9, "storeys": [1, 2], "storeyHeight": 4, "doors": [{"width": 1}], "roofs": [{"shape": "GABLE", "pitch": 1}]}}
+  ]
+}

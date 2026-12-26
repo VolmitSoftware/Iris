@@ -20,11 +20,14 @@ package art.arcane.iris.generation.runtime;
 
 import art.arcane.volmlib.nativelib.terrain.structure.NativeStructureVolume;
 
+import art.arcane.iris.generation.land.LandMissingException;
+import art.arcane.iris.generation.land.LandSource;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.mantle.CustomBlockOwnership;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockPoint;
 import art.arcane.iris.world.history.SavedTerrainChunk;
 
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import art.arcane.iris.generation.mantle.MantleComponent;
 import art.arcane.volmlib.util.collection.KList;
@@ -103,6 +106,13 @@ public interface EnginePlatformHooks {
      */
     default boolean shouldRefuseGeneration(Engine engine) {
         return false;
+    }
+
+    /** Where the dimensions come from whose land regions show. */
+    default LandSource landSource(Engine engine) {
+        return dimension -> {
+            throw new LandMissingException(dimension, List.of());
+        };
     }
 
     default boolean shouldGenerateMantleComponent(Engine engine, MantleComponent component) {

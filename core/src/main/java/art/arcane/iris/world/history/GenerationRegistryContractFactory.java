@@ -409,13 +409,15 @@ public final class GenerationRegistryContractFactory {
     ) {
         return customBiomeSemanticJson(
                 customBiome,
-                entityKey -> contentGate == null || contentGate.entity(entityKey) != KeyStatus.MISSING
+                entityKey -> contentGate == null || contentGate.entity(entityKey) != KeyStatus.MISSING,
+                particleKey -> contentGate == null || contentGate.particle(particleKey) != KeyStatus.MISSING
         );
     }
 
     private static String customBiomeSemanticJson(
             IrisBiomeCustom customBiome,
-            Predicate<String> includeEntity
+            Predicate<String> includeEntity,
+            Predicate<String> includeParticle
     ) {
         IrisBiomeCustom requiredBiome = Objects.requireNonNull(customBiome, "customBiome");
         JsonObject authored = new JsonObject();
@@ -437,7 +439,8 @@ public final class GenerationRegistryContractFactory {
             authored.addProperty("foliageColor", customBiomeColor(requiredBiome.getFoliageColor()));
         }
         IrisBiomeCustomParticle particle = requiredBiome.getAmbientParticle();
-        if (particle != null && particle.getParticleKey() != null) {
+        if (particle != null && particle.getParticleKey() != null
+                && includeParticle.test(particle.getParticleKey())) {
             JsonObject authoredParticle = new JsonObject();
             authoredParticle.addProperty("type", particle.getParticleKey());
             authoredParticle.addProperty("rarity", particle.getRarity());
@@ -1525,6 +1528,7 @@ public final class GenerationRegistryContractFactory {
         private final GenerationRegistryContract contract;
         private final UnaryOperator<String> resourceKeyFactory;
         private final Set<String> includedEntities;
+        private final Set<String> includedParticles;
         private final Map<String, Map<IrisBiomeCustom, String>> resolved = new LinkedHashMap<>();
 
         public CustomBiomeResourceResolver(
@@ -1534,6 +1538,7 @@ public final class GenerationRegistryContractFactory {
             this.contract = Objects.requireNonNull(contract, "contract");
             this.resourceKeyFactory = Objects.requireNonNull(resourceKeyFactory, "resourceKeyFactory");
             Set<String> entities = new HashSet<>();
+            Set<String> particles = new HashSet<>();
             for (Map.Entry<GenerationRegistryContract.PhysicalResourceKey, GenerationRegistryContract.GeneratedSource>
                     entry : contract.generatedSources().entrySet()) {
                 GenerationRegistryContract.GeneratedSource source = entry.getValue();
@@ -1545,8 +1550,12 @@ public final class GenerationRegistryContractFactory {
                 for (IrisBiomeCustomSpawn spawn : frozenBiome.getSpawns()) {
                     entities.add(spawn.getTypeKey());
                 }
+                if (frozenBiome.getAmbientParticle() != null) {
+                    particles.add(frozenBiome.getAmbientParticle().getParticleKey());
+                }
             }
             includedEntities = Set.copyOf(entities);
+            includedParticles = Set.copyOf(particles);
         }
 
         public synchronized String resolve(String dimensionKey, IrisBiomeCustom customBiome) throws IOException {
@@ -1561,7 +1570,7 @@ public final class GenerationRegistryContractFactory {
                 return existing;
             }
             String semanticFingerprint = fingerprintCustomBiomeAuthoredDefinition(
-                    customBiomeSemanticJson(requiredBiome, includedEntities::contains)
+                    customBiomeSemanticJson(requiredBiome, includedEntities::contains, includedParticles::contains)
             );
             String resourceKey = resourceKeyFactory.apply(fingerprintCustomBiomeIdentity(
                     semanticFingerprint,

@@ -47,7 +47,7 @@ record MantleGroundSpace(MantleWriter writer, int minHeight) implements GroundSp
 
     @Override
     public boolean isOpen(int x, int y, int z) {
-        return writer.isCarved(x, y - minHeight, z);
+        return writer.isCarved(x, y - minHeight, z) || writer.isLandCave(x, y - minHeight, z);
     }
 
     @Override

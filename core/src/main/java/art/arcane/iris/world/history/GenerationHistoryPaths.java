@@ -41,6 +41,12 @@ public final class GenerationHistoryPaths {
         return new GenerationHistoryPaths(dimensionRoot);
     }
 
+    /** Whether a folder is the pack that a world keeps for the chunks of one time. */
+    public static boolean isEpochPack(Path pack) {
+        Path epochs = pack.getParent() == null ? null : pack.getParent().getParent();
+        return pack.endsWith(PACK_DIRECTORY_NAME) && epochs != null && epochs.endsWith(EPOCHS_DIRECTORY_NAME);
+    }
+
     public Path dimensionRoot() {
         return dimensionRoot;
     }

@@ -18,6 +18,8 @@
 
 package art.arcane.iris.generation.stage;
 
+import art.arcane.iris.generation.land.LandColumns;
+import art.arcane.iris.generation.land.LandPlan;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.EngineAssignedModifier;
 import art.arcane.iris.generation.runtime.GenerationFailures;
@@ -64,8 +66,12 @@ public class IrisPostModifier extends EngineAssignedModifier<NativeBlockState> {
         boolean slabs = dimension.isPostProcessingSlabs();
         PostChanges changes = new PostChanges();
         context.setPostChanges(changes);
+        LandColumns land = context.landColumns();
         for (int i = 0; i < width; i++) {
             for (int j = 0; j < depth; j++) {
+                if (land != null && land.owner(i, j) != LandPlan.IRIS) {
+                    continue;
+                }
                 try {
                     post(i, j, sync, i + x, j + z, context, heights, rivers, planeWidth, walls, slabs, changes);
                 } catch (Throwable e) {

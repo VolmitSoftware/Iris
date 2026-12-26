@@ -20,6 +20,7 @@ package art.arcane.iris.probe;
 
 import art.arcane.iris.generation.bake.BakePlane;
 import art.arcane.iris.generation.bake.GeneratorEvaluations;
+import art.arcane.iris.generation.land.LandSource;
 import art.arcane.iris.generation.mantle.IrisCaveCarver3D;
 import art.arcane.iris.pack.datapack.DataVersion;
 import art.arcane.iris.pack.loading.IrisData;
@@ -40,6 +41,7 @@ import art.arcane.iris.generation.concurrent.MultiBurst;
 import art.arcane.iris.generation.hydrology.engine.HydrologyPregeneration;
 import art.arcane.iris.generation.hydrology.plan.WindowKey;
 import art.arcane.iris.generation.terrain.IrisDimension;
+import art.arcane.iris.probe.studio.StudioLands;
 import art.arcane.iris.world.IrisWorld;
 import art.arcane.iris.world.history.GenerationHistory;
 import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;
@@ -122,6 +124,10 @@ public final class GenerationProbe {
     }
 
     private static final class InertPlatformHooks implements EnginePlatformHooks {
+        @Override
+        public LandSource landSource(Engine engine) {
+            return new StudioLands(engine.getData().getDataFolder().toPath());
+        }
     }
 
     record ProbeConfiguration(File packSource, String dimensionKey, int warmupChunks, int measuredChunks,

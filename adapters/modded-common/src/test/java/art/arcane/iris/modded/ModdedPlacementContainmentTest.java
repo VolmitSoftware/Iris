@@ -1,5 +1,6 @@
 package art.arcane.iris.modded;
 
+import art.arcane.volmlib.nativelib.minecraft26_2.land.NativeLandStructures;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeFeatureBiomeSource;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeModdedImportedFeatures;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeModdedStructureStage;
@@ -249,7 +250,7 @@ public class ModdedPlacementContainmentTest {
         when(world.getBiome(any())).thenReturn(biome);
         when(world.getUncachedBiome(anyInt(), anyInt(), anyInt())).thenReturn(biome);
         NativeModdedStructureStage<Object, StructureStartPlan, Ownership> stage = new NativeModdedStructureStage<>(
-                new NativeModdedStructureStage.Options<>(mock(ChunkGenerator.class), () -> null, policy));
+                new NativeModdedStructureStage.Options<>(mock(ChunkGenerator.class), () -> null, policy, mock(NativeLandStructures.class)));
         AtomicInteger placed = new AtomicInteger();
         try (MockedStatic<WorldgenTerrainHeightmaps> heights = mockStatic(WorldgenTerrainHeightmaps.class);
              MockedStatic<NativeStructureOwnershipRecovery> ownership = mockStatic(NativeStructureOwnershipRecovery.class);

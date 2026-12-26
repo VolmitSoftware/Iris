@@ -21,6 +21,8 @@ import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisDimensionCarvingResolver;
 import art.arcane.iris.generation.context.IrisContext;
 import art.arcane.iris.generation.locator.BiomeSearchFilter;
+import art.arcane.iris.generation.land.LandRuntime;
+import art.arcane.iris.structure.nativegen.LandBiomeHolders;
 import art.arcane.volmlib.util.collection.KMap;
 import art.arcane.volmlib.util.math.RNG;
 import org.bukkit.block.Biome;
@@ -53,6 +55,7 @@ public final class BukkitBiomePolicy<H, V> implements NativeBiomeSourcePolicy<H>
     private final NativeBiomeRegistry<H, V> biomeRegistry;
     private final Supplier<NativeBiomeRegistry<H, V>> possibleBiomeRegistry;
     private final H fallbackBiome;
+    private final LandBiomeHolders<H> landBiomes;
     private final ConcurrentHashMap<RuntimeNoiseKey, H> noiseBiomeCache = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<RuntimeNoiseKey, H> structureBiomeCache = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<RuntimeColumnKey, H> surfaceStructureBiomeCache = new ConcurrentHashMap<>();
@@ -67,6 +70,7 @@ public final class BukkitBiomePolicy<H, V> implements NativeBiomeSourcePolicy<H>
         this.biomeCustomRegistry = registry;
         this.biomeRegistry = biomeCustomRegistry;
         this.fallbackBiome = resolveFallbackBiome(this.biomeRegistry, this.biomeCustomRegistry);
+        this.landBiomes = new LandBiomeHolders<>(key -> resolveBiomeHolder(this.biomeRegistry, key));
         if (engine instanceof IrisEngine irisEngine) {
             irisEngine.addGenerationRuntimeRetirementListener(this::evictRuntimeCaches);
         }
@@ -191,8 +195,12 @@ public final class BukkitBiomePolicy<H, V> implements NativeBiomeSourcePolicy<H>
             runtimeBiomeState();
             NativeBiomeRegistry<H, V> customRegistry = biomeCustomRegistry;
             NativeBiomeRegistry<H, V> worldRegistry = Objects.requireNonNull(possibleBiomeRegistry.get(), "possible biome registry");
-            return Set.copyOf(getAllBiomes(
+            Set<H> biomes = new HashSet<>(getAllBiomes(
                     customRegistry, worldRegistry, engine, includeDimensionStack));
+            if (includeDimensionStack) {
+                biomes.addAll(new LandBiomeHolders<>(key -> resolveBiomeHolder(worldRegistry, key)).possible(engine.getCacheID(), land()));
+            }
+            return Set.copyOf(biomes);
         }
     }
 
@@ -386,13 +394,9 @@ public final class BukkitBiomePolicy<H, V> implements NativeBiomeSourcePolicy<H>
         }
         try (lease; IrisContext.Scope ignored = IrisContext.open(engine, lease.sessionId(), null)) {
             prepareVisibleBiomeBatch();
-            Set<H> candidates = new HashSet<>();
-            for (H biome : getVisibleBiomes(
-                    biomeCustomRegistry, biomeRegistry, engine, fallbackBiome)) {
-                if (query.allowed().test(biome)) {
-                    candidates.add(biome);
-                }
-            }
+            Set<H> candidates = landBiomes.possible(engine.getCacheID(), land());
+            candidates.addAll(getVisibleBiomes(biomeCustomRegistry, biomeRegistry, engine, fallbackBiome));
+            candidates.removeIf(query.allowed().negate());
             if (candidates.isEmpty()) {
                 return null;
             }
@@ -416,6 +420,9 @@ public final class BukkitBiomePolicy<H, V> implements NativeBiomeSourcePolicy<H>
         int quartX = blockX >> 2;
         int quartZ = blockZ >> 2;
         int minHeight = engine.getWorld().minHeight();
+        if (landBiomes.nowhere(engine.getCacheID(), land(), quartX << 2, quartZ << 2) != null) {
+            return blockY -> locateVisibleBiomeHolder(quartX, blockY >> 2, quartZ);
+        }
         BiomeSearchFilter.Column column = filter.column(quartX << 2, quartZ << 2);
         return blockY -> column.admits(((blockY >> 2) << 2) - minHeight)
                 ? locateVisibleBiomeHolder(quartX, blockY >> 2, quartZ)
@@ -558,7 +565,12 @@ public final class BukkitBiomePolicy<H, V> implements NativeBiomeSourcePolicy<H>
             if (cachedHolder != null) {
                 return cachedHolder;
             }
-            H resolvedHolder = resolveNaturalSurfaceStructureBiomeHolder(x, z);
+            H resolvedHolder;
+            try {
+                resolvedHolder = ProvisionalSampling.memoizable(() -> resolveNaturalSurfaceStructureBiomeHolder(x, z));
+            } catch (ProvisionalSampling.Unmemoizable provisional) {
+                return provisional.value();
+            }
             H existingHolder = naturalSurfaceStructureBiomeCache.putIfAbsent(
                     columnKey, resolvedHolder);
             if (existingHolder != null) {
@@ -588,6 +600,10 @@ public final class BukkitBiomePolicy<H, V> implements NativeBiomeSourcePolicy<H>
     private H resolveSurfaceStructureBiomeHolder(int x, int z) {
         int blockX = x << 2;
         int blockZ = z << 2;
+        H nowhere = landBiomes.nowhere(engine.getCacheID(), land(), blockX, blockZ);
+        if (nowhere != null) {
+            return nowhere;
+        }
         IrisBiome irisBiome = resolveSurfaceStructureBiome(engine, blockX, blockZ);
         if (irisBiome == null) {
             throw new IllegalStateException("Iris returned no surface structure biome at block "
@@ -605,6 +621,10 @@ public final class BukkitBiomePolicy<H, V> implements NativeBiomeSourcePolicy<H>
     private H resolveNaturalSurfaceStructureBiomeHolder(int x, int z) {
         int blockX = x << 2;
         int blockZ = z << 2;
+        H nowhere = landBiomes.nowhere(engine.getCacheID(), land(), blockX, blockZ);
+        if (nowhere != null) {
+            return nowhere;
+        }
         IrisBiome irisBiome = engine.getComplex().getNaturalTrueBiomeStream().get(blockX, blockZ);
         if (irisBiome == null) {
             throw new IllegalStateException("Iris returned no natural structure biome at block "
@@ -729,6 +749,10 @@ public final class BukkitBiomePolicy<H, V> implements NativeBiomeSourcePolicy<H>
         return lease;
     }
 
+    private LandRuntime land() {
+        return engine.getComplex().getLand();
+    }
+
     private boolean isRuntimeAvailable() {
         return !engine.isClosed() && engine.getComplex() != null;
     }
@@ -752,6 +776,7 @@ public final class BukkitBiomePolicy<H, V> implements NativeBiomeSourcePolicy<H>
 
     private void evictRuntimeCaches(int runtimeId) {
         runtimeBiomeStates.remove(runtimeId);
+        landBiomes.evictRuntime(runtimeId);
         noiseBiomeCache.keySet().removeIf(key -> key.runtimeId() == runtimeId);
         structureBiomeCache.keySet().removeIf(key -> key.runtimeId() == runtimeId);
         surfaceStructureBiomeCache.keySet().removeIf(key -> key.runtimeId() == runtimeId);
@@ -790,6 +815,10 @@ public final class BukkitBiomePolicy<H, V> implements NativeBiomeSourcePolicy<H>
     }
 
     private H resolveStructureBiomeHolder(int x, int y, int z) {
+        H nowhere = landBiomes.nowhere(engine.getCacheID(), land(), x << 2, z << 2);
+        if (nowhere != null) {
+            return nowhere;
+        }
         BiomeResolution resolution = resolveStructureBiomeResolution(x, y, z);
         if (resolution == null) {
             throw new IllegalStateException("Iris returned no structure biome at quart "
@@ -841,6 +870,11 @@ public final class BukkitBiomePolicy<H, V> implements NativeBiomeSourcePolicy<H>
                 blockX, blockY, blockZ);
         if (historicalKey.isPresent()) {
             return resolvePhysicalBiomeHolder(historicalKey.get());
+        }
+        H land = chunk == null ? landBiomes.at(engine.getCacheID(), complex.getLand(), blockX, blockY, blockZ)
+                : chunk.land == null ? null : chunk.land.at(x & 3, blockY, z & 3);
+        if (land != null) {
+            return land;
         }
         BiomeResolution resolution = resolveBiomeResolution(
                 x, y, z, resolverState, true, stackLayout, chunk);
@@ -1155,6 +1189,7 @@ public final class BukkitBiomePolicy<H, V> implements NativeBiomeSourcePolicy<H>
         private final DimensionStackContext stackContext;
         private final int worldMinHeight;
         private final boolean subterrain;
+        private final LandBiomeHolders.Chunk<H> land;
         private final RuntimeBiomeState<H, V> runtimeState;
         private final int[] hostHeights = new int[COLUMNS];
         private final boolean[] hostHeightResolved = new boolean[COLUMNS];
@@ -1173,6 +1208,7 @@ public final class BukkitBiomePolicy<H, V> implements NativeBiomeSourcePolicy<H>
             this.stackContext = engine.getDimensionStackContext();
             this.worldMinHeight = engine.getWorld().minHeight();
             this.subterrain = !engine.subterrainAbsentInChunk(chunkX, chunkZ);
+            this.land = landBiomes.chunk(engine.getCacheID(), complex.getLand(), chunkX, chunkZ);
             this.runtimeState = runtimeBiomeState();
         }
 

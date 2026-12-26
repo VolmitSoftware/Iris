@@ -4,13 +4,16 @@ import art.arcane.iris.pack.loading.IrisRegistrant;
 import art.arcane.iris.generation.runtime.IrisEngine;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.biome.IrisBiome;
+import art.arcane.iris.generation.locator.LandBiomeSampler;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.volmlib.util.collection.KList;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
@@ -23,7 +26,12 @@ public final class GenerationFindCatalog {
     }
 
     public static KList<IrisBiome> biomes(Engine engine) {
-        return merge(engine.getAllBiomes(), retained(engine).biomes);
+        List<IrisBiome> active = new ArrayList<>(engine.getAllBiomes());
+        LandBiomeSampler land = LandBiomeSampler.of(engine);
+        if (land != null) {
+            active.addAll(land.biomes());
+        }
+        return merge(active, retained(engine).biomes);
     }
 
     public static IrisBiome biome(Engine engine, String key) {

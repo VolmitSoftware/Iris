@@ -100,7 +100,7 @@ public final class DefaultCellularStyleLowering implements CellularStyleLowering
         Field first = CellularLibrary.build(request.instanceId() + "/cells", cell, null, null, cellMode, request.registry()).cellValue();
         Field second = new Field.Shared(request.modePrefix() + "cells_second", secondValue(first));
         CellularWarp.Offsets fracture = CellularWarp.fracture(request.modePrefix(), first, second, SIMPLEX_CELL_FRACTURE * request.zoom());
-        return CellularLookalike.smoothStyle(request.modeId(), NoiseStyle.SIMPLEX, request.zoom(), fracture.x(), fracture.z(), request.registry(), request.target());
+        return CellularLookalike.smoothStyle(request.modeId(), NoiseStyle.SIMPLEX, request.zoom(), fracture.x(), fracture.z(), request.registry());
     }
 
     private Field simplexVascular(Request request) {
@@ -114,7 +114,7 @@ public final class DefaultCellularStyleLowering implements CellularStyleLowering
     }
 
     private Field white(Request request) {
-        return new Field.Shared(request.prefix() + "white", CellHashNoise.white(request.instanceId(), request.registry(), request.target()));
+        return new Field.Shared(request.prefix() + "white", CellHashNoise.white(request.instanceId(), request.registry()));
     }
 
     private Field hexagon(Request request) {
@@ -133,7 +133,7 @@ public final class DefaultCellularStyleLowering implements CellularStyleLowering
     }
 
     private Field smooth(Request request, NoiseStyle style, CellularWarp.Offsets warp) {
-        return CellularLookalike.smoothStyle(request.instanceId(), style, request.zoom(), warp.x(), warp.z(), request.registry(), request.target());
+        return CellularLookalike.smoothStyle(request.instanceId(), style, request.zoom(), warp.x(), warp.z(), request.registry());
     }
 
     private CellularWarp.Offsets warp(Request request) {
@@ -144,7 +144,7 @@ public final class DefaultCellularStyleLowering implements CellularStyleLowering
         if (signature == null) {
             return CellularWarp.NONE;
         }
-        return CellularWarp.signature(request.prefix(), signature, request.zoom(), request.registry(), request.target());
+        return CellularWarp.signature(request.prefix(), signature, request.zoom(), request.registry());
     }
 
     private CellularWarp.Offsets userWarp(Request request) {
@@ -296,10 +296,6 @@ public final class DefaultCellularStyleLowering implements CellularStyleLowering
                            NoiseRegistry registry, ExportCapabilities capabilities) {
         private double zoom() {
             return style.getZoom();
-        }
-
-        private DataVersion target() {
-            return capabilities.target();
         }
 
         private String prefix() {

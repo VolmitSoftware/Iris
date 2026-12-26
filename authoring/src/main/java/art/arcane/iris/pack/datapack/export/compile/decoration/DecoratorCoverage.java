@@ -1,8 +1,8 @@
 package art.arcane.iris.pack.datapack.export.compile.decoration;
 
+import art.arcane.iris.generation.datapack.noise.NoiseParameters;
+import art.arcane.iris.generation.datapack.noise.NormalNoise;
 import art.arcane.iris.generation.noise.IrisGeneratorStyle;
-import art.arcane.iris.pack.datapack.DataVersion;
-import art.arcane.iris.pack.datapack.export.compile.noise.VanillaNoiseModel;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.volmlib.util.math.RNG;
 import art.arcane.volmlib.util.noise.CNG;
@@ -35,13 +35,13 @@ final class DecoratorCoverage {
         return measure((x, z) -> generator.fitDouble(0.0, 1.0, x / zoom, z / zoom) <= chance);
     }
 
-    static Pattern pattern(Coverage coverage, DataVersion target) {
-        VanillaNoiseModel model = VanillaNoiseModel.create(PATTERN_NOISE, PATTERN_OCTAVE, PATTERN_AMPLITUDES, 0L, target);
+    static Pattern pattern(Coverage coverage) {
+        NormalNoise noise = NormalNoise.forWorld(PATTERN_NOISE, NoiseParameters.plain(PATTERN_OCTAVE, PATTERN_AMPLITUDES), 0L);
         double[] sorted = new double[GRID * GRID];
         int index = 0;
         for (int i = 0; i < GRID; i++) {
             for (int j = 0; j < GRID; j++) {
-                sorted[index++] = model.sample(i * STEP_X * VANILLA_SCALE, VANILLA_Y * VANILLA_SCALE, j * STEP_Z * VANILLA_SCALE);
+                sorted[index++] = noise.get(i * STEP_X * VANILLA_SCALE, VANILLA_Y * VANILLA_SCALE, j * STEP_Z * VANILLA_SCALE);
             }
         }
         Arrays.sort(sorted);
@@ -50,7 +50,7 @@ final class DecoratorCoverage {
         int upper = Math.min(sorted.length - 1, lower + 1);
         double threshold = sorted[lower] + (sorted[upper] - sorted[lower]) * (position - lower);
         double clamped = Math.max(-MAX_THRESHOLD, Math.min(MAX_THRESHOLD, threshold));
-        Coverage vanilla = measure((x, z) -> model.sample(x * VANILLA_SCALE, VANILLA_Y * VANILLA_SCALE, z * VANILLA_SCALE) < clamped);
+        Coverage vanilla = measure((x, z) -> noise.get(x * VANILLA_SCALE, VANILLA_Y * VANILLA_SCALE, z * VANILLA_SCALE) < clamped);
         return new Pattern(clamped, VANILLA_SCALE * vanilla.patch() / coverage.patch());
     }
 

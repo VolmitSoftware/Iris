@@ -1,6 +1,7 @@
 package art.arcane.iris.generation.hydrology.water;
 
 import art.arcane.iris.generation.hydrology.grid.CellHash;
+import art.arcane.iris.generation.hydrology.grid.ClosedGround;
 import art.arcane.iris.generation.hydrology.grid.DemGrid;
 import art.arcane.iris.generation.hydrology.grid.HeightLattice;
 import art.arcane.iris.generation.hydrology.grid.HydrologySampleBuffer;
@@ -39,10 +40,12 @@ final class ReachFitter {
 
     private final HeightLattice fine;
     private final PondLookup ponds;
+    private final ClosedGround closed;
 
     ReachFitter(HeightLattice fine, PondLookup ponds) {
         this.fine = fine;
         this.ponds = ponds;
+        this.closed = fine.source().closed();
     }
 
     Fitted fit(DemGrid grid, int[] cells, float[] cellCatchment, HydrologyTier tier, long shapeSeed, boolean drainsToTheSea) {
@@ -195,7 +198,7 @@ final class ReachFitter {
         double amplitude = Math.clamp(amplitudeScale * (halfWidth + 1f), MEANDER_MIN, MEANDER_MAX);
         double wavelength = Math.clamp(MEANDER_WAVELENGTH_WIDTHS * 2D * (halfWidth + 1f), MEANDER_WAVELENGTH_MIN, MEANDER_WAVELENGTH_MAX);
         double ramp = Math.min(line.length() / 2D, wavelength / 2D);
-        float[] open = awayFromPonds(line, tangents, (float) amplitude + halfWidth + SHORE_MARGIN);
+        float[] open = roomToWind(line, tangents, (float) amplitude + halfWidth + SHORE_MARGIN);
         double[] damping = dampOnSlopes ? slopeDamping(line) : null;
         float[] offsets = new float[count];
         for (int point = 1; point < count - 1; point++) {
@@ -220,7 +223,7 @@ final class ReachFitter {
         }
         double wavelength = KinoshitaBends.wavelength(bends, halfWidth);
         double[] lateral = KinoshitaBends.offsets(line.length(), bends, halfWidth, bendSize(line, bends.steepSlope()), shapeSeed);
-        float[] open = awayFromPonds(line, tangents, (float) (wavelength / 4D) + halfWidth + SHORE_MARGIN);
+        float[] open = roomToWind(line, tangents, (float) (wavelength / 4D) + halfWidth + SHORE_MARGIN);
         double ramp = Math.min(line.length() / 2D, wavelength / 4D);
         float[] xs = line.xs().clone();
         float[] zs = line.zs().clone();
@@ -268,11 +271,11 @@ final class ReachFitter {
         return damping;
     }
 
-    private float[] awayFromPonds(Line line, Tangents tangents, float reach) {
+    private float[] roomToWind(Line line, Tangents tangents, float reach) {
         int count = line.xs().length;
         float[] open = new float[count];
         Arrays.fill(open, 1f);
-        if (ponds.isEmpty()) {
+        if (ponds.isEmpty() && closed == ClosedGround.NONE) {
             return open;
         }
         int nodes = (int) Math.ceil(reach / SPACING);
@@ -280,7 +283,9 @@ final class ReachFitter {
         for (int point = 0; point < count; point++) {
             for (int node = -nodes; node <= nodes && !beside[point]; node++) {
                 float offset = node * SPACING;
-                beside[point] = ponds.at(Math.round(line.xs()[point] - offset * tangents.z()[point]), Math.round(line.zs()[point] + offset * tangents.x()[point])) >= 0;
+                int x = Math.round(line.xs()[point] - offset * tangents.z()[point]);
+                int z = Math.round(line.zs()[point] + offset * tangents.x()[point]);
+                beside[point] = ponds.at(x, z) >= 0 || closed.contains(x, z);
             }
         }
         for (int point = 0; point < count; point++) {
@@ -319,7 +324,7 @@ final class ReachFitter {
         for (int index = 0; index < count; index++) {
             int pond = ponds.at(nodeX[index] * step, nodeZ[index] * step);
             ground[index] = pond < 0 ? samples.height()[index] : Math.max(samples.height()[index], ponds.pond(pond).level());
-            blocked[index] = pond >= 0 || samples.ocean()[index];
+            blocked[index] = pond >= 0 || samples.ocean()[index] || samples.closed(index);
         }
         return new Reads(span, ground, samples.ocean(), blocked);
     }

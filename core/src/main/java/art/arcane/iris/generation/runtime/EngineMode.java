@@ -18,6 +18,7 @@
 
 package art.arcane.iris.generation.runtime;
 
+import art.arcane.iris.generation.land.LandPainter;
 import art.arcane.iris.generation.concurrent.BurstExecutor;
 import art.arcane.iris.generation.concurrent.MultiBurst;
 import art.arcane.iris.generation.context.ChunkContext;
@@ -51,10 +52,21 @@ public interface EngineMode extends Staged {
     default void generateTerrain(int x, int z, Hunk<NativeBlockState> blocks, Hunk<NativeBiome> biomes,
                                  boolean multicore, ChunkContext context) {
         context.setTerrainBiomeOutput(biomes);
-        for (EngineStage stage : getTerrainStages()) {
-            stage.generate(x, z, blocks, biomes, multicore, context);
+        if (context.isAllLand()) {
+            generateLandMatter(x, z, multicore, context);
+        } else {
+            for (EngineStage stage : getTerrainStages()) {
+                stage.generate(x, z, blocks, biomes, multicore, context);
+            }
+        }
+        if (context.landColumns() != null) {
+            LandPainter.paint(getEngine(), x >> 4, z >> 4, blocks, biomes);
         }
         getTransitionStage().generate(x, z, blocks, biomes, multicore, context);
+    }
+
+    /** Prepares what the content stages need in a chunk that Iris makes no terrain in. */
+    default void generateLandMatter(int x, int z, boolean multicore, ChunkContext context) {
     }
 
     /**

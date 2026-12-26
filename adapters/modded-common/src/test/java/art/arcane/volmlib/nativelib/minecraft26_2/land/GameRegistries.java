@@ -2,6 +2,7 @@ package art.arcane.volmlib.nativelib.minecraft26_2.land;
 
 import net.minecraft.SharedConstants;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.RegistryDataLoader;
@@ -16,12 +17,8 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Stream;
 
-/**
- * The registries of vanilla as a server has them, from the data inside the game's jar.
- *
- * @param reading the same with the tags of blocks, which only a started server has bound
- */
-record GameRegistries(RegistryAccess.Frozen access, HolderLookup.Provider reading) {
+/** The registries of vanilla as a started server has them, from the data inside the game's jar. */
+record GameRegistries(RegistryAccess.Frozen access) {
     static GameRegistries load(PackResources... datapacks) {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
@@ -29,12 +26,12 @@ record GameRegistries(RegistryAccess.Frozen access, HolderLookup.Provider readin
         try (MultiPackResourceManager resources = new MultiPackResourceManager(PackType.SERVER_DATA,
                 Stream.concat(Stream.of(ServerPacksSource.createVanillaPackSource().fullResources()), Arrays.stream(datapacks)).toList())) {
             RegistryAccess.Frozen builtins = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
-            List<HolderLookup.RegistryLookup<?>> tagged = TagLoader.buildUpdatedLookups(builtins,
-                    TagLoader.loadTagsForExistingRegistries(resources, builtins));
+            List<Registry.PendingTags<?>> tags = TagLoader.loadTagsForExistingRegistries(resources, builtins);
+            List<HolderLookup.RegistryLookup<?>> tagged = TagLoader.buildUpdatedLookups(builtins, tags);
             RegistryAccess.Frozen loaded = RegistryDataLoader.load(resources, tagged, registries, Runnable::run).join();
+            tags.forEach(Registry.PendingTags::apply);
             return new GameRegistries(new RegistryAccess.ImmutableRegistryAccess(
-                    Stream.concat(builtins.registries(), loaded.registries())).freeze(),
-                    HolderLookup.Provider.create(Stream.concat(tagged.stream(), loaded.listRegistries())));
+                    Stream.concat(builtins.registries(), loaded.registries())).freeze());
         }
     }
 }

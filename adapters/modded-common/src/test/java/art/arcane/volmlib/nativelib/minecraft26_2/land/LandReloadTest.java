@@ -72,7 +72,7 @@ public class LandReloadTest {
         }
         GameRegistries reloaded = GameRegistries.load(new PathPackResources(
                 new PackLocationInfo("land", Component.literal("land"), PackSource.DEFAULT, Optional.empty()), directory));
-        RegistryOps<JsonElement> reading = RegistryOps.create(JsonOps.INSTANCE, reloaded.reading());
+        RegistryOps<JsonElement> reading = RegistryOps.create(JsonOps.INSTANCE, reloaded.access());
         SortedMap<String, JsonElement> again = new TreeMap<>();
         for (ResourceKey<LevelStem> key : dimensions.keySet()) {
             JsonElement dimension = files.get("data/minecraft/dimension/" + key.identifier().getPath() + ".json");

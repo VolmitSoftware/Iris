@@ -20,8 +20,8 @@ package art.arcane.iris.pack.validation;
 import java.util.Locale;
 
 /**
- * Registry a pack key is checked against by the {@link ContentGate}. Sounds and particles are absent on purpose: the
- * platform SPI exposes no registry for them and an unknown effect already plays nothing.
+ * Registry a pack key is checked against by the {@link ContentGate}. Sounds are absent on purpose: an unknown sound
+ * plays nothing.
  */
 public enum CompatRegistry {
     BLOCK,
@@ -30,7 +30,8 @@ public enum CompatRegistry {
     BIOME,
     STRUCTURE,
     ENCHANTMENT,
-    POTION_EFFECT;
+    POTION_EFFECT,
+    PARTICLE;
 
     public String label() {
         return name().toLowerCase(Locale.ROOT).replace('_', ' ');

@@ -212,6 +212,8 @@ public final class StudioPackTest {
         assertChanges("a block", true, true);
         write("weather/rain.json", "{}");
         assertChanges("a folder this version does not know", true, true);
+        write("land/hills/world.land", "{\"packs\":[]}");
+        assertChanges("the land of another dimension", true, true);
     }
 
     @Test

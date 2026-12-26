@@ -1,7 +1,11 @@
 package art.arcane.iris.probe;
 
+import art.arcane.iris.generation.datapack.biome.LandBiome;
+import art.arcane.iris.generation.datapack.pack.DataFiles;
+import art.arcane.iris.generation.datapack.terrain.LandDimension;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
+import art.arcane.iris.platform.land.ServerLands;
 import art.arcane.iris.spi.PlatformLand;
 import art.arcane.iris.studio.land.LandCapture;
 import art.arcane.iris.studio.land.LandDimensions;
@@ -19,22 +23,28 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.levelgen.WorldDimensions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import org.bukkit.craftbukkit.CraftWorld;
 import org.bukkit.generator.ChunkGenerator;
 import org.junit.ClassRule;
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.SortedMap;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static org.junit.Assert.assertEquals;
@@ -44,6 +54,9 @@ import static org.junit.Assert.assertSame;
 public final class LandServer264Test {
     @ClassRule
     public static final PaperRegistryIsolation registryIsolation = new PaperRegistryIsolation();
+
+    @Rule
+    public final TemporaryFolder world = new TemporaryFolder();
 
     private static final String OVERWORLD = HeadlessLand.VANILLA.get(0);
     /** What Iris puts into the registry for each of its worlds. */
@@ -68,6 +81,11 @@ public final class LandServer264Test {
                 world.bake(stems.freeze()).dimensionsRegistryAccess().registries())).freeze();
     }
 
+    private static Set<String> read(DataFiles files, String dimension) {
+        return LandDimension.load(files, dimension, LandDimension.NORMAL, 1L).biomes().stream().map(LandBiome::id)
+                .collect(Collectors.toCollection(TreeSet::new));
+    }
+
     @Test
     public void capture_onlyIrisWorlds_hasTheDimensionsOfTheRegistry() throws Exception {
         ChunkGenerator iris = Mockito.mock(ChunkGenerator.class, Mockito.withSettings().extraInterfaces(PlatformChunkGenerator.class));
@@ -81,6 +99,9 @@ public final class LandServer264Test {
             Mockito.when(server.registryAccess()).thenReturn(registries);
             List<ServerLevel> levels = List.of(level(OVERWORLD, iris), level("iris:survival", iris));
             Mockito.when(server.getAllLevels()).thenReturn(levels);
+            Mockito.when(server.getLevel(Level.OVERWORLD)).thenReturn(levels.get(0));
+            ResourceManager datapacks = Mockito.mock(ResourceManager.class);
+            Mockito.when(server.getResourceManager()).thenReturn(datapacks);
             Optional<NativeLand> natives = Optional.of(new NativeLandImpl());
             adapters.when(() -> NativeAdapters.find(NativeLand.class)).thenReturn(natives);
             PlatformLand land = new BukkitPlatform().land().orElseThrow();
@@ -93,6 +114,9 @@ public final class LandServer264Test {
                 LandCapture capture = LandCapture.of(land, shown.get(dimension));
                 assertEquals(List.of(), capture.missing());
                 assertEquals(vanilla.capture(dimension).files(), capture.files());
+                for (int start = 0; start < 2; start++) {
+                    assertEquals(capture.biomes(), read(new ServerLands(land, world.getRoot().toPath()).files(dimension), dimension));
+                }
             }
         }
     }

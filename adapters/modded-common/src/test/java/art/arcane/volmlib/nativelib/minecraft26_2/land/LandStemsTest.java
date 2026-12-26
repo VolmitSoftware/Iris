@@ -1,5 +1,8 @@
 package art.arcane.volmlib.nativelib.minecraft26_2.land;
 
+import art.arcane.iris.generation.datapack.biome.LandBiome;
+import art.arcane.iris.generation.datapack.terrain.LandDimension;
+import art.arcane.iris.platform.land.ServerLands;
 import art.arcane.iris.spi.PlatformLand;
 import art.arcane.iris.studio.land.LandDimensions;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeGeneratorHandle;
@@ -126,6 +129,10 @@ public class LandStemsTest {
         RegistryAccess.Frozen registries = started(game, saved, replaced, iris);
         when(server.registryAccess()).thenReturn(registries);
         when(server.getAllLevels()).thenReturn(List.of(levels));
+        for (ServerLevel level : levels) {
+            ResourceKey<Level> key = level.dimension();
+            when(server.getLevel(key)).thenReturn(level);
+        }
         when(server.getResourceManager()).thenReturn(new MultiPackResourceManager(PackType.SERVER_DATA, packs));
         when(server.getWorldGenSettings()).thenReturn(new WorldGenSettings(WorldOptions.testWorldWithRandomSeed(), saved));
         return new NativeModdedLand(NativeModdedServer.fromHandle(server), mock(NativeModdedLoader.class));
@@ -140,9 +147,8 @@ public class LandStemsTest {
         return level;
     }
 
-    private static Map<String, LandTerrain> shown(NativeModdedLand land) {
-        Map<String, LandTerrain> shown = new LinkedHashMap<>();
-        for (NativeLandDimension dimension : new LandDimensions(new PlatformLand() {
+    private static PlatformLand platform(NativeModdedLand land) {
+        return new PlatformLand() {
             @Override
             public NativeLand game() {
                 return land;
@@ -152,7 +158,12 @@ public class LandStemsTest {
             public boolean madeByIris(NativeLandDimension candidate) {
                 return NativeModdedLand.generator(candidate, NativeGeneratorOwner.class) != null;
             }
-        }).all()) {
+        };
+    }
+
+    private static Map<String, LandTerrain> shown(NativeModdedLand land) {
+        Map<String, LandTerrain> shown = new LinkedHashMap<>();
+        for (NativeLandDimension dimension : new LandDimensions(platform(land)).all()) {
             shown.put(dimension.id(), land.terrain(dimension));
         }
         return shown;
@@ -187,6 +198,21 @@ public class LandStemsTest {
         assertEquals("minecraft:amplified", generator(overworld).get("settings").getAsString());
         assertEquals(1, overworld.losses().size());
         assertTrue(overworld.losses().get(0).reason(), overworld.losses().get(0).reason().startsWith("The dimension file of broken cannot be read: "));
+    }
+
+    @Test
+    public void replacedOverworld_isLandThatAnIrisWorldCanRead() throws IOException {
+        pack("terralith", DESERT);
+        NativeModdedLand land = land(List.of(LevelStem.OVERWORLD), irisLevel(Level.OVERWORLD));
+        assertEquals("terralith", land.datapack("dimension", "minecraft:overworld"));
+        assertEquals("", land.datapack("dimension", "minecraft:the_end"));
+        ServerLands lands = new ServerLands(platform(land), folder.getRoot().toPath().resolve("world"));
+        assertEquals(List.of("minecraft:desert"), biomes(lands, "minecraft:overworld"));
+        assertEquals(5, biomes(lands, "minecraft:the_nether").size());
+    }
+
+    private static List<String> biomes(ServerLands lands, String dimension) {
+        return LandDimension.load(lands.files(dimension), dimension, LandDimension.NORMAL, 1L).biomes().stream().map(LandBiome::id).toList();
     }
 
     @Test
@@ -228,7 +254,7 @@ public class LandStemsTest {
             netherRule = JsonParser.parseString(land.element("worldgen/material_rule", netherRule.getAsString()).json());
             nether.add(version.ruleField(), netherRule);
         }
-        Object modRule = version.rule(NoiseGeneratorSettings.DIRECT_CODEC.parse(RegistryOps.create(JsonOps.INSTANCE, game.reading()), nether)
+        Object modRule = version.rule(NoiseGeneratorSettings.DIRECT_CODEC.parse(RegistryOps.create(JsonOps.INSTANCE, game.access()), nether)
                 .getOrThrow());
         MaterialRuleManager.mods = fallback -> modRule;
         LandTerrain overworld = shown(land).get("minecraft:overworld");

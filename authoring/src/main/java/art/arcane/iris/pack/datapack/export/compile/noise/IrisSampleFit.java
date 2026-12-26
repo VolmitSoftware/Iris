@@ -1,7 +1,8 @@
 package art.arcane.iris.pack.datapack.export.compile.noise;
 
+import art.arcane.iris.generation.datapack.noise.NoiseParameters;
+import art.arcane.iris.generation.datapack.noise.NormalNoise;
 import art.arcane.iris.generation.noise.NoiseStyle;
-import art.arcane.iris.pack.datapack.DataVersion;
 import art.arcane.volmlib.util.math.RNG;
 import art.arcane.volmlib.util.noise.CNG;
 import art.arcane.volmlib.util.noise.CNGFactory;
@@ -51,8 +52,8 @@ final class IrisSampleFit {
         return PROFILES.computeIfAbsent("simplex_slice", ignored -> simplexSliceProfile());
     }
 
-    static Profile vanilla(DataVersion target) {
-        return PROFILES.computeIfAbsent("vanilla/" + target.name(), ignored -> vanillaProfile(target));
+    static Profile vanilla() {
+        return PROFILES.computeIfAbsent("vanilla", ignored -> vanillaProfile());
     }
 
     static double[] quantiles(double[] sorted, int intervals) {
@@ -82,11 +83,11 @@ final class IrisSampleFit {
         return measure(samplers, UNIT_STEP, UNIT_ROW_SPACING, UNIT_MARGINAL_SPACING);
     }
 
-    private static Profile vanillaProfile(DataVersion target) {
+    private static Profile vanillaProfile() {
         List<DoubleBinaryOperator> samplers = new ArrayList<>(VANILLA_SEEDS);
         for (int index = 0; index < VANILLA_SEEDS; index++) {
-            VanillaNoiseModel model = VanillaNoiseModel.create(FIT_NOISE, 0, List.of(1.0D), seed(index), target);
-            samplers.add((x, z) -> model.sample(x, VANILLA_PLANE, z));
+            NormalNoise noise = NormalNoise.forWorld(FIT_NOISE, NoiseParameters.plain(0, List.of(1.0D)), seed(index));
+            samplers.add((x, z) -> noise.get(x, VANILLA_PLANE, z));
         }
         return measure(samplers, UNIT_STEP, UNIT_ROW_SPACING, UNIT_MARGINAL_SPACING);
     }

@@ -1,0 +1,8 @@
+{
+  "name": "Country",
+  "landBiomes": ["hills", "crags"],
+  "seaBiomes": ["sea"],
+  "shoreBiomes": ["shore"],
+  "caveBiomes": ["cave"],
+  "hydrologyPolicy": {"rainfall": 1.5}
+}

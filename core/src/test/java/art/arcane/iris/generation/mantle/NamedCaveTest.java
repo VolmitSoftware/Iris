@@ -11,6 +11,8 @@ import art.arcane.iris.generation.cave.IrisCave;
 import art.arcane.iris.generation.cave.TestSettings;
 import art.arcane.iris.generation.hydrology.underground.WaterCave;
 import art.arcane.iris.generation.hydrology.underground.WaterCaveCorridor;
+import art.arcane.iris.generation.land.LandRuntime;
+import art.arcane.iris.testsupport.BoxLand;
 import art.arcane.iris.testsupport.TestWaterCaves;
 import art.arcane.volmlib.util.matter.MatterCavern;
 import org.junit.Test;
@@ -167,7 +169,7 @@ public class NamedCaveTest {
                 boolean opened = index >= 8 * 256 && index < 110 * 256 && corridor.openness(index >> 4 & 15, index >> 8, index & 15) > 0D;
                 beside[index] = opened ? new MatterCavern(true, "noise", (byte) 3) : null;
             }
-            new NamedCaveCarving(engine()).carve(x, 0, terrain(surface, corridor), new Cells(beside), new IrisDimensionCarvingResolver.State());
+            new NamedCaveCarving(engine()).carve(x, 0, terrain(surface, corridor, null), new Cells(beside), new IrisDimensionCarvingResolver.State());
             for (int index = 0; index < dry.length; index++) {
                 double openness = corridor.openness(index >> 4 & 15, index >> 8, index & 15);
                 if (openness <= 0D) {
@@ -176,6 +178,41 @@ public class NamedCaveTest {
                 } else if (openness >= 1D && dry[index] != null) {
                     assertNotNull("the hall closes away from the water", beside[index]);
                     kept++;
+                }
+            }
+        }
+        assertTrue("closed " + closed + ", kept " + kept, closed > 2_000 && kept > 2_000);
+    }
+
+    @Test
+    public void roomsStaySixBlocksOfRockAwayFromLandOfAnotherDimension() {
+        IrisCave hall = TestSettings.of(IrisCave.class, """
+                {"seed":11,"cavern":{"coverage":0.6,"size":48,"height":30},"depth":{"min":-40,"max":30}}
+                """);
+        hall.setLoadKey("hall");
+        IrisBiome biome = new IrisBiome();
+        biome.setCaveBindings(new CaveHost.Bindings(null, List.of(hall)));
+        IrisBiome[] surface = new IrisBiome[256];
+        Arrays.fill(surface, biome);
+        BoxLand land = new BoxLand(48, new BoxLand.Box(4, -200, 400, 200));
+        LandRuntime runtime = mock(LandRuntime.class);
+        when(runtime.plan()).thenReturn(land);
+        int closed = 0;
+        int kept = 0;
+        for (int x = -64; x < 64; x += 16) {
+            MatterCavern[] alone = new MatterCavern[128 * 256];
+            new NamedCaveCarving(engine()).carve(x, 0, terrain(surface), new Cells(alone), new IrisDimensionCarvingResolver.State());
+            MatterCavern[] beside = new MatterCavern[128 * 256];
+            new NamedCaveCarving(engine()).carve(x, 0, terrain(surface, WaterCaveCorridor.NONE, CaveLandRoom.of(runtime, x >> 4, 0)), new Cells(beside),
+                    new IrisDimensionCarvingResolver.State());
+            for (int index = 0; index < alone.length; index++) {
+                int blockX = x + (index >> 4 & 15);
+                if (blockX >= 4 - 6) {
+                    assertNull("open at " + blockX, beside[index]);
+                    closed += alone[index] == null ? 0 : 1;
+                } else if (blockX < 4 - 16) {
+                    assertEquals("away from the land at " + blockX, alone[index] == null, beside[index] == null);
+                    kept += beside[index] == null ? 0 : 1;
                 }
             }
         }
@@ -240,16 +277,16 @@ public class NamedCaveTest {
     }
 
     private static NamedCaveCarving.Terrain terrain(IrisBiome[] surface) {
-        return terrain(surface, WaterCaveCorridor.NONE);
+        return terrain(surface, WaterCaveCorridor.NONE, null);
     }
 
-    private static NamedCaveCarving.Terrain terrain(IrisBiome[] surface, WaterCaveCorridor corridor) {
+    private static NamedCaveCarving.Terrain terrain(IrisBiome[] surface, WaterCaveCorridor corridor, double[] landRoom) {
         int[] top = new int[256];
         Arrays.fill(top, 120);
         long[] wet = new long[256];
         Arrays.fill(wet, SurfaceFluidBoundaryPlan.boundary(Integer.MAX_VALUE, Integer.MAX_VALUE));
         return new NamedCaveCarving.Terrain(top, wet, null, null, null, 0, new IrisRegion[256], surface, new IrisBiome[256],
-                corridor);
+                corridor, landRoom);
     }
 
     private record Cells(MatterCavern[] cells) implements CaveCellSink {

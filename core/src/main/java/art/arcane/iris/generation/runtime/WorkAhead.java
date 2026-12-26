@@ -23,6 +23,7 @@ import art.arcane.iris.generation.context.IrisContext;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletionException;
 
 /** Lets other threads help with answers one is about to ask for one after the other. */
@@ -60,7 +61,7 @@ public final class WorkAhead {
         for (MultiBurst.Claim claim : claims.reversed()) {
             try {
                 claim.join();
-            } catch (CompletionException ignored) {
+            } catch (CompletionException | CancellationException ignored) {
                 // It fails again where it is asked for.
             }
         }

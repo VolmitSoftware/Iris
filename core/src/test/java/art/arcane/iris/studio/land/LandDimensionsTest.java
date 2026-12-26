@@ -12,7 +12,11 @@ public class LandDimensionsTest {
     private final FakeLand game = new FakeLand();
 
     private List<String> found() {
-        return new LandDimensions(game).all().stream().map(NativeLandDimension::world).map(String.class::cast).toList();
+        List<NativeLandDimension> all = new LandDimensions(game).all();
+        for (NativeLandDimension each : game.dimensions()) {
+            assertEquals(all.stream().filter(dimension -> dimension.id().equals(each.id())).findFirst(), LandDimensions.find(game, each.id()));
+        }
+        return all.stream().map(NativeLandDimension::world).map(String.class::cast).toList();
     }
 
     @Test

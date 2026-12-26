@@ -27,9 +27,12 @@ import art.arcane.volmlib.util.json.JSONArray;
 import art.arcane.volmlib.util.json.JSONObject;
 
 import java.io.File;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -38,6 +41,9 @@ final class PackDimensionValidator {
     private static final String STYLE_SNIPPET_TYPE = "style";
     private static final String RANGE_SNIPPET_TYPE = "range";
     private static final Pattern RESOURCE_KEY = Pattern.compile("[a-z0-9_.-]+:[a-z0-9/._-]+");
+    static final List<String> REPLACED_BY_LAND = List.of("landBiomes", "seaBiomes", "shoreBiomes", "caveBiomes",
+            "caves", "caveProfile", "hydrologyPolicy");
+    static final List<String> REFUSED_BESIDE_LAND = List.of("terrainTransform", "dimensionStack", "upperDimension");
     private static final int VANILLA_OVERWORLD_MIN_Y = -64;
     private static final int VANILLA_OVERWORLD_MAX_Y = 320;
 
@@ -53,6 +59,8 @@ final class PackDimensionValidator {
             dimensionKeys.add(PackValidationIo.deriveKey(dimensionsFolder, dimensionFile));
         }
 
+        Map<String, JSONObject> dimensions = new LinkedHashMap<>();
+        Map<String, String> regionsWithLand = new HashMap<>();
         for (File dimFile : dimensionFiles) {
             String dimensionKey = PackValidationIo.deriveKey(dimensionsFolder, dimFile);
             JSONObject dimJson;
@@ -63,6 +71,7 @@ final class PackDimensionValidator {
                 continue;
             }
 
+            dimensions.put(dimensionKey, dimJson);
             validateImportedStructurePolicy(dimensionKey, dimJson, blockingErrors);
             validateImportedFeatureHeight(packFolder, dimensionKey, dimJson, warnings);
             validateDimensionHeights(packFolder, dimensionKey, dimJson, blockingErrors);
@@ -103,12 +112,16 @@ final class PackDimensionValidator {
                     continue;
                 }
 
+                validateRegionLand(regionKey, regionJson, blockingErrors);
+                if (regionJson.has("land")) {
+                    regionsWithLand.putIfAbsent(dimensionKey, regionKey);
+                }
                 // Sea, shore and cave lists may be empty; land is what every other list falls back to.
                 int landBiomes = countBiomeRefs(regionJson, "landBiomes", biomesFolder, regionKey, warnings);
                 countBiomeRefs(regionJson, "seaBiomes", biomesFolder, regionKey, warnings);
                 countBiomeRefs(regionJson, "shoreBiomes", biomesFolder, regionKey, warnings);
                 countBiomeRefs(regionJson, "caveBiomes", biomesFolder, regionKey, warnings);
-                if (landBiomes == 0) {
+                if (landBiomes == 0 && !regionJson.has("land")) {
                     blockingErrors.add("Region '" + regionKey + "' has no landBiomes; every region needs at least one land biome.");
                 }
                 resolvedRegions++;
@@ -116,6 +129,68 @@ final class PackDimensionValidator {
 
             if (resolvedRegions == 0) {
                 blockingErrors.add("Dimension '" + dimensionKey + "' has no resolvable regions.");
+            }
+        }
+        dimensions.forEach((key, dimension) -> validateLandDimension(key, dimension, regionsWithLand, blockingErrors));
+    }
+
+    /** Land of another dimension fills whole columns, so its dimension cannot be changed as a whole or stacked. */
+    private static void validateLandDimension(String dimensionKey, JSONObject dimension, Map<String, String> regionsWithLand,
+                                              List<String> errors) {
+        String context = "Dimension '" + dimensionKey + "'";
+        String upper = dimension.optString("upperDimension", "none");
+        boolean hasUpper = upper != null && !upper.isEmpty() && !upper.equalsIgnoreCase("none");
+        String region = regionsWithLand.get(dimensionKey);
+        if (region != null) {
+            for (String field : REFUSED_BESIDE_LAND) {
+                if (field.equals("upperDimension") ? hasUpper : dimension.has(field) && !dimension.isNull(field)) {
+                    errors.add(context + " cannot use " + field + ", because its region '" + region + "' takes its land from another dimension.");
+                }
+            }
+        }
+        if (hasUpper) {
+            validateLandLayer(context + " upperDimension", upper, regionsWithLand, errors);
+        }
+        JSONObject stack = dimension.optJSONObject("dimensionStack");
+        JSONArray layers = stack == null ? null : stack.optJSONArray("dimensions");
+        for (int layer = 0; layers != null && layer < layers.length(); layer++) {
+            if (!dimensionKey.equals(layers.opt(layer))) {
+                validateLandLayer(context + " dimensionStack", layers.optString(layer, ""), regionsWithLand, errors);
+            }
+        }
+    }
+
+    private static void validateLandLayer(String context, String layer, Map<String, String> regionsWithLand, List<String> errors) {
+        String region = regionsWithLand.get(layer);
+        if (region != null) {
+            errors.add(context + " cannot use '" + layer + "', because its region '" + region + "' takes its land from another dimension.");
+        }
+    }
+
+    private static void validateRegionLand(String regionKey, JSONObject region, List<String> errors) {
+        if (!region.has("land")) {
+            return;
+        }
+        String context = "Region '" + regionKey + "' land";
+        JSONObject land = region.optJSONObject("land");
+        if (land == null) {
+            errors.add(context + " must be an object.");
+            return;
+        }
+        String dimension = land.optString("dimension", "");
+        if (!RESOURCE_KEY.matcher(dimension).matches()) {
+            errors.add(context + ".dimension must be a dimension key such as minecraft:overworld, but was '" + dimension + "'.");
+            return;
+        }
+        validateFiniteNumber(land, "bend", PackLimits.MIN_LAND_BEND, PackLimits.MAX_LAND_BEND, context, errors);
+        validateInteger(land, "border", PackLimits.MIN_LAND_BORDER, PackLimits.MAX_LAND_BORDER, context, errors);
+        for (String field : REPLACED_BY_LAND) {
+            Object value = region.opt(field);
+            boolean empty = value == null || region.isNull(field)
+                    || value instanceof JSONArray list && list.length() == 0
+                    || value instanceof JSONObject object && object.length() == 0;
+            if (!empty) {
+                errors.add("Region '" + regionKey + "' takes its land from " + dimension + ", so it cannot set " + field + ".");
             }
         }
     }

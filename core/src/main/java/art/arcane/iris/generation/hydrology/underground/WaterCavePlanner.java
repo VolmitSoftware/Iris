@@ -1,6 +1,7 @@
 package art.arcane.iris.generation.hydrology.underground;
 
 import art.arcane.iris.generation.hydrology.grid.CellHash;
+import art.arcane.iris.generation.hydrology.grid.ClosedGround;
 import art.arcane.iris.generation.hydrology.grid.DemGrid;
 import art.arcane.iris.generation.hydrology.grid.HeightLattice;
 import art.arcane.iris.generation.hydrology.grid.HydrologySampleBuffer;
@@ -37,7 +38,9 @@ public final class WaterCavePlanner {
 
     /** @param arms the sea inlets of the window */
     public Planned plan(WindowKey window, DemGrid natural, HydrologySampleBuffer samples, ShapedNetwork network, List<Reach> owned, List<Reach> arms) {
+        ClosedGround closed = fine.source().closed();
         List<WaterCave> caves = new ArrayList<>(grottos.plan(window, natural, samples, network, arms));
+        caves.removeIf(cave -> cave.enters(closed));
         List<Reach> water = new ArrayList<>(network.reaches());
         water.addAll(arms);
         List<Reach> reaches = new ArrayList<>(owned);
@@ -55,7 +58,8 @@ public final class WaterCavePlanner {
                         : settings.underground().sinkingRivers().linkChance();
                 if (CellHash.unit(CellHash.mix(cave.id(), SALT_LINK, 0, 0)) < chance) {
                     WaterCave.Tunnel tunnel = tunnels.find(cave, caves, cave.kind() == WaterCave.Kind.GROTTO ? 1 : sinking.bottom());
-                    caves.set(index, tunnel == null ? cave : cave.leadingOn(tunnel));
+                    WaterCave led = tunnel == null ? cave : cave.leadingOn(tunnel);
+                    caves.set(index, led.enters(closed) ? cave : led);
                 }
             }
         }

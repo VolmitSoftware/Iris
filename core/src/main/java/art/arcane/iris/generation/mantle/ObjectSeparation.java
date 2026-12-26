@@ -52,6 +52,11 @@ final class ObjectSeparation {
     @FunctionalInterface
     interface SurfacePlacements {
         List<IrisObjectPlacement> at(int chunkX, int chunkZ);
+
+        /** Whether a placement of the chunk may stand on this column of it. */
+        default boolean allows(int chunkX, int chunkZ, IrisObjectPlacement placement, int x, int z) {
+            return true;
+        }
     }
 
     /** Where a chunk would place, in block coordinates, with the random that picks and places the object there. */
@@ -160,7 +165,7 @@ final class ObjectSeparation {
         RNG rng = new RNG(chunkSeed(chunkX, chunkZ, placement.getPlace().hashCode()));
         int x = (chunkX << CHUNK_SHIFT) + rng.nextInt(CHUNK_WIDTH_BLOCKS);
         int z = (chunkZ << CHUNK_SHIFT) + rng.nextInt(CHUNK_WIDTH_BLOCKS);
-        if (!rng.chance(chanceAt(placement, x, z))) {
+        if (!rng.chance(chanceAt(placement, x, z)) || !surfacePlacements.allows(chunkX, chunkZ, placement, x, z)) {
             return Optional.empty();
         }
         return Optional.of(new Candidate(x, z, rng.nextLong(), rng));

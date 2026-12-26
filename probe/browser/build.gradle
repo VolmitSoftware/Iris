@@ -66,6 +66,7 @@ dependencies {
     toolsImplementation(libs.teavm.tooling)
     testImplementation(project(':probe'))
     testImplementation(project(':core'))
+    testImplementation(testFixtures(project(':core')))
     testImplementation('com.github.VolmitSoftware.VolmLib:volmlib-shared:master-SNAPSHOT') {
         transitive = false
     }
@@ -126,12 +127,14 @@ tasks.named('compileTestJava', JavaCompile).configure {
 
 tasks.named('test', Test).configure {
     FileCollection built = files(browserModule)
+    FileCollection registries = files(project(':adapters:bukkit:nms:v26_4_R1').tasks.named('studioRegistries'))
     classpath += underTest
-    inputs.files(built)
+    inputs.files(built, registries)
     inputs.dir('src/test/pack')
     inputs.dir('src/test/javascript')
     // The sine of a processor differs from the one of the JDK in its last digit, which static noise turns into another value.
     jvmArgs('--add-modules', 'jdk.incubator.vector', '-XX:+UnlockDiagnosticVMOptions',
         '-XX:DisableIntrinsic=_dsin,_dcos,_dtan,_dexp,_dlog,_dlog10,_dpow')
-    jvmArgumentProviders.add({ ["-Diris.browser.module=${built.singleFile.absolutePath}".toString()] } as CommandLineArgumentProvider)
+    jvmArgumentProviders.add({ ["-Diris.browser.module=${built.singleFile.absolutePath}".toString(),
+                                "-Diris.studio.registries=${registries.singleFile.absolutePath}/registries.json".toString()] } as CommandLineArgumentProvider)
 }

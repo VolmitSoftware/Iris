@@ -32,6 +32,7 @@ import art.arcane.iris.generation.decoration.IrisDepositGenerator;
 import art.arcane.iris.generation.decoration.IrisDepositHeightDistribution;
 import art.arcane.iris.generation.decoration.IrisDepositPlacementScope;
 import art.arcane.iris.generation.decoration.IrisDepositVariant;
+import art.arcane.iris.generation.land.LandRuntime;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisDimensionCarvingResolver;
 import art.arcane.iris.structure.object.IrisObject;
@@ -79,14 +80,14 @@ public class IrisDepositModifier extends EngineAssignedModifier<NativeBlockState
     }
 
     public void generateDeposits(Hunk<NativeBlockState> terrain, int x, int z, boolean multicore, ChunkContext context) {
-        IrisRegion region = context.getRegion().get(7, 7);
-        IrisBiome biome = context.getBiome().get(7, 7);
-        List<IrisDepositGenerator> generators = new ArrayList<>(
-                getDimension().getDeposits().size() + region.getDeposits().size() + biome.getDeposits().size());
-        generators.addAll(getDimension().getDeposits());
-        generators.addAll(region.getDeposits());
-        generators.addAll(biome.getDeposits());
-        if (generators.isEmpty()) {
+        LandRuntime land = getComplex().getLand();
+        boolean hasLand = LandOres.hasLand(land, x, z);
+        if (hasLand) {
+            new LandOres(land, getDimension(), PackRuntime.of(getEngine(), getData()), getEngine().getSeedManager().getTerrain(),
+                    getEngine().getMinHeight(), terrain).write(x, z, context);
+        }
+        List<DepositSource> sources = DepositSource.of(getDimension(), context, hasLand);
+        if (sources.isEmpty()) {
             return;
         }
 
@@ -99,13 +100,13 @@ public class IrisDepositModifier extends EngineAssignedModifier<NativeBlockState
         PreparationContext preparation = null;
         Throwable callerFailure = null;
         try {
-            List<DepositPlan> plans = new ArrayList<>(generators.size());
+            List<DepositPlan> plans = new ArrayList<>(sources.size());
             AboveTerrainHosts aboveTerrainHosts = new AboveTerrainHosts(terrain, context);
             PackRuntime runtime = PackRuntime.of(getEngine(), getData());
             int attempts = 0;
-            for (int i = 0; i < generators.size(); i++) {
+            for (int i = 0; i < sources.size(); i++) {
                 try {
-                    DepositPlan plan = plan(generators.get(i), rng.nextParallelRNG(seed * (i + 1L)), context, runtime);
+                    DepositPlan plan = plan(sources.get(i), rng.nextParallelRNG(seed * (i + 1L)), context, runtime);
                     if (plan.attempts() == 0 || footprintsMissTerrain(plan, highestSurface)
                             || plan.generator().getPlacementScope() == IrisDepositPlacementScope.ABOVE_TERRAIN
                             && !aboveTerrainHosts.present(plan.generator().getSurfaceClearance())) {
@@ -114,7 +115,7 @@ public class IrisDepositModifier extends EngineAssignedModifier<NativeBlockState
                     plans.add(plan);
                     attempts += plan.attempts();
                 } catch (Throwable e) {
-                    GenerationFailures.skipPlacement(e, "deposit", String.valueOf(generators.get(i).getPalette()), x << 4, -1, z << 4, "none");
+                    GenerationFailures.skipPlacement(e, "deposit", String.valueOf(sources.get(i).generator().getPalette()), x << 4, -1, z << 4, "none");
                 }
             }
             if (attempts == 0) {
@@ -211,7 +212,7 @@ public class IrisDepositModifier extends EngineAssignedModifier<NativeBlockState
     }
 
     public void generate(IrisDepositGenerator k, MantleChunk chunk, Hunk<NativeBlockState> data, RNG rng, int cx, int cz, boolean safe, HeightMap he, ChunkContext context) {
-        DepositPlan plan = plan(k, rng, context, PackRuntime.of(getEngine(), getData()));
+        DepositPlan plan = plan(new DepositSource(k, null, null), rng, context, PackRuntime.of(getEngine(), getData()));
         if (plan.attempts() == 0) {
             return;
         }
@@ -233,13 +234,14 @@ public class IrisDepositModifier extends EngineAssignedModifier<NativeBlockState
         return lowest > (long) highestSurface - Math.max(0, generator.getSurfaceClearance());
     }
 
-    private DepositPlan plan(IrisDepositGenerator generator, RNG rng, ChunkContext context, PackRuntime runtime) {
+    private DepositPlan plan(DepositSource source, RNG rng, ChunkContext context, PackRuntime runtime) {
+        IrisDepositGenerator generator = source.generator();
         if (generator.getSpawnChance() < rng.d()) {
-            return new DepositPlan(generator, runtime, rng.getSeed(), false, 0);
+            return new DepositPlan(source, runtime, rng.getSeed(), false, 0);
         }
         boolean ore = generator.isOre(getData());
         int attempts = rng.i(generator.getMinPerChunk(), generator.getMaxPerChunk() + 1);
-        return new DepositPlan(generator, runtime, rng.getSeed(), ore,
+        return new DepositPlan(source, runtime, rng.getSeed(), ore,
                 attempts == 0 || surfaceBiomeMayMatch(generator, context) ? attempts : 0);
     }
 
@@ -321,6 +323,9 @@ public class IrisDepositModifier extends EngineAssignedModifier<NativeBlockState
 
         int x = clumpRng.i(min, max + 1);
         int z = clumpRng.i(min, max + 1);
+        if (!plan.source().holds(context, x, z)) {
+            return null;
+        }
         int terrainSurface = getDepositTerrainSurface(cx, cz, x, z, he, context);
         int height = terrainScoped
                 ? depositSurfaceLimit(terrainSurface, k.getSurfaceClearance())
@@ -702,7 +707,10 @@ public class IrisDepositModifier extends EngineAssignedModifier<NativeBlockState
         }
     }
 
-    private record DepositPlan(IrisDepositGenerator generator, PackRuntime runtime, long seed, boolean ore, int attempts) {
+    private record DepositPlan(DepositSource source, PackRuntime runtime, long seed, boolean ore, int attempts) {
+        private IrisDepositGenerator generator() {
+            return source.generator();
+        }
     }
 
     private static final class HostStates {

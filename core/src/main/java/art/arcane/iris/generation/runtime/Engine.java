@@ -39,6 +39,8 @@ import art.arcane.iris.generation.mantle.ChunkArea;
 import art.arcane.iris.generation.mantle.EngineMantle;
 import art.arcane.iris.generation.procedural.ProceduralObjectCatalog;
 import art.arcane.iris.generation.biome.IrisBiome;
+import art.arcane.iris.generation.land.LandPlan;
+import art.arcane.iris.generation.land.LandRuntime;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisDimensionCarvingResolver;
 import art.arcane.iris.structure.layout.SiteDrawing;
@@ -91,6 +93,11 @@ public interface Engine extends DataProvider, BlockUpdater, Hotloadable {
 
     /** The runtime objects this engine derived from its pack, or null while no runtime is active. */
     PackRuntime getPackRuntime();
+
+    /** Names what structures of the game do to the ground of datapack land. Null until the generator of the world exists. */
+    LandRuntime.Beards getLandBeards();
+
+    void setLandBeards(LandRuntime.Beards beards);
 
     default BiomeEnvironment getBiomeEnvironment(int x, int y, int z) {
         return new BiomeEnvironment(0L, getBiome(x, y, z), getRegion(x, y, z), getDimension(), getData());
@@ -403,6 +410,13 @@ public interface Engine extends DataProvider, BlockUpdater, Hotloadable {
             return;
         }
         IrisComplex complex = getComplex();
+        if (complex.getLand() != null && complex.getLand().plan().owner(x, z) != LandPlan.IRIS) {
+            for (int index = 0; index < biomes.length; index++) {
+                biomes[index] = getBiomeOrMantle(x, index * step, z);
+                regions[index] = getRegion(x, index * step, z);
+            }
+            return;
+        }
         Terrain3DColumn terrain = complex.terrainColumn(x, z);
         int caveTop = getHeight(x, z) - 2;
         int minimumY = getWorld().minHeight();
@@ -506,6 +520,11 @@ public interface Engine extends DataProvider, BlockUpdater, Hotloadable {
     }
 
     private IrisBiome placedCaveBiome(int x, int y, int z, IrisDimensionCarvingResolver.State state) {
+        IrisComplex complex = getComplex();
+        IrisBiome landBiome = complex == null ? null : complex.landBiomeAt(x, y, z);
+        if (landBiome != null) {
+            return landBiome;
+        }
         IrisBiome featureBiome = getSubterrainBiome(x, y, z);
         return featureBiome != null ? featureBiome : resolveConfiguredCaveBiome(x, y, z, state);
     }

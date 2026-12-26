@@ -21,6 +21,7 @@ package art.arcane.iris.probe.studio;
 import art.arcane.iris.generation.mantle.ComponentFlag;
 import art.arcane.iris.generation.noise.NoiseStyle;
 import art.arcane.iris.generation.procedural.part.ProceduralValue;
+import art.arcane.iris.pack.StudioValidationCases;
 import art.arcane.iris.pack.datapack.DataVersion;
 import art.arcane.iris.pack.datapack.export.WorldgenExportMode;
 import art.arcane.iris.pack.datapack.export.WorldgenExportRequest;
@@ -77,6 +78,8 @@ final class StudioOptions {
         options.addProperty("exportMode", WorldgenExportRequest.DEFAULT_MODE);
         options.addProperty("exportNamespace", WorldgenExportRequest.DEFAULT_NAMESPACE);
         options.add("resourceTypes", resourceTypes(pack));
+        options.add("replacedByLand", StudioValidationCases.replacedByLand());
+        options.add("refusedBesideLand", StudioValidationCases.refusedBesideLand());
         return options;
     }
 

@@ -30,6 +30,7 @@ import art.arcane.iris.generation.decoration.IrisOreGenerator;
 import art.arcane.iris.generation.decoration.IrisOreBands;
 import art.arcane.iris.generation.decoration.IrisProceduralObjects;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyPolicy;
+import art.arcane.iris.generation.land.IrisRegionLand;
 import art.arcane.iris.pack.validation.CompatPools;
 import art.arcane.iris.pack.value.Weighted;
 import art.arcane.iris.pack.value.WeightedReference;
@@ -178,9 +179,10 @@ public class IrisRegion extends IrisRegistrant implements Rarity, CaveHost {
     private IrisCaveProfile caveProfile = new IrisCaveProfile();
     @Description("Water settings for this region: rainfall, pond density, where streams and ponds may form, and the fluid that fills them. A value left unset comes from the dimension.")
     private IrisHydrologyPolicy hydrologyPolicy = null;
-    @Required
+    @Description("Land from another dimension, such as minecraft:overworld, in place of this region's own biomes, caves and water.")
+    private IrisRegionLand land = null;
     @ArrayType(min = 1, type = IrisBiomeEntry.class)
-    @Description("A list of root-level biomes in this region. Each entry is a biome name or an object with a biome and a weight. Don't specify child biomes of other biomes here. Just the root parents.")
+    @Description("A list of root-level biomes in this region. Each entry is a biome name or an object with a biome and a weight. A region without land needs at least one. Don't specify child biomes of other biomes here. Just the root parents.")
     private KList<IrisBiomeEntry> landBiomes = new KList<>();
     @ArrayType(type = IrisBiomeEntry.class)
     @Description("A list of root-level sea biomes in this region. Each entry is a biome name or an object with a biome and a weight. Optional: leave empty for land-only dimensions (flat, island, or fully-land worlds where no ocean is generated). Don't specify child biomes of other biomes here. Just the root parents.")
@@ -470,7 +472,9 @@ public class IrisRegion extends IrisRegistrant implements Rarity, CaveHost {
                     biomes.remove(index);
                 }
 
-                IrisLogging.warn("Couldn't find a suitable color for region " + getName());
+                if (land == null) {
+                    IrisLogging.warn("Couldn't find a suitable color for region " + getName());
+                }
                 return new Color(new RandomColor(rand).randomColor());
             }
 

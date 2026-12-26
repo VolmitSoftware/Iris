@@ -36,7 +36,7 @@ public final class BaseSurface {
 
     public BaseSurface(BaseNoise noise, BaseBiomes biomes, TerrainFiles files, NoiseRuntime runtime) {
         this.biomes = biomes;
-        layout = new BiomeLayout(new BiomeLayout.Source(files, runtime, noise.seeds, noise.biomes), biomes.regions, TYPES);
+        layout = new BiomeLayout(new BiomeLayout.Source(biomes.withBare(files), runtime, noise.seeds, noise.biomes), biomes.regions, TYPES);
     }
 
     /** What the shore list of the region has here, before its children; null when the list is empty. */

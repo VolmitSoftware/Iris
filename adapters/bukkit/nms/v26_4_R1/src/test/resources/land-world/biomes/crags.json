@@ -1,0 +1,7 @@
+{
+  "name": "Crags",
+  "derivative": "minecraft:windswept_hills",
+  "vanillaDerivative": "minecraft:windswept_hills",
+  "layers": [{"minHeight": 3, "maxHeight": 5, "palette": [{"block": "minecraft:andesite"}]}],
+  "generators": [{"generator": "hills", "min": 35, "max": 100}]
+}

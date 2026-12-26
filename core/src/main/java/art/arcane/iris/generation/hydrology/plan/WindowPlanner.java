@@ -5,6 +5,7 @@ import art.arcane.iris.generation.hydrology.grid.BasinExtractor;
 import art.arcane.iris.generation.hydrology.grid.Breacher;
 import art.arcane.iris.generation.hydrology.grid.CellHash;
 import art.arcane.iris.generation.hydrology.grid.ChannelHeads;
+import art.arcane.iris.generation.hydrology.grid.ClosedGround;
 import art.arcane.iris.generation.hydrology.grid.D8Router;
 import art.arcane.iris.generation.hydrology.grid.DemGrid;
 import art.arcane.iris.generation.hydrology.grid.FlowAccumulator;
@@ -95,22 +96,27 @@ public final class WindowPlanner {
         System.arraycopy(samples.height(), 0, natural.values(), 0, SPAN * SPAN);
         DemGrid raw = new DemGrid(natural.originX(), natural.originZ(), CELL, SPAN, SPAN);
         System.arraycopy(natural.values(), 0, raw.values(), 0, SPAN * SPAN);
+        ClosedCells closed = new ClosedCells(fine.source().closed(), raw);
+        closed.wallUp(raw);
         List<Pond> lakes = regionLakes(plans.values());
-        InlandHollows.Hollows hollows = InlandHollows.classify(fine, natural, samples.ocean(), settings.seaLevel(), BASIN_DEPTH,
+        InlandHollows.Hollows hollows = InlandHollows.classify(fine, raw, samples.ocean(), settings.seaLevel(), BASIN_DEPTH,
                 settings.drainage().fillEpsilon(), lakes);
         BitSet inland = hollows.inland();
+        closed.raise(raw, settings.seaLevel(), settings.seed());
         BurnedTrunks trunks = BurnedTrunks.burn(raw, majorReaches(key, plans), settings.majorTier().inset(), settings.drainage().fillEpsilon(),
                 new BurnedTrunks.Land(natural.values(), samples.ocean(), settings.seaLevel(), settings.seaLevel() + settings.deformation().maxFill(),
                         hollows.basins()));
         BitSet seeds = trunks.cells();
         seeds.or(open(samples.ocean()));
+        seeds.or(closed.cells());
         DemGrid preliminary = new DemGrid(raw.originX(), raw.originZ(), CELL, SPAN, SPAN);
         System.arraycopy(raw.values(), 0, preliminary.values(), 0, SPAN * SPAN);
-        DrainContext context = new DrainContext(samples, trunks, inland);
+        DrainContext context = new DrainContext(samples, trunks, inland, closed);
         Drainage initial = drain(preliminary, seeds, context, lakes);
         BitSet channelHint = (BitSet) initial.channels().clone();
         channelHint.andNot(trunks.cells());
         CupSet cups = ponds.subtractCups(raw, key, samples, channelHint);
+        closed.wallUp(raw);
         Drainage drainage;
         if (cups.size() == 0) {
             raw = preliminary;
@@ -134,7 +140,7 @@ public final class WindowPlanner {
             network = PondChannelSettlement.settle(key, guarded(shaper.shape(key, drainage.surface(), drainage.receivers(),
                     drainage.accumulation(), drainage.channels(), samples.ocean(), water, fine, settings.seed())), settings.seed(), settings.seaLevel());
         }
-        List<Reach> entering = RiverEnds.carryIntoWater(network.reaches(), network.ponds(), columnHeights(), settings.seaLevel());
+        List<Reach> entering = RiverEnds.carryIntoWater(network.reaches(), network.ponds(), openHeights(), settings.seaLevel());
         List<Reach> reaches = guarded(new ShapedNetwork(SeaApproach.apply(entering, network.ponds(), columnHeights(), settings.seaLevel()), network.ponds())).reaches();
         List<Pond> windowPonds = windowPonds(network.ponds());
         List<Reach> arms = tidal.plan(key, natural, samples, network);
@@ -158,6 +164,13 @@ public final class WindowPlanner {
             fine.sampleColumns(columnX, columnZ, column);
             return column.height()[0];
         };
+    }
+
+    /** Closed ground counts as high, so no river looks for water in it. */
+    private NaturalHeights openHeights() {
+        NaturalHeights heights = columnHeights();
+        ClosedGround closed = fine.source().closed();
+        return closed == ClosedGround.NONE ? heights : (x, z) -> closed.contains(x, z) ? ClosedCells.WALL : heights.height(x, z);
     }
 
     public WindowPlan plan(WindowKey key, List<RegionPlan> regions) {
@@ -216,7 +229,7 @@ public final class WindowPlanner {
         BitSet sinks = (BitSet) seeds.clone();
         float[] filled = PriorityFlood.fill(raw, sinks, epsilon);
         List<Basin> basins = BasinExtractor.basins(raw, filled, BASIN_DEPTH, settings.seaLevel());
-        for (int pass = 0; pass < BREACH_PASSES && breach(raw, filled, basins, lakes, context.inland(), sinks); pass++) {
+        for (int pass = 0; pass < BREACH_PASSES && breach(raw, filled, basins, lakes, context, sinks); pass++) {
             trunks.descend(raw.values());
             filled = PriorityFlood.fill(raw, sinks, epsilon);
             basins = BasinExtractor.basins(raw, filled, BASIN_DEPTH, settings.seaLevel());
@@ -239,15 +252,17 @@ public final class WindowPlanner {
         return new Drainage(filled, basins, surface, receivers, accumulation, channels);
     }
 
-    private boolean breach(DemGrid raw, float[] filled, List<Basin> basins, List<Pond> lakes, BitSet inland, BitSet sinks) {
+    private boolean breach(DemGrid raw, float[] filled, List<Basin> basins, List<Pond> lakes, DrainContext context, BitSet sinks) {
         boolean breached = false;
         for (Basin basin : basins) {
             if (oversized(basin) && !underLake(raw, basin, lakes)) {
-                BitSet hollow = hollow(raw, basin, inland);
-                if (hollow.isEmpty()) {
-                    Breacher.breach(raw, filled, basin);
-                } else {
+                BitSet hollow = hollow(raw, basin, context.inland());
+                if (!hollow.isEmpty()) {
                     sinks.or(hollow);
+                } else if (context.closed().holds(basin)) {
+                    continue;
+                } else {
+                    Breacher.breach(raw, filled, basin, context.closed().cells());
                 }
                 breached = true;
             }
@@ -291,6 +306,7 @@ public final class WindowPlanner {
         if (settings.tiers().stream().anyMatch(tier -> tier.form().contoured())) {
             LowlandChannels.enterHollows(channels, receivers, context.inland());
         }
+        context.closed().dropLost(channels, receivers);
         return channels;
     }
 
@@ -434,6 +450,6 @@ public final class WindowPlanner {
     private record Drainage(float[] filled, List<Basin> basins, DemGrid surface, int[] receivers, float[] accumulation, BitSet channels) {
     }
 
-    private record DrainContext(HydrologySampleBuffer samples, BurnedTrunks trunks, BitSet inland) {
+    private record DrainContext(HydrologySampleBuffer samples, BurnedTrunks trunks, BitSet inland, ClosedCells closed) {
     }
 }

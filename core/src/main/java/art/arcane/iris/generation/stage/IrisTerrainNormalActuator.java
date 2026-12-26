@@ -18,6 +18,8 @@
 
 package art.arcane.iris.generation.stage;
 
+import art.arcane.iris.generation.land.LandColumns;
+import art.arcane.iris.generation.land.LandPlan;
 import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.EngineAssignedActuator;
@@ -82,8 +84,12 @@ public class IrisTerrainNormalActuator extends EngineAssignedActuator<NativeBloc
         ColumnPainter painter = new ColumnPainter(x, z, h, context);
         int width = h.getWidth();
         int depth = h.getDepth();
+        LandColumns land = context.landColumns();
         for (int zf = 0; zf < depth; zf++) {
             for (int xf = 0; xf < width; xf++) {
+                if (land != null && land.owner(xf, zf) != LandPlan.IRIS) {
+                    continue;
+                }
                 painter.paint(xf, zf, 0);
             }
         }

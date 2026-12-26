@@ -150,6 +150,9 @@ final class InlandHollows {
         DemGrid box = new DemGrid(boxX * natural.cell(), boxZ * natural.cell(), natural.cell(), width, depth);
         System.arraycopy(samples.height(), 0, box.values(), 0, width * depth);
         BitSet seeds = new BitSet(width * depth);
+        ClosedCells closed = new ClosedCells(fine.source().closed(), box);
+        closed.wallUp(box);
+        seeds.or(closed.cells());
         for (int cell = 0; cell < width * depth; cell++) {
             int i = cell % width;
             int j = cell / width;
@@ -208,7 +211,7 @@ final class InlandHollows {
         HydrologySampleBuffer samples = new HydrologySampleBuffer(nodeX.length);
         fine.fill(nodeX, nodeZ, samples);
         for (int index = 0; index < nodeX.length; index++) {
-            heights.put(missing.get(index), samples.height()[index]);
+            heights.put(missing.get(index), samples.closed(index) ? ClosedCells.WALL : samples.height()[index]);
             if (samples.ocean()[index]) {
                 oceans.add(missing.get(index));
             }

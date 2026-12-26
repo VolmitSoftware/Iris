@@ -19,6 +19,7 @@
 package art.arcane.iris.studio.render;
 
 import art.arcane.iris.generation.biome.IrisBiome;
+import art.arcane.iris.generation.locator.LandBiomeSampler;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.volmlib.util.stream.ProceduralStream;
 
@@ -49,6 +50,7 @@ public final class IrisRenderer {
         int[] pixels = ((DataBufferInt) image.getRaster().getDataBuffer()).getData();
         double step = size / resolution;
         ProceduralStream<IrisBiome> biomes = engine.getComplex().getTrueBiomeStream();
+        LandBiomeSampler land = LandBiomeSampler.of(engine);
         Map<IrisBiome, Integer> colors = new IdentityHashMap<>();
         int groupSize = sampleGroup(step, resolution);
 
@@ -59,7 +61,9 @@ public final class IrisRenderer {
                 for (int pixelZ = groupZ; pixelZ < maximumZ; pixelZ++) {
                     double z = sz + step * pixelZ;
                     for (int pixelX = groupX; pixelX < maximumX; pixelX++) {
-                        IrisBiome biome = biomes.get(sx + step * pixelX, z);
+                        double x = sx + step * pixelX;
+                        IrisBiome landBiome = land == null ? null : land.surface((int) Math.floor(x), (int) Math.floor(z));
+                        IrisBiome biome = landBiome == null ? biomes.get(x, z) : landBiome;
                         pixels[pixelZ * resolution + pixelX] = biome == null ? NO_BIOME_COLOR
                                 : colors.computeIfAbsent(biome, drawn -> drawn.getColor(engine, RenderType.BIOME).getRGB());
                     }

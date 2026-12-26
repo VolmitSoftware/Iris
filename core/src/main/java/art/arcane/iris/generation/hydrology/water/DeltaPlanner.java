@@ -146,7 +146,7 @@ final class DeltaPlanner {
                 break;
             }
             for (int node = 3 * station; node < 3 * station + 3; node++) {
-                if (samples.height()[node] > highest) {
+                if (samples.height()[node] > highest || samples.closed(node)) {
                     return null;
                 }
             }

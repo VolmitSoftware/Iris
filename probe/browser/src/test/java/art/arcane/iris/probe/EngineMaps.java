@@ -21,6 +21,7 @@ package art.arcane.iris.probe;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.IrisComplex;
+import art.arcane.volmlib.util.stream.ProceduralStream;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -39,6 +40,7 @@ public final class EngineMaps {
             for (long seed : seeds) {
                 try (RealPackProbeSupport.EngineSession session = workspace.openEngine(seed, false, "map")) {
                     IrisComplex complex = session.engine().getComplex();
+                    ProceduralStream<Double> ground = complex.getLand() == null ? complex.getBaseTerrainHeightStream() : complex.getNaturalHeightStream();
                     int bottom = session.engine().getMinHeight();
                     List<Column> columns = new ArrayList<>();
                     for (int[] place : places) {
@@ -49,7 +51,7 @@ public final class EngineMaps {
                                 "shore", key(complex.getShoreBiomeStream().get(place[0], place[1])),
                                 "cave", key(complex.getCaveBiomeStream().get(place[0], place[1])),
                                 "surface", key(complex.getNaturalTrueBiomeStream().get(place[0], place[1]))),
-                                complex.getBaseTerrainHeightStream().getDouble(place[0], place[1]) + bottom));
+                                ground.getDouble(place[0], place[1]) + bottom));
                     }
                     maps.add(columns);
                 }

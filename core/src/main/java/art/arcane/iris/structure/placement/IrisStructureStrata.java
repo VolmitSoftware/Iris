@@ -4,6 +4,9 @@ import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.decoration.IrisOreBands;
 import art.arcane.iris.generation.decoration.OreBandsRuntime;
+import art.arcane.iris.generation.land.LandPlan;
+import art.arcane.iris.generation.land.LandRuntime;
+import art.arcane.iris.generation.mantle.ObjectTerrainSampler;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.stage.IrisTerrainNormalActuator;
@@ -32,6 +35,7 @@ public final class IrisStructureStrata implements StructureStrata {
     private final int offsetY;
     private final int bedrockFloor;
     private final boolean hideOres;
+    private final ObjectTerrainSampler terrain;
 
     private IrisStructureStrata(Engine engine) {
         complex = Objects.requireNonNull(engine.getComplex(), "Structure strata require a terrain complex");
@@ -42,6 +46,7 @@ public final class IrisStructureStrata implements StructureStrata {
         offsetY = engine.getMinHeight();
         bedrockFloor = dimension.isBedrock() ? 1 : 0;
         hideOres = dimension.isHideOresForHiddenOre();
+        terrain = new ObjectTerrainSampler(engine);
     }
 
     public static StructureStrata world(Engine engine) {
@@ -55,11 +60,17 @@ public final class IrisStructureStrata implements StructureStrata {
         IrisRegion region = complex.getRegionStream().get(x, z);
         NativeBlockState rock = complex.getRockStream().get(x, z);
         NativeBlockState mapped = complex.getImageMapRuntime().sampleSurfaceBlock(x, z);
+        LandRuntime land = complex.getLand();
+        boolean isLand = land != null && land.plan().owner(x, z) != LandPlan.IRIS;
+        int ground = isLand ? complex.getRoundedHeighteightStream().get(x, z) : 0;
         if (ProvisionalSampling.revision() != revision && !complex.isPlatformMainThread()) {
             throw new ProvisionalAnswerException("Structure strata at " + x + "," + z
                     + " read a provisional answer; structures are only fitted over final terrain.");
         }
         int surface = surfaceY - offsetY;
+        if (isLand) {
+            return new LandStrata(terrain, x, z, ground, surface, offsetY, submerged, rock);
+        }
         KList<NativeBlockState> layers = biome.generateLayersWithSlope(dimension, x, z, rng,
                 surface + 1 - bedrockFloor, surface, runtime, FLAT_GROUND);
         return new StrataColumn(x, z, surface, submerged, layers, mapped, rock, biome, region);

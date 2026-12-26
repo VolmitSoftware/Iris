@@ -18,6 +18,7 @@
 
 package art.arcane.iris.generation.runtime;
 
+import art.arcane.iris.generation.land.LandRuntime;
 import art.arcane.iris.generation.subterrain.SubterrainCell;
 import art.arcane.iris.generation.subterrain.SubterrainPlanner;
 import art.arcane.iris.generation.runtime.EngineBackgroundTasks.BackgroundTaskDrain;
@@ -87,6 +88,7 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.CopyOnWriteArraySet;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
@@ -116,6 +118,7 @@ public class IrisEngine implements Engine {
     private final EngineMetrics metrics;
     private final CompletableFuture<Void> generationCacheWarm;
     private volatile EngineBackgroundTasks.ClaimableTask generationCacheWarmTask;
+    private volatile LandRuntime.Beards landBeards;
     private final boolean studio;
     @Setter(AccessLevel.NONE)
     private volatile Path studioGenerationSource;
@@ -163,6 +166,9 @@ public class IrisEngine implements Engine {
     @Getter(AccessLevel.NONE)
     @Setter(AccessLevel.NONE)
     final NativeStructureBootstrapBarrier nativeStructureBootstrapBarrier = new NativeStructureBootstrapBarrier();
+    @Getter(AccessLevel.NONE)
+    @Setter(AccessLevel.NONE)
+    private final Set<EngineBackgroundTasks.ClaimableTask> structureLookAheads = new HashSet<>();
     @Getter(AccessLevel.NONE)
     @Setter(AccessLevel.NONE)
     final EngineMetricsReport metricsReport = new EngineMetricsReport(this);
@@ -388,24 +394,52 @@ public class IrisEngine implements Engine {
 
     @Override
     public CompletableFuture<Void> prepareStructures(ChunkArea chunks, BooleanSupplier wanted) {
-        GenerationRuntimeBinding binding = getActiveGenerationRuntimeBinding();
-        EngineBackgroundTasks.ClaimableTask task = backgroundTasks.scheduleClaimableTask(() -> planStructures(binding, chunks, wanted));
-        return task == null ? CompletableFuture.completedFuture(null) : task.completion();
+        synchronized (structureLookAheads) {
+            if (closing.get()) {
+                return CompletableFuture.completedFuture(null);
+            }
+            GenerationRuntimeBinding binding = getActiveGenerationRuntimeBinding();
+            EngineBackgroundTasks.ClaimableTask task = backgroundTasks.scheduleClaimableTask(() -> planStructures(binding, chunks, wanted));
+            if (task == null) {
+                return CompletableFuture.completedFuture(null);
+            }
+            structureLookAheads.removeIf(planned -> planned.completion().isDone());
+            structureLookAheads.add(task);
+            return task.completion();
+        }
     }
 
-    private void planStructures(GenerationRuntimeBinding binding, ChunkArea chunks, BooleanSupplier wanted) {
+    /** The look-ahead asks the history router about other chunks, so it ends before the router of a closing engine closes. */
+    void awaitStructureLookAhead() {
+        List<EngineBackgroundTasks.ClaimableTask> planned;
+        synchronized (structureLookAheads) {
+            planned = List.copyOf(structureLookAheads);
+        }
+        planned.forEach(EngineBackgroundTasks.ClaimableTask::runIfQueued);
+        CompletableFuture<Void> ended = CompletableFuture.allOf(planned.stream()
+                .map(EngineBackgroundTasks.ClaimableTask::completion).toArray(CompletableFuture[]::new));
+        if (!ended.handle((nothing, failure) -> true).completeOnTimeout(false, SESSION_DRAIN_TIMEOUT_MILLIS, TimeUnit.MILLISECONDS).join()) {
+            IrisLogging.warn("Structures of " + getWorld().name() + " are still being planned while it closes.");
+        }
+    }
+
+    private void planStructures(GenerationRuntimeBinding binding, ChunkArea chunks, BooleanSupplier asked) {
+        BooleanSupplier wanted = () -> !closing.get() && generationSessions.isAccepting() && asked.getAsBoolean();
+        if (!wanted.getAsBoolean()) {
+            return;
+        }
         try (GenerationSessionLease lease = acquireGenerationLease("structure_look_ahead");
              GenerationRuntimeScope runtimeScope = threadState.open(binding);
              IrisContext.Scope context = IrisContext.open(this, lease.sessionId(), null)) {
             IrisStructureComponent structures = getMantle().getRegisteredComponents().get(ReservedFlag.JIGSAW)
                     instanceof IrisStructureComponent component ? component : null;
             int radius = getMantle().getStructureQueryRadius();
-            ChunkArea asked = chunks.grown(radius);
-            planStructures(structures, List.of(asked), wanted);
+            ChunkArea own = chunks.grown(radius);
+            planStructures(structures, List.of(own), wanted);
             if (structures != null) {
                 // A structure that reaches into the chunks is built with them, and before it the ground under all of it.
                 planStructures(structures, structures.reaching(chunks).stream().map(area -> area.grown(radius))
-                        .filter(area -> !asked.union(area).equals(asked)).toList(), wanted);
+                        .filter(area -> !own.union(area).equals(own)).toList(), wanted);
             }
         } catch (GenerationSessionException closed) {
             // The chunks find out for themselves, or are not asked for any more.
@@ -415,13 +449,13 @@ public class IrisEngine implements Engine {
     private void planStructures(IrisStructureComponent structures, List<ChunkArea> areas, BooleanSupplier wanted) {
         List<Runnable> unknown = new ArrayList<>();
         Consumer<Runnable> found = answer -> unknown.add(() -> {
-            if (generationSessions.isAccepting() && wanted.getAsBoolean()) {
+            if (wanted.getAsBoolean()) {
                 answer.run();
             }
         });
         for (ChunkArea area : areas) {
             if (nativeStructureVolumeQueriesEnabled.get()) {
-                NativeStructureVolumeIndex.plan(this, area, found);
+                NativeStructureVolumeIndex.plan(this, area, wanted, found);
             }
             if (structures != null) {
                 structures.plan(area, found);
@@ -1428,6 +1462,15 @@ public class IrisEngine implements Engine {
         }
         GenerationRuntime current = selectedGenerationRuntime(frame);
         return current == null ? seedManager : current.seedManager();
+    }
+
+    @Override
+    public void setLandBeards(LandRuntime.Beards beards) {
+        landBeards = beards;
+        IrisComplex complex = getComplex();
+        if (complex != null) {
+            complex.forgetLand();
+        }
     }
 
     @Override

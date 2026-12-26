@@ -879,6 +879,11 @@ public class MantleWriter implements ObjectPassPlacer, AutoCloseable {
         return terrainSampler().block(x, y, z, false, false);
     }
 
+    /** Whether a datapack's land has a cave here, which the mantle does not know. */
+    boolean isLandCave(int x, int y, int z) {
+        return terrainSampler().isLandCave(x, y, z);
+    }
+
     private ObjectTerrainSampler terrainSampler() {
         ObjectTerrainSampler sampler = terrainSampler;
         if (sampler == null) {

@@ -225,7 +225,7 @@ final class StudioPack {
             byte[] whole = digest(name, content);
             byte[] shown = blocks == content ? whole : digest(name, blocks);
             return new Resource(whole, land == blocks ? shown : digest(name, land), shown, json ? words(blocks) : Set.of(),
-                    json || name.endsWith(".iob") ? StudioBlocks.namesIn(content) : Set.of());
+                    StudioBlocks.hasNames(name) ? StudioBlocks.namesIn(content) : Set.of());
         }
 
         // Iris leaves out a file with a value that it cannot read, so such a value shapes the land.

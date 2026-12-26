@@ -15,9 +15,13 @@ import org.mockito.MockedStatic;
 
 import java.io.File;
 import java.lang.reflect.Field;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertSame;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -85,6 +89,28 @@ public class ModdedStructureBindingOrderTest {
         generator.bindLevel(world);
 
         verify(nativeGenerator).initializeStructureState(world);
+    }
+
+    @Test
+    public void anEngineBoundByAQueryHasItsStructuresBeforeAnyoneSeesIt() throws Exception {
+        NativeModdedChunkGenerator<?, ?, ?> nativeGenerator = mock(NativeModdedChunkGenerator.class);
+        IrisModdedChunkGenerator generator = generator(nativeGenerator, new ModdedEngineBinding<>(1L, TimeUnit.MILLISECONDS));
+        NativeWorld world = mock(NativeWorld.class);
+        Engine engine = readyEngine();
+        when(nativeGenerator.represents(world)).thenReturn(true);
+        when(world.nativeHandle()).thenReturn(new Object());
+        field("boundLevel").set(generator, world);
+        List<Object> seen = new ArrayList<>();
+        doAnswer(invocation -> seen.add(field("engine").get(generator))).when(nativeGenerator).installVolumeIndex(any(), any());
+
+        try (MockedStatic<ModdedWorldEngines> engines = mockStatic(ModdedWorldEngines.class);
+             MockedStatic<ModdedIrisLog> log = mockStatic(ModdedIrisLog.class)) {
+            engines.when(() -> ModdedWorldEngines.get(eq(world), any(), any(), anyLong(), any())).thenReturn(engine);
+
+            assertSame(engine, generator.boundEngineOrNull());
+            generator.bindLevel(world);
+        }
+        assertEquals(Collections.singletonList(null), seen);
     }
 
     @Test

@@ -53,8 +53,18 @@ public final class ScriptWorld {
     }
 
     @JSExport
+    public String[] colors() {
+        return world.colors().toArray(new String[0]);
+    }
+
+    @JSExport
     public String[] missing() {
         return world.missing().toArray(new String[0]);
+    }
+
+    @JSExport
+    public int bendStep() {
+        return world.bendStep();
     }
 
     @JSExport
@@ -70,6 +80,11 @@ public final class ScriptWorld {
     @JSExport
     public int fluid() {
         return world.fluid();
+    }
+
+    @JSExport
+    public String[] ground(int x, int z) {
+        return world.ground(x, z).toArray(new String[0]);
     }
 
     /** @param arrays one typed array for every bit of the targets, in the order of the bits */

@@ -1,6 +1,5 @@
 package art.arcane.iris.pack.datapack.export.compile.noise;
 
-import art.arcane.iris.pack.datapack.DataVersion;
 import art.arcane.iris.pack.datapack.export.ir.Axis;
 import art.arcane.iris.pack.datapack.export.ir.Field;
 import art.arcane.iris.pack.datapack.export.VanillaResourceIdentifier;
@@ -15,7 +14,6 @@ public final class CellularLibrary {
     public static final int JITTER_TURNS = 7;
     public static final int VOLUME_CELL_XZ = 4;
     public static final int VOLUME_CELL_Y = 8;
-    private static final DataVersion TARGET = DataVersion.V26_3;
     private static final double COORDINATE_STEP = 64.0D;
     private static final double HORIZONTAL_EXTENT = 30_000_000.0D;
     private static final double VERTICAL_EXTENT = 4096.0D;
@@ -191,7 +189,7 @@ public final class CellularLibrary {
             Candidate winner = tournament("v_m", candidates);
             Extremes extremes = extremes("v_f", candidates);
             return new CellularOutputs(
-                    volumeGrid(shared("v_value", CellHashNoise.uniform(winner.hash(), TARGET))),
+                    volumeGrid(shared("v_value", CellHashNoise.uniform(winner.hash()))),
                     volumeGrid(extremes.nearest()),
                     volumeGrid(extremes.second()),
                     volumeGrid(winnerCoordinate("v_winner_x", xs, winner.offsetX())),
@@ -201,15 +199,15 @@ public final class CellularLibrary {
         private Candidate planar(int di, int dj) {
             String tag = tag(di) + "_" + tag(dj);
             Field hash = shared("h_" + tag, CellHashNoise.sample(hashId, neighbour(ik, "ik", di), plane, neighbour(jk, "jk", dj)));
-            Field offsetX = shared("vx_" + tag, subtract(CellHashNoise.periodic(hash, TARGET, fraction -> planarJitterX(di, fraction)), u));
-            Field offsetZ = shared("vz_" + tag, subtract(CellHashNoise.periodic(hash, TARGET, fraction -> planarJitterZ(dj, fraction)), w));
+            Field offsetX = shared("vx_" + tag, subtract(CellHashNoise.periodic(hash, fraction -> planarJitterX(di, fraction)), u));
+            Field offsetZ = shared("vz_" + tag, subtract(CellHashNoise.periodic(hash, fraction -> planarJitterZ(dj, fraction)), w));
             return new Candidate(shared("d_" + tag, natural(List.of(offsetX, offsetZ))), hash, offsetX, offsetZ);
         }
 
         private Candidate quadrantCandidate(String tag, Field shiftX, Field shiftZ, Field towardX, Field towardZ) {
             Field hash = shared("q_h_" + tag, CellHashNoise.sample(hashId, shiftX, plane, shiftZ));
-            Field jitterX = CellHashNoise.periodic(hash, TARGET, fraction -> planarJitterX(0, fraction));
-            Field jitterZ = CellHashNoise.periodic(hash, TARGET, fraction -> planarJitterZ(0, fraction));
+            Field jitterX = CellHashNoise.periodic(hash, fraction -> planarJitterX(0, fraction));
+            Field jitterZ = CellHashNoise.periodic(hash, fraction -> planarJitterZ(0, fraction));
             Field offsetX = shared("q_vx_" + tag, towardX == null ? subtract(jitterX, u) : add(jitterX, towardX));
             Field offsetZ = shared("q_vz_" + tag, towardZ == null ? subtract(jitterZ, w) : add(jitterZ, towardZ));
             return new Candidate(shared("q_d_" + tag, natural(List.of(offsetX, offsetZ))), hash, offsetX, offsetZ);
@@ -218,9 +216,9 @@ public final class CellularLibrary {
         private Candidate volumeCandidate(int di, int dl, int dj, Field lk, Field v) {
             String tag = tag(di) + "_" + tag(dl) + "_" + tag(dj);
             Field hash = shared("v_h_" + tag, CellHashNoise.sample(hashId, neighbour(ik, "ik", di), neighbour(lk, "lk", dl), neighbour(jk, "jk", dj)));
-            Field offsetX = shared("v_vx_" + tag, subtract(CellHashNoise.periodic(hash, TARGET, fraction -> volumeJitterX(di, fraction)), u));
-            Field offsetY = shared("v_vy_" + tag, subtract(CellHashNoise.periodic(hash, TARGET, fraction -> volumeJitterY(dl, fraction)), v));
-            Field offsetZ = shared("v_vz_" + tag, subtract(CellHashNoise.periodic(hash, TARGET, fraction -> volumeJitterZ(dj, fraction)), w));
+            Field offsetX = shared("v_vx_" + tag, subtract(CellHashNoise.periodic(hash, fraction -> volumeJitterX(di, fraction)), u));
+            Field offsetY = shared("v_vy_" + tag, subtract(CellHashNoise.periodic(hash, fraction -> volumeJitterY(dl, fraction)), v));
+            Field offsetZ = shared("v_vz_" + tag, subtract(CellHashNoise.periodic(hash, fraction -> volumeJitterZ(dj, fraction)), w));
             return new Candidate(shared("v_d_" + tag, natural(List.of(offsetX, offsetY, offsetZ))), hash, offsetX, offsetZ);
         }
 
@@ -228,7 +226,7 @@ public final class CellularLibrary {
             Candidate winner = tournament(modePrefix + "m", candidates);
             Extremes extremes = extremes(modePrefix + "f", candidates);
             return new CellularOutputs(
-                    shared(modePrefix + "value", CellHashNoise.uniform(winner.hash(), TARGET)),
+                    shared(modePrefix + "value", CellHashNoise.uniform(winner.hash())),
                     extremes.nearest(),
                     extremes.second(),
                     winnerCoordinate(modePrefix + "winner_x", xs, winner.offsetX()),

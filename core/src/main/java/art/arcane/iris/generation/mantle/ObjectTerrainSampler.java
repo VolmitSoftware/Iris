@@ -1,6 +1,7 @@
 package art.arcane.iris.generation.mantle;
 
 import art.arcane.iris.generation.biome.IrisBiome;
+import art.arcane.iris.generation.land.LandRuntime;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.runtime.PackRuntime;
@@ -20,6 +21,7 @@ public final class ObjectTerrainSampler {
     private final int height;
     private final Long2ObjectOpenHashMap<Column> columns = new Long2ObjectOpenHashMap<>();
     private RNG carve;
+    private LandGround land;
 
     public ObjectTerrainSampler(Engine engine) {
         this.engine = engine;
@@ -35,6 +37,9 @@ public final class ObjectTerrainSampler {
             return null;
         }
         IrisComplex complex = engine.getComplex();
+        if (isLand(complex, x, z)) {
+            return land.block(x, y, z);
+        }
         TerrainTransformRuntime transform = complex.getTerrainTransform();
         NativeBlockState natural = transform == null ? column(x, z, y) : transform.block(x, y, z);
         if (natural == null || !natural.isSolid() || natural.isOre() || (!openAbove && !openBelow)) {
@@ -42,6 +47,22 @@ public final class ObjectTerrainSampler {
         }
         NativeBlockState lining = openAbove ? caveFloor(complex, x, y, z) : caveCeiling(complex, x, y, z);
         return lining == null ? natural : lining;
+    }
+
+    /** Whether a datapack's land has a cave here. Iris' own caves are carved in the mantle. */
+    synchronized boolean isLandCave(int x, int y, int z) {
+        return y >= 0 && y < height && isLand(engine.getComplex(), x, z) && land.isHollow(x, y, z);
+    }
+
+    private boolean isLand(IrisComplex complex, int x, int z) {
+        LandRuntime runtime = complex.getLand();
+        if (runtime == null) {
+            return false;
+        }
+        if (land == null) {
+            land = new LandGround(runtime, engine.getMinHeight());
+        }
+        return land.isLand(x, z);
     }
 
     private NativeBlockState column(int x, int z, int y) {

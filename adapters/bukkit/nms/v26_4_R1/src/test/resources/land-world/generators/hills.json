@@ -1,0 +1,5 @@
+{
+  "seed": 7,
+  "interpolator": {"function": "BICUBIC", "horizontalScale": 28},
+  "composite": [{"seed": 1, "style": {"style": "SIMPLEX", "zoom": 4}}]
+}

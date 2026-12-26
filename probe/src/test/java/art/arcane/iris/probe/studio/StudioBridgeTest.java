@@ -42,6 +42,7 @@ import java.awt.image.BufferedImage;
 import java.io.BufferedInputStream;
 import java.io.BufferedReader;
 import java.io.DataInputStream;
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.Writer;
@@ -296,7 +297,7 @@ public final class StudioBridgeTest {
 
     private static List<String> files(Path root) throws IOException {
         try (Stream<Path> files = Files.walk(root)) {
-            return files.filter(Files::isRegularFile).sorted().map(file -> root.relativize(file).toString()).toList();
+            return files.filter(Files::isRegularFile).sorted().map(file -> root.relativize(file).toString().replace(File.separatorChar, '/')).toList();
         }
     }
 

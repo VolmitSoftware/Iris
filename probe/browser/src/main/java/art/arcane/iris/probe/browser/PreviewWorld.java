@@ -19,6 +19,7 @@
 package art.arcane.iris.probe.browser;
 
 import art.arcane.iris.generation.biome.IrisBiome;
+import art.arcane.iris.generation.land.LandBiomes;
 import art.arcane.iris.generation.noise.IrisGenerator;
 import art.arcane.iris.generation.runtime.BaseBiomes;
 import art.arcane.iris.generation.runtime.BaseGround;
@@ -33,6 +34,7 @@ import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.IntToDoubleFunction;
 
 /**
  * Regions, biomes and heights of one dimension and seed. A world is made of the noise of the dimension, the biomes on
@@ -48,6 +50,8 @@ public final class PreviewWorld {
     final BaseGround ground;
     /** Null when a file of a shore or a cave has a problem. */
     final BaseSurface surface;
+    /** Null when no region has the land of another dimension. */
+    final WorldLand land;
     private final List<String> regionNames;
     private final List<String> biomeNames;
     private final Map<IrisRegion, Integer> regionNumbers = new IdentityHashMap<>();
@@ -58,7 +62,7 @@ public final class PreviewWorld {
     /** @param former the world of the same dimension that was opened last, or null */
     static PreviewWorld open(WorldFiles files, long seed, PreviewWorld former) {
         PreviewWorld usable = former != null && former.seed == seed ? former : null;
-        return usable != null && files.sameEdges(usable.files) && files.sameGenerators(usable.files) ? usable
+        return usable != null && files.sameEdges(usable.files) && files.sameGenerators(usable.files) && files.sameLand(usable.files) ? usable
                 : new PreviewWorld(files, seed, former == null ? 1 : former.revision + 1, usable);
     }
 
@@ -79,12 +83,17 @@ public final class PreviewWorld {
                 : new BaseGround(noise, biomes, files, generatorNoise::get, usable == null ? null : usable.ground);
         surface = files.edgeProblem() != null ? null : usable != null && files.sameEdges(usable.files) ? usable.surface
                 : new BaseSurface(noise, biomes, files, new PreviewRuntime(files.pack(), seed));
+        land = biomes.land() == null ? null : usable != null && usable.land != null && usable.land.isOf(biomes.land(), ground, files) ? usable.land
+                : new WorldLand(files, seed, biomes.land(), ground, usable == null ? null : usable.land);
         Map<String, Integer> regions = new LinkedHashMap<>();
         for (IrisRegion region : files.regions(dimension)) {
             regionNumbers.put(region, number(regions, region.getLoadKey()));
         }
         Map<String, Integer> names = new LinkedHashMap<>();
         for (IrisBiome biome : files.biomes()) {
+            biomeNumbers.put(biome, number(names, biome.getLoadKey()));
+        }
+        for (IrisBiome biome : land == null ? List.<IrisBiome>of() : land.biomes()) {
             biomeNumbers.put(biome, number(names, biome.getLoadKey()));
         }
         regionNames = new ArrayList<>(regions.keySet());
@@ -109,8 +118,18 @@ public final class PreviewWorld {
         return biomeNames;
     }
 
+    /** The color of each of the {@link #biomes} as #rrggbb, empty for one of the pack, which says it itself. */
+    public List<String> colors() {
+        return biomeNames.stream().map(name -> name.indexOf(':') < 0 ? "" : "#%06x".formatted(LandBiomes.color(name))).toList();
+    }
+
     public List<String> missing() {
         return files.missing();
+    }
+
+    /** The most blocks between two cells of a map that shows how the ground bends at the border of land, 0 without one. */
+    public int bendStep() {
+        return files.hasLandBorders() ? WorldLand.NEAR : 0;
     }
 
     public int bottom() {
@@ -125,36 +144,60 @@ public final class PreviewWorld {
         return files.dimension().getFluidHeight() + bottom();
     }
 
+    /**
+     * The blocks that the biome of a column usually has, where the column shows the land of another dimension: the
+     * fluid over it or an empty name, then its ground from the top down. Nothing in a column of Iris.
+     */
+    public List<String> ground(int x, int z) {
+        return land == null ? List.of() : land.ground(x, z);
+    }
+
     /** Writes rows of the grid. A cell shows the block column it lies in. */
     public void fill(List<Target> targets, Grid grid, int from, int to, Row out) {
         if (surface == null && targets.stream().anyMatch(target -> target == Target.SHORE || target == Target.CAVE || target == Target.SURFACE)) {
             throw files.edgeProblem();
         }
         RowOfBlocks cells = new RowOfBlocks(grid);
+        WorldLand.View shown = land == null ? null : land.view(grid.step());
+        RowOfBlocks.Heights heights = shown == null ? ground::heights : shown::heights;
         for (int row = from; row < to; row++) {
             int blockZ = (int) Math.floor(grid.zOf(row));
             for (Target target : targets) {
-                out.write(target, row, target == Target.HEIGHT ? cells.heights(ground, blockZ, bottom()) : numbers(target, cells, blockZ));
+                out.write(target, row, target == Target.HEIGHT ? cells.heights(heights, blockZ, bottom()) : numbers(target, cells, heights, shown, blockZ));
             }
         }
     }
 
-    private double[] numbers(Target target, RowOfBlocks cells, int z) {
+    private double[] numbers(Target target, RowOfBlocks cells, RowOfBlocks.Heights heights, WorldLand.View shown, int z) {
         BaseBiomes.Places places = biomes.borrow();
         try {
             return switch (target) {
-                case REGION -> cells.each(x -> regionNumbers.get(places.region(x, z)));
-                case BIOME -> cells.each(x -> number(places.biome(x, z)));
-                case LAND -> cells.each(x -> number(places.listed(InferredType.LAND, x, z)));
-                case SEA -> cells.each(x -> number(places.listed(InferredType.SEA, x, z)));
-                case SHORE -> cells.each(x -> number(surface.shore(places, x, z)));
-                case CAVE -> cells.each(x -> number(surface.cave(places, x, z)));
-                case SURFACE -> cells.each(ground, z, (x, height) -> number(surface.surface(places, ground, x, z, height)));
+                case REGION -> cells.each(x -> {
+                    IrisRegion region = shown == null ? null : shown.region(x, z);
+                    return regionNumbers.get(region == null ? places.region(x, z) : region);
+                });
+                case BIOME -> cells.each(orLand(shown, z, x -> number(places.biome(x, z))));
+                case LAND -> cells.each(orLand(shown, z, x -> number(places.listed(InferredType.LAND, x, z))));
+                case SEA -> cells.each(orLand(shown, z, x -> number(places.listed(InferredType.SEA, x, z))));
+                case SHORE -> cells.each(orLand(shown, z, x -> number(surface.shore(places, x, z))));
+                case CAVE -> cells.each(orLand(shown, z, x -> number(surface.cave(places, x, z))));
+                case SURFACE -> cells.each(heights, z, (x, height) -> {
+                    IrisBiome biome = shown == null ? null : shown.biome(x, z);
+                    return number(biome == null ? surface.surface(places, ground, x, z, height) : biome);
+                });
                 case HEIGHT -> throw new IllegalArgumentException("A height has no number");
             };
         } finally {
             biomes.release(places);
         }
+    }
+
+    /** Land has one biome at its ground, whatever a map asks for. */
+    private IntToDoubleFunction orLand(WorldLand.View shown, int z, IntToDoubleFunction own) {
+        return shown == null ? own : x -> {
+            IrisBiome biome = shown.biome(x, z);
+            return biome == null ? own.applyAsDouble(x) : number(biome);
+        };
     }
 
     private int number(IrisBiome biome) {

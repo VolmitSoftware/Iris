@@ -173,7 +173,7 @@ public class NativeStructureReferenceRepairTest {
                     registry, serverLevel, originChunk, emptyScannedChunk);
             ProtoChunk coveredChunk = emptyChunk(coveredTarget);
             NativeStructureReferenceRepair.createReferences(
-                    new IrisStructurePolicy(engine), level, structureManager, coveredChunk);
+                    new IrisStructurePolicy(engine), level, structureManager, coveredChunk, ignored -> false);
 
             assertSame(start, originChunk.getStartForStructure(structure));
             assertTrue(originChunk.getStartForStructure(structure).isValid());
@@ -181,7 +181,7 @@ public class NativeStructureReferenceRepairTest {
 
             ProtoChunk uncoveredChunk = emptyChunk(uncoveredTarget);
             NativeStructureReferenceRepair.createReferences(
-                    new IrisStructurePolicy(engine), level, structureManager, uncoveredChunk);
+                    new IrisStructurePolicy(engine), level, structureManager, uncoveredChunk, ignored -> false);
 
             assertSame(start, originChunk.getStartForStructure(structure));
             assertTrue(originChunk.getStartForStructure(structure).isValid());

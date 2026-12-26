@@ -21,6 +21,7 @@ package art.arcane.iris.probe.browser;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.biome.IrisBiomeEntry;
 import art.arcane.iris.generation.biome.IrisBiomeGeneratorLink;
+import art.arcane.iris.generation.datapack.pack.DataFiles;
 import art.arcane.iris.generation.image.IrisImageMapApplication;
 import art.arcane.iris.generation.image.IrisImageMapBinding;
 import art.arcane.iris.generation.noise.IrisGenerator;
@@ -62,6 +63,10 @@ final class WorldFiles implements TerrainFiles {
     /** The biomes of shores and caves in the order they are listed. */
     private final List<Object> edges = new ArrayList<>();
     private PackProblem edgeProblem;
+    /** The text of each dimension whose land a region takes. */
+    private final Map<String, String> lands = new LinkedHashMap<>();
+    /** Where the pack names each of them first. */
+    private final Map<String, PackProblem.Place> landPlaces = new HashMap<>();
 
     WorldFiles(PreviewPack pack, String name) {
         this.pack = pack;
@@ -91,6 +96,10 @@ final class WorldFiles implements TerrainFiles {
             if (biomes.containsKey(region)) {
                 continue;
             }
+            if (region.getLand() != null) {
+                readLand(region);
+                continue;
+            }
             if (region.getLandBiomes().isEmpty()) {
                 throw PreviewPack.regionFile(region).of("landBiomes").problem("Every region needs a land biome");
             }
@@ -116,6 +125,18 @@ final class WorldFiles implements TerrainFiles {
         } catch (PackProblem problem) {
             edgeProblem = problem;
         }
+    }
+
+    private void readLand(IrisRegion region) {
+        PackProblem.Place place = PreviewPack.regionFile(region).of("land").of("dimension");
+        String asked = region.getLand().getDimension();
+        lands.computeIfAbsent(asked, dimension -> pack.land(dimension, place));
+        landPlaces.putIfAbsent(asked, place);
+        Map<InferredType, KList<IrisBiome>> none = new EnumMap<>(InferredType.class);
+        for (InferredType type : InferredType.values()) {
+            none.put(type, new KList<>());
+        }
+        biomes.put(region, none);
     }
 
     private static boolean isBlank(String key) {
@@ -280,6 +301,25 @@ final class WorldFiles implements TerrainFiles {
         return missing;
     }
 
+    /** Whether the same land shows, wherever it does. */
+    boolean sameLand(WorldFiles other) {
+        return List.copyOf(lands.entrySet()).equals(List.copyOf(other.lands.entrySet()));
+    }
+
+    DataFiles land(String dimension) {
+        return PreviewLand.read(dimension, lands.get(dimension));
+    }
+
+    /** Where a problem with the land of a dimension belongs. */
+    PackProblem.Place landPlace(String dimension) {
+        return landPlaces.get(dimension);
+    }
+
+    /** Whether land from elsewhere can meet the land of Iris or that of a second dimension. */
+    boolean hasLandBorders() {
+        return lands.size() > 1 || !lands.isEmpty() && regions.stream().anyMatch(region -> region.getLand() == null);
+    }
+
     private static boolean same(List<?> first, List<?> second) {
         if (first.size() != second.size()) {
             return false;
@@ -314,7 +354,9 @@ final class WorldFiles implements TerrainFiles {
 
     @Override
     public KList<IrisBiome> children(IrisBiome biome) {
-        return children.get(biome);
+        // The biome that stands in where the dimension has land alone is in no file.
+        KList<IrisBiome> known = children.get(biome);
+        return known == null ? new KList<>() : known;
     }
 
     @Override

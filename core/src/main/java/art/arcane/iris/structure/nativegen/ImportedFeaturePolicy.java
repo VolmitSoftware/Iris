@@ -15,6 +15,7 @@ import art.arcane.iris.structure.placement.IrisStructureLocator;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.volmlib.nativelib.terrain.feature.NativeImportedFeatureControl;
 import art.arcane.volmlib.nativelib.terrain.feature.NativeImportedFeaturePolicy;
+import art.arcane.volmlib.nativelib.terrain.land.NativeLandPolicy;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -65,6 +66,11 @@ public class ImportedFeaturePolicy implements NativeImportedFeaturePolicy<IrisDi
     @Override
     public void invalidateBlockChanges(NativeBlockChangeSet changes) {
         DeferredPlacementRecords.invalidate(engine, changes);
+    }
+
+    @Override
+    public NativeLandPolicy<IrisDimension> land() {
+        return engine.getComplex().getLand() == null ? null : new IrisLandPolicy(() -> engine);
     }
 
     @Override

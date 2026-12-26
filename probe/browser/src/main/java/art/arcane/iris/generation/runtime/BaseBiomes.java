@@ -19,12 +19,16 @@
 package art.arcane.iris.generation.runtime;
 
 import art.arcane.iris.generation.biome.IrisBiome;
+import art.arcane.iris.generation.land.BareTerrainFiles;
+import art.arcane.iris.generation.land.LandRegions;
+import art.arcane.iris.generation.memory.MemoryBudget;
 import art.arcane.iris.generation.noise.NoiseRuntime;
 import art.arcane.iris.generation.terrain.InferredType;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.generation.terrain.RegionSelection;
 import art.arcane.iris.generation.terrain.TerrainFiles;
+import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.stream.ProceduralStream;
 import art.arcane.volmlib.util.stream.interpolation.Interpolated;
 
@@ -46,15 +50,38 @@ public final class BaseBiomes {
     final IrisBiome focus;
     final ProceduralStream<InferredType> continents;
     private final ProceduralStream<IrisRegion> regionPicks;
+    private final LandRegions land;
+    // Null where Iris has a region of its own to show.
+    private final LandRegions.BareRegion bare;
     private final Deque<Places> idle = new ArrayDeque<>();
 
     /** @param focus what is everywhere instead of what the noise picks */
     public BaseBiomes(IrisDimension dimension, BaseNoise noise, TerrainFiles files, NoiseRuntime runtime, Focus focus) {
         this.focus = focus.biome();
-        regions = files.regions(dimension);
-        regionPicks = focus.region() == null ? RegionSelection.listed(dimension, noise.regions, files) : everywhere(focus.region());
+        KList<IrisRegion> listed = files.regions(dimension);
+        List<IrisRegion> withLand = listed.stream().filter(region -> region.getLand() != null).toList();
+        ProceduralStream<IrisRegion> picked = focus.region() == null ? RegionSelection.listed(dimension, noise.regions, files) : everywhere(focus.region());
+        bare = withLand.isEmpty() || focus.region() == null && !LandRegions.needsBare(dimension, files) ? null
+                : LandRegions.BareRegion.create();
+        land = withLand.isEmpty() ? null
+                : new LandRegions(new LandRegions.Options(dimension, files, noise.regions, picked, withLand, bare, MemoryBudget.get()));
+        regionPicks = land == null ? picked : ProceduralStream.of(land::own, picked);
+        regions = new ArrayList<>(listed.stream().filter(region -> region.getLand() == null).toList());
+        if (bare != null) {
+            regions.add(bare.region());
+        }
         continents = this.focus == null ? noise.continents : everywhere(this.focus.getInferredType());
-        layout = new BiomeLayout(new BiomeLayout.Source(files, runtime, noise.seeds, noise.biomes), regions, TYPES);
+        layout = new BiomeLayout(new BiomeLayout.Source(withBare(files), runtime, noise.seeds, noise.biomes), regions, TYPES);
+    }
+
+    /** Where the land of other dimensions shows, or null when no region has any. Every {@link Places} answers as if there was none. */
+    public LandRegions land() {
+        return land;
+    }
+
+    /** The files, which also know a region that stands in where the dimension has land alone. */
+    TerrainFiles withBare(TerrainFiles files) {
+        return bare == null ? files : new BareTerrainFiles(files, bare);
     }
 
     static <T> ProceduralStream<T> everywhere(T value) {

@@ -32,6 +32,7 @@ import art.arcane.iris.generation.hydrology.water.HydrologyTier;
 import art.arcane.iris.generation.hydrology.water.Pond;
 import art.arcane.iris.generation.hydrology.water.Reach;
 import art.arcane.iris.generation.context.IrisContext;
+import art.arcane.iris.generation.land.LandRuntime;
 import art.arcane.iris.generation.memory.CacheMeter;
 import art.arcane.iris.generation.memory.MemoryBudget;
 import art.arcane.iris.generation.runtime.Engine;
@@ -184,7 +185,8 @@ public final class HydrologyRuntime {
         HydrologyBinding binding = binding(engine, complex);
         IrisHydrologyTerrainSource source = new IrisHydrologyTerrainSource(complex, dimension, settings, MultiBurst.hydrology,
                 MultiBurst.hydrology.parallelism(), binding, PackCavePassages.of(engine, settings.underground().passages()));
-        HydrologyPlanners planners = HydrologyPlanners.create(settings, source);
+        LandRuntime land = complex.getLand();
+        HydrologyPlanners planners = HydrologyPlanners.create(settings, land == null ? source : new LandTerrainSource(source, land.plan(), settings));
         EnginePlatformHooks hooks = engine.getPlatformHooks();
         BooleanSupplier mainThread = hooks::isMainThread;
         HydrologyPlanCache cache = HydrologyPlanCache.create(settings, planners.regions(), planners.windows(), MultiBurst.hydrology, mainThread);

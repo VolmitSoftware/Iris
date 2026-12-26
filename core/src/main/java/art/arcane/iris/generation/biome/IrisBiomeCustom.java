@@ -145,9 +145,9 @@ public class IrisBiomeCustom {
     }
 
     /**
-     * @param gate version-content gate used to keep spawns whose entity type is missing on this server out of the
-     *             generated datapack (the game rejects a datapack that names an unknown entity). Null consults the
-     *             live platform registries; an unreadable registry keeps every spawn.
+     * @param gate version-content gate that keeps spawns and particles this server does not know out of the generated
+     *             datapack (the game rejects a biome that names an unknown one). Null consults the live platform
+     *             registries; an unreadable registry keeps everything.
      */
     public String generateJson(IDataFixer fixer, ContentGate gate) {
         ContentGate contentGate = gate == null ? ContentGate.forData(null) : gate;
@@ -163,6 +163,8 @@ public class IrisBiomeCustom {
             String particleKey = ambientParticle.getParticleKey();
             if (particleKey == null) {
                 IrisLogging.warn("Custom biome " + getId() + " declares an ambientParticle with no particle key, skipping it");
+            } else if (contentGate.particle(particleKey) == KeyStatus.MISSING) {
+                IrisLogging.debug("Dropping ambient particle " + particleKey + " in biome " + getId() + ": particle missing on this server");
             } else {
                 JSONObject particle = new JSONObject();
                 JSONObject po = new JSONObject();

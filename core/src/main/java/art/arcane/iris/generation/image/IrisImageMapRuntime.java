@@ -10,6 +10,8 @@ import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.generation.block.B;
 
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -24,14 +26,14 @@ public final class IrisImageMapRuntime {
     private final int minimumWorldHeight;
     private final Map<String, RuntimeBinding> bindings;
     private final Map<IrisImageMapApplication, RuntimeBinding> applications;
-    private final Set<IrisRegion> mappedRegions;
+    private final Map<String, IrisRegion> mappedRegions;
     private final Set<IrisBiome> mappedBiomes;
 
     private IrisImageMapRuntime(
             int minimumWorldHeight,
             Map<String, RuntimeBinding> bindings,
             Map<IrisImageMapApplication, RuntimeBinding> applications,
-            Set<IrisRegion> mappedRegions,
+            Map<String, IrisRegion> mappedRegions,
             Set<IrisBiome> mappedBiomes,
             LandmarkPlanner landmarks
     ) {
@@ -40,7 +42,7 @@ public final class IrisImageMapRuntime {
         if (landmarks != null) {
             for (var maps : landmarks.maps()) {
                 roles.addAll(maps.roles);
-                mappedRegions.addAll(maps.mappedRegions);
+                mappedRegions.putAll(maps.mappedRegions);
                 mappedBiomes.addAll(maps.mappedBiomes);
             }
         }
@@ -48,7 +50,7 @@ public final class IrisImageMapRuntime {
         this.minimumWorldHeight = minimumWorldHeight;
         this.bindings = Map.copyOf(bindings);
         this.applications = Map.copyOf(applications);
-        this.mappedRegions = Set.copyOf(mappedRegions);
+        this.mappedRegions = Collections.unmodifiableMap(mappedRegions);
         this.mappedBiomes = Set.copyOf(mappedBiomes);
     }
 
@@ -67,7 +69,7 @@ public final class IrisImageMapRuntime {
                                                List<IrisImageMapBinding> definitions) {
         Map<String, RuntimeBinding> bindings = new LinkedHashMap<>();
         Map<IrisImageMapApplication, RuntimeBinding> applications = new EnumMap<>(IrisImageMapApplication.class);
-        Set<IrisRegion> mappedRegions = new LinkedHashSet<>();
+        Map<String, IrisRegion> mappedRegions = new LinkedHashMap<>();
         Set<IrisBiome> mappedBiomes = new LinkedHashSet<>();
 
         for (IrisImageMapBinding binding : definitions) {
@@ -120,7 +122,7 @@ public final class IrisImageMapRuntime {
 
     public IrisImageMapRuntime withLandmarks(LandmarkPlanner planner) {
         return new IrisImageMapRuntime(minimumWorldHeight, bindings, applications,
-                new LinkedHashSet<>(mappedRegions), new LinkedHashSet<>(mappedBiomes), planner);
+                new LinkedHashMap<>(mappedRegions), new LinkedHashSet<>(mappedBiomes), planner);
     }
 
     public List<LandmarkPlanner.Site> landmarksInChunk(int chunkX, int chunkZ) {
@@ -140,8 +142,9 @@ public final class IrisImageMapRuntime {
         return blendTerrainHeight(mappedLocalHeight, proceduralLocalHeight, binding.maskWeight(worldX, worldZ));
     }
 
-    public Set<IrisRegion> getMappedRegions() {
-        return mappedRegions;
+    /** Regions with the same content are equal, so they are kept by their keys. */
+    public Collection<IrisRegion> getMappedRegions() {
+        return mappedRegions.values();
     }
 
     public Set<IrisBiome> getMappedBiomes() {
@@ -226,7 +229,7 @@ public final class IrisImageMapRuntime {
             IrisImageMapBinding binding,
             IrisData data,
             IrisDimension dimension,
-            Set<IrisRegion> mappedRegions,
+            Map<String, IrisRegion> mappedRegions,
             Set<IrisBiome> mappedBiomes
     ) {
         if (binding == null) {
@@ -266,7 +269,7 @@ public final class IrisImageMapRuntime {
                     throw validation("Image-map '" + key + "' references missing region target '" + target + "'");
                 }
                 regions.put(target, region);
-                mappedRegions.add(region);
+                mappedRegions.put(region.getLoadKey(), region);
             }
         } else if (application == IrisImageMapApplication.BIOME) {
             for (String target : targets) {

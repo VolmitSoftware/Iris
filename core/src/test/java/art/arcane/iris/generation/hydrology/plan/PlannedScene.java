@@ -3,6 +3,7 @@ package art.arcane.iris.generation.hydrology.plan;
 import art.arcane.iris.generation.hydrology.config.IrisHydrology;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyTier;
 import art.arcane.iris.generation.hydrology.grid.HeightLattice;
+import art.arcane.iris.generation.hydrology.grid.HydrologyTerrainSource;
 import art.arcane.iris.generation.hydrology.raster.ChannelFluids;
 import art.arcane.iris.generation.hydrology.raster.ChunkRasterizer;
 import art.arcane.iris.generation.hydrology.raster.ChunkWaterRaster;
@@ -58,12 +59,17 @@ final class PlannedScene {
     }
 
     static PlannedScene plan(SyntheticTerrain terrain, HydrologySettings settings, int windowsX, int windowsZ) {
+        return plan(terrain, terrain, settings, windowsX, windowsZ);
+    }
+
+    /** @param source the terrain as the planners find it */
+    static PlannedScene plan(SyntheticTerrain terrain, HydrologyTerrainSource source, HydrologySettings settings, int windowsX, int windowsZ) {
         // Keep the synthetic scene's samples for its lifetime. Sharing the JVM budget
         // can force a full eviction scan for every column batch in a wall sweep.
         MemoryBudget budget = TestBudgets.unbounded();
-        RegionPlanner regionPlanner = new RegionPlanner(settings, new HeightLattice(terrain, RegionPlanner.CELL, true, budget),
-                new HeightLattice(terrain, RegionPlanner.FINE_CELL, false, budget), new PondPlanner(settings), new ReachShaper(settings));
-        WindowPlanner windowPlanner = new WindowPlanner(settings, new HeightLattice(terrain, WindowPlanner.FINE_CELL, false, budget),
+        RegionPlanner regionPlanner = new RegionPlanner(settings, new HeightLattice(source, RegionPlanner.CELL, true, budget),
+                new HeightLattice(source, RegionPlanner.FINE_CELL, false, budget), new PondPlanner(settings), new ReachShaper(settings));
+        WindowPlanner windowPlanner = new WindowPlanner(settings, new HeightLattice(source, WindowPlanner.FINE_CELL, false, budget),
                 new PondPlanner(settings), new ReachShaper(settings));
         Map<RegionKey, RegionPlan> regionPlans = new HashMap<>();
         Function<RegionKey, RegionPlan> regions = key -> regionPlans.computeIfAbsent(key, regionPlanner::plan);

@@ -22,12 +22,17 @@ public final class LandDimensions {
         }
     }
 
-    /** Reads datapacks for what Iris replaced, so it is not for the server thread. */
-    public List<NativeLandDimension> all() {
-        return found.entrySet().stream().flatMap(entry -> entry.getValue().or(() -> original(entry.getKey())).stream()).toList();
+    /** One of {@link #all()} from any thread. */
+    public static Optional<NativeLandDimension> find(PlatformLand land, String id) {
+        return first(land, land.game().dimensions(id)).or(() -> first(land, land.game().originals(id)));
     }
 
-    private Optional<NativeLandDimension> original(String id) {
-        return land.game().originals(id).stream().filter(candidate -> !land.madeByIris(candidate)).findFirst();
+    /** Reads datapacks for what Iris replaced, so it is not for the server thread. */
+    public List<NativeLandDimension> all() {
+        return found.entrySet().stream().flatMap(entry -> entry.getValue().or(() -> first(land, land.game().originals(entry.getKey()))).stream()).toList();
+    }
+
+    private static Optional<NativeLandDimension> first(PlatformLand land, List<NativeLandDimension> candidates) {
+        return candidates.stream().filter(candidate -> !land.madeByIris(candidate)).findFirst();
     }
 }

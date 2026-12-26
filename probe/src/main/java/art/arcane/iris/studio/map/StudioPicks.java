@@ -53,7 +53,8 @@ public final class StudioPicks {
         Map<String, Samples> groups = new LinkedHashMap<>();
         PickMeasuring.forEachSample(area, (u, v) -> {
             IrisRegion region = selected != null ? selected : complex.getRegionStream().get(u, v);
-            if (region != null) {
+            // The biomes of land from another dimension are not picked by Iris.
+            if (region != null && region.getLand() == null) {
                 groups.computeIfAbsent(region.getLoadKey(), key -> new Samples(engine, region))
                         .record(engine, u, v, selected != null);
             }

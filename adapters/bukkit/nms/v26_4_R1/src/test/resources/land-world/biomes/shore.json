@@ -1,0 +1,7 @@
+{
+  "name": "Shore",
+  "derivative": "minecraft:beach",
+  "vanillaDerivative": "minecraft:beach",
+  "layers": [{"minHeight": 2, "maxHeight": 4, "palette": [{"block": "minecraft:sand"}]}],
+  "generators": [{"generator": "hills", "min": -2, "max": 4}]
+}

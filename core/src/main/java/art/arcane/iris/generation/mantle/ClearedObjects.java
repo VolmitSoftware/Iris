@@ -59,10 +59,11 @@ final class ClearedObjects {
         if (complex == null || engineMantle.getEngine().getDimension().isUpperDimensionObjects()) {
             return maximum();
         }
-        int x = (chunkX << 4) + 8;
-        int z = (chunkZ << 4) + 8;
-        int reach = Math.max(reaches.underground(), Math.max(reaches.of(complex.getRegionStream().get(x, z)),
-                reaches.of(complex.getTrueBiomeStream().get(x, z))));
+        int reach = reaches.underground();
+        for (ObjectSide side : ObjectSide.of(complex.getLand(), chunkX, chunkZ)) {
+            reach = Math.max(reach, Math.max(reaches.of(complex.getRegionStream().get(side.x(), side.z())),
+                    reaches.of(complex.getTrueBiomeStream().get(side.x(), side.z()))));
+        }
         return Math.min(maximum(), islands > reach && MantleFloatingObjectComponent.hasIslands(complex, chunkX, chunkZ) ? islands : reach);
     }
 

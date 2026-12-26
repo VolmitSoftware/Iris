@@ -1,5 +1,6 @@
 package art.arcane.iris.probe;
 
+import art.arcane.iris.generation.land.LandSource;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.generation.concurrent.MultiBurst;
 import art.arcane.iris.pack.PackValidationResult;
@@ -16,6 +17,7 @@ import art.arcane.iris.generation.runtime.EngineWorldManager;
 import art.arcane.iris.generation.runtime.EngineWorldManagerProvider;
 import art.arcane.iris.generation.runtime.PreservationRegistry;
 import art.arcane.iris.generation.terrain.IrisDimension;
+import art.arcane.iris.probe.studio.StudioLands;
 import art.arcane.iris.world.IrisWorld;
 import art.arcane.iris.world.history.GenerationHistory;
 import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;
@@ -544,6 +546,10 @@ public final class RealPackProbeSupport {
     }
 
     private static final class InertPlatformHooks implements EnginePlatformHooks {
+        @Override
+        public LandSource landSource(Engine engine) {
+            return new StudioLands(engine.getData().getDataFolder().toPath());
+        }
     }
 
     private static void clearRuntime() {

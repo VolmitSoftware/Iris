@@ -167,12 +167,26 @@ public final class DesktopMaps {
         ByteBuffer opened = ask(pack, new Frame(5).number(HANDLE).string(world.get("dimension").getAsString()).whole(seed(world)));
         opened.getInt();
         JsonObject answer = new JsonObject();
-        for (String level : new String[]{"bottom", "top", "fluid"}) {
+        for (String level : new String[]{"bottom", "top", "fluid", "bendStep"}) {
             answer.addProperty(level, opened.getInt());
         }
         JsonArray regions = names(opened);
         JsonArray biomes = names(opened);
+        JsonArray colors = names(opened);
+        JsonObject colored = new JsonObject();
+        for (int biome = 0; biome < biomes.size(); biome++) {
+            if (!colors.get(biome).getAsString().isEmpty()) {
+                colored.add(biomes.get(biome).getAsString(), colors.get(biome));
+            }
+        }
+        answer.add("colors", colored);
         answer.add("missing", names(opened));
+        JsonArray grounds = new JsonArray();
+        for (JsonElement place : request.has("grounds") ? request.getAsJsonArray("grounds") : new JsonArray()) {
+            JsonArray column = place.getAsJsonArray();
+            grounds.add(names(ask(pack, new Frame(14).number(HANDLE).number(column.get(0).getAsInt()).number(column.get(1).getAsInt()))));
+        }
+        answer.add("ground", grounds);
         int bits = 0;
         for (Target target : Target.values()) {
             String name = target.name().toLowerCase();

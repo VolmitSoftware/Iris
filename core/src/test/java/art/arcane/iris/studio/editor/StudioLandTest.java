@@ -80,8 +80,8 @@ public class StudioLandTest {
         assertEquals(64, body.get("digest").getAsString().length());
         JsonArray dimensions = body.getAsJsonArray("dimensions");
         assertEquals(JsonParser.parseString("[{\"id\":\"minecraft:overworld\",\"biomes\":[],\"missing\":[]},{\"id\":\"mod:moon/far\",\"biomes\":[\"mod:dust\"],\"missing\":["
-                + "{\"part\":\"generator\",\"class\":\"mod.Moon\",\"mod\":\"mod\",\"reason\":\"code\"},"
-                + "{\"part\":\"biome_source\",\"class\":\"other.Sky\",\"mod\":\"\",\"reason\":\"why\"}]}]"), dimensions);
+                + "{\"part\":\"generator\",\"class\":\"mod.Moon\",\"mod\":\"mod\",\"reason\":\"code\",\"ground\":true},"
+                + "{\"part\":\"biome_source\",\"class\":\"other.Sky\",\"mod\":\"\",\"reason\":\"why\",\"ground\":true}]}]"), dimensions);
     }
 
     @Test
@@ -91,7 +91,10 @@ public class StudioLandTest {
             assertEquals("mod:moon/far", body.get("id").getAsString());
             byte[] archive = Base64.getDecoder().decode(body.get("archive").getAsString());
             assertEquals(EditorSnapshot.digest(archive), body.get("sha256").getAsString());
-            assertEquals(List.of("data/mod/dimension/moon/far.json", "pack.mcmeta"), names(archive));
+            assertEquals(List.of("data/minecraft/tags/block/blocks_motion_in_heightmap.json", "data/minecraft/tags/block/uncarvable.json",
+                    "data/minecraft/tags/worldgen/biome/is_beach.json", "data/minecraft/tags/worldgen/biome/is_deep_ocean.json",
+                    "data/minecraft/tags/worldgen/biome/is_ocean.json", "data/minecraft/tags/worldgen/biome/is_river.json",
+                    "data/mod/dimension/moon/far.json", "pack.mcmeta"), names(archive));
         }
         assertEquals("dimension", get(404, "/v1/land/iris:world").getAsJsonObject("error").get("code").getAsString());
         assertEquals("dimension", get(404, "/v1/land/%zz").getAsJsonObject("error").get("code").getAsString());

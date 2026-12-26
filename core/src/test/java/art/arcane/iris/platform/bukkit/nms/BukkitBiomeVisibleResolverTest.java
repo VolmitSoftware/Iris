@@ -10,6 +10,7 @@ import art.arcane.iris.generation.runtime.IrisEngine;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisDimensionCarvingResolver;
 import art.arcane.iris.pack.loading.IrisData;
+import art.arcane.iris.structure.nativegen.LandBiomeHolders;
 import art.arcane.iris.testsupport.BukkitTestServer;
 import art.arcane.iris.world.IrisWorld;
 import art.arcane.volmlib.nativelib.terrain.NativeBiomeRegistry;
@@ -105,6 +106,7 @@ public class BukkitBiomeVisibleResolverTest {
         set(policy, "biomeCustomRegistry", registry);
         set(policy, "biomeRegistry", registry);
         set(policy, "fallbackBiome", fallback);
+        set(policy, "landBiomes", new LandBiomeHolders<>(registry::lookup));
         set(policy, "runtimeBiomeStates", new ConcurrentHashMap<>());
         set(policy, "noiseBiomeCache", new ConcurrentHashMap<>());
         return policy;

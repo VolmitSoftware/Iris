@@ -18,7 +18,6 @@
 
 package art.arcane.iris.probe.browser;
 
-import art.arcane.iris.generation.runtime.BaseGround;
 
 import java.util.Arrays;
 import java.util.function.IntToDoubleFunction;
@@ -59,13 +58,13 @@ final class RowOfBlocks {
         return spread(values, 0D);
     }
 
-    double[] heights(BaseGround ground, int blockZ, int bottom) {
+    double[] heights(Heights ground, int blockZ, int bottom) {
         sampleHeights(ground, blockZ);
         return spread(heights, bottom);
     }
 
     /** Asks for each block together with its height above the bottom of the dimension. */
-    double[] each(BaseGround ground, int blockZ, Column column) {
+    double[] each(Heights ground, int blockZ, Column column) {
         sampleHeights(ground, blockZ);
         for (int index = 0; index < xs.length; index++) {
             values[index] = column.value((int) xs[index], heights[index]);
@@ -73,10 +72,10 @@ final class RowOfBlocks {
         return spread(values, 0D);
     }
 
-    private void sampleHeights(BaseGround ground, int blockZ) {
+    private void sampleHeights(Heights ground, int blockZ) {
         if (!hasHeights || heightsAt != blockZ) {
             Arrays.fill(zs, blockZ);
-            ground.heights(xs, zs, xs.length, heights);
+            ground.fill(xs, zs, xs.length, heights);
             heightsAt = blockZ;
             hasHeights = true;
         }
@@ -87,6 +86,12 @@ final class RowOfBlocks {
             cells[index] = byBlock[blockOf[index]] + offset;
         }
         return cells;
+    }
+
+    /** Fills in the height of every listed column above the bottom of the dimension. */
+    @FunctionalInterface
+    interface Heights {
+        void fill(double[] xs, double[] zs, int size, double[] out);
     }
 
     @FunctionalInterface

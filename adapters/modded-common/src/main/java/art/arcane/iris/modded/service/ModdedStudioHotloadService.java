@@ -21,6 +21,7 @@ package art.arcane.iris.modded.service;
 import art.arcane.iris.modded.ModdedIrisLog;
 import art.arcane.iris.world.pregen.PregeneratorJob;
 import art.arcane.iris.world.WorldMaintenance;
+import art.arcane.iris.generation.land.LandSource;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.world.history.SavedTerrainChunk;
 import art.arcane.iris.modded.ModdedSavedTerrainCapture;
@@ -41,6 +42,7 @@ import art.arcane.iris.modded.IrisModdedChunkGenerator;
 import art.arcane.iris.modded.ModdedDimensionManager;
 import art.arcane.iris.modded.ModdedForcedDatapack;
 import art.arcane.iris.modded.ModdedScheduler;
+import art.arcane.iris.platform.land.ServerLands;
 import art.arcane.iris.structure.nativegen.NativeStructureVolumeIndex;
 import art.arcane.iris.modded.command.ModdedPregenJob;
 import art.arcane.volmlib.util.collection.KList;
@@ -87,6 +89,11 @@ public final class ModdedStudioHotloadService implements ModdedTickableService, 
     @Override
     public CompletableFuture<SavedTerrainChunk> captureSavedTerrainChunk(Engine engine, int chunkX, int chunkZ) {
         return ModdedSavedTerrainCapture.capture(engine, chunkX, chunkZ);
+    }
+
+    @Override
+    public LandSource landSource(Engine engine) {
+        return ServerLands.of(engine);
     }
 
     @Override

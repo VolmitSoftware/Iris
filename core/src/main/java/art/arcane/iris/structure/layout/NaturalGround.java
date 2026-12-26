@@ -18,6 +18,8 @@
 
 package art.arcane.iris.structure.layout;
 
+import art.arcane.iris.generation.land.LandPlan;
+import art.arcane.iris.generation.land.LandRuntime;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.structure.placement.StructurePlacementScope;
@@ -60,7 +62,12 @@ public final class NaturalGround implements LayoutTerrain {
 
     @Override
     public int waterSurface(int x, int z) {
-        return ground(x, z) < sea ? sea : DRY;
+        int ground = ground(x, z);
+        LandRuntime land = complex.getLand();
+        // Dry ground of a datapack can lie below the sea.
+        int water = land == null || land.plan().owner(x, z) == LandPlan.IRIS ? sea
+                : minHeight + (int) Math.round(complex.getWaterHeadStream().getDouble(x, z));
+        return ground < water ? water : DRY;
     }
 
     @Override

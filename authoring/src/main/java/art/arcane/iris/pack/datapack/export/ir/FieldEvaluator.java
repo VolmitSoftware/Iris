@@ -1,8 +1,9 @@
 package art.arcane.iris.pack.datapack.export.ir;
 
+import art.arcane.iris.generation.datapack.noise.NoiseParameters;
+import art.arcane.iris.generation.datapack.noise.NormalNoise;
 import art.arcane.iris.pack.datapack.DataVersion;
 import art.arcane.iris.pack.datapack.export.WorldgenExportTargets;
-import art.arcane.iris.pack.datapack.export.compile.noise.VanillaNoiseModel;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 
@@ -13,17 +14,15 @@ import java.util.Map;
 import java.util.Objects;
 
 public final class FieldEvaluator {
-    private static final int MODEL_CACHE_SIZE = 4096;
-    private static final Cache<ModelKey, VanillaNoiseModel> MODELS = Caffeine.newBuilder().maximumSize(MODEL_CACHE_SIZE).build();
+    private static final int NOISE_CACHE_SIZE = 4096;
+    private static final Cache<NoiseKey, NormalNoise> NOISES = Caffeine.newBuilder().maximumSize(NOISE_CACHE_SIZE).build();
 
     private final Map<String, NoiseDef> noises;
     private final long worldSeed;
-    private final DataVersion target;
 
     private FieldEvaluator(Map<String, NoiseDef> noises, long worldSeed, DataVersion target) {
         this.noises = noises;
         this.worldSeed = worldSeed;
-        this.target = target;
         if (!WorldgenExportTargets.SUPPORTED.contains(target)) {
             throw WorldgenExportTargets.unsupported(target.getVersion());
         }
@@ -81,12 +80,12 @@ public final class FieldEvaluator {
         if (definition == null) {
             throw new IllegalArgumentException("Noise '" + noise.noiseId() + "' has no definition among " + noises.keySet());
         }
-        VanillaNoiseModel model = MODELS.get(new ModelKey(noise.noiseId(), definition, worldSeed, target),
-                key -> VanillaNoiseModel.create(key.noiseId(), key.definition().firstOctave(), key.definition().amplitudes(), key.worldSeed(), key.target()));
+        NormalNoise source = NOISES.get(new NoiseKey(noise.noiseId(), definition, worldSeed), key -> NormalNoise.forWorld(key.noiseId(),
+                NoiseParameters.plain(key.definition().firstOctave(), key.definition().amplitudes()), key.worldSeed()));
         double x = point.x() * noise.xzScale() + shift(noise.shiftX(), point);
         double y = point.y() * noise.yScale() + shift(noise.shiftY(), point);
         double z = point.z() * noise.xzScale() + shift(noise.shiftZ(), point);
-        return narrow(model.sample(x, y, z));
+        return source.get(x, y, z);
     }
 
     private double shift(Field shift, Point point) {
@@ -334,7 +333,7 @@ public final class FieldEvaluator {
         return start + delta * (end - start);
     }
 
-    private record ModelKey(String noiseId, NoiseDef definition, long worldSeed, DataVersion target) {
+    private record NoiseKey(String noiseId, NoiseDef definition, long worldSeed) {
     }
 
     private static final class Point {

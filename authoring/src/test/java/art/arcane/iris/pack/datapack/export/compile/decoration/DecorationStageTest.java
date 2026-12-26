@@ -1,12 +1,13 @@
 package art.arcane.iris.pack.datapack.export.compile.decoration;
 
+import art.arcane.iris.generation.datapack.noise.NoiseParameters;
+import art.arcane.iris.generation.datapack.noise.NormalNoise;
 import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.generation.noise.IrisGeneratorStyle;
 import art.arcane.iris.pack.datapack.DataVersion;
 import art.arcane.iris.pack.datapack.export.ExportTestPacks;
 import art.arcane.iris.pack.datapack.export.compile.PackCompileContext;
 import art.arcane.iris.pack.datapack.export.compile.StageTestPacks;
-import art.arcane.iris.pack.datapack.export.compile.noise.VanillaNoiseModel;
 import art.arcane.iris.pack.datapack.export.compile.surface.MaterialProgramCompiler;
 import art.arcane.iris.pack.datapack.export.compile.surface.SurfaceStage;
 import art.arcane.iris.pack.datapack.export.ir.BiomeDef;
@@ -301,11 +302,11 @@ public class DecorationStageTest {
         for (JsonElement amplitude : noise.getAsJsonArray("amplitude_modifiers")) {
             amplitudes.add(amplitude.getAsDouble());
         }
-        VanillaNoiseModel model = VanillaNoiseModel.create("iris_export:test", noise.get("base_octave").getAsInt(), amplitudes, 99L, DataVersion.V26_3);
+        NormalNoise source = NormalNoise.forWorld("iris_export:test", NoiseParameters.plain(noise.get("base_octave").getAsInt(), amplitudes), 99L);
         double scale = provider.get("scale").getAsDouble();
         double threshold = provider.get("threshold").getAsDouble();
         GatePattern iris = irisPattern(style, 0.3);
-        GatePattern vanilla = pattern((x, z) -> model.sample(x * scale, 70.0 * scale, z * scale) < threshold);
+        GatePattern vanilla = pattern((x, z) -> source.get(x * scale, 70.0 * scale, z * scale) < threshold);
         assertTrue("iris coverage " + iris.coverage(), iris.coverage() > 0.1 && iris.coverage() < 0.5);
         assertEquals(iris.coverage(), vanilla.coverage(), 0.03);
         assertTrue("iris patch " + iris.patch() + " vanilla " + vanilla.patch(),

@@ -12,18 +12,20 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 
 /** What the regions a pregeneration comes to next are prepared with: their rivers first, then the structures that need those. */
 public final class PregenHydrology implements AutoCloseable {
     private static final int REGION_CHUNKS = 32;
+    private static final long END_TIMEOUT_SECONDS = 5L;
 
     private final Supplier<Engine> engine;
     private final Map<Long, CompletableFuture<Void>> preparing = new HashMap<>();
     private HydrologyRuntime owner;
     private HydrologyPregeneration epoch;
     private int[] bounds;
-    private boolean closed;
+    private volatile boolean closed;
 
     public PregenHydrology(Supplier<Engine> engine) {
         this.engine = Objects.requireNonNull(engine, "engine");
@@ -51,7 +53,7 @@ public final class PregenHydrology implements AutoCloseable {
             int minZ = Math.toIntExact(regions.get(index)[1] * REGION_CHUNKS);
             CompletableFuture<Void> known = index < rivers.size() ? rivers.get(index) : CompletableFuture.completedFuture(null);
             preparing.computeIfAbsent(CacheKey.key(minX, minZ), region -> known.thenCompose(ignored -> current.prepareStructures(
-                    new ChunkArea(minX, minZ, minX + REGION_CHUNKS - 1, minZ + REGION_CHUNKS - 1), () -> true)));
+                    new ChunkArea(minX, minZ, minX + REGION_CHUNKS - 1, minZ + REGION_CHUNKS - 1), () -> !closed)));
         }
     }
 
@@ -68,11 +70,17 @@ public final class PregenHydrology implements AutoCloseable {
         applyBounds();
     }
 
+    /** Returns when nothing is prepared any more, because the world may close right after its pregeneration. */
     @Override
-    public synchronized void close() {
-        closed = true;
-        withdraw();
-        owner = null;
+    public void close() {
+        CompletableFuture<Void> ended;
+        synchronized (this) {
+            closed = true;
+            ended = CompletableFuture.allOf(preparing.values().toArray(CompletableFuture[]::new));
+            withdraw();
+            owner = null;
+        }
+        ended.exceptionally(failure -> null).completeOnTimeout(null, END_TIMEOUT_SECONDS, TimeUnit.SECONDS).join();
     }
 
     private void applyBounds() {

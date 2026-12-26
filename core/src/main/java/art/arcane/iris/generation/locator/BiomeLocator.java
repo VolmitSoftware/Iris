@@ -110,6 +110,10 @@ public final class BiomeLocator implements Locator<IrisBiome> {
     }
 
     private static Locator<IrisBiome> forBiome(Engine engine, String key, int originWorldY, boolean undergroundOnly) {
+        LandBiomeSampler land = LandBiomeSampler.of(engine);
+        if (land != null && land.knows(key)) {
+            return Locator.surfaceBiome(key);
+        }
         boolean authored = false;
         boolean configured = GenerationFindCatalog.hasRetainedCaveBiome(engine, key);
         Set<String> caveHosts = new HashSet<>();

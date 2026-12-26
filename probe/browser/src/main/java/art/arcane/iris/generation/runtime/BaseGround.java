@@ -73,6 +73,11 @@ public final class BaseGround {
         return fluid;
     }
 
+    /** The height of a column above the bottom of the dimension. */
+    public double height(double x, double z) {
+        return heights.get(x, z);
+    }
+
     /** Fills in the height of every listed column above the bottom of the dimension. */
     public void heights(double[] xs, double[] zs, int size, double[] out) {
         if (!everyColumn) {

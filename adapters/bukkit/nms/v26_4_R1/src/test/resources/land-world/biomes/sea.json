@@ -1,0 +1,7 @@
+{
+  "name": "Sea",
+  "derivative": "minecraft:ocean",
+  "vanillaDerivative": "minecraft:ocean",
+  "layers": [{"minHeight": 2, "maxHeight": 4, "palette": [{"block": "minecraft:gravel"}]}],
+  "generators": [{"generator": "hills", "min": -28, "max": -8}]
+}

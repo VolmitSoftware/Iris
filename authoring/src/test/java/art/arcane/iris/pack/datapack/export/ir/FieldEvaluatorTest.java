@@ -1,7 +1,8 @@
 package art.arcane.iris.pack.datapack.export.ir;
 
+import art.arcane.iris.generation.datapack.noise.NoiseParameters;
+import art.arcane.iris.generation.datapack.noise.NormalNoise;
 import art.arcane.iris.pack.datapack.DataVersion;
-import art.arcane.iris.pack.datapack.export.compile.noise.VanillaNoiseModel;
 import org.junit.Test;
 
 import java.util.List;
@@ -79,16 +80,16 @@ public final class FieldEvaluatorTest {
     @Test
     public void noiseSamplesTheVanillaModelAtScaledCoordinates() {
         Field noise = new Field.Noise(NOISE_ID, 0.25, 0.5, null, null, null);
-        VanillaNoiseModel model = VanillaNoiseModel.create(NOISE_ID, NOISE.firstOctave(), NOISE.amplitudes(), SEED, DataVersion.V26_3);
-        double expected = model.sample(13 * 0.25, -7 * 0.5, 91 * 0.25);
+        NormalNoise source = NormalNoise.forWorld(NOISE_ID, NoiseParameters.plain(NOISE.firstOctave(), NOISE.amplitudes()), SEED);
+        double expected = source.get(13 * 0.25, -7 * 0.5, 91 * 0.25);
         assertEquals((float) expected, sample(noise, 13, -7, 91), 0.0);
     }
 
     @Test
     public void noiseShiftsAddAfterScaling() {
         Field noise = new Field.Noise(NOISE_ID, 0.25, 0.0, new Field.Const(10.0), new Field.Const(3.0), X);
-        VanillaNoiseModel model = VanillaNoiseModel.create(NOISE_ID, NOISE.firstOctave(), NOISE.amplitudes(), SEED, DataVersion.V26_3);
-        double expected = model.sample(5 * 0.25 + 10.0, 3.0, 9 * 0.25 + 5.0);
+        NormalNoise source = NormalNoise.forWorld(NOISE_ID, NoiseParameters.plain(NOISE.firstOctave(), NOISE.amplitudes()), SEED);
+        double expected = source.get(5 * 0.25 + 10.0, 3.0, 9 * 0.25 + 5.0);
         assertEquals((float) expected, sample(noise, 5, 40, 9), 0.0);
     }
 

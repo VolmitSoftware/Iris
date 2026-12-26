@@ -1,8 +1,8 @@
 package art.arcane.iris.pack.datapack.export.compile.noise;
 
+import art.arcane.iris.generation.datapack.noise.NoiseParameters;
+import art.arcane.iris.generation.datapack.noise.NormalNoise;
 import art.arcane.iris.generation.noise.NoiseStyle;
-import art.arcane.iris.pack.datapack.DataVersion;
-import art.arcane.iris.pack.datapack.export.WorldgenExportTargets;
 import art.arcane.volmlib.util.math.RNG;
 import art.arcane.volmlib.util.noise.CNG;
 import org.junit.Test;
@@ -27,17 +27,13 @@ public class IrisSampleFitTest {
             irisSamplers.add(simplex::noise);
         }
         double iris = correlationLength(irisSamplers);
-        for (DataVersion target : WorldgenExportTargets.SUPPORTED) {
-            IrisSampleFit.Profile vanilla = IrisSampleFit.vanilla(target);
-            double xzScale = LeafNoise.xzScale(vanilla, IrisSampleFit.style(NoiseStyle.SIMPLEX).correlationLength());
-            List<DoubleBinaryOperator> vanillaSamplers = new ArrayList<>();
-            for (long seed = 0L; seed < 16L; seed++) {
-                VanillaNoiseModel model = VanillaNoiseModel.create("iris_export:fit_check", 0, List.of(1.0D), 5L + 101L * seed, target);
-                vanillaSamplers.add((x, z) -> model.sample(x * xzScale, 3.375D, z * xzScale));
-            }
-            double fitted = correlationLength(vanillaSamplers);
-            assertEquals(target + " fitted correlation length", iris, fitted, 0.1D * iris);
+        double xzScale = LeafNoise.xzScale(IrisSampleFit.vanilla(), IrisSampleFit.style(NoiseStyle.SIMPLEX).correlationLength());
+        List<DoubleBinaryOperator> vanillaSamplers = new ArrayList<>();
+        for (long seed = 0L; seed < 16L; seed++) {
+            NormalNoise noise = NormalNoise.forWorld("iris_export:fit_check", NoiseParameters.plain(0, List.of(1.0D)), 5L + 101L * seed);
+            vanillaSamplers.add((x, z) -> noise.get(x * xzScale, 3.375D, z * xzScale));
         }
+        assertEquals(iris, correlationLength(vanillaSamplers), 0.1D * iris);
     }
 
     @Test

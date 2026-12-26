@@ -54,7 +54,7 @@ import java.util.stream.Stream;
  * 2 files       list of path and text, list of paths to remove
  * 3 open        handle, byte kind, byte content, string, long seed      byte volume
  * 4 fill        handle, grid, byte cut, double y                        floats
- * 5 world       handle, string dimension, long seed                     revision, bottom, top, fluid, regions, biomes, missing
+ * 5 world       handle, string dimension, long seed                     revision, bottom, top, fluid, bend step, regions, biomes, colors, missing
  * 6 fill world  handle, bits of {@link Target}, grid                    the arrays in the order of the bits
  * 7 close       handle
  * 8 check       string path
@@ -63,6 +63,7 @@ import java.util.stream.Stream;
  * 11 chests     string table, int from, to, list of slot sizes         entry and amount of 27 slots, chests with each entry
  * 12 cave       handle, string content, key, dimension, long seed, offset, int ground      long seed, byte density, biomes
  * 13 fill cave  handle, box, byte density                              a byte for each block, then a float for each
+ * 14 ground     handle, int x, z                                     fluid and blocks of borrowed land, list of names
  * grid          double x, z, step, int column, row, width, from, to
  * box           int x, y, z, width, height, depth, step
  * </pre>
@@ -81,6 +82,7 @@ final class StudioMaps {
     private static final byte CHESTS = 11;
     private static final byte CAVE = 12;
     private static final byte FILL_CAVE = 13;
+    private static final byte GROUND = 14;
     // Rows this close share the biomes around them.
     private static final int ROWS_TOGETHER = 4;
     private static final int PLACES_TOGETHER = 512;
@@ -178,6 +180,9 @@ final class StudioMaps {
                 case FILL_CAVE -> {
                     return fillCave(in);
                 }
+                case GROUND -> {
+                    return written(strings(opened(worlds, in.getInt()).ground(in.getInt(), in.getInt()), true));
+                }
                 default -> throw new IllegalArgumentException("Unknown operation " + operation);
             }
             return new byte[0];
@@ -241,10 +246,10 @@ final class StudioMaps {
             PreviewWorld world = files.world(string(in), in.getLong());
             worlds.put(handle, world);
             return written(data -> {
-                for (int number : new int[]{world.revision(), world.bottom(), world.top(), world.fluid()}) {
+                for (int number : new int[]{world.revision(), world.bottom(), world.top(), world.fluid(), world.bendStep()}) {
                     data.writeInt(Integer.reverseBytes(number));
                 }
-                for (List<String> names : List.of(world.regions(), world.biomes(), world.missing())) {
+                for (List<String> names : List.of(world.regions(), world.biomes(), world.colors(), world.missing())) {
                     strings(names, true).write(data);
                 }
             });

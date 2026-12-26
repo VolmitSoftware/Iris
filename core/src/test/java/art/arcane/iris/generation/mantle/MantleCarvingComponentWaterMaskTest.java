@@ -10,6 +10,7 @@ import art.arcane.iris.generation.hydrology.plan.HydrologySettings;
 import art.arcane.iris.generation.hydrology.raster.ChunkWaterRaster;
 import art.arcane.iris.generation.hydrology.underground.WaterCave;
 import art.arcane.iris.generation.hydrology.underground.WaterCaveCorridor;
+import art.arcane.iris.generation.land.LandRuntime;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.EngineMetrics;
 import art.arcane.iris.generation.runtime.IrisComplex;
@@ -21,6 +22,7 @@ import art.arcane.iris.generation.subterrain.SubterrainPlanner;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.pack.value.IrisRange;
+import art.arcane.iris.testsupport.BoxLand;
 import art.arcane.iris.testsupport.TestWaterCaves;
 import art.arcane.iris.world.IrisWorld;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
@@ -52,6 +54,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -198,6 +201,45 @@ public class MantleCarvingComponentWaterMaskTest {
             assertTrue(masked.size() > 0);
             assertTrue("subterrain opened above the ceiling " + threshold, masked.stream().allMatch(y -> y <= threshold));
         }
+    }
+
+    @Test
+    public void noiseCavesOpenUpSlowlyBehindSixBlocksOfRockBesideLandOfAnotherDimension() throws Exception {
+        BoxLand land = landFrom(20);
+        IrisCaveCarver3D carver = installProfile();
+        List<double[]> weights = new ArrayList<>();
+        doAnswer(call -> {
+            weights.add(call.<double[]>getArgument(3).clone());
+            return 0;
+        }).when(carver).carve(any(), anyInt(), anyInt(), any(), anyDouble(),
+                anyDouble(), any(), any(), any(), any(), any(), any(), any(), any());
+
+        component.generateLayer(writer, 0, 0, context);
+
+        assertEquals(1, weights.size());
+        for (int x = 0; x < 16; x++) {
+            int away = land.distance(x, 5);
+            assertEquals("blocks to the land " + away, Math.clamp((away - 6) / 10D, 0D, 1D), weights.getFirst()[x << 4 | 5], 1e-9D);
+        }
+    }
+
+    @Test
+    public void aChunkOfLandOfAnotherDimensionIsNotCarvedAndNeverAskedForItsGround() throws Exception {
+        landFrom(20);
+        IrisCaveCarver3D carver = installProfile();
+
+        component.generateLayer(writer, 3, 0, context);
+
+        verify(carver, never()).carve(any(), anyInt(), anyInt(), any(), anyDouble(), anyDouble(), any(), any(), any(), any(), any(), any(), any(), any());
+        verify(complex.getNaturalHeightStream(), never()).getDouble(anyDouble(), anyDouble());
+    }
+
+    private BoxLand landFrom(int x) {
+        BoxLand land = new BoxLand(48, new BoxLand.Box(x, -500, 500, 500));
+        LandRuntime runtime = mock(LandRuntime.class);
+        when(runtime.plan()).thenReturn(land);
+        when(complex.getLand()).thenReturn(runtime);
+        return land;
     }
 
     private List<int[]> openedCells(int chunkX, int chunkZ) {

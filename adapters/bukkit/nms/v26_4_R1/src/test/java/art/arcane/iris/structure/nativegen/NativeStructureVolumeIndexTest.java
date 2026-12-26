@@ -198,7 +198,7 @@ public class NativeStructureVolumeIndexTest {
             return null;
         }).when(engine).removeGenerationRuntimeRetirementListener(any());
         NativeStructureVolumeSource.Context context = new NativeStructureVolumeSource.Context(
-                null, null, null, null, () -> null, () -> null, () -> null);
+                null, null, null, null, () -> null, () -> null, () -> null, () -> null);
         NativeStructureVolumeIndex.install(engine,
                 new NativeStructureVolumeSource<>(context, new IrisStructureVolumePolicy((String key) -> List.of()))::volumesAt);
         try {

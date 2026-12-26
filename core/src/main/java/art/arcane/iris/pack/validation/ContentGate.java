@@ -59,8 +59,9 @@ public final class ContentGate {
     private static final String DIMENSIONS_FOLDER = "dimensions";
     private static final String BLOCK_FALLBACKS_FIELD = "blockFallbacks";
     private static final Object MISSING = new Object();
-    /** Loot, structures and effects may join a world at any time; these would move the land beside the chunks that are there. */
-    private static final Set<CompatRegistry> SHAPES_THE_LAND = EnumSet.of(CompatRegistry.BLOCK, CompatRegistry.BIOME, CompatRegistry.ENTITY);
+    /** Loot, structures and effects may join a world at any time; these would change its land or its recorded biomes. */
+    private static final Set<CompatRegistry> FIXED_WITH_THE_WORLD =
+            EnumSet.of(CompatRegistry.BLOCK, CompatRegistry.BIOME, CompatRegistry.ENTITY, CompatRegistry.PARTICLE);
     /** Legacy Bukkit potion effect enum names (lowercase) to the current key path; the Bukkit-typed
      *  {@code PotionEffectTypes} reads this table so it stays unloaded on the modded loaders. */
     public static final Map<String, String> POTION_EFFECT_ALIASES = Map.of(
@@ -100,7 +101,7 @@ public final class ContentGate {
         this(registries, blockFallbacks, report, customBlocks, Set.of());
     }
 
-    /** @param absentKeys blocks, biomes and entities that count as missing although the server has them by now */
+    /** @param absentKeys blocks, biomes, entities and particles that count as missing although the server has them by now */
     public ContentGate(PlatformRegistries registries, Supplier<Map<String, String>> blockFallbacks, PackCompatReport report,
                        Function<String, IrisBlockData> customBlocks, Set<String> absentKeys) {
         this.absentKeys = absentKeys;
@@ -178,6 +179,10 @@ public final class ContentGate {
         return statusOf(CompatRegistry.ENCHANTMENT, key);
     }
 
+    public KeyStatus particle(String key) {
+        return statusOf(CompatRegistry.PARTICLE, key);
+    }
+
     /** Potion effects match on the key path only and accept the legacy Bukkit enum names, as {@code IrisEffect} does. */
     public KeyStatus potionEffect(String key) {
         String normalized = normalizeState(key);
@@ -205,12 +210,13 @@ public final class ContentGate {
             case STRUCTURE -> structure(key);
             case ENCHANTMENT -> enchantment(key);
             case POTION_EFFECT -> potionEffect(key);
+            case PARTICLE -> particle(key);
         };
     }
 
-    /** Whether the server has no block, biome or entity by this name; false while a registry cannot be read. */
+    /** Whether the server has no block, biome, entity or particle by this name; false while a registry cannot be read. */
     public boolean isAbsent(String key) {
-        for (CompatRegistry registry : SHAPES_THE_LAND) {
+        for (CompatRegistry registry : FIXED_WITH_THE_WORLD) {
             if (status(registry, key) != KeyStatus.MISSING) {
                 return false;
             }
@@ -486,7 +492,7 @@ public final class ContentGate {
             return KeyStatus.UNKNOWN;
         }
         String base = baseKey(normalized);
-        if (SHAPES_THE_LAND.contains(registry) && absentKeys.contains(base)) {
+        if (FIXED_WITH_THE_WORLD.contains(registry) && absentKeys.contains(base)) {
             return KeyStatus.MISSING;
         }
         return keys.contains(base) ? KeyStatus.PRESENT : KeyStatus.MISSING;
@@ -508,6 +514,7 @@ public final class ContentGate {
                 case STRUCTURE -> registries.structureKeys();
                 case ENCHANTMENT -> registries.enchantmentKeys();
                 case POTION_EFFECT -> registries.potionEffectKeys();
+                case PARTICLE -> registries.particleKeys();
             };
         } catch (Throwable e) {
             return null;

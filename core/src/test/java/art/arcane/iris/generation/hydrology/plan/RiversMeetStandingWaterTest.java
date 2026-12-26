@@ -118,7 +118,7 @@ public class RiversMeetStandingWaterTest {
         return false;
     }
 
-    private static boolean standing(PlannedScene scene, int x, int z) {
+    static boolean standing(PlannedScene scene, int x, int z) {
         return scene.role(x, z) == WaterRole.POND || scene.natural(x, z) < SyntheticTerrain.SEA_LEVEL && scene.terrain(x, z) < SyntheticTerrain.SEA_LEVEL;
     }
 

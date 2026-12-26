@@ -1,7 +1,10 @@
 package art.arcane.iris.studio.land;
 
+import art.arcane.iris.generation.datapack.pack.FixedNames;
+import art.arcane.iris.generation.datapack.pack.PackFormat;
 import art.arcane.iris.spi.PlatformLand;
 import art.arcane.volmlib.nativelib.terrain.land.NativeLandDimension;
+import art.arcane.volmlib.nativelib.terrain.land.LandFormat;
 import art.arcane.volmlib.nativelib.terrain.land.LandLoss;
 import art.arcane.volmlib.nativelib.terrain.land.LandPart;
 import art.arcane.volmlib.nativelib.terrain.land.LandTerrain;
@@ -47,7 +50,12 @@ public final class LandCapture {
     private static final List<String> TIME = List.of("timeline", "world_clock");
     private static final List<String> REGISTRIES = Stream.of(List.of(DIMENSION_TYPE, NOISE_SETTINGS), GROUND, TIME)
             .flatMap(List::stream).toList();
-    private static final List<String> TAGGED = List.of("block", "fluid");
+    /** Nothing of these shapes the ground. A server takes them from its own registries. */
+    private static final List<String> GROWTH = Stream.of(FEATURES, TIME, List.of("worldgen/block_state_provider", "worldgen/processor_list"))
+            .flatMap(List::stream).toList();
+    private static final String DIMENSION = "dimension";
+    private static final String BLOCK = "block";
+    private static final List<String> TAGGED = List.of(BLOCK, "fluid");
 
     private final PlatformLand platform;
     private final NativeLand game;
@@ -94,6 +102,17 @@ public final class LandCapture {
         return List.copyOf(missing);
     }
 
+    /** The losses that would give the ground another shape. */
+    public List<LandLoss> lostGround() {
+        return missing.stream().filter(loss -> !loss.part().equals(DIMENSION) && GROWTH.stream().noneMatch(registry ->
+                loss.part().equals(registry) || loss.part().startsWith(registry + '/'))).toList();
+    }
+
+    /** Why this may not be the dimension that Iris took the place of. */
+    public List<String> doubts() {
+        return missing.stream().filter(loss -> loss.part().equals(DIMENSION)).map(LandLoss::reason).toList();
+    }
+
     private void collect(NativeLandDimension dimension) {
         files.put(LandMeta.FILE, LandMeta.json(game.format()));
         for (String registry : REGISTRIES) {
@@ -105,13 +124,16 @@ public final class LandCapture {
         }
         missing.addAll(terrain.losses());
         settings = terrain.settings();
-        add("dimension", dimension.id(), terrain.json(), "generator");
+        add(DIMENSION, dimension.id(), terrain.json(), "generator");
         add("iris/biome_placement", dimension.id(), terrain.placement(), "biome_placement");
         biomes.addAll(terrain.biomes());
         biomes.forEach(biome -> want(BIOME, biome));
         if (terrain.json() != null) {
             // Badlands, icebergs and aquifers take their noises by name in code, so no file names them.
             keys.get(NOISE).stream().filter(noise -> noise.startsWith("minecraft:")).forEach(noise -> want(NOISE, noise));
+            LandFormat format = game.format();
+            need(BLOCK, FixedNames.blockTags(new PackFormat(format.major(), format.minor())));
+            need(BIOME, FixedNames.biomeTags());
         }
         for (Entry entry = open.poll(); entry != null; entry = open.poll()) {
             read(entry);
@@ -125,7 +147,7 @@ public final class LandCapture {
         JsonElement json = text == null ? null : guarded(part, null, () -> parse(text));
         if (json instanceof JsonObject object) {
             files.put(path(folder, id), object);
-            if (folder.equals("dimension")) {
+            if (folder.equals(DIMENSION)) {
                 followDimension(object);
             } else {
                 strings(object, name -> {
@@ -220,20 +242,36 @@ public final class LandCapture {
         List<String> registries = new ArrayList<>(TAGGED);
         registries.addAll(REGISTRIES);
         for (String registry : registries) {
-            List<String> members = guarded("tags/" + registry + '/' + tag, null, () -> game.tag(registry, tag));
-            if (members == null) {
-                continue;
-            }
-            JsonArray values = new JsonArray(members.size());
-            members.forEach(values::add);
-            JsonObject json = new JsonObject();
-            json.addProperty("replace", true);
-            json.add("values", values);
-            files.put(path("tags/" + registry, tag), json);
+            List<String> members = write(registry, tag);
             if (keys.containsKey(registry)) {
                 members.forEach(member -> want(registry, member));
             }
         }
+    }
+
+    /** Tags that only program code asks for. What they hold can belong to other dimensions, so nothing follows from it. */
+    private void need(String registry, List<String> tags) {
+        for (String tag : tags) {
+            write(registry, tag);
+            if (!files.containsKey(path("tags/" + registry, tag))) {
+                missing.add(new LandLoss("tags/" + registry + '/' + tag, "", "", "The game does not give this tag."));
+            }
+        }
+    }
+
+    /** The members of the tag, none when the game does not have it. */
+    private List<String> write(String registry, String tag) {
+        List<String> members = guarded("tags/" + registry + '/' + tag, null, () -> game.tag(registry, tag));
+        if (members == null) {
+            return List.of();
+        }
+        JsonArray values = new JsonArray(members.size());
+        members.forEach(values::add);
+        JsonObject json = new JsonObject();
+        json.addProperty("replace", true);
+        json.add("values", values);
+        files.put(path("tags/" + registry, tag), json);
+        return members;
     }
 
     private void dropWhatNeedsTheLost() {

@@ -1,5 +1,6 @@
 package art.arcane.iris.modded;
 
+import art.arcane.volmlib.nativelib.minecraft26_2.land.NativeLandStructures;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeModdedStructureStage;
 import art.arcane.volmlib.nativelib.terrain.structure.StructureOwnershipRecordView;
 import art.arcane.volmlib.nativelib.terrain.structure.StructureReferencePolicy;
@@ -86,7 +87,7 @@ public class ModdedNativeStructureRiverStartTest {
             when(policy.structurePolicy(any())).thenReturn(structures);
             when(policy.water(any())).thenReturn((x, z) -> x >= riverEdgeX
                     ? new StructureWaterColumn(true, true, 58, 62) : StructureWaterColumn.DRY);
-            stage = new NativeModdedStructureStage<>(new NativeModdedStructureStage.Options<>(null, null, policy));
+            stage = new NativeModdedStructureStage<>(new NativeModdedStructureStage.Options<>(null, null, policy, mock(NativeLandStructures.class)));
         }
 
         private StructureStartPlan plan(boolean allowWater) {

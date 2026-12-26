@@ -82,6 +82,7 @@ final class EngineShutdownSequence {
             routerFailure = stopWorldManager();
         }
         if (routerFailure == null) {
+            engine.awaitStructureLookAhead();
             routerFailure = runCleanup(null, engine::closeAttachedGenerationHistoryRuntimeRouter);
         }
         if (routerFailure != null) {

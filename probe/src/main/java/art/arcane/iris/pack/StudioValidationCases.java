@@ -69,6 +69,22 @@ public final class StudioValidationCases {
         return ranges;
     }
 
+    /** The settings of a region that have to be empty once it takes its land from elsewhere. */
+    public static JsonArray replacedByLand() {
+        return settings(PackDimensionValidator.REPLACED_BY_LAND);
+    }
+
+    /** The settings of a dimension that no region with land from elsewhere goes with, also not in one of its layers. */
+    public static JsonArray refusedBesideLand() {
+        return settings(PackDimensionValidator.REFUSED_BESIDE_LAND);
+    }
+
+    private static JsonArray settings(List<String> names) {
+        JsonArray settings = new JsonArray();
+        names.forEach(settings::add);
+        return settings;
+    }
+
     private static JsonArray cases() throws IOException {
         try (InputStream input = Objects.requireNonNull(StudioValidationCases.class.getResourceAsStream(CASES), CASES);
              Reader reader = new InputStreamReader(input, StandardCharsets.UTF_8)) {

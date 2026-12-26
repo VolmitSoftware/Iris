@@ -144,12 +144,11 @@ public final class NoiseStyleCompiler implements StyleCompiler {
     private Field leaf(NoiseType type, int octaves, double scale, Displacement displacement, Emit emit, String path) {
         NoiseLeaves.Fold fold = NoiseLeaves.fold(type);
         int effectiveOctaves = NoiseLeaves.effectiveOctaves(type, octaves);
-        DataVersion target = emit.capabilities().target();
         if (fold.kind() == NoiseLeaves.FoldKind.NONE) {
-            LeafNoiseFit.FittedLeaf fitted = fitted(type, effectiveOctaves, target);
+            LeafNoiseFit.FittedLeaf fitted = fitted(type, effectiveOctaves);
             return fitted.curve(noise(fitted, fitted.xzScale() * scale, displacement, emit, path));
         }
-        LeafNoiseFit.FittedLeaf base = fitted(fold.base(), 1, target);
+        LeafNoiseFit.FittedLeaf base = fitted(fold.base(), 1);
         List<Field.Knot> signed = signed(base.distribution());
         Displacement shared = effectiveOctaves > 1 ? displacement.shared(emit, path) : displacement;
         double bounding = bounding(effectiveOctaves);
@@ -200,13 +199,13 @@ public final class NoiseStyleCompiler implements StyleCompiler {
         return existing == null ? fit : existing;
     }
 
-    private LeafNoiseFit.FittedLeaf fitted(NoiseType type, int octaves, DataVersion target) {
-        LeafKey key = new LeafKey(type, octaves, target);
+    private LeafNoiseFit.FittedLeaf fitted(NoiseType type, int octaves) {
+        LeafKey key = new LeafKey(type, octaves);
         LeafNoiseFit.FittedLeaf cached = leaves.get(key);
         if (cached != null) {
             return cached;
         }
-        LeafNoiseFit.FittedLeaf fitted = LeafNoiseFit.fit(type, octaves, target);
+        LeafNoiseFit.FittedLeaf fitted = LeafNoiseFit.fit(type, octaves);
         LeafNoiseFit.FittedLeaf existing = leaves.putIfAbsent(key, fitted);
         return existing == null ? fitted : existing;
     }
@@ -316,7 +315,7 @@ public final class NoiseStyleCompiler implements StyleCompiler {
         return style.getStyle() == null ? "flat" : style.getStyle().name().toLowerCase(Locale.ROOT);
     }
 
-    private record LeafKey(NoiseType type, int octaves, DataVersion target) {
+    private record LeafKey(NoiseType type, int octaves) {
     }
 
     private record LevelKey(LevelSpec spec, DataVersion target) {

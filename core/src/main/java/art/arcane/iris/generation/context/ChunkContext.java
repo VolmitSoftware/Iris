@@ -1,5 +1,8 @@
 package art.arcane.iris.generation.context;
 
+import art.arcane.iris.generation.land.LandColumns;
+import art.arcane.iris.generation.land.LandPlan;
+import art.arcane.iris.generation.land.LandRuntime;
 import art.arcane.iris.generation.runtime.DimensionStackContext;
 import art.arcane.iris.generation.runtime.DimensionStackLayout;
 import art.arcane.iris.spi.IrisPlatforms;
@@ -40,6 +43,7 @@ public class ChunkContext {
     private final ChunkedDataCache<NativeBlockState> fluid;
     private final ChunkedDataCache<IrisRegion> region;
     private final FloatingIslandBoundarySampler floatingIslandBoundarySampler;
+    private final LandPlan.Reach landReach;
     private final DimensionStackContext dimensionStackContext;
     private final DimensionStackLayout[] dimensionStackLayouts;
     private BooleanSupplier stopped;
@@ -74,6 +78,8 @@ public class ChunkContext {
         this.z = z;
         this.complex = complex;
         this.generationSessionId = generationSessionId;
+        LandRuntime land = complex.getLand();
+        this.landReach = land == null ? null : land.plan().reach(x >> 4, z >> 4);
         this.height = new ChunkedDoubleDataCache(complex.getRawHeightStream(), x, z, cache);
         this.roundedHeight = new int[cache ? 256 : 0];
         this.biome = new ChunkedDataCache<>(complex.getTrueBiomeStream(), x, z, cache);
@@ -228,12 +234,22 @@ public class ChunkContext {
         return complex;
     }
 
+    /** The final ground of the land of other dimensions in this chunk, or null when it is all Iris. */
+    public LandColumns landColumns() {
+        return landReach == null ? null : complex.getLand().columns(x >> 4, z >> 4);
+    }
+
+    /** Whether the whole chunk is land of other dimensions, so that Iris makes nothing in it. */
+    public boolean isAllLand() {
+        return landReach == LandPlan.Reach.LAND;
+    }
+
     public ChunkWaterRaster waterRaster() {
         ChunkWaterRaster known = waterRaster;
         if (known != null) {
             return known;
         }
-        ChunkWaterRaster raster = complex.getHydrologyRuntime().raster(x >> 4, z >> 4);
+        ChunkWaterRaster raster = isAllLand() ? ChunkWaterRaster.EMPTY : complex.getHydrologyRuntime().raster(x >> 4, z >> 4);
         if (!raster.provisional()) {
             waterRaster = raster;
         }

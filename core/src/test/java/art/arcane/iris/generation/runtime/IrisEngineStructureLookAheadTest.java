@@ -13,6 +13,7 @@ import org.mockito.MockedStatic;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Callable;
@@ -43,6 +44,7 @@ public class IrisEngineStructureLookAheadTest {
     private final IrisEngine.GenerationRuntimeBinding binding = mock(IrisEngine.GenerationRuntimeBinding.class);
     private final AtomicReference<Callable<Void>> queued = new AtomicReference<>();
     private final AtomicInteger answered = new AtomicInteger();
+    private final AtomicBoolean closing = new AtomicBoolean();
 
     @Test
     public void whatTheStructuresLeaveOpenIsAnsweredInTheRuntimeOfTheEngine() throws Exception {
@@ -119,6 +121,22 @@ public class IrisEngineStructureLookAheadTest {
         }).prepareStructures(REGION, () -> true).isDone());
     }
 
+    @Test
+    public void whatWaitsForAWorkerIsDroppedWhenTheEngineCloses() throws Exception {
+        tasks.openBackgroundTaskAdmission();
+        IrisEngine engine = engine(() -> {
+        });
+        try (MockedStatic<J> scheduler = scheduler()) {
+            CompletableFuture<Void> prepared = engine.prepareStructures(REGION, () -> true);
+            closing.set(true);
+            engine.awaitStructureLookAhead();
+            assertTrue(prepared.isDone() && !prepared.isCompletedExceptionally());
+            assertTrue(engine.prepareStructures(REGION, () -> true).isDone());
+        }
+        assertEquals(0, answered.get());
+        assertEquals(0, sessions.activeLeases());
+    }
+
     private IrisEngine engine(Runnable whenPlanned) throws Exception {
         IrisEngine engine = mock(IrisEngine.class);
         EngineThreadState threads = new EngineThreadState();
@@ -144,7 +162,10 @@ public class IrisEngineStructureLookAheadTest {
         set(engine, "threadState", threads);
         set(engine, "generationSessions", sessions);
         set(engine, "nativeStructureVolumeQueriesEnabled", new AtomicBoolean());
+        set(engine, "structureLookAheads", new HashSet<>());
+        set(engine, "closing", closing);
         doCallRealMethod().when(engine).prepareStructures(any(), any());
+        doCallRealMethod().when(engine).awaitStructureLookAhead();
         return engine;
     }
 

@@ -28,6 +28,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Stream;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
@@ -65,6 +66,9 @@ public class NativeRegistryAccessTest {
         assertEquals("minecraft:diamond_sword", access.item("DIAMOND SWORD").key());
         assertEquals("creature", access.entity("minecraft:cow").spawnCategory());
         assertNull(access.item("example:unknown"));
+        assertTrue(access.registryKeys("particle_type").contains("minecraft:flame"));
+        assertTrue(access.registryKeys("sound_event").contains("minecraft:ambient.cave"));
+        assertFalse(access.registryKeys("attribute").isEmpty());
         assertTrue(access.biomeKeys().isEmpty());
         assertTrue(access.structureKeys().isEmpty());
         assertTrue(access.enchantmentKeys().isEmpty());

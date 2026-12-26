@@ -159,8 +159,13 @@ public class MantleCarvingComponent extends IrisMantleComponent {
         if (!complex.allowsMantleChunkWrite(x, z)) {
             return;
         }
+        double[] landRoom = CaveLandRoom.of(complex.getLand(), x, z);
+        if (landRoom != null && Arrays.stream(landRoom).allMatch(room -> room == 0D)) {
+            return;
+        }
         BlendScratch scratch = BLEND_SCRATCH.borrow();
         try {
+            scratch.landRoom = landRoom;
             generateLayer(writer, x, z, context, scratch);
         } finally {
             scratch.release();
@@ -250,7 +255,8 @@ public class MantleCarvingComponent extends IrisMantleComponent {
             for (int i = 0; i < CHUNK_AREA; i++) ceiling[i] = upper.getEffectiveSurfaceY(x + (i >> 4), z + (i & 15));
         }
         var terrain = new NamedCaveCarving.Terrain(scratch.chunkSurfaceHeights, scratch.surfaceFluidBoundaries, caps,
-                valleyCeilings, ceiling, BLEND_RADIUS, scratch.fieldRegions, scratch.fieldSurfaceBiomes, scratch.fieldCaveBiomes, corridor);
+                valleyCeilings, ceiling, BLEND_RADIUS, scratch.fieldRegions, scratch.fieldSurfaceBiomes, scratch.fieldCaveBiomes, corridor,
+                scratch.landRoom);
         carving.carve(x, z, terrain, new MantleCaveCellSink(writer.acquireChunk(cx, cz), engine.getHeight()), state);
     }
 
@@ -414,13 +420,14 @@ public class MantleCarvingComponent extends IrisMantleComponent {
                 }
 
                 int columnIndex = PowerOfTwoCoordinates.packLocal16(localX, localZ);
+                double landRoom = blendScratch.landRoom == null ? 1D : blendScratch.landRoom[columnIndex];
                 for (int profileIndex = 0; profileIndex < profileCount; profileIndex++) {
                     IrisCaveProfile profile = kernelProfiles[profileIndex];
                     double kernelWeight = kernelProfileWeights[profileIndex];
                     kernelProfiles[profileIndex] = null;
                     kernelProfileWeights[profileIndex] = 0D;
 
-                    double columnWeight = clampWeight(kernelWeight / totalKernelWeight);
+                    double columnWeight = clampWeight(kernelWeight / totalKernelWeight) * landRoom;
                     if (columnWeight < MIN_WEIGHT) {
                         continue;
                     }
@@ -832,6 +839,7 @@ public class MantleCarvingComponent extends IrisMantleComponent {
         private final Object[][] neighbourObjects = new Object[NEIGHBOURS][CHUNK_AREA];
         private final long[][] neighbourSubmerged = new long[NEIGHBOURS][4];
         private int nextWeightBuffer;
+        private double[] landRoom;
 
         private double[] acquireWeights() {
             if (nextWeightBuffer < weightBuffers.size()) {
@@ -859,6 +867,7 @@ public class MantleCarvingComponent extends IrisMantleComponent {
             columnProfileWeights.clear();
             profileOrder.clear();
             nextWeightBuffer = 0;
+            landRoom = null;
         }
     }
 }

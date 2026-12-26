@@ -1,6 +1,7 @@
 package art.arcane.iris.generation.hydrology.water;
 
 import art.arcane.iris.generation.hydrology.grid.CellHash;
+import art.arcane.iris.generation.hydrology.grid.ClosedGround;
 import art.arcane.iris.generation.hydrology.grid.DemGrid;
 import art.arcane.iris.generation.hydrology.grid.HeightLattice;
 import art.arcane.iris.generation.hydrology.plan.HydrologySettings;
@@ -51,7 +52,7 @@ public final class ReachShaper {
         List<ReachTracer.Chain> chains = ShortRivers.without(filled, ReachTracer.trace(filled, receivers, channels, ocean, pondAt, outlets),
                 accumulation, outlets, settings::tierFor);
         ReachFitter fitter = new ReachFitter(Objects.requireNonNull(fine, "fine"), lookup);
-        List<ReachDraft> drafts = drafts(filled, accumulation, chains, lookup, fitter, seed);
+        List<ReachDraft> drafts = drafts(filled, accumulation, chains, lookup, fine.source().closed(), fitter, seed);
         link(drafts, SideRiverJoins.join(drafts, ReachTracer.downstream(chains)));
         int[] starts = ReachTracer.starts(chains);
         int[] outletDrafts = new int[outletCells.length];
@@ -145,14 +146,15 @@ public final class ReachShaper {
                 .withSourceCatchment(fed ? catchment[0] : 0f);
     }
 
-    private List<ReachDraft> drafts(DemGrid grid, float[] accumulation, List<ReachTracer.Chain> chains, PondLookup ponds, ReachFitter fitter, long seed) {
+    private List<ReachDraft> drafts(DemGrid grid, float[] accumulation, List<ReachTracer.Chain> chains, PondLookup ponds, ClosedGround closed,
+                                    ReachFitter fitter, long seed) {
         float[][] catchments = new float[chains.size()][];
         HydrologyTier[] tiers = new HydrologyTier[chains.size()];
         for (int index = 0; index < tiers.length; index++) {
             catchments[index] = catchments(accumulation, chains.get(index));
             tiers[index] = settings.tierFor(catchments[index][catchments[index].length - 1]);
         }
-        WindingCourses.Course[] courses = WindingCourses.draw(grid, chains, catchments, tiers, ponds, seed);
+        WindingCourses.Course[] courses = WindingCourses.draw(grid, chains, catchments, tiers, ponds, closed, seed);
         List<ReachDraft> drafts = new ArrayList<>(chains.size());
         for (int index = 0; index < tiers.length; index++) {
             ReachTracer.Chain chain = chains.get(index);

@@ -207,17 +207,6 @@ public final class HeightLattice {
         return !batch.isCompletedExceptionally();
     }
 
-    private static void copy(HydrologySampleBuffer samples, int sample, HydrologySampleBuffer out, int index) {
-        out.height()[index] = samples.height()[sample];
-        out.ocean()[index] = samples.ocean()[sample];
-        out.rainfall()[index] = samples.rainfall()[sample];
-        out.pondDensity()[index] = samples.pondDensity()[sample];
-        out.wetness()[index] = samples.wetness()[sample];
-        out.climateZoned()[index] = samples.climateZoned()[sample];
-        out.permission()[index] = samples.permission()[sample];
-        out.fluidProfile()[index] = samples.fluidProfile()[sample];
-    }
-
     private final class Pass {
         private final Nodes nodes;
         private final HydrologySampleBuffer out;
@@ -305,7 +294,7 @@ public final class HeightLattice {
                     tile.store(local, samples, position);
                     tile.marks.set(local, READY);
                     tile.pending.decrementAndGet();
-                    copy(samples, position, out, claimedIndex[position]);
+                    samples.copyTo(out, position, claimedIndex[position]);
                 }
                 batch.complete(null);
             } catch (Throwable failure) {

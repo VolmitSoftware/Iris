@@ -71,7 +71,7 @@ public class NativeStructureVolumeIndexCacheTest {
         });
         try {
             List<Runnable> rows = new ArrayList<>();
-            NativeStructureVolumeIndex.plan(engine, new ChunkArea(0, 0, 2, 2), rows::add);
+            NativeStructureVolumeIndex.plan(engine, new ChunkArea(0, 0, 2, 2), () -> true, rows::add);
             assertEquals(0, builds.get());
             rows.forEach(Runnable::run);
             int side = 3 + 2 * NativeStructureVolumeIndex.originReachChunks();
@@ -81,6 +81,25 @@ public class NativeStructureVolumeIndexCacheTest {
                     (ignored, chunkX, chunkZ) -> volumesAt(chunkX, chunkZ)).resolve(engine, 0, 0, 47, 47);
             assertEquals(expected, NativeStructureVolumeIndex.volumes(engine, 0, 0, 47, 47));
             assertEquals(side * side, builds.get());
+        } finally {
+            NativeStructureVolumeIndex.uninstall(engine);
+        }
+    }
+
+    @Test
+    public void aRowThatIsPlannedAheadEndsOnceNobodyWantsIt() {
+        AtomicInteger builds = new AtomicInteger();
+        Engine engine = mock(Engine.class);
+        when(engine.getCacheID()).thenReturn(7);
+        NativeStructureVolumeIndex.install(engine, (ignored, chunkX, chunkZ) -> {
+            builds.incrementAndGet();
+            return NativeStructureVolume.NONE;
+        });
+        try {
+            List<Runnable> rows = new ArrayList<>();
+            NativeStructureVolumeIndex.plan(engine, new ChunkArea(0, 0, 2, 2), () -> builds.get() < 2, rows::add);
+            rows.forEach(Runnable::run);
+            assertEquals(2, builds.get());
         } finally {
             NativeStructureVolumeIndex.uninstall(engine);
         }

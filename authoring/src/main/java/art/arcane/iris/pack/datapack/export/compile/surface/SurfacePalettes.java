@@ -1,15 +1,15 @@
 package art.arcane.iris.pack.datapack.export.compile.surface;
 
 import art.arcane.iris.generation.block.IrisBlockData;
+import art.arcane.iris.generation.datapack.noise.NoiseParameters;
+import art.arcane.iris.generation.datapack.noise.NormalNoise;
 import art.arcane.iris.generation.noise.IrisGeneratorStyle;
 import art.arcane.iris.generation.noise.NoiseStyle;
-import art.arcane.iris.pack.datapack.DataVersion;
 import art.arcane.iris.pack.datapack.export.VanillaBlockState;
 import art.arcane.iris.pack.datapack.export.compile.BlockStateResolver;
 import art.arcane.iris.pack.datapack.export.compile.WeightedState;
 import art.arcane.iris.pack.datapack.export.compile.WorldgenSyntax;
 import art.arcane.iris.pack.datapack.export.compile.noise.NoiseRegistry;
-import art.arcane.iris.pack.datapack.export.compile.noise.VanillaNoiseModel;
 import art.arcane.iris.pack.datapack.export.ir.NoiseDef;
 import com.google.gson.JsonObject;
 
@@ -37,14 +37,12 @@ final class SurfacePalettes {
     private final String namespace;
     private final NoiseRegistry noises;
     private final BlockStateResolver blocks;
-    private final DataVersion target;
     private final Map<String, double[]> samples = new HashMap<>();
 
-    SurfacePalettes(String namespace, NoiseRegistry noises, BlockStateResolver blocks, DataVersion target) {
+    SurfacePalettes(String namespace, NoiseRegistry noises, BlockStateResolver blocks) {
         this.namespace = namespace;
         this.noises = noises;
         this.blocks = blocks;
-        this.target = target;
     }
 
     Optional<SurfacePalette> palette(List<IrisBlockData> palette, IrisGeneratorStyle style, double zoom, int variant, String resource) {
@@ -187,14 +185,14 @@ final class SurfacePalettes {
 
     private double[] sample(String noise) {
         NoiseDef definition = definition(noise);
-        VanillaNoiseModel model = VanillaNoiseModel.create(noise, definition.firstOctave(), definition.amplitudes(), 0L, target);
+        NormalNoise field = NormalNoise.forWorld(noise, NoiseParameters.plain(definition.firstOctave(), definition.amplitudes()), 0L);
         double spacing = SAMPLE_SPACING * Math.pow(2.0, -definition.firstOctave());
         double[] values = new double[SAMPLE_AXIS * SAMPLE_AXIS * SAMPLE_AXIS];
         int index = 0;
         for (int x = 0; x < SAMPLE_AXIS; x++) {
             for (int y = 0; y < SAMPLE_AXIS; y++) {
                 for (int z = 0; z < SAMPLE_AXIS; z++) {
-                    values[index++] = model.sample(x * spacing + 0.37, y * spacing * 1.13 + 0.71, z * spacing * 0.89 + 0.13);
+                    values[index++] = field.get(x * spacing + 0.37, y * spacing * 1.13 + 0.71, z * spacing * 0.89 + 0.13);
                 }
             }
         }

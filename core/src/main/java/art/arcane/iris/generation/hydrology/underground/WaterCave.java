@@ -2,6 +2,7 @@ package art.arcane.iris.generation.hydrology.underground;
 
 import art.arcane.iris.generation.cache.HeapBytes;
 import art.arcane.iris.generation.hydrology.PersistedCodes;
+import art.arcane.iris.generation.hydrology.grid.ClosedGround;
 import art.arcane.iris.generation.hydrology.query.HydrologyFeatureType;
 
 import java.util.Arrays;
@@ -191,6 +192,11 @@ public record WaterCave(long id, Kind kind, long riverId, String fluid, String b
     /** Height of the water at the mouth. */
     public int mouthLevel() {
         return main().level()[main().mouth()];
+    }
+
+    boolean enters(ClosedGround ground) {
+        int[] bounds = bounds();
+        return ground != ClosedGround.NONE && ground.touches(bounds[0], bounds[1], bounds[2], bounds[3]);
     }
 
     /** The smallest box of columns the cave can touch, as min x, min z, max x, max z. */

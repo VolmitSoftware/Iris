@@ -43,6 +43,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -56,12 +57,14 @@ final class HeadlessLand implements NativeLand, PlatformLand, AutoCloseable {
     static final List<String> VANILLA = List.of("minecraft:overworld", "minecraft:the_nether", "minecraft:the_end");
     private final HeadlessNativeRegistries loaded;
     private final Map<String, LevelStem> dimensions = new LinkedHashMap<>();
+    private final Map<String, String> placements = new HashMap<>();
     private final ServerLevel paperLevel;
-    private LandEncoder encoder;
+    private final LandEncoder encoder;
 
     private HeadlessLand(HeadlessNativeRegistries loaded) {
         this.loaded = loaded;
         this.paperLevel = WorldgenStageBench.paperConfiguredLevel();
+        this.encoder = new LandEncoder(registries(), new NativeLandGame(), type -> type.getName().startsWith("net.minecraft.") ? "" : "testmod");
     }
 
     static HeadlessLand vanilla() throws IOException {
@@ -110,8 +113,12 @@ final class HeadlessLand implements NativeLand, PlatformLand, AutoCloseable {
         return dimensions.get(dimension).generator();
     }
 
+    /** The biomes that mods place in code, or null for none. */
+    void placement(String dimension, String json) {
+        placements.put(dimension, json);
+    }
+
     LandCapture capture(String dimension) {
-        encoder = new LandEncoder(registries(), new NativeLandGame(), type -> type.getName().startsWith("net.minecraft.") ? "" : "testmod");
         return LandCapture.of(this, new NativeLandDimension(dimension, dimension));
     }
 
@@ -163,6 +170,16 @@ final class HeadlessLand implements NativeLand, PlatformLand, AutoCloseable {
     }
 
     @Override
+    public List<NativeLandDimension> dimensions(String id) {
+        return dimensions().stream().filter(dimension -> dimension.id().equals(id)).toList();
+    }
+
+    @Override
+    public String datapack(String registry, String key) {
+        return "";
+    }
+
+    @Override
     public Object datapacks() {
         return loaded;
     }
@@ -175,7 +192,9 @@ final class HeadlessLand implements NativeLand, PlatformLand, AutoCloseable {
     @Override
     public LandTerrain terrain(NativeLandDimension dimension) {
         LevelStem stem = dimensions.get(dimension.id());
-        return encoder.terrain(stem.type(), stem.generator(), object -> object);
+        LandTerrain terrain = encoder.terrain(stem.type(), stem.generator(), object -> object);
+        String placement = placements.get(dimension.id());
+        return placement == null ? terrain : new LandTerrain(terrain.json(), placement, terrain.settings(), terrain.biomes(), terrain.losses());
     }
 
     @Override

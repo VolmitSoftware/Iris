@@ -66,7 +66,8 @@ public class GenerationRegistryContractFactoryTest {
         File pack = temporary.newFolder("pack");
         Files.writeString(pack.toPath().resolve("content.json"), """
                 {"layer":["somemod:reed[axis=y]","somemod:stone","minecraft:newer_block"],"derivative":"somemod:grove",
-                 "type":"somemod:beast","loot":"somemod:gem","structure":"somemod:tower","tag":"#somemod:logs","name":"Some: name"}""",
+                 "type":"somemod:beast","loot":"somemod:gem","structure":"somemod:tower","tag":"#somemod:logs","name":"Some: name",
+                 "particles":["somemod:glow","somemod:spark"]}""",
                 StandardCharsets.UTF_8);
         IrisData data = mock(IrisData.class);
         when(data.getDataFolder()).thenReturn(pack);
@@ -81,6 +82,7 @@ public class GenerationRegistryContractFactoryTest {
         when(registries.blockOrNull("somemod:stone", false)).thenReturn(mock(NativeBlockState.class));
         when(registries.entityKeys()).thenReturn(new KList<>("minecraft:zombie", "somemod:beast"));
         when(registries.biomeKeys()).thenReturn(new KList<>("minecraft:plains"));
+        when(registries.particleKeys()).thenReturn(new KList<>("minecraft:ash", "somemod:spark"));
         when(registries.itemKeys()).thenReturn(new KList<>("somemod:gem"));
         when(registries.structureKeys()).thenReturn(new KList<>("somemod:tower"));
 
@@ -88,7 +90,8 @@ public class GenerationRegistryContractFactoryTest {
                 GenerationPackFingerprint.compute(pack.toPath(), GenerationPackFingerprint.CURRENT_VERSION),
                 DataVersion.getLatest().get(), registries, new FakeGenerationRegistry("test-runtime"));
 
-        assertTrue(contract.absentKeys().containsAll(Set.of("somemod:reed", "somemod:grove")));
+        assertTrue(contract.absentKeys().containsAll(Set.of("somemod:reed", "somemod:grove", "somemod:glow")));
+        assertFalse(contract.absentKeys().contains("somemod:spark"));
         assertFalse(contract.absentKeys().contains("somemod:stone"));
         assertFalse(contract.absentKeys().contains("somemod:beast"));
         assertFalse(contract.absentKeys().contains("minecraft:newer_block"));
@@ -249,8 +252,10 @@ public class GenerationRegistryContractFactoryTest {
         when(data.getDataFolder()).thenReturn(pack);
         ContentGate contentGate = mock(ContentGate.class);
         when(contentGate.entity("example:missing")).thenReturn(KeyStatus.MISSING);
+        when(contentGate.particle("example:missing_glow")).thenReturn(KeyStatus.MISSING);
         when(data.getContentGate()).thenReturn(contentGate);
         IrisBiomeCustom plateau = new IrisBiomeCustom().setId("savanna_plateau").setGrassColor("#FFCB31")
+                .setAmbientParticle(new IrisBiomeCustomParticle().setParticle("example:missing_glow"))
                 .setSpawns(new KList<>(new IrisBiomeCustomSpawn().setType("example:missing")));
         IrisBiomeCustom vanilla = new IrisBiomeCustom().setId("savanna_plateau").setGrassColor("#BFB755");
         IrisBiome first = new IrisBiome().setCustomDerivitives(new KList<>(plateau));
@@ -276,6 +281,8 @@ public class GenerationRegistryContractFactoryTest {
         assertNotEquals(plateauKey, vanillaKey);
         assertTrue(contract.definitions().containsKey(key(GenerationRegistryContractFactory.BIOME_REGISTRY, plateauKey)));
         assertTrue(contract.definitions().containsKey(key(GenerationRegistryContractFactory.BIOME_REGISTRY, vanillaKey)));
+        assertFalse(contract.generatedSources().get(key(GenerationRegistryContractFactory.BIOME_REGISTRY, plateauKey))
+                .semanticJson().contains("example:missing"));
         GenerationRegistryContractFactory.CustomBiomeResourceResolver resolver =
                 new GenerationRegistryContractFactory.CustomBiomeResourceResolver(contract, registry::customBiomeResourceKey);
         assertEquals(plateauKey, resolver.resolve("overworld", plateau));
@@ -364,6 +371,23 @@ public class GenerationRegistryContractFactoryTest {
         );
 
         assertNotEquals(withSpawn, withoutSpawn);
+    }
+
+    @Test
+    public void aMissingParticleParticipatesInCustomBiomeIdentity() {
+        IrisBiomeCustom custom = new IrisBiomeCustom().setId("mist")
+                .setAmbientParticle(new IrisBiomeCustomParticle().setParticle("example:glow"));
+        ContentGate present = mock(ContentGate.class);
+        ContentGate missing = mock(ContentGate.class);
+        when(present.particle("example:glow")).thenReturn(KeyStatus.PRESENT);
+        when(missing.particle("example:glow")).thenReturn(KeyStatus.MISSING);
+
+        assertTrue(GenerationRegistryContractFactory.customBiomeEffectiveSemanticJson(custom, present)
+                .contains("example:glow"));
+        assertFalse(GenerationRegistryContractFactory.customBiomeEffectiveSemanticJson(custom, missing)
+                .contains("example:glow"));
+        assertNotEquals(GenerationRegistryContractFactory.customBiomeResourceKey("overworld", custom, present),
+                GenerationRegistryContractFactory.customBiomeResourceKey("overworld", custom, missing));
     }
 
     @Test

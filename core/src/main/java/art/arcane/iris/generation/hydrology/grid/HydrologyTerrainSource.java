@@ -11,4 +11,8 @@ public interface HydrologyTerrainSource {
     default CavePassages passages() {
         return CavePassages.NONE;
     }
+
+    default ClosedGround closed() {
+        return ClosedGround.NONE;
+    }
 }

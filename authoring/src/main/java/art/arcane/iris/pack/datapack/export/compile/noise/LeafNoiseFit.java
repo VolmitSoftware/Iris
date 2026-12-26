@@ -1,6 +1,7 @@
 package art.arcane.iris.pack.datapack.export.compile.noise;
 
-import art.arcane.iris.pack.datapack.DataVersion;
+import art.arcane.iris.generation.datapack.noise.NoiseParameters;
+import art.arcane.iris.generation.datapack.noise.NormalNoise;
 import art.arcane.iris.pack.datapack.export.ir.Field;
 import art.arcane.iris.pack.datapack.export.ir.NoiseDef;
 import art.arcane.volmlib.util.math.RNG;
@@ -41,9 +42,8 @@ public final class LeafNoiseFit {
     private LeafNoiseFit() {
     }
 
-    public static FittedLeaf fit(NoiseType type, int octaves, DataVersion target) {
+    public static FittedLeaf fit(NoiseType type, int octaves) {
         Objects.requireNonNull(type, "type");
-        Objects.requireNonNull(target, "target");
         if (NoiseLeaves.isCellular(type) || type == NoiseType.FLAT) {
             throw new IllegalArgumentException("Noise type " + type + " is not a smooth leaf");
         }
@@ -59,7 +59,7 @@ public final class LeafNoiseFit {
         int irisFragments = fragments((x, z) -> iris.applyAsDouble(TOPOLOGY_ORIGIN + x * spacing, TOPOLOGY_ORIGIN + z * spacing));
         Candidate best = null;
         for (List<Double> profile : profiles(effectiveOctaves)) {
-            Candidate candidate = candidate(profile, target, irisProfile, irisHalf, window, spacing, irisFragments);
+            Candidate candidate = candidate(profile, irisProfile, irisHalf, window, spacing, irisFragments);
             if (best == null || candidate.error() < best.error()) {
                 best = candidate;
             }
@@ -87,9 +87,9 @@ public final class LeafNoiseFit {
         return profiles;
     }
 
-    private static Candidate candidate(List<Double> amplitudes, DataVersion target, double[] irisProfile, double irisHalf, int[] window,
+    private static Candidate candidate(List<Double> amplitudes, double[] irisProfile, double irisHalf, int[] window,
                                        double spacing, int irisFragments) {
-        Ensemble ensemble = ensemble(amplitudes, target);
+        Ensemble ensemble = ensemble(amplitudes);
         double vanillaHalf = RankCorrelation.halfCorrelationLag(VANILLA_LAGS, ensemble.profile());
         double guess = Math.log(vanillaHalf / irisHalf);
         double logFrequency = RankCorrelation.goldenMinimum(
@@ -101,13 +101,13 @@ public final class LeafNoiseFit {
         return new Candidate(amplitudes, frequency, score, ensemble.marginal());
     }
 
-    private static Ensemble ensemble(List<Double> amplitudes, DataVersion target) {
+    private static Ensemble ensemble(List<Double> amplitudes) {
         double[] marginal = new double[0];
         double[] profile = new double[VANILLA_LAGS.length];
         List<DoubleBinaryOperator> instances = new ArrayList<>(INSTANCES);
         for (int instance = 0; instance < INSTANCES; instance++) {
-            VanillaNoiseModel model = VanillaNoiseModel.create(FIT_NOISE_ID, 0, amplitudes, FIT_SEED + instance * INSTANCE_STRIDE, target);
-            DoubleBinaryOperator vanilla = (x, z) -> model.sample(x, 0.0, z);
+            NormalNoise noise = NormalNoise.forWorld(FIT_NOISE_ID, NoiseParameters.plain(0, amplitudes), FIT_SEED + instance * INSTANCE_STRIDE);
+            DoubleBinaryOperator vanilla = (x, z) -> noise.get(x, 0.0, z);
             instances.add(vanilla);
             marginal = concat(marginal, marginal(vanilla, VANILLA_SPAN, FIT_SEED + 2L + instance, MARGINAL_SAMPLES / INSTANCES));
             double[] sampled = RankCorrelation.profile(vanilla, VANILLA_LAGS, PROFILE_POINTS / INSTANCES, VANILLA_SPAN, false, FIT_SEED + 3L + instance);

@@ -77,6 +77,7 @@ final class CompatFixtures {
         final Set<String> entities = new HashSet<>(List.of("minecraft:cow", "minecraft:zombie"));
         final Set<String> biomes = new HashSet<>(List.of("minecraft:plains", "minecraft:the_void", "minecraft:desert"));
         final Set<String> structures = new HashSet<>(List.of("minecraft:village_plains"));
+        final Set<String> particles = new HashSet<>(List.of("minecraft:ash"));
         final Set<String> enchantments = new HashSet<>(List.of("minecraft:sharpness"));
         final Set<String> potionEffects = new HashSet<>(List.of("minecraft:speed", "minecraft:strength"));
         int blockLookups = 0;
@@ -210,7 +211,7 @@ final class CompatFixtures {
 
         @Override
         public List<String> particleKeys() {
-            return List.of();
+            return new ArrayList<>(particles);
         }
 
         @Override

@@ -57,9 +57,14 @@ public final class StudioBlocks {
     static Set<String> modded(Path pack) throws IOException {
         // The desktop app hands the pack over as a link.
         try (Stream<Path> files = Files.walk(pack.toRealPath())) {
-            List<Path> resources = files.filter(file -> file.toString().endsWith(".json") || file.toString().endsWith(".iob")).toList();
+            List<Path> resources = files.filter(file -> hasNames(file.toString())).toList();
             return resources.parallelStream().flatMap(file -> namesIn(read(file)).stream()).collect(Collectors.toSet());
         }
+    }
+
+    /** Whether a file can name a block of a mod: a setting, an object or the land of another dimension. */
+    static boolean hasNames(String file) {
+        return file.endsWith(".json") || file.endsWith(".iob") || file.endsWith(".land");
     }
 
     private static byte[] read(Path file) {

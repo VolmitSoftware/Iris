@@ -27,9 +27,11 @@ import art.arcane.iris.pack.datapack.ServerConfigurator;
 import art.arcane.iris.world.event.IrisEngineHotloadEvent;
 import art.arcane.iris.world.pregen.PregeneratorJob;
 import art.arcane.iris.platform.bukkit.nms.INMS;
+import art.arcane.iris.platform.land.ServerLands;
 import art.arcane.iris.platform.bukkit.api.IrisApiEventSVC;
 import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.world.WorldMaintenance;
+import art.arcane.iris.generation.land.LandSource;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.world.history.SavedTerrainChunk;
 
@@ -77,6 +79,11 @@ public final class BukkitEnginePlatformHooks implements EnginePlatformHooks {
     @Override
     public KList<NativeStructureVolume> nativeStructureVolumes(Engine engine, int minX, int minZ, int maxX, int maxZ) {
         return INMS.get().nativeStructureVolumes(engine, minX, minZ, maxX, maxZ);
+    }
+
+    @Override
+    public LandSource landSource(Engine engine) {
+        return ServerLands.of(engine);
     }
 
     @Override

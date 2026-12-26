@@ -9,6 +9,7 @@ import art.arcane.iris.generation.hydrology.underground.CaveVoxel;
 import art.arcane.iris.generation.hydrology.underground.WaterCave;
 import art.arcane.iris.generation.hydrology.underground.WaterCaveRasterizer;
 import art.arcane.iris.generation.hydrology.underground.WaterCaveSpace;
+import art.arcane.iris.generation.land.LandPlan;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.stream.ProvisionalSampling;
@@ -40,6 +41,7 @@ final class MantleCarvedTerrain implements CarvedTerrain {
 
     private final MantleWriter writer;
     private final IrisComplex complex;
+    private final LandPlan land;
     private final Engine engine;
     private final IrisDimension dimension;
     private final int chunkX;
@@ -65,6 +67,7 @@ final class MantleCarvedTerrain implements CarvedTerrain {
     MantleCarvedTerrain(MantleWriter writer, IrisComplex complex, Engine engine, int chunkX, int chunkZ) {
         this.writer = writer;
         this.complex = complex;
+        this.land = complex.getLand() == null ? null : complex.getLand().plan();
         this.engine = engine;
         this.dimension = engine.getDimension();
         this.chunkX = chunkX;
@@ -93,7 +96,8 @@ final class MantleCarvedTerrain implements CarvedTerrain {
     @Override
     public CaveVoxel voxel(int x, int y, int z) {
         int column = column(x, z);
-        if (y <= 0 || y >= height || existing(x, z) || y > surface(x, z, column) || waterCaves.contains(x, y, z)) {
+        if (y <= 0 || y >= height || existing(x, z) || land != null && CaveLandRoom.keepsRock(land, x, z)
+                || y > surface(x, z, column) || waterCaves.contains(x, y, z)) {
             return CaveVoxel.FOREIGN;
         }
         if (planner != null && planner.sample(features, x, y + minimumY, z).owned()) {

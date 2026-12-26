@@ -59,10 +59,15 @@ public final class RegionPlanner {
         lattice.fill(cellX, cellZ, SPAN, SPAN, samples);
         DemGrid raw = new DemGrid(cellX * CELL, cellZ * CELL, CELL, SPAN, SPAN);
         System.arraycopy(samples.height(), 0, raw.values(), 0, SPAN * SPAN);
-        Drainage drainage = drain(raw, seeds(samples.ocean()));
+        ClosedCells closed = new ClosedCells(lattice.source().closed(), raw);
+        closed.raise(raw, settings.seaLevel(), settings.seed());
+        closed.wallUp(raw);
+        BitSet seeds = seeds(samples.ocean());
+        seeds.or(closed.cells());
+        Drainage drainage = drain(raw, seeds, closed);
         List<LakeCandidate> candidates = ponds.lakeCandidates(raw, drainage.basins());
         List<Pond> lakes = ownedLakes(key, ponds.lakes(measuredCandidates(key, candidates), fine));
-        List<Reach> reaches = majorReaches(raw, drainage.filled(), samples);
+        List<Reach> reaches = majorReaches(raw, drainage.filled(), samples, closed);
         return new RegionComputation(new RegionPlan(key, ownedReaches(key, reaches), lakes), reaches, candidates);
     }
 
@@ -82,11 +87,11 @@ public final class RegionPlanner {
         return seeds;
     }
 
-    private Drainage drain(DemGrid raw, BitSet seeds) {
+    private Drainage drain(DemGrid raw, BitSet seeds, ClosedCells closed) {
         float[] filled = PriorityFlood.fill(raw, seeds, settings.drainage().fillEpsilon());
         List<Basin> basins = BasinExtractor.basins(raw, filled, BASIN_DEPTH, settings.seaLevel());
         for (int pass = 0; pass < BREACH_PASSES && oversized(basins); pass++) {
-            breach(raw, filled, basins);
+            breach(raw, filled, basins, closed);
             filled = PriorityFlood.fill(raw, seeds, settings.drainage().fillEpsilon());
             basins = BasinExtractor.basins(raw, filled, BASIN_DEPTH, settings.seaLevel());
         }
@@ -107,15 +112,15 @@ public final class RegionPlanner {
                 || (long) basin.span(SPAN) * CELL > LakeCandidate.MAX_EXTENT;
     }
 
-    private void breach(DemGrid raw, float[] filled, List<Basin> basins) {
+    private void breach(DemGrid raw, float[] filled, List<Basin> basins, ClosedCells closed) {
         for (Basin basin : basins) {
-            if (oversized(basin)) {
-                Breacher.breach(raw, filled, basin);
+            if (oversized(basin) && !closed.holds(basin)) {
+                Breacher.breach(raw, filled, basin, closed.cells());
             }
         }
     }
 
-    private List<Reach> majorReaches(DemGrid raw, float[] filled, HydrologySampleBuffer samples) {
+    private List<Reach> majorReaches(DemGrid raw, float[] filled, HydrologySampleBuffer samples, ClosedCells closed) {
         DemGrid surface = new DemGrid(raw.originX(), raw.originZ(), CELL, SPAN, SPAN);
         System.arraycopy(filled, 0, surface.values(), 0, filled.length);
         int[] receivers = D8Router.receivers(surface, filled, settings.seed());
@@ -130,6 +135,7 @@ public final class RegionPlanner {
         BitSet candidates = ChannelHeads.candidates(surface, accumulation, samples.permission(), settings.majorTier().minCatchment(), settings.seaLevel());
         BitSet channels = ChannelHeads.keep(surface, samples.height(), receivers, candidates, settings.drainage().headRelief(), cell -> false,
                 cell -> CellHash.unit(CellHash.mix(settings.seed(), SALT_HEAD, surface.blockX(cell), surface.blockZ(cell))) < settings.density());
+        closed.dropLost(channels, receivers);
         return shaper.coarsePaths(surface, receivers, accumulation, channels, samples.ocean(), settings.seed());
     }
 

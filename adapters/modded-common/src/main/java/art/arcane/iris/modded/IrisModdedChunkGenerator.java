@@ -64,11 +64,13 @@ import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeModdedStructureSt
 import art.arcane.iris.world.safeguard.GenerationRefusalNotice;
 import art.arcane.iris.structure.nativegen.NativeStructureOwnershipRecord;
 
+import art.arcane.iris.structure.nativegen.IrisLandPolicy;
 import art.arcane.iris.structure.nativegen.IrisStructurePolicy;
 
 import art.arcane.iris.world.history.TerrainNativeBlockKeys;
 
 import art.arcane.volmlib.nativelib.terrain.NativeChunkWritePolicy;
+import art.arcane.volmlib.nativelib.terrain.land.NativeLandPolicy;
 
 import art.arcane.iris.world.history.NativeBiomeSpawnSelection;
 import art.arcane.iris.pack.loading.IrisData;
@@ -449,8 +451,11 @@ public final class IrisModdedChunkGenerator implements NativeGeneratorOwner, Nat
         }
         requireCompletedShutdown(engine);
         unloading = false;
+        Engine known = engine;
         Engine bound = bindEngine(level);
-        nativeGenerator.installVolumeIndex(level, bound);
+        if (bound == known) {
+            nativeGenerator.installVolumeIndex(level, bound);
+        }
         nativeGenerator.initializeStructureState(level);
         // Bind time: a feature-order cycle is reported here, once, and degrades to features-off. Non-waiting for
         // the same reason as repointAndBind: this method owns the generator monitor.
@@ -493,6 +498,8 @@ public final class IrisModdedChunkGenerator implements NativeGeneratorOwner, Nat
                     throw new IllegalStateException("Iris generator '" + dimensionKey
                             + "' created an engine without a ready biome complex");
                 }
+                // Whoever sees the engine can ask for structures at once.
+                nativeGenerator.installVolumeIndex(level, created);
                 engine = created;
                 bindGenerationRuntimeRetirementListener(created);
                 boundLevel = level;
@@ -999,6 +1006,16 @@ public final class IrisModdedChunkGenerator implements NativeGeneratorOwner, Nat
         importedFeatures = new ModdedImportedFeatureStage(source);
         importedFeatures.bind(this);
         return importedFeatures;
+    }
+
+    @Override
+    public NativeLandPolicy<IrisDimension> land() {
+        return new IrisLandPolicy(this::engine);
+    }
+
+    @Override
+    public NativeLandPolicy<IrisDimension> land(Engine context) {
+        return new IrisLandPolicy(() -> context);
     }
 
     @Override

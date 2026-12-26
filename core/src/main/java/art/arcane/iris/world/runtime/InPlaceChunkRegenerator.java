@@ -151,6 +151,7 @@ public final class InPlaceChunkRegenerator implements RegenerationPass.Platform<
                         PersistentDataType.LONG, receipt.activation());
                 data.set(NamespacedKey.fromString(NativeTerrainReceiptStorage.NBT_KEY),
                         PersistentDataType.BYTE_ARRAY, receipt.bytes());
+                INMS.get().markUnsaved(chunk);
             }
         } catch (Throwable failure) {
             for (int x = 0; x < 16; x++) {

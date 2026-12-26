@@ -222,7 +222,7 @@ public class IrisWorldManager extends EngineAssignedWorldManager {
         if (generated) {
             chunkMaintenance.invalidateMaterialization(e.getX(), e.getZ());
         }
-        INMS.get().reconcileNativeStructurePois(e);
+        INMS.get().reconcilePois(e, generated);
 
         if (cleanupServiceStopped || cleanupService == null || cleanupService.isShutdown()) {
             return;

@@ -12,7 +12,6 @@ import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.generation.block.B;
 import art.arcane.volmlib.util.math.BlockPosition;
 import art.arcane.volmlib.util.matter.MatterMarker;
-import art.arcane.volmlib.util.matter.slices.UpdateMatter;
 
 import java.util.List;
 import java.util.Optional;
@@ -176,10 +175,6 @@ final class ObjectBlockPass {
                 if (handleCustomData(data, facts.air(), tile, marker, xx, yy, zz)) {
                     if (table != null && B.isStorageChest(data)) {
                         state.placer.setLoot(xx, yy, zz, context.self.getLoadKey(), table, context.rdata);
-                    }
-                    // Setting the block again when the chunk loads would empty a saved tile.
-                    if (facts.villagePoint() && tile == null) {
-                        state.placer.setData(xx, yy, zz, UpdateMatter.ON);
                     }
                     if (written != null && !facts.air()) written.add(new BlockPosition(xx, yy, zz));
                     lifecycle.run(PlacementStage.BLOCK_WRITTEN, context, state, new PlacementBlockWrite(xx, yy, zz, data));

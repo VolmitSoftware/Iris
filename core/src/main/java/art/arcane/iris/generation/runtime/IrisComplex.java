@@ -380,7 +380,7 @@ public class IrisComplex implements DataProvider {
         regionSource = landRegions == null ? pickedRegions : ProceduralStream.of(landRegions::own, pickedRegions);
         regionStream = focusedRegions != null && landRegions == null ? focusedRegions
                 : new BakedStream<>(bakeCache, BakePlane.REGION, regionSource);
-        contextRegionStream = fixedMaps != null || landRegions != null ? regionStream : GenerationStreams.contextInjecting(regionStream, engine, (c, x, z) -> c.getRegion().get(x, z));
+        contextRegionStream = fixedMaps != null || landRegions != null ? regionStream : GenerationStreams.contextInjecting(regionStream, engine, this, (c, x, z) -> c.getRegion().get(x, z));
         caveSource = contextRegionStream
                 .convert((r) -> biomeLayout.regions().stream(r, InferredType.CAVE))
                 .convertAware2D((stream, x, z) -> biomeLayout.implode(stream.get(x, z), x, z));
@@ -478,9 +478,9 @@ public class IrisComplex implements DataProvider {
         shoreBands = hydrologyRuntime.enabled() && HydrologyShoreBiomes.banded(engine.getDimension(), policyRegions, policyBiomes);
         heightStream = new BakedHeightStream(bakeCache, () -> terrainEngine.getPlatformHooks().isMainThread(),
                 this::resolveHydrologyTerrainHeight, this::resolveHydrologyTerrainHeight);
-        roundedHeighteightStream = GenerationStreams.contextInjecting(heightStream, engine, (c, x, z) -> c.getHeight().getDouble(x, z))
+        roundedHeighteightStream = GenerationStreams.contextInjecting(heightStream, engine, this, (c, x, z) -> c.getHeight().getDouble(x, z))
                 .round();
-        slopeStream = GenerationStreams.contextInjecting(heightStream, engine, (c, x, z) -> c.getHeight().getDouble(x, z))
+        slopeStream = GenerationStreams.contextInjecting(heightStream, engine, this, (c, x, z) -> c.getHeight().getDouble(x, z))
                 .slope(3);
         naturalSlopeStream = budgeted(GenerationStreams.cache2DDouble(naturalHeightStream.slope(3), "naturalSlopeStream", engine));
         // Terrain3D column heights resolve the surface biome, so the shore band reads the pre-terrain3D slope or it recurses.

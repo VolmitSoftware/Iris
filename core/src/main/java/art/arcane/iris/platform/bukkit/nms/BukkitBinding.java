@@ -39,9 +39,14 @@ public final class BukkitBinding implements INMSBinding {
     private final NativeGenerationRegistry registry;
 
     public BukkitBinding() {
-        this(new Capabilities(NativeAdapters.require(NativeTerrainAccess.class),
+        this(NativeAdapters.require(NativeTerrainAccess.class));
+    }
+
+    private BukkitBinding(NativeTerrainAccess terrain) {
+        this(new Capabilities(terrain,
                 NativeAdapters.require(NativeWorldGeneration.class),
-                PaperLib.isPaper() ? NativeAdapters.require(NativeTerrainSnapshots.class) : new CraftBukkitTerrainSnapshots(),
+                PaperLib.isPaper() ? NativeAdapters.require(NativeTerrainSnapshots.class)
+                        : new CraftBukkitTerrainSnapshots(terrain::flushChunkIO),
                 NativeAdapters.require(NativeGenerationRegistry.class)));
     }
 

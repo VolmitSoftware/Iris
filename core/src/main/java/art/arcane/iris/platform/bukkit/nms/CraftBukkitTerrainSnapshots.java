@@ -8,12 +8,20 @@ import org.bukkit.World;
 import java.io.IOException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
+import java.util.function.Consumer;
 
 /** On CraftBukkit, checkpoint the world on its tick thread before reading its region files. */
 final class CraftBukkitTerrainSnapshots implements NativeTerrainSnapshots {
+    private final Consumer<World> chunkFlush;
+
+    CraftBukkitTerrainSnapshots(Consumer<World> chunkFlush) {
+        this.chunkFlush = chunkFlush;
+    }
+
     @Override
     public CompletableFuture<Void> flush(World world, SnapshotPolicy<?> policy) {
-        return J.sfut(() -> world.save());
+        // The save only queues the chunks. The region files are complete once the queue is written.
+        return J.sfut(() -> world.save()).thenRunAsync(() -> chunkFlush.accept(world));
     }
 
     @Override

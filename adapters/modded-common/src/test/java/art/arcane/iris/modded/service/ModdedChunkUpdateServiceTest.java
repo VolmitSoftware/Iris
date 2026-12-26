@@ -66,7 +66,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -122,37 +121,6 @@ public class ModdedChunkUpdateServiceTest {
         order.verify(level).setBlock(eq(position), eq(Blocks.AIR.defaultBlockState()), anyInt());
         order.verify(level).setBlock(position, falling, Block.UPDATE_ALL);
         assertTrue(chunk.deleted());
-    }
-
-    @Test
-    public void aWorkstationThatHoldsItemsIsSetAgainWithTheTilesAndNotWithTheLoot() {
-        SharedConstants.tryDetectVersion();
-        Bootstrap.bootStrap();
-        Engine engine = engineWith(null);
-        ServerLevel level = mock(ServerLevel.class);
-        when(level.getMinY()).thenReturn(-64);
-        when(level.getMaxY()).thenReturn(319);
-        when(level.getHeight()).thenReturn(384);
-        BlockPos barrelPosition = new BlockPos(1, -59, 1);
-        BlockPos chestPosition = new BlockPos(2, -59, 2);
-        BlockState barrel = Blocks.BARREL.defaultBlockState();
-        when(level.getBlockState(barrelPosition)).thenReturn(barrel);
-        when(level.getBlockState(chestPosition)).thenReturn(Blocks.CHEST.defaultBlockState());
-        ChestUpdateMantleChunk chunk = new ChestUpdateMantleChunk();
-        ModdedChunkUpdateService service = new ModdedChunkUpdateService();
-        try (MockedStatic<ModdedLootApplier> loot = mockStatic(ModdedLootApplier.class)) {
-            service.runTilePass(engine, new ModdedPlatformWorld(level), 0, 0, chunk);
-
-            InOrder order = inOrder(level);
-            order.verify(level).setBlock(eq(barrelPosition), eq(Blocks.AIR.defaultBlockState()), anyInt());
-            order.verify(level).setBlock(barrelPosition, barrel, Block.UPDATE_ALL);
-            verify(level, never()).setBlock(eq(chestPosition), any(BlockState.class), anyInt());
-
-            service.runUpdatePass(engine, new ModdedPlatformWorld(level), 0, 0, chunk);
-
-            verify(level).setBlock(barrelPosition, barrel, Block.UPDATE_ALL);
-            loot.verify(() -> ModdedLootApplier.apply(any(), any(), any(), any(), any()), times(2));
-        }
     }
 
     @Test

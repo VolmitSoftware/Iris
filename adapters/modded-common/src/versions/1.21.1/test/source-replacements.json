@@ -460,6 +460,10 @@
       {
         "pattern": "\\.markUnsaved\\(\\)",
         "replacement": ".setUnsaved(true)"
+      },
+      {
+        "pattern": "\\.updatePOIOnBlockStateChange\\(",
+        "replacement": ".onBlockStateChange("
       }
     ],
     "art/arcane/iris/modded/ModdedSavedBiomeConsumersTest.java": [

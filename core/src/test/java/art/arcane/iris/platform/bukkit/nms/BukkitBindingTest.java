@@ -9,6 +9,7 @@ import art.arcane.volmlib.nativelib.terrain.NativeTerrainAccess;
 import art.arcane.volmlib.nativelib.terrain.NativeTerrainSnapshots;
 import art.arcane.volmlib.nativelib.terrain.NativeWorldGeneration;
 import art.arcane.volmlib.nativelib.terrain.NativeWorldLifecycleFactory;
+import org.bukkit.Chunk;
 import org.bukkit.World;
 import org.junit.Test;
 
@@ -32,6 +33,9 @@ public class BukkitBindingTest {
         assertTrue(fixture.binding.pollChunkTask(world));
         fixture.binding.flushChunkIO(world);
         verify(fixture.terrain).flushChunkIO(world);
+        Chunk chunk = mock(Chunk.class);
+        fixture.binding.markUnsaved(chunk);
+        verify(fixture.terrain).markUnsaved(chunk);
     }
 
     @Test

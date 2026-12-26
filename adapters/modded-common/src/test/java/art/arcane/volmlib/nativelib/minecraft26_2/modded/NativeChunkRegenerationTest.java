@@ -35,6 +35,7 @@ import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -81,8 +82,8 @@ public class NativeChunkRegenerationTest {
         }).when(chunk).markUnsaved();
         BlockState glowing = Blocks.GLOWSTONE.defaultBlockState();
         NativeChunkRegeneration.Replacement replacement = new NativeChunkRegeneration.Replacement(
-                0, 0, 0, 16, (x, y, z) -> x == 1 && y == 2 && z == 3
-                ? ModdedBlockState.of(glowing, null) : null, biomes);
+                0, 0, 0, 16, (x, y, z) -> x == 1 && y == 2 && z == 3 ? ModdedBlockState.of(glowing, null)
+                : x == 6 && y == 7 && z == 8 ? ModdedBlockState.of(Blocks.BARREL.defaultBlockState(), null) : null, biomes);
         try (MockedStatic<Heightmap> ignored = mockStatic(Heightmap.class)) {
             new NativeChunkRegeneration(world).apply(replacement, () -> order.add("policy"));
         }
@@ -93,5 +94,7 @@ public class NativeChunkRegenerationTest {
         verify(section).release();
         verify(section).setBlockState(1, 2, 3, glowing, false);
         verify(lights).checkBlock(new BlockPos(1, 2, 3));
+        verify(level).updatePOIOnBlockStateChange(new BlockPos(6, 7, 8), Blocks.AIR.defaultBlockState(), Blocks.BARREL.defaultBlockState());
+        verify(level, never()).updatePOIOnBlockStateChange(eq(new BlockPos(1, 2, 3)), any(), any());
     }
 }

@@ -1,6 +1,5 @@
 package art.arcane.iris.structure.object;
 
-import art.arcane.iris.generation.block.VillagePoints;
 import art.arcane.iris.generation.decoration.IrisProceduralBlocks;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 
@@ -10,8 +9,8 @@ import java.util.Set;
 /** Resolves decay, rotation, waterlog, air and stilt facts once per baked palette entry for one placement. */
 final class PlacementPalette {
     record Facts(NativeBlockState rotated, boolean waterloggable, boolean authoredWaterlogged,
-                 NativeBlockState dry, boolean air, boolean villagePoint) {
-        private static final Facts ROTATED_AWAY = new Facts(null, false, false, null, false, false);
+                 NativeBlockState dry, boolean air) {
+        private static final Facts ROTATED_AWAY = new Facts(null, false, false, null, false);
     }
 
     private static final Object ROTATED_AWAY = new Object();
@@ -111,7 +110,7 @@ final class PlacementPalette {
         NativeBlockState dry = waterloggable ? IrisProceduralBlocks.normalizeWaterlogging(rotated, null, false) : rotated;
         String material = IrisObjectShaping.materialKey(rotated);
         boolean air = material.equals("minecraft:air") || material.equals("minecraft:cave_air");
-        return new Facts(rotated, waterloggable, authored, dry, air, VillagePoints.contains(rotated));
+        return new Facts(rotated, waterloggable, authored, dry, air);
     }
 
     NativeBlockState rotate(NativeBlockState state) {

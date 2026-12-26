@@ -109,6 +109,8 @@ public final class RegenerationPass<B> implements RegenerationService.Pass {
                 replacement.prepare(buffer);
             }
             if (stopped.getAsBoolean() || !current()) return Result.STALE;
+            // Loot needs the saved biome, and the server thread never waits for a read.
+            if (router != null) router.biomes().readChunkAsync(x, z).exceptionally(unavailable -> null).join();
             Result result = RegenerationService.onOwner(task -> platform.schedule(x, z, task),
                     () -> replacement.apply(buffer.value(), stopped));
             if (result == Result.APPLIED && router != null) {

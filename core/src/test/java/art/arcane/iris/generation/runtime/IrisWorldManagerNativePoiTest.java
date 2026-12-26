@@ -31,7 +31,7 @@ public class IrisWorldManagerNativePoiTest {
             manager.onChunkLoad(chunk, false);
         }
 
-        verify(binding).reconcileNativeStructurePois(chunk);
+        verify(binding).reconcilePois(chunk, false);
     }
 
     @Test
@@ -45,7 +45,7 @@ public class IrisWorldManagerNativePoiTest {
         INMSBinding binding = mock(INMSBinding.class);
         IllegalStateException failure = new IllegalStateException("Native POI storage failure");
         when(manager.getEngine()).thenReturn(engine);
-        doThrow(failure).when(binding).reconcileNativeStructurePois(chunk);
+        doThrow(failure).when(binding).reconcilePois(chunk, true);
 
         try (MockedStatic<INMS> nms = mockStatic(INMS.class)) {
             nms.when(INMS::get).thenReturn(binding);

@@ -2,7 +2,6 @@ package art.arcane.iris.platform.bukkit.nms.v26_3_R1;
 
 import art.arcane.volmlib.nativelib.v26_3_R1.terrain.NativeStructurePoiUpdates;
 
-import ca.spottedleaf.moonrise.common.util.TickThread;
 import com.mojang.serialization.Codec;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
@@ -41,8 +40,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.FutureTask;
-import java.util.concurrent.TimeUnit;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
@@ -53,10 +50,10 @@ import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 public class NativeStructurePoiUpdatesTest {
@@ -97,14 +94,14 @@ public class NativeStructurePoiUpdatesTest {
         restored.putAll(fixture.proto.persistentDataContainer.toTagCompound());
         fixture.loaded.persistentDataContainer = restored;
 
-        onOwner(() -> NativeStructurePoiUpdates.reconcile(fixture.loaded));
+        NativeStructurePoiUpdates.reconcile(fixture.loaded, false);
 
         assertEquals(256L, fixture.records().getRecords(type -> true, PoiManager.Occupancy.ANY).count());
         assertFalse(restored.has(DIRTY_SECTIONS));
     }
 
     @Test
-    public void validSectionsReconcileFinalStatesAndKeepMatchingClaimedTickets() throws Exception {
+    public void validSectionsReconcileFinalStatesAndKeepMatchingClaimedTickets() {
         Fixture fixture = new Fixture();
         BlockPos retained = new BlockPos(-31, 5, 49);
         BlockPos replaced = new BlockPos(-30, 5, 49);
@@ -123,30 +120,30 @@ public class NativeStructurePoiUpdatesTest {
         fixture.write(replaced, Blocks.BARREL.defaultBlockState());
         fixture.write(removed, Blocks.AIR.defaultBlockState());
 
-        onOwner(() -> NativeStructurePoiUpdates.reconcile(fixture.loaded));
+        NativeStructurePoiUpdates.reconcile(fixture.loaded, false);
 
         assertEquals(PoiTypes.forState(Blocks.BARREL.defaultBlockState()), existing.getType(replaced));
         assertTrue(existing.getType(removed).isEmpty());
         assertSame(retainedRecord, existing.getRecords(type -> true, PoiManager.Occupancy.ANY)
                 .filter(record -> record.getPos().equals(retained)).findFirst().orElseThrow());
         assertEquals(0, existing.getFreeTickets(retained));
-        onOwner(() -> NativeStructurePoiUpdates.reconcile(fixture.loaded));
+        NativeStructurePoiUpdates.reconcile(fixture.loaded, false);
         assertEquals(0, existing.getFreeTickets(retained));
     }
 
     @Test
-    public void failedReconciliationRetainsIntentForRetry() throws Exception {
+    public void failedReconciliationRetainsIntentForRetry() {
         Fixture fixture = new Fixture();
         fixture.write(new BlockPos(-31, 5, 49), Blocks.COMPOSTER.defaultBlockState());
         IllegalStateException failure = new IllegalStateException("POI storage failure");
         doThrow(failure).when(fixture.manager).add(any(), any());
 
-        onOwner(() -> assertSame(failure, assertThrows(IllegalStateException.class,
-                () -> NativeStructurePoiUpdates.reconcile(fixture.loaded))));
+        assertSame(failure, assertThrows(IllegalStateException.class,
+                () -> NativeStructurePoiUpdates.reconcile(fixture.loaded, false)));
 
         assertArrayEquals(new long[]{16L}, fixture.marker());
         fixture.allowPoiAdds();
-        onOwner(() -> NativeStructurePoiUpdates.reconcile(fixture.loaded));
+        NativeStructurePoiUpdates.reconcile(fixture.loaded, false);
         assertFalse(fixture.proto.persistentDataContainer.has(DIRTY_SECTIONS));
     }
 
@@ -164,18 +161,71 @@ public class NativeStructurePoiUpdatesTest {
     }
 
     @Test
-    public void invalidSectionBitsRetainTheStoredRecord() throws Exception {
+    public void generatedChunksRegisterBlocksWithoutAMark() {
         Fixture fixture = new Fixture();
-        fixture.proto.persistentDataContainer.set(DIRTY_SECTIONS, PersistentDataType.LONG_ARRAY, new long[]{1L << 24});
-        onOwner(() -> assertThrows(IllegalArgumentException.class,
-                () -> NativeStructurePoiUpdates.reconcile(fixture.loaded)));
-        assertArrayEquals(new long[]{1L << 24}, fixture.marker());
+        BlockPos position = new BlockPos(-31, 5, 49);
+        fixture.proto.setBlockState(position, Blocks.COMPOSTER.defaultBlockState(), 0);
+
+        NativeStructurePoiUpdates.reconcile(fixture.loaded, false);
+        assertTrue(fixture.pois.isEmpty());
+
+        NativeStructurePoiUpdates.reconcile(fixture.loaded, true);
+        assertEquals(PoiTypes.forState(Blocks.COMPOSTER.defaultBlockState()), fixture.records().getType(position));
     }
 
-    private static void onOwner(Runnable action) throws Exception {
-        FutureTask<Void> task = new FutureTask<>(action, null);
-        new TickThread(task, "Native POI test").start();
-        task.get(5L, TimeUnit.SECONDS);
+    @Test
+    public void generatedChunksCompleteSectionsThatAlreadyHoldARecord() {
+        Fixture fixture = new Fixture();
+        BlockPos recorded = new BlockPos(-31, 5, 49);
+        BlockPos missing = new BlockPos(-30, 5, 49);
+        BlockPos stale = new BlockPos(-29, 5, 49);
+        Holder<PoiType> farmer = PoiTypes.forState(Blocks.COMPOSTER.defaultBlockState()).orElseThrow();
+        fixture.pois.put(SectionPos.of(recorded).asLong(), new PoiSection.Packed(true, List.of(
+                new PoiRecord.Packed(recorded, farmer, 0),
+                new PoiRecord.Packed(stale, farmer, 1))).unpack(() -> {}));
+        fixture.proto.setBlockState(recorded, Blocks.COMPOSTER.defaultBlockState(), 0);
+        fixture.proto.setBlockState(missing, Blocks.BARREL.defaultBlockState(), 0);
+
+        NativeStructurePoiUpdates.reconcile(fixture.loaded, true);
+
+        assertEquals(PoiTypes.forState(Blocks.BARREL.defaultBlockState()), fixture.records().getType(missing));
+        assertEquals(0, fixture.records().getFreeTickets(recorded));
+        assertTrue(fixture.records().getType(stale).isEmpty());
+    }
+
+    @Test
+    public void generatedChunksWithoutJobBlocksNeverReadPoiStorage() {
+        Fixture fixture = new Fixture();
+        fixture.proto.setBlockState(new BlockPos(-31, 5, 49), Blocks.STONE.defaultBlockState(), 0);
+
+        NativeStructurePoiUpdates.reconcile(fixture.loaded, true);
+
+        verifyNoInteractions(fixture.manager);
+    }
+
+    @Test
+    public void rewrittenChunksRegisterNewBlocksAndDropRecordsWithoutOne() {
+        Fixture fixture = new Fixture();
+        BlockPos added = new BlockPos(-31, 5, 49);
+        BlockPos gone = new BlockPos(-31, 60, 49);
+        Holder<PoiType> farmer = PoiTypes.forState(Blocks.COMPOSTER.defaultBlockState()).orElseThrow();
+        PoiSection emptied = new PoiSection.Packed(true, List.of(new PoiRecord.Packed(gone, farmer, 1))).unpack(() -> {});
+        fixture.pois.put(SectionPos.of(gone).asLong(), emptied);
+        fixture.proto.setBlockState(added, Blocks.BARREL.defaultBlockState(), 0);
+
+        NativeStructurePoiUpdates.reconcileRewritten(fixture.loaded);
+
+        assertEquals(PoiTypes.forState(Blocks.BARREL.defaultBlockState()), fixture.records().getType(added));
+        assertTrue(emptied.getType(gone).isEmpty());
+    }
+
+    @Test
+    public void invalidSectionBitsRetainTheStoredRecord() {
+        Fixture fixture = new Fixture();
+        fixture.proto.persistentDataContainer.set(DIRTY_SECTIONS, PersistentDataType.LONG_ARRAY, new long[]{1L << 24});
+        assertThrows(IllegalArgumentException.class,
+                () -> NativeStructurePoiUpdates.reconcile(fixture.loaded, false));
+        assertArrayEquals(new long[]{1L << 24}, fixture.marker());
     }
 
     private static PalettedContainerFactory containerFactory() {
@@ -215,7 +265,9 @@ public class NativeStructurePoiUpdatesTest {
                 proto.setBlockState(call.getArgument(0), call.getArgument(1), call.getArgument(2));
                 return true;
             });
-            when(manager.getOrLoad(anyLong())).thenAnswer(call -> Optional.ofNullable(pois.get((long) call.getArgument(0))));
+            when(loaded.getSectionIndex(anyInt())).thenAnswer(call -> proto.getSectionIndex(call.getArgument(0)));
+            when(manager.getInChunk(any(), any(), any())).thenAnswer(call -> pois.values().stream()
+                    .flatMap(section -> section.getRecords(call.getArgument(0), call.getArgument(2))));
             when(manager.getType(any())).thenAnswer(call -> {
                 BlockPos position = call.getArgument(0);
                 PoiSection section = pois.get(SectionPos.of(position).asLong());

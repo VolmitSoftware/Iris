@@ -3,6 +3,7 @@ package art.arcane.iris.generation.stream;
 import art.arcane.iris.generation.context.ChunkContext;
 import art.arcane.iris.generation.context.IrisContext;
 import art.arcane.iris.generation.runtime.Engine;
+import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.volmlib.util.function.Function3;
 import art.arcane.volmlib.util.stream.BasicStream;
 import art.arcane.volmlib.util.stream.ProceduralStream;
@@ -10,11 +11,14 @@ import art.arcane.volmlib.util.stream.ProceduralStream;
 import java.util.Objects;
 public class ContextInjectingStream<T> extends BasicStream<T> {
     private final Engine engine;
+    private final IrisComplex complex;
     private final Function3<ChunkContext, Integer, Integer, T> contextAccessor;
 
-    public ContextInjectingStream(ProceduralStream<T> stream, Engine engine, Function3<ChunkContext, Integer, Integer, T> contextAccessor) {
+    public ContextInjectingStream(ProceduralStream<T> stream, Engine engine, IrisComplex complex,
+                                  Function3<ChunkContext, Integer, Integer, T> contextAccessor) {
         super(stream);
         this.engine = Objects.requireNonNull(engine);
+        this.complex = Objects.requireNonNull(complex);
         this.contextAccessor = contextAccessor;
     }
 
@@ -29,6 +33,7 @@ public class ContextInjectingStream<T> extends BasicStream<T> {
 
             if (chunkContext != null
                     && context.getEngine() == engine
+                    && chunkContext.getComplex() == complex
                     && context.getGenerationSessionId() == chunkContext.getGenerationSessionId()
                     && context.getGenerationSessionId() == engine.getGenerationSessionId()
                     && blockX >> 4 == chunkContext.getX() >> 4

@@ -1,6 +1,5 @@
 package art.arcane.iris.platform.generation;
 
-import art.arcane.iris.generation.block.TileData;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.EngineMetrics;
 import art.arcane.iris.platform.bukkit.BukkitBlockResolution;
@@ -17,7 +16,6 @@ import art.arcane.volmlib.util.mantle.runtime.MantleDataAdapter;
 import art.arcane.volmlib.util.mantle.runtime.MantleHooks;
 import art.arcane.volmlib.util.math.RNG;
 import art.arcane.volmlib.util.matter.Matter;
-import art.arcane.iris.world.storage.matter.TileWrapper;
 import art.arcane.volmlib.util.matter.MatterUpdate;
 import art.arcane.volmlib.util.matter.slices.UpdateMatter;
 import io.papermc.paper.registry.RegistryAccess;
@@ -43,7 +41,6 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.loot.LootTable;
 import org.bukkit.plugin.PluginManager;
 import org.junit.Test;
-import org.mockito.InOrder;
 import org.mockito.MockedStatic;
 
 import static org.junit.Assert.assertEquals;
@@ -52,17 +49,14 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -393,61 +387,6 @@ public class EngineBukkitOpsLootTest {
                 assertEquals(3, attempts.get());
             }
         }
-    }
-
-    @Test
-    @SuppressWarnings("unchecked")
-    public void aWorkstationThatHoldsItemsIsSetAgainBeforeItsSavedTileFillsIt() {
-        BukkitTestServer.install();
-        Engine engine = mock(Engine.class, RETURNS_DEEP_STUBS);
-        World world = mock(World.class);
-        when(world.getMaxHeight()).thenReturn(256);
-        Chunk chunk = mock(Chunk.class);
-        when(chunk.getWorld()).thenReturn(world);
-        Block smoker = storageBlock(chunk, 1, "minecraft:smoker[facing=north,lit=false]");
-        Block chest = storageBlock(chunk, 2, "minecraft:chest[facing=north]");
-        TileData contents = mock(TileData.class);
-        TileWrapper saved = new TileWrapper(contents);
-        MantleChunk<Matter> mantle = mock(MantleChunk.class);
-        when(mantle.get(1, 64, 1, TileWrapper.class)).thenReturn(saved);
-        doAnswer(invocation -> {
-            Consumer4<Integer, Integer, Integer, Object> action = invocation.getArgument(1);
-            if (invocation.getArgument(0) == MatterUpdate.class) {
-                action.accept(1, 64, 1, UpdateMatter.ON);
-                action.accept(2, 64, 1, UpdateMatter.ON);
-            } else {
-                action.accept(1, 64, 1, saved);
-            }
-            return null;
-        }).when(mantle).iterate(any(), any());
-        try (MockedStatic<RegistryAccess> registries = mockStatic(RegistryAccess.class)) {
-            registries.when(RegistryAccess::registryAccess).thenReturn(BukkitTestServer.registryAccess());
-            try (MockedStatic<BukkitBlockResolution> resolution = mockStatic(BukkitBlockResolution.class);
-                 MockedStatic<TileData> tiles = mockStatic(TileData.class)) {
-                resolution.when(() -> BukkitBlockResolution.isStorage(any())).thenReturn(true);
-                tiles.when(() -> TileData.setTileState(smoker, contents)).thenAnswer(invocation -> {
-                    InOrder order = inOrder(smoker);
-                    order.verify(smoker).getState();
-                    order.verify(smoker).setType(Material.AIR, false);
-                    order.verify(smoker).setBlockData(any(), eq(true));
-                    return true;
-                });
-
-                EngineBukkitOps.materializeTiles(engine, chunk, mantle);
-
-                tiles.verify(() -> TileData.setTileState(smoker, contents));
-                verify(chest, never()).setBlockData(any(), anyBoolean());
-            }
-        }
-    }
-
-    private static Block storageBlock(Chunk chunk, int x, String key) {
-        BlockData data = mock(BlockData.class);
-        when(data.getAsString()).thenReturn(key);
-        Block block = mock(Block.class);
-        when(block.getBlockData()).thenReturn(data);
-        when(chunk.getBlock(x, 64, 1)).thenReturn(block);
-        return block;
     }
 
     private ItemStack item(int amount) {

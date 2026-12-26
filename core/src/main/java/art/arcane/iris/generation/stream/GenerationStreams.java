@@ -2,6 +2,7 @@ package art.arcane.iris.generation.stream;
 
 import art.arcane.iris.generation.memory.MemoryBudget;
 import art.arcane.iris.generation.runtime.Engine;
+import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.context.ChunkContext;
 import art.arcane.volmlib.util.function.Function3;
 import art.arcane.volmlib.util.stream.ProceduralStream;
@@ -30,7 +31,8 @@ public final class GenerationStreams {
         return cached;
     }
 
-    public static <T> ProceduralStream<T> contextInjecting(ProceduralStream<T> stream, Engine engine, Function3<ChunkContext, Integer, Integer, T> contextAccessor) {
-        return new ContextInjectingStream<>(stream, engine, contextAccessor);
+    public static <T> ProceduralStream<T> contextInjecting(ProceduralStream<T> stream, Engine engine, IrisComplex complex,
+                                                            Function3<ChunkContext, Integer, Integer, T> contextAccessor) {
+        return new ContextInjectingStream<>(stream, engine, complex, contextAccessor);
     }
 }

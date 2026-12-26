@@ -18,12 +18,9 @@
 
 package art.arcane.iris.generation.block;
 
-import art.arcane.iris.generation.decoration.IrisProceduralBlocks;
-import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
-
 import java.util.Set;
 
-/** The beds, workstations and bells villagers claim. The game learns of them only when they are set in a running world. */
+/** The workstations and bells villagers claim. */
 public final class VillagePoints {
     private static final Set<String> STATIONS = Set.of(
             "minecraft:barrel", "minecraft:bell", "minecraft:blast_furnace", "minecraft:brewing_stand",
@@ -40,11 +37,5 @@ public final class VillagePoints {
         int bracket = block.indexOf('[');
         String material = bracket < 0 ? block : block.substring(0, bracket);
         return STATIONS.contains(material.indexOf(':') < 0 ? "minecraft:" + material : material);
-    }
-
-    public static boolean contains(NativeBlockState state) {
-        String material = IrisProceduralBlocks.materialKey(state);
-        // A bed is claimed by its head.
-        return STATIONS.contains(material) || material.endsWith("_bed") && "head".equals(IrisProceduralBlocks.propertyValue(state, "part"));
     }
 }

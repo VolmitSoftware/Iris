@@ -46,7 +46,6 @@ import art.arcane.iris.world.loot.IrisLootTable;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.generation.block.IrisCustomData;
 import art.arcane.iris.generation.block.TileData;
-import art.arcane.iris.generation.block.VillagePoints;
 import art.arcane.iris.platform.bukkit.BukkitBlockResolution;
 import art.arcane.iris.platform.bukkit.BukkitBlockState;
 import art.arcane.iris.spi.IrisLogging;
@@ -178,7 +177,6 @@ public final class EngineBukkitOps {
     }
 
     static void materializeTiles(Engine engine, Chunk chunk, MantleChunk<Matter> mantleChunk) {
-        resetWorkstations(engine, chunk, mantleChunk);
         StaleRecords stale = new StaleRecords();
         for (DeferredPlacementRecords.Pending<TileWrapper> record : DeferredPlacementRecords.snapshot(mantleChunk, TileWrapper.class)) {
             if (!DeferredPlacementRecords.isPending(mantleChunk, TileWrapper.class, record)) {
@@ -203,23 +201,6 @@ public final class EngineBukkitOps {
         }
         mantleChunk.deleteSlices(TileWrapper.class);
         stale.report("tile", chunk);
-    }
-
-    /** Sets workstations that hold items again so villagers can claim them, before saved tiles and loot fill them. */
-    static void resetWorkstations(Engine engine, Chunk chunk, MantleChunk<Matter> mantleChunk) {
-        mantleChunk.iterate(MatterUpdate.class, (x, yf, z, value) -> {
-            int y = yf + engine.getWorld().minHeight();
-            if (value == null || !value.isUpdate() || y < chunk.getWorld().getMinHeight() || y >= chunk.getWorld().getMaxHeight()) {
-                return;
-            }
-            Block block = chunk.getBlock(x & 15, y, z & 15);
-            BlockData data = block.getBlockData();
-            if (BukkitBlockResolution.isStorage(data) && VillagePoints.contains(BukkitBlockState.of(data))) {
-                // Creates the container a new chunk still has pending. Left pending, removing the block would create it from air and fail.
-                block.getState();
-                applyPhysicsUpdate(block, data);
-            }
-        });
     }
 
     static void materializeCustomBlocks(Engine engine, Chunk chunk, MantleChunk<Matter> mantleChunk) {

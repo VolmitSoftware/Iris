@@ -33,7 +33,6 @@ import art.arcane.iris.generation.mantle.DeferredPlacementRecords;
 import art.arcane.iris.generation.cache.Cache;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.block.TileData;
-import art.arcane.iris.generation.block.VillagePoints;
 import art.arcane.iris.generation.decoration.IrisProceduralBlocks;
 import art.arcane.iris.modded.IrisModdedChunkGenerator;
 import art.arcane.iris.modded.ModdedBlockResolution;
@@ -288,7 +287,6 @@ public final class ModdedChunkUpdateService implements ModdedTickableService {
         int baseX = chunkX << 4;
         int baseZ = chunkZ << 4;
         int minHeight = engine.getWorld().minHeight();
-        resetWorkstations(level, baseX, baseZ, minHeight, chunk);
         materializeDeferredSlice(chunk, TileWrapper.class, () -> {
             for (DeferredPlacementRecords.Pending<TileWrapper> record : DeferredPlacementRecords.snapshot(chunk, TileWrapper.class)) {
                 if (!DeferredPlacementRecords.isPending(chunk, TileWrapper.class, record)) {
@@ -300,21 +298,6 @@ public final class ModdedChunkUpdateService implements ModdedTickableService {
                     continue;
                 }
                 applyTile(level, baseX + (position.x() & 15), y, baseZ + (position.z() & 15), record.value().getData());
-            }
-        });
-    }
-
-    /** Sets workstations that hold items again so villagers can claim them, before saved tiles and loot fill them. */
-    private static void resetWorkstations(NativeWorld level, int baseX, int baseZ, int minHeight, MantleChunk<Matter> chunk) {
-        chunk.iterate(MatterUpdate.class, (Integer x, Integer yf, Integer z, MatterUpdate value) -> {
-            int y = yf + minHeight;
-            if (value == null || !value.isUpdate() || y < level.minHeight() || y >= level.maxHeight() - 1) {
-                return;
-            }
-            NativeBlockPoint position = new NativeBlockPoint(baseX + (x & 15), y, baseZ + (z & 15));
-            NativeBlockState state = level.getBlock(position.x(), position.y(), position.z());
-            if (state.isStorage() && VillagePoints.contains(state)) {
-                NativeWorldMaintenance.refresh(level, position);
             }
         });
     }

@@ -225,7 +225,7 @@ public class FixturePlacementTest {
     }
 
     @Test
-    public void whatVillagersClaimIsSetAgainWhenTheChunkLoads() {
+    public void bedsAndWorkstationsAreNotTaggedToBeSetAgain() {
         IrisObject house = new IrisObject(7, 1, 1);
         house.setLoadKey(KEY);
         house.setLoader(data);
@@ -240,7 +240,7 @@ public class FixturePlacementTest {
 
         Set<Cell> updated = world.values.entrySet().stream().filter(entry -> entry.getValue().containsKey(MatterUpdate.class))
                 .map(Map.Entry::getKey).collect(Collectors.toSet());
-        assertEquals("a lectern with a book keeps it", Set.of(new Cell(-3, 0, 0), new Cell(-1, 0, 0), new Cell(2, 0, 0)), updated);
+        assertEquals(Set.of(), updated);
     }
 
     @Test

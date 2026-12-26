@@ -10,16 +10,19 @@ import java.io.File;
 import java.io.IOException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
+import java.util.function.Consumer;
 
 import static org.junit.Assert.*;
 import static org.mockito.Mockito.*;
 
 public class CraftBukkitTerrainSnapshotsTest {
     private final World world = mock(World.class);
-    private final CraftBukkitTerrainSnapshots snapshots = new CraftBukkitTerrainSnapshots();
+    @SuppressWarnings("unchecked")
+    private final Consumer<World> chunkFlush = mock(Consumer.class);
+    private final CraftBukkitTerrainSnapshots snapshots = new CraftBukkitTerrainSnapshots(chunkFlush);
 
     @Test
-    public void flushWaitsForTheScheduledWorldSave() {
+    public void flushWaitsForTheScheduledWorldSaveAndThenForItsChunkWrites() {
         try (var scheduler = mockStatic(J.class)) {
             CompletableFuture<Void> scheduled = new CompletableFuture<>();
             scheduler.when(() -> J.sfut(any(Runnable.class))).thenAnswer(invocation -> {
@@ -29,8 +32,10 @@ public class CraftBukkitTerrainSnapshotsTest {
             var flush = snapshots.flush(world, SavedTerrainSnapshotPolicy.INSTANCE);
             verify(world).save();
             assertFalse(flush.isDone());
+            verifyNoInteractions(chunkFlush);
             scheduled.complete(null);
             flush.join();
+            verify(chunkFlush).accept(world);
         }
     }
 

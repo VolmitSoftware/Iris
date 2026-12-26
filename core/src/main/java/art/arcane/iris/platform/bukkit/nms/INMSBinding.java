@@ -217,7 +217,10 @@ public interface INMSBinding extends NativeTerrainAccess {
     default void flushChunkIO(World world) {
     }
 
-    default void reconcileNativeStructurePois(Chunk chunk) {
+    default void reconcilePois(Chunk chunk, boolean generated) {
+    }
+
+    default void markUnsaved(Chunk chunk) {
     }
 
     ItemStack applyCustomNbt(ItemStack itemStack, KMap<String, Object> customNbt) throws IllegalArgumentException;

@@ -7,8 +7,8 @@ import art.arcane.volmlib.util.mantle.runtime.MantleChunk;
 import art.arcane.volmlib.util.mantle.runtime.MantleDataAdapter;
 import art.arcane.volmlib.util.mantle.runtime.TectonicPlate;
 import art.arcane.volmlib.util.matter.Matter;
-import art.arcane.volmlib.util.matter.MatterBiomeInject;
-import art.arcane.volmlib.util.matter.slices.BiomeInjectMatter;
+import art.arcane.volmlib.util.matter.MatterMarker;
+import art.arcane.volmlib.util.matter.slices.MarkerMatter;
 import org.junit.Test;
 
 import java.util.Iterator;
@@ -156,12 +156,12 @@ public class TectonicPlateParticipantTest {
     }
 
     private static void fill(TectonicPlate<Matter> plate, int chunks) {
-        MatterBiomeInject value = BiomeInjectMatter.get("minecraft:plains");
+        MatterMarker value = new MatterMarker("sample");
         for (int chunkX = 0; chunkX < chunks; chunkX++) {
             MantleChunk<Matter> chunk = plate.getOrCreate(chunkX, 0);
             Matter section = chunk.getOrCreate(0);
-            BiomeInjectMatter slice = new BiomeInjectMatter(16, 16, 16);
-            section.putSlice(MatterBiomeInject.class, slice);
+            MarkerMatter slice = new MarkerMatter(16, 16, 16);
+            section.putSlice(MatterMarker.class, slice);
             for (int x = 0; x < 16; x++) {
                 for (int y = 0; y < 16; y++) {
                     for (int z = 0; z < 16; z++) {

@@ -29,9 +29,7 @@ public class BukkitBindingTest {
         Fixture fixture = new Fixture();
         World world = mock(World.class);
         when(fixture.terrain.pollChunkTask(world)).thenReturn(true);
-        when(fixture.terrain.forceEvictChunk(world, 2, 3)).thenReturn(true);
         assertTrue(fixture.binding.pollChunkTask(world));
-        assertTrue(fixture.binding.forceEvictChunk(world, 2, 3));
         fixture.binding.flushChunkIO(world);
         verify(fixture.terrain).flushChunkIO(world);
     }

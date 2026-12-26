@@ -20,25 +20,15 @@ package art.arcane.iris.platform.bukkit.nms.v1X;
 
 import art.arcane.volmlib.nativelib.terrain.TileWriteScheduler;
 
-import org.bukkit.block.data.BlockData;
-
-import art.arcane.volmlib.util.nbt.mca.NBTWorldSupport;
-
 import art.arcane.iris.structure.nativegen.IrisImportedStructureControl;
-import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.platform.bukkit.nms.INMSBinding;
 import art.arcane.volmlib.nativelib.terrain.BiomeColor;
 import art.arcane.volmlib.nativelib.terrain.BlockProperty;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.collection.KMap;
-import art.arcane.volmlib.util.mantle.runtime.Mantle;
-import art.arcane.volmlib.util.matter.Matter;
 import art.arcane.volmlib.util.math.Vector3d;
-import art.arcane.volmlib.util.nbt.mca.palette.MCABiomeContainer;
-import art.arcane.volmlib.util.nbt.mca.palette.MCAPaletteAccess;
 import art.arcane.volmlib.util.nbt.tag.CompoundTag;
-import org.bukkit.Chunk;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Registry;
@@ -73,12 +63,6 @@ public class NMSBinding1X implements INMSBinding {
 
     @Override
     public void deserializeTile(KMap<String, Object> s, Location newPosition, TileWriteScheduler scheduler) {
-
-    }
-
-
-    @Override
-    public void injectBiomesFromMantle(Chunk e, Mantle<Matter> mantle) {
 
     }
 
@@ -141,16 +125,10 @@ public class NMSBinding1X implements INMSBinding {
         return null;
     }
 
-
-
     @Override
     public boolean supportsIrisWorldGeneration() {
         return false;
     }
-
-
-
-
 
     @Override
     public int getBiomeId(Location location) {
@@ -167,20 +145,10 @@ public class NMSBinding1X implements INMSBinding {
         return null;
     }
 
-
-
-
-
     @Override
     public int getBiomeId(String key) {
         return 0;
     }
-
-
-
-
-
-
 
     @Override
     public KList<Biome> getBiomes() {
@@ -239,20 +207,6 @@ public class NMSBinding1X implements INMSBinding {
     }
 
     @Override
-    public MCABiomeContainer newBiomeContainer(int min, int max) {
-        IrisLogging.error("Cannot use the custom biome data! Iris is incapable of using MCA generation on this version of minecraft!");
-
-        return null;
-    }
-
-    @Override
-    public MCABiomeContainer newBiomeContainer(int min, int max, int[] v) {
-        IrisLogging.error("Cannot use the custom biome data! Iris is incapable of using MCA generation on this version of minecraft!");
-
-        return null;
-    }
-
-    @Override
     public int countCustomBiomes() {
         return 0;
     }
@@ -264,12 +218,6 @@ public class NMSBinding1X implements INMSBinding {
 
     @Override
     public String getEntitySpawnCategory(String key) {
-        return null;
-    }
-
-    @Override
-    public MCAPaletteAccess createPalette(NBTWorldSupport.BlockStateCodec<BlockData> codec) {
-        IrisLogging.error("Cannot use the global data palette! Iris is incapable of using MCA generation on this version of minecraft!");
         return null;
     }
 

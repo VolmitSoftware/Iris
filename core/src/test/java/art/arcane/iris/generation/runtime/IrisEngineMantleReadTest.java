@@ -4,8 +4,8 @@ import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.volmlib.util.mantle.runtime.MantleDataAdapter;
 import art.arcane.volmlib.util.matter.IrisMatter;
 import art.arcane.volmlib.util.matter.Matter;
-import art.arcane.volmlib.util.matter.MatterBiomeInject;
-import art.arcane.volmlib.util.matter.slices.BiomeInjectMatter;
+import art.arcane.volmlib.util.matter.MatterMarker;
+import art.arcane.volmlib.util.matter.slices.MarkerMatter;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
@@ -21,8 +21,8 @@ public class IrisEngineMantleReadTest {
         Matter section = new IrisMatter(16, 16, 16);
 
         for (int y = 0; y < 16; y++) {
-            assertNull(adapter.get(section, 0, y, 0, MatterBiomeInject.class));
-            adapter.remove(section, 0, y, 0, MatterBiomeInject.class);
+            assertNull(adapter.get(section, 0, y, 0, MatterMarker.class));
+            adapter.remove(section, 0, y, 0, MatterMarker.class);
         }
 
         assertTrue(section.getSliceMap().isEmpty());
@@ -32,17 +32,17 @@ public class IrisEngineMantleReadTest {
     public void existingSlicesKeepValuesAndCoordinateRemoval() {
         MantleDataAdapter<Matter> adapter = IrisEngineMantle.createRuntimeDataAdapter(mock(IrisData.class));
         Matter section = new IrisMatter(16, 16, 16);
-        BiomeInjectMatter slice = new BiomeInjectMatter(16, 16, 16);
-        MatterBiomeInject value = BiomeInjectMatter.get("minecraft:plains");
-        section.putSlice(MatterBiomeInject.class, slice);
+        MarkerMatter slice = new MarkerMatter(16, 16, 16);
+        MatterMarker value = new MatterMarker("sample");
+        section.putSlice(MatterMarker.class, slice);
         slice.set(0, 0, 0, value);
         slice.set(4, 4, 4, value);
 
-        assertSame(value, adapter.get(section, 4, 4, 4, MatterBiomeInject.class));
-        adapter.remove(section, 0, 0, 0, MatterBiomeInject.class);
+        assertSame(value, adapter.get(section, 4, 4, 4, MatterMarker.class));
+        adapter.remove(section, 0, 0, 0, MatterMarker.class);
 
-        assertNull(adapter.get(section, 0, 0, 0, MatterBiomeInject.class));
-        assertSame(value, adapter.get(section, 4, 4, 4, MatterBiomeInject.class));
+        assertNull(adapter.get(section, 0, 0, 0, MatterMarker.class));
+        assertSame(value, adapter.get(section, 4, 4, 4, MatterMarker.class));
         assertEquals(1, section.getSliceMap().size());
     }
 }

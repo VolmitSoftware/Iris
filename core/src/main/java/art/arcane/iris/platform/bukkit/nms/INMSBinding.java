@@ -25,10 +25,6 @@ import art.arcane.volmlib.nativelib.terrain.NativeSectionVolume;
 
 import art.arcane.volmlib.nativelib.terrain.BukkitTerrainBuffer;
 
-import org.bukkit.block.data.BlockData;
-
-import art.arcane.volmlib.util.nbt.mca.NBTWorldSupport;
-
 import art.arcane.iris.world.history.SavedTerrainChunk;
 import art.arcane.volmlib.nativelib.terrain.NativeTerrainAccess;
 import java.util.concurrent.CompletableFuture;
@@ -38,22 +34,15 @@ import art.arcane.iris.world.lifecycle.WorldLifecycleRequest;
 import art.arcane.iris.world.lifecycle.WorldLifecycleService;
 import art.arcane.volmlib.nativelib.terrain.BiomeColor;
 import art.arcane.volmlib.nativelib.terrain.BlockProperty;
-import art.arcane.iris.generation.chunk.TerrainChunk;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.volmlib.nativelib.terrain.structure.NativeStructureVolume;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
-import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.spi.PlatformGenerationRegistry;
 import art.arcane.volmlib.nativelib.terrain.JigsawSourceMetadata;
-import art.arcane.volmlib.util.hunk.Hunk;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.collection.KMap;
-import art.arcane.volmlib.util.mantle.runtime.Mantle;
-import art.arcane.volmlib.util.matter.Matter;
 import art.arcane.volmlib.util.math.Vector3d;
-import art.arcane.volmlib.util.nbt.mca.palette.MCABiomeContainer;
-import art.arcane.volmlib.util.nbt.mca.palette.MCAPaletteAccess;
 import art.arcane.volmlib.util.nbt.tag.CompoundTag;
 import org.bukkit.Chunk;
 import org.bukkit.Location;
@@ -151,10 +140,6 @@ public interface INMSBinding extends NativeTerrainAccess {
 
     int getBiomeId(Biome biome);
 
-    MCABiomeContainer newBiomeContainer(int min, int max, int[] data);
-
-    MCABiomeContainer newBiomeContainer(int min, int max);
-
     default CompletableFuture<World> createWorldAsync(WorldCreator c) {
         WorldLifecycleRequest request = WorldLifecycleRequest.fromCreator(c, false, false, WorldLifecycleCaller.CREATE);
         return createWorldAsync(c, request);
@@ -178,8 +163,6 @@ public interface INMSBinding extends NativeTerrainAccess {
         return false;
     }
 
-    MCAPaletteAccess createPalette(NBTWorldSupport.BlockStateCodec<BlockData> codec);
-
     default boolean applyChunkBlocks(Chunk chunk, BukkitTerrainBuffer data) {
         return false;
     }
@@ -189,10 +172,6 @@ public interface INMSBinding extends NativeTerrainAccess {
     }
 
     default boolean clearChunkBlocks(Chunk chunk) {
-        return false;
-    }
-
-    default boolean forceEvictChunk(World world, int chunkX, int chunkZ) {
         return false;
     }
 
@@ -240,8 +219,6 @@ public interface INMSBinding extends NativeTerrainAccess {
 
     default void reconcileNativeStructurePois(Chunk chunk) {
     }
-
-    void injectBiomesFromMantle(Chunk e, Mantle<Matter> mantle);
 
     ItemStack applyCustomNbt(ItemStack itemStack, KMap<String, Object> customNbt) throws IllegalArgumentException;
 

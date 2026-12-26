@@ -66,7 +66,7 @@ public class GenerationEpochContractFactoryTest {
     @Test
     public void capturesGenerationModeAndInternalFluidHeight() {
         IrisDimension dimension = dimension(IrisEnvironment.NORMAL)
-                .setMode(new IrisDimensionMode().setType(IrisDimensionModeType.ISLANDS))
+                .setMode(new IrisDimensionMode().setType(IrisDimensionModeType.SUPERFLAT))
                 .setFluidHeight(100);
 
         GenerationEpoch.DimensionContract contract = GenerationEpochContractFactory.create(
@@ -75,7 +75,7 @@ public class GenerationEpochContractFactoryTest {
                 "iris:overworld"
         );
 
-        assertEquals("ISLANDS", contract.generationMode());
+        assertEquals("SUPERFLAT", contract.generationMode());
         assertEquals(164, contract.internalFluidHeight());
     }
 

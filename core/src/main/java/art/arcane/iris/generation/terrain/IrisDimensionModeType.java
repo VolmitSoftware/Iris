@@ -20,8 +20,6 @@ package art.arcane.iris.generation.terrain;
 
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.EngineMode;
-import art.arcane.iris.generation.mode.ModeEnclosure;
-import art.arcane.iris.generation.mode.ModeIslands;
 import art.arcane.iris.generation.mode.ModeOverworld;
 import art.arcane.iris.generation.mode.ModeSuperFlat;
 import art.arcane.volmlib.util.documentation.Description;
@@ -33,14 +31,8 @@ public enum IrisDimensionModeType {
     @Description("Typical dimensions. Has a fluid height, and all features of a biome based world")
     OVERWORLD(ModeOverworld::new),
 
-    @Description("Ultra fast, but very limited in features. Only supports terrain & biomes. No decorations, mobs, objects, or anything of the sort!")
+    @Description("Only terrain and biomes, made very fast. No caves, ores, plants, objects or Iris structures")
     SUPERFLAT(ModeSuperFlat::new),
-
-    @Description("Like the nether, a ceiling & floor carved out")
-    ENCLOSURE(ModeEnclosure::new),
-
-    @Description("Floating islands of terrain")
-    ISLANDS(ModeIslands::new),
     ;
     private final Function<Engine, EngineMode> factory;
 

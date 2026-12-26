@@ -352,7 +352,7 @@ public class GenerationHistoryStoreTest {
                 1,
                 1,
                 1,
-                GenerationKernelV1.IMPLEMENTATION_FINGERPRINT,
+                1,
                 contract,
                 GenerationRegistryContract.empty()
         ));

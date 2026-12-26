@@ -42,12 +42,6 @@ public class GenerationBuildRevisionTest {
                 "example.KernelV1", unordered.getBytes(StandardCharsets.UTF_8)));
     }
 
-    @Test
-    public void standardKernelUsesThePackagedBuildRevision() {
-        assertEquals(GenerationBuildRevision.requireFingerprint(1, GenerationKernelV1.class),
-                GenerationKernelV1.IMPLEMENTATION_FINGERPRINT);
-    }
-
     private static byte[] revision(String fingerprint) {
         return ("iris-generation-build-revision-v1\nabi\t1\nfactory\texample.KernelV1\n"
                 + "algorithm\t1\t1\nscope\tgeneration\nsource\tgeneration/Noise.java\t" + fingerprint

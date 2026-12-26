@@ -34,6 +34,7 @@ import art.arcane.volmlib.util.scheduling.PrecisionStopwatch;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 
@@ -41,6 +42,7 @@ public class IrisPerfectionModifier extends EngineAssignedModifier<NativeBlockSt
     private static final int SOLID = 1;
     private static final int SPIKE = 2;
     private static final int SLICE_TASKS = 16;
+    private static final List<String> SIDES = List.of("north", "east", "south", "west");
     private static final BoundBlockState AIR = BoundBlockState.of("AIR");
     private static final BoundBlockState WATER = BoundBlockState.of("WATER");
     private static final Map<String, BoundBlockState> ORE_BASES = buildOreBases();
@@ -165,7 +167,7 @@ public class IrisPerfectionModifier extends EngineAssignedModifier<NativeBlockSt
             int y = surfaces.getInt(index);
             NativeBlockState tip = output.get(x, y, z);
             // A button on a wall is held from the side, whatever lies below it.
-            if (!B.isDecorant(tip) || "wall".equals(IrisProceduralBlocks.propertyValue(tip, "face"))) {
+            if (!B.isDecorant(tip) || "wall".equals(IrisProceduralBlocks.propertyValue(tip, "face")) || isHeldFromTheSide(output, x, y, z, tip)) {
                 continue;
             }
             NativeBlockState below = output.get(x, y - 1, z);
@@ -187,6 +189,30 @@ public class IrisPerfectionModifier extends EngineAssignedModifier<NativeBlockSt
             }
         }
         return changed;
+    }
+
+    /** Whether a vine, glow lichen or sculk vein still has a wall on one of its sides. The next chunk counts as a wall. */
+    private static boolean isHeldFromTheSide(Hunk<NativeBlockState> output, int x, int y, int z, NativeBlockState state) {
+        if (!B.isVineBlock(state)) {
+            return false;
+        }
+        for (String side : SIDES) {
+            if (!"true".equals(IrisProceduralBlocks.propertyValue(state, side))) {
+                continue;
+            }
+            int[] offset = IrisProceduralBlocks.faceOffset(side);
+            int wallX = x + offset[0];
+            int wallZ = z + offset[2];
+            if (wallX < 0 || wallX > 15 || wallZ < 0 || wallZ > 15 || isWall(output.get(wallX, y, wallZ))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Leaves out what this pass may take away itself, so the order of the columns does not matter. */
+    private static boolean isWall(NativeBlockState state) {
+        return state != null && !state.isAir() && !state.isFluid() && !B.isDecorant(state) && !IrisSpeleothems.isSpike(state);
     }
 
     static NativeBlockState normalizeSpike(NativeBlockState state, Hunk<NativeBlockState> output,

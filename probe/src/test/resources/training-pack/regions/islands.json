@@ -1,0 +1,15 @@
+{
+  "name": "Islands",
+  "landBiomes": [
+    "islands"
+  ],
+  "seaBiomes": [
+    "islands"
+  ],
+  "shoreBiomes": [
+    "islands"
+  ],
+  "caveBiomes": [
+    "cave"
+  ]
+}

@@ -161,6 +161,67 @@ public class IrisPerfectionModifierColumnTest {
         assertSame(fixture.air, output.getRaw(7, 6, 4));
     }
 
+    @Test
+    public void vinesLichenAndVeinsStayOnTheWallThatHoldsThem() {
+        Fixture fixture = new Fixture();
+        NativeBlockState vine = fixture.state("minecraft:vine[east=false,north=true,south=false,up=false,west=false]");
+        NativeBlockState lichen = fixture.state("minecraft:glow_lichen[down=false,east=true,north=false,south=false,up=false,waterlogged=false,west=false]");
+        NativeBlockState vein = fixture.state("minecraft:sculk_vein[down=false,east=false,north=false,south=true,up=false,waterlogged=false,west=false]");
+        Hunk<NativeBlockState> output = openGround(fixture);
+        output.setRaw(3, 6, 3, fixture.stone);
+        output.setRaw(3, 6, 4, vine);
+        output.setRaw(3, 5, 4, vine);
+        output.setRaw(8, 6, 4, lichen);
+        output.setRaw(9, 6, 4, fixture.stone);
+        output.setRaw(12, 1, 4, vein);
+        output.setRaw(12, 1, 5, fixture.stone);
+        fixture.modifier.onModify(0, 0, output, false, null);
+        assertSame(vine, output.getRaw(3, 6, 4));
+        assertSame("hangs from the vine over it", vine, output.getRaw(3, 5, 4));
+        assertSame(lichen, output.getRaw(8, 6, 4));
+        assertSame("stands on the ground as well", vein, output.getRaw(12, 1, 4));
+    }
+
+    @Test
+    public void aVineOnAWallInTheNextChunkStays() {
+        Fixture fixture = new Fixture();
+        NativeBlockState west = fixture.state("minecraft:vine[east=false,north=false,south=false,up=false,west=true]");
+        NativeBlockState south = fixture.state("minecraft:vine[east=false,north=false,south=true,up=false,west=false]");
+        Hunk<NativeBlockState> output = openGround(fixture);
+        output.setRaw(0, 6, 4, west);
+        output.setRaw(7, 6, 15, south);
+        fixture.modifier.onModify(0, 0, output, false, null);
+        assertSame(west, output.getRaw(0, 6, 4));
+        assertSame(south, output.getRaw(7, 6, 15));
+    }
+
+    @Test
+    public void aVineWithNothingAtItsSideFallsWithTheStrandBelowIt() {
+        Fixture fixture = new Fixture();
+        NativeBlockState vine = fixture.state("minecraft:vine[east=false,north=true,south=false,up=false,west=false]");
+        Hunk<NativeBlockState> output = openGround(fixture);
+        output.setRaw(3, 7, 4, vine);
+        output.setRaw(3, 6, 4, vine);
+        output.setRaw(6, 6, 3, fixture.water);
+        output.setRaw(6, 6, 4, vine);
+        output.setRaw(9, 6, 3, fixture.decorant);
+        output.setRaw(9, 6, 4, vine);
+        output.setRaw(12, 6, 3, fixture.spike(false, false));
+        output.setRaw(12, 6, 4, vine);
+        fixture.modifier.onModify(0, 0, output, false, null);
+        assertSame(fixture.air, output.getRaw(3, 7, 4));
+        assertSame(fixture.air, output.getRaw(3, 6, 4));
+        assertSame(fixture.air, output.getRaw(6, 6, 4));
+        assertSame(fixture.air, output.getRaw(9, 6, 4));
+        assertSame(fixture.air, output.getRaw(12, 6, 4));
+    }
+
+    private static Hunk<NativeBlockState> openGround(Fixture fixture) {
+        Hunk<NativeBlockState> output = Hunk.newArrayHunk(16, 16, 16);
+        output.iterateSync((x, y, z, state) -> output.setRaw(x, y, z, y == 0 ? fixture.stone : fixture.air));
+        return output;
+    }
+
     private void assertParity(Fixture fixture, Hunk<NativeBlockState> source) {
         Hunk<NativeBlockState> expected = Hunk.newArrayHunk(16, source.getHeight(), 16);
         Hunk<NativeBlockState> actual = Hunk.newArrayHunk(16, source.getHeight(), 16);
@@ -322,7 +383,7 @@ public class IrisPerfectionModifierColumnTest {
         @Override
         public boolean isDecorant() {
             return key.equals("minecraft:poppy") || key.startsWith("minecraft:tall_grass") || key.contains("_button[")
-                    || key.equals("minecraft:soul_torch");
+                    || key.equals("minecraft:soul_torch") || isVineBlock();
         }
 
         @Override
@@ -412,7 +473,7 @@ public class IrisPerfectionModifierColumnTest {
 
         @Override
         public boolean isVineBlock() {
-            return false;
+            return key.startsWith("minecraft:vine[") || key.startsWith("minecraft:glow_lichen[") || key.startsWith("minecraft:sculk_vein[");
         }
 
         @Override

@@ -126,8 +126,8 @@ public final class GenerationHistoryStartupValidationTest extends GenerationHist
             Path world = temporaryFolder.newFolder("kernel-tamper-" + pending).toPath();
             Path pack = createPack("kernel-tamper-pack-" + pending, "alpha");
             GenerationHistory.create(world, pack, fingerprint(pack), 42L,
-                    contract(), GenerationRegistryContract.empty(), oldVersion, singleKernel(oldVersion, "a"));
-            GenerationHistory history = GenerationHistory.open(world, singleKernel(currentVersion, "b"));
+                    contract(), GenerationRegistryContract.empty(), oldVersion, singleKernel(oldVersion, 1, "a"));
+            GenerationHistory history = GenerationHistory.open(world, singleKernel(currentVersion, 1, "b"));
             Path activePack = history.activePackRoot();
             if (pending) {
                 history.stageCurrentKernel(32);

@@ -354,7 +354,7 @@ public final class GenerationHistory {
                         candidate.rngVersion(),
                         candidate.seedDerivationVersion()
                 ),
-                candidate.kernelImplementationFingerprint()
+                candidate.generatorRevision()
         );
         if (!store.activeEpoch().dimensionContract().hasSameLayout(candidate.dimensionContract())) {
             throw new IllegalArgumentException("Generation update changes the immutable dimension contract.");
@@ -584,8 +584,7 @@ public final class GenerationHistory {
     public synchronized boolean usesCurrentGenerator() throws IOException {
         GenerationEpoch active = store.activeEpoch();
         return active.kernelVersion().equals(kernels.current())
-                && active.kernelImplementationFingerprint().equals(
-                        kernels.requireSupported(kernels.current()).implementationFingerprint());
+                && active.generatorRevision() == kernels.requireSupported(kernels.current()).generatorRevision();
     }
 
     public synchronized GenerationActivation stageCurrentKernel(
@@ -1234,9 +1233,9 @@ public final class GenerationHistory {
             GenerationKernelRegistry kernels
     ) throws IOException {
         GenerationKernelRegistry.Version requiredVersion = Objects.requireNonNull(version, "version");
-        String implementationFingerprint = Objects.requireNonNull(kernels, "kernels")
+        int generatorRevision = Objects.requireNonNull(kernels, "kernels")
                 .select(requiredVersion)
-                .implementationFingerprint();
+                .generatorRevision();
         return GenerationEpoch.create(new GenerationEpoch.Spec(
                 packFingerprint,
                 packFingerprintVersion,
@@ -1244,7 +1243,7 @@ public final class GenerationHistory {
                 requiredVersion.seedDerivationVersion(),
                 requiredVersion.generatorAbi(),
                 requiredVersion.rngVersion(),
-                implementationFingerprint,
+                generatorRevision,
                 Objects.requireNonNull(dimensionContract, "dimensionContract"),
                 Objects.requireNonNull(registryContract, "registryContract")
         ));

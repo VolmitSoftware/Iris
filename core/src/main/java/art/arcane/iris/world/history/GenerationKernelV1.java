@@ -19,9 +19,6 @@ import art.arcane.iris.spi.IrisLogging;
 import java.nio.file.Path;
 
 final class GenerationKernelV1 implements GenerationKernelRegistry.RuntimeFactory {
-    static final String IMPLEMENTATION_FINGERPRINT =
-            GenerationBuildRevision.requireFingerprint(1, GenerationKernelV1.class);
-
     @Override
     public SeedManager createSeedManager(long worldSeed) {
         return new SeedManager(worldSeed);

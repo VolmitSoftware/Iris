@@ -225,13 +225,13 @@ public final class GenerationHistoryRuntimeRouterPromotionTest extends Generatio
     }
 
     @Test
-    public void changedBuildRevisionWithTheSameAbiAutomaticallyCreatesANewActivation() throws Exception {
-        Path world = temporaryFolder.newFolder("router-build-revision-world").toPath();
-        Path pack = createPack("router-build-revision-pack", "alpha");
+    public void aRaisedGeneratorRevisionWithTheSameAbiAutomaticallyCreatesANewActivation() throws Exception {
+        Path world = temporaryFolder.newFolder("router-generator-revision-world").toPath();
+        Path pack = createPack("router-generator-revision-pack", "alpha");
         GenerationKernelRegistry.Version version = new GenerationKernelRegistry.Version(1, 1, 1);
         GenerationHistory original = createHistory(world, pack, version, kernels(version));
         GenerationKernelRegistry upgraded = new GenerationKernelRegistry(version, List.of(
-                new GenerationKernelRegistry.Kernel(1, "9".repeat(64), Map.of(
+                new GenerationKernelRegistry.Kernel(1, 2, "9".repeat(64), Map.of(
                         new GenerationKernelRegistry.AlgorithmVersion(1, 1),
                         (engine, plan) -> { throw new AssertionError("Mock runtime factory owns this test."); }))));
         GenerationHistory history = GenerationHistory.open(world, upgraded);
@@ -243,7 +243,7 @@ public final class GenerationHistoryRuntimeRouterPromotionTest extends Generatio
                 engine, history, (ignored, x, z) -> signature(x, z), 256, runtimes)) {
             assertEquals(2L, history.activeActivation().activationId());
             assertEquals(version, history.activeEpoch().kernelVersion());
-            assertEquals("9".repeat(64), history.activeEpoch().kernelImplementationFingerprint());
+            assertEquals(2, history.activeEpoch().generatorRevision());
             assertEquals(original.activeEpoch().packFingerprint(), history.activeEpoch().packFingerprint());
             assertEquals(0, runtimes.loadCount(1L));
             try (GenerationHistoryRuntimeRouter.RuntimeRoute route = router.openRoute(0, 0)) {

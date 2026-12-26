@@ -241,7 +241,7 @@ public final class PackValidationCache {
     private static String implementationFingerprint() {
         try {
             GenerationKernelRegistry kernels = GenerationKernelRegistry.standard();
-            return kernels.requireSupported(kernels.current()).implementationFingerprint();
+            return kernels.requireSupported(kernels.current()).buildFingerprint();
         } catch (IOException | RuntimeException | LinkageError failure) {
             IrisLogging.reportError(
                     "Cannot identify the Iris validation implementation; persisted pack validation is disabled.", failure);

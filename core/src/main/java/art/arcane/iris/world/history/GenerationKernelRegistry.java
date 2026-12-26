@@ -82,17 +82,13 @@ public final class GenerationKernelRegistry {
         );
     }
 
-    public Kernel requireSupported(Version version, String implementationFingerprint) throws IOException {
+    public Kernel requireSupported(Version version, int generatorRevision) throws IOException {
         Version requiredVersion = Objects.requireNonNull(version, "version");
         Kernel kernel = requireSupported(requiredVersion);
-        String requiredFingerprint = requireFingerprint(
-                implementationFingerprint,
-                "Generation kernel implementation fingerprint"
-        );
-        if (!kernel.implementationFingerprint().equals(requiredFingerprint)) {
+        if (kernel.generatorRevision() != generatorRevision) {
             throw new IOException("Iris generation kernel " + requiredVersion
-                    + " has implementation fingerprint " + kernel.implementationFingerprint()
-                    + " instead of the epoch's required fingerprint " + requiredFingerprint + ".");
+                    + " has generator revision " + kernel.generatorRevision()
+                    + " instead of the epoch's required revision " + generatorRevision + ".");
         }
         return kernel;
     }
@@ -109,7 +105,7 @@ public final class GenerationKernelRegistry {
             throw new IOException("No executable Iris generation kernel is registered for "
                     + requiredVersion + ".");
         }
-        return new RuntimeKernel(requiredVersion, kernel.implementationFingerprint(), factory);
+        return new RuntimeKernel(requiredVersion, kernel.generatorRevision(), kernel.buildFingerprint(), factory);
     }
 
     public record Version(int generatorAbi, int rngVersion, int seedDerivationVersion) {
@@ -126,6 +122,12 @@ public final class GenerationKernelRegistry {
         }
     }
 
+    static void requireRevision(int value) {
+        if (value < 1) {
+            throw new IllegalArgumentException("Generator revision must be positive.");
+        }
+    }
+
     private static String requireFingerprint(String value, String label) {
         String requiredValue = Objects.requireNonNull(value, label);
         if (!SHA_256_PATTERN.matcher(requiredValue).matches()) {
@@ -134,19 +136,22 @@ public final class GenerationKernelRegistry {
         return requiredValue;
     }
 
+    /**
+     * @param generatorRevision the number that goes up when the same seed and pack generate something else
+     * @param buildFingerprint  the sources and libraries of this build, for caches that no other build may read
+     */
     public record Kernel(
             int generatorAbi,
-            String implementationFingerprint,
+            int generatorRevision,
+            String buildFingerprint,
             Map<AlgorithmVersion, RuntimeFactory> runtimeFactories
     ) {
         public Kernel {
             if (generatorAbi < 1) {
                 throw new IllegalArgumentException("Generator ABI must be positive.");
             }
-            implementationFingerprint = requireFingerprint(
-                    implementationFingerprint,
-                    "Generation kernel implementation fingerprint"
-            );
+            requireRevision(generatorRevision);
+            buildFingerprint = requireFingerprint(buildFingerprint, "Generation kernel build fingerprint");
             Map<AlgorithmVersion, RuntimeFactory> requiredFactories = Map.copyOf(Objects.requireNonNull(
                     runtimeFactories,
                     "runtimeFactories"
@@ -197,15 +202,14 @@ public final class GenerationKernelRegistry {
 
     public record RuntimeKernel(
             Version version,
-            String implementationFingerprint,
+            int generatorRevision,
+            String buildFingerprint,
             RuntimeFactory factory
     ) {
         public RuntimeKernel {
             Objects.requireNonNull(version, "version");
-            implementationFingerprint = requireFingerprint(
-                    implementationFingerprint,
-                    "Generation kernel implementation fingerprint"
-            );
+            requireRevision(generatorRevision);
+            buildFingerprint = requireFingerprint(buildFingerprint, "Generation kernel build fingerprint");
             Objects.requireNonNull(factory, "factory");
         }
 

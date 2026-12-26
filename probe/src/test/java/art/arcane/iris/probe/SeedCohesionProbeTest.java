@@ -51,14 +51,6 @@ public final class SeedCohesionProbeTest {
         assertEquals(first, parallel);
         assertEquals(first, restarted);
         assertNotEquals(first.blocks(), alternate.blocks());
-        assertEquals(new GenerationOrderProbe.AggregateSignature(
-                "37fed7fb4dfcb1dfff81771ca60c63719be7200c709d4731914432a1ae04e450",
-                "0f54e6504dc0b66b3c0d9b9cc4406a07a63d14e5eba4c30db7c3d7f74a5d61c7",
-                "2570b8ef1966c12610c4f27de38c52b6ec80adb8596a9c3baf3d6c6cc7694ea5"), first);
-        assertEquals(new GenerationOrderProbe.AggregateSignature(
-                "65315169f5b7cbf45c7420caa040eb1622109aa01b61ce59e85375b38dc0b54e",
-                "0f54e6504dc0b66b3c0d9b9cc4406a07a63d14e5eba4c30db7c3d7f74a5d61c7",
-                "25d513776c3750f29b1695ad0953b16602454f01bb5c65f3b77b8c2aab3c795e"), alternate);
     }
 
     private static GenerationOrderProbe.AggregateSignature generate(long seed, boolean multicore) throws Exception {

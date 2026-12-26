@@ -1,0 +1,47 @@
+{
+  "name": "Buildings",
+  "version": 1,
+  "mode": {
+    "type": "OVERWORLD"
+  },
+  "environment": "NORMAL",
+  "dimensionHeight": {
+    "min": -64,
+    "max": 320
+  },
+  "logicalHeight": 320,
+  "fluidHeight": 62,
+  "landChance": 1,
+  "regions": [
+    "field"
+  ],
+  "structures": [
+    {
+      "structures": [
+        "town"
+      ],
+      "distribution": "RANDOM_SPREAD",
+      "spacing": 12,
+      "separation": 6,
+      "salt": 1
+    },
+    {
+      "structures": [
+        "abbey"
+      ],
+      "distribution": "RANDOM_SPREAD",
+      "spacing": 12,
+      "separation": 6,
+      "salt": 2
+    },
+    {
+      "structures": [
+        "mine"
+      ],
+      "distribution": "RANDOM_SPREAD",
+      "spacing": 12,
+      "separation": 6,
+      "salt": 3
+    }
+  ]
+}

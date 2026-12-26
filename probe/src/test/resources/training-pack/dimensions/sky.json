@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "mode": {
+    "type": "OVERWORLD"
+  },
+  "environment": "NORMAL",
+  "dimensionHeight": {
+    "min": -64,
+    "max": 320
+  },
+  "logicalHeight": 320,
+  "fluidHeight": 62,
+  "landChance": 1,
+  "name": "Sky",
+  "regions": [
+    "islands"
+  ],
+  "upperDimension": "training",
+  "upperDimensionGap": 24,
+  "upperDimensionObjects": true
+}

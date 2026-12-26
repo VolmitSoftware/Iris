@@ -107,7 +107,7 @@ public class IrisEngineGenerationRuntimeScopeTest {
         IrisBiome biome = new IrisBiome();
         IrisRegion region = new IrisRegion();
         when(historicalComplex.baseBiomeLineage(anyInt(), anyInt())).thenReturn(List.of(biome));
-        when(historicalComplex.getRegionStream()).thenReturn(ProceduralStream.of((x, z) -> region, Interpolated.of(value -> 0D, value -> region)));
+        when(historicalComplex.getIrisRegionStream()).thenReturn(ProceduralStream.of((x, z) -> region, Interpolated.of(value -> 0D, value -> region)));
         when(historicalComplex.getBridgeStream()).thenReturn(ProceduralStream.of((x, z) -> InferredType.LAND,
                 Interpolated.of(value -> 0D, value -> InferredType.LAND)));
         Thread caller = Thread.currentThread();
@@ -440,6 +440,7 @@ public class IrisEngineGenerationRuntimeScopeTest {
                 Set.of(
                         new GenerationKernelRegistry.Kernel(
                                 1,
+                                1,
                                 "1".repeat(64),
                                 Map.of(
                                         new GenerationKernelRegistry.AlgorithmVersion(1, 1),
@@ -448,6 +449,7 @@ public class IrisEngineGenerationRuntimeScopeTest {
                         ),
                         new GenerationKernelRegistry.Kernel(
                                 2,
+                                1,
                                 "2".repeat(64),
                                 Map.of(
                                         new GenerationKernelRegistry.AlgorithmVersion(1, 1),
@@ -1111,6 +1113,7 @@ public class IrisEngineGenerationRuntimeScopeTest {
         }
         return new GenerationKernelRegistry.RuntimeKernel(
                 version,
+                1,
                 "f".repeat(64),
                 (engine, transitionPlan) -> mock(IrisComplex.class)
         );

@@ -81,13 +81,14 @@ public final class GenerationBuildRevision {
             int previous = 0;
             for (int index = 2; index < lines.length - 1; index++) {
                 String[] kernel = lines[index].split("\t", -1);
-                if (kernel.length != 2 || !kernel[0].equals("kernel")) {
+                if (kernel.length != 3 || !kernel[0].equals("kernel")) {
                     throw new IllegalArgumentException("Invalid kernel registration.");
                 }
                 int abi = positive(kernel[1]);
                 if (abi <= previous) {
                     throw new IllegalArgumentException("Kernel registrations must be unique and sorted.");
                 }
+                positive(kernel[2]);
                 previous = abi;
                 registered.add(abi);
             }

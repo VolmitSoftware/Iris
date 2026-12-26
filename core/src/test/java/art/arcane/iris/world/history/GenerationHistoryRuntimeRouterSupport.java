@@ -155,6 +155,7 @@ abstract class GenerationHistoryRuntimeRouterSupport extends GenerationHistorySu
                 Set.of(
                         new GenerationKernelRegistry.Kernel(
                                 1,
+                                1,
                                 "1".repeat(64),
                                 Map.of(
                                         new GenerationKernelRegistry.AlgorithmVersion(1, 1),
@@ -165,6 +166,7 @@ abstract class GenerationHistoryRuntimeRouterSupport extends GenerationHistorySu
                         ),
                         new GenerationKernelRegistry.Kernel(
                                 2,
+                                1,
                                 "2".repeat(64),
                                 Map.of(
                                         new GenerationKernelRegistry.AlgorithmVersion(1, 1),
@@ -269,7 +271,8 @@ abstract class GenerationHistoryRuntimeRouterSupport extends GenerationHistorySu
             when(binding.kernelVersion()).thenReturn(version);
             when(binding.runtimeKernel()).thenReturn(new GenerationKernelRegistry.RuntimeKernel(
                     version,
-                    epoch.kernelImplementationFingerprint(),
+                    epoch.generatorRevision(),
+                    "1".repeat(64),
                     (engine, transitionPlan) -> mock(IrisComplex.class)
             ));
             when(binding.mantleStorageDirectory()).thenReturn(mantle);

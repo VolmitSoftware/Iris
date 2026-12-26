@@ -28,18 +28,18 @@ public class GenerationEpochTest {
         assertNotEquals(first.epochId(), epoch(PACK_A, 1, 42L, 2, 1, 1, contract, registry).epochId());
         assertNotEquals(first.epochId(), epoch(PACK_A, 1, 42L, 1, 2, 1, contract, registry).epochId());
         assertNotEquals(first.epochId(), epoch(PACK_A, 1, 42L, 1, 1, 2, contract, registry).epochId());
-        GenerationEpoch changedKernelImplementation = GenerationEpoch.create(new GenerationEpoch.Spec(
+        GenerationEpoch raisedRevision = GenerationEpoch.create(new GenerationEpoch.Spec(
                 PACK_A,
                 1,
                 42L,
                 1,
                 1,
                 1,
-                "d".repeat(64),
+                2,
                 contract,
                 registry
         ));
-        assertNotEquals(first.epochId(), changedKernelImplementation.epochId());
+        assertNotEquals(first.epochId(), raisedRevision.epochId());
         assertNotEquals(
                 first.epochId(),
                 epoch(PACK_A, 1, 42L, 1, 1, 1, contract("iris:type_b", 1D), registry).epochId()
@@ -91,7 +91,7 @@ public class GenerationEpochTest {
         assertEquals(7, epoch.seedDerivationVersion());
         assertEquals(5, epoch.generatorAbi());
         assertEquals(9, epoch.rngVersion());
-        assertEquals(GenerationKernelV1.IMPLEMENTATION_FINGERPRINT, epoch.kernelImplementationFingerprint());
+        assertEquals(1, epoch.generatorRevision());
         assertEquals(registry, epoch.registryContract());
     }
 
@@ -120,9 +120,9 @@ public class GenerationEpochTest {
         missingSeed.remove("worldSeed");
         assertThrows(IllegalArgumentException.class, () -> GenerationEpoch.fromJson(missingSeed));
 
-        JsonObject missingKernelFingerprint = json.deepCopy();
-        missingKernelFingerprint.remove("kernelImplementationFingerprint");
-        assertThrows(IllegalArgumentException.class, () -> GenerationEpoch.fromJson(missingKernelFingerprint));
+        JsonObject missingRevision = json.deepCopy();
+        missingRevision.remove("generatorRevision");
+        assertThrows(IllegalArgumentException.class, () -> GenerationEpoch.fromJson(missingRevision));
     }
 
     @Test
@@ -160,9 +160,9 @@ public class GenerationEpochTest {
                 () -> epoch(PACK_A, 1, 42L, 1, 1, 0, contract, registry)
         );
         GenerationEpoch valid = epoch(PACK_A, 1, 42L, 1, 1, 1, contract, registry);
-        JsonObject malformedKernelFingerprint = valid.toJson();
-        malformedKernelFingerprint.addProperty("kernelImplementationFingerprint", "not-a-sha256");
-        assertThrows(IllegalArgumentException.class, () -> GenerationEpoch.fromJson(malformedKernelFingerprint));
+        JsonObject impossibleRevision = valid.toJson();
+        impossibleRevision.addProperty("generatorRevision", 0);
+        assertThrows(IllegalArgumentException.class, () -> GenerationEpoch.fromJson(impossibleRevision));
         assertThrows(
                 NullPointerException.class,
                 () -> epoch(PACK_A, 1, 42L, 1, 1, 1, contract, null)
@@ -284,7 +284,7 @@ public class GenerationEpochTest {
                 seedDerivationVersion,
                 generatorAbi,
                 rngVersion,
-                GenerationKernelV1.IMPLEMENTATION_FINGERPRINT,
+                1,
                 contract,
                 registryContract
         ));

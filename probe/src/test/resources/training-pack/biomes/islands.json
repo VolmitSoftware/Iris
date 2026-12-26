@@ -1,0 +1,47 @@
+{
+  "name": "Islands",
+  "derivative": "minecraft:plains",
+  "vanillaDerivative": "minecraft:plains",
+  "layers": [
+    {
+      "minHeight": 1,
+      "maxHeight": 1,
+      "palette": [
+        {
+          "block": "minecraft:grass_block"
+        }
+      ]
+    }
+  ],
+  "generators": [
+    {
+      "generator": "hills",
+      "min": 10,
+      "max": 14
+    }
+  ],
+  "floatingChildBiomes": [
+    {
+      "biome": "hills",
+      "footprintThreshold": 0.4,
+      "minHeightAboveSurface": 60,
+      "maxHeightAboveSurface": 80,
+      "topShapeMode": "NOISE",
+      "maxTopHeight": 12,
+      "bottomDepthMin": 4,
+      "bottomDepthMax": 24,
+      "bottomPaletteMode": "CUSTOM",
+      "bottomPalette": [
+        {
+          "minHeight": 2,
+          "maxHeight": 6,
+          "palette": [
+            {
+              "block": "minecraft:smooth_basalt"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

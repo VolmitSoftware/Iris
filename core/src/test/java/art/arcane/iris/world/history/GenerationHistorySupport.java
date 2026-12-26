@@ -18,15 +18,21 @@ import java.util.Set;
 import java.util.stream.Stream;
 
 public abstract class GenerationHistorySupport {
+    static final int GENERATOR_REVISION = 1;
+
     @ClassRule
     public static final DurabilityMode DURABILITY = DurabilityMode.relaxed();
 
     @Rule
     public final TemporaryFolder temporaryFolder = new TemporaryFolder();
 
-    static GenerationKernelRegistry singleKernel(GenerationKernelRegistry.Version version, String fingerprint) {
+    static GenerationKernelRegistry singleKernel(
+            GenerationKernelRegistry.Version version,
+            int revision,
+            String fingerprint
+    ) {
         return new GenerationKernelRegistry(version, List.of(new GenerationKernelRegistry.Kernel(
-                version.generatorAbi(), fingerprint.repeat(64),
+                version.generatorAbi(), revision, fingerprint.repeat(64),
                 Map.of(new GenerationKernelRegistry.AlgorithmVersion(version.rngVersion(), version.seedDerivationVersion()),
                         (engine, transition) -> {
                             throw new AssertionError("Saved terrain capture invoked a generator factory");
@@ -46,7 +52,7 @@ public abstract class GenerationHistorySupport {
                 GenerationEpoch.CURRENT_SEED_DERIVATION_VERSION,
                 generatorAbi,
                 rngVersion,
-                GenerationKernelV1.IMPLEMENTATION_FINGERPRINT,
+                GENERATOR_REVISION,
                 contract(),
                 GenerationRegistryContract.empty()
         ));

@@ -18,14 +18,6 @@ final class GenerationBuildRevision {
     private GenerationBuildRevision() {
     }
 
-    static String requireFingerprint(int abi, Class<?> factory) {
-        Descriptor descriptor = load(abi);
-        if (!descriptor.factoryClass().equals(factory.getName())) {
-            throw new IllegalStateException("Generation ABI " + abi + " declares factory " + descriptor.factoryClass() + ".");
-        }
-        return descriptor.fingerprint();
-    }
-
     static Descriptor load(int abi) {
         String resource = "/META-INF/iris/generation-kernels/abi-" + abi + ".revision";
         try (InputStream input = GenerationBuildRevision.class.getResourceAsStream(resource)) {

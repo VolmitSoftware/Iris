@@ -94,7 +94,7 @@ public record StyleCache(int size, int styleHash, long seed, int octaveMultiplie
         private static String fingerprint() {
             GenerationKernelRegistry registry = GenerationKernelRegistry.standard();
             try {
-                return registry.requireSupported(registry.current()).implementationFingerprint();
+                return registry.requireSupported(registry.current()).buildFingerprint();
             } catch (IOException failure) {
                 throw new IllegalStateException("Cannot identify the noise cache implementation", failure);
             }

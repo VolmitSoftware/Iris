@@ -171,12 +171,14 @@ public class GenerationBuildRevisionTest {
     public void catalogRequiresAPackagedAlgorithmTuple() throws Exception {
         Fixture fixture = fixture();
         Path catalog = fixture.root().resolve("catalog.tsv");
-        Files.writeString(catalog, "iris-generation-kernel-catalog-v1\ncurrent\t1\t1\t1\nkernel\t1\n");
+        Files.writeString(catalog, "iris-generation-kernel-catalog-v1\ncurrent\t1\t1\t1\nkernel\t1\t3\n");
         Map<Integer, GenerationBuildRevision.SourceManifest> manifests = Map.of(1, GenerationBuildRevision.read(fixture.revision()));
         GenerationBuildRevision.verifyCatalog(catalog, manifests);
-        Files.writeString(catalog, "iris-generation-kernel-catalog-v1\ncurrent\t1\t2\t1\nkernel\t1\n");
+        Files.writeString(catalog, "iris-generation-kernel-catalog-v1\ncurrent\t1\t2\t1\nkernel\t1\t3\n");
         assertThrows(IOException.class, () -> GenerationBuildRevision.verifyCatalog(catalog, manifests));
-        Files.writeString(catalog, "iris-generation-kernel-catalog-v1\ncurrent\t1\t1\t1\nkernel\t1\nkernel\t2\n");
+        Files.writeString(catalog, "iris-generation-kernel-catalog-v1\ncurrent\t1\t1\t1\nkernel\t1\t3\nkernel\t2\t1\n");
+        assertThrows(IOException.class, () -> GenerationBuildRevision.verifyCatalog(catalog, manifests));
+        Files.writeString(catalog, "iris-generation-kernel-catalog-v1\ncurrent\t1\t1\t1\nkernel\t1\n");
         assertThrows(IOException.class, () -> GenerationBuildRevision.verifyCatalog(catalog, manifests));
     }
 

@@ -61,8 +61,8 @@ public final class GenerationEpoch {
         return spec.rngVersion();
     }
 
-    public String kernelImplementationFingerprint() {
-        return spec.kernelImplementationFingerprint();
+    public int generatorRevision() {
+        return spec.generatorRevision();
     }
 
     public long worldSeed() {
@@ -98,7 +98,7 @@ public final class GenerationEpoch {
         json.addProperty("seedDerivationVersion", seedDerivationVersion());
         json.addProperty("generatorAbi", generatorAbi());
         json.addProperty("rngVersion", rngVersion());
-        json.addProperty("kernelImplementationFingerprint", kernelImplementationFingerprint());
+        json.addProperty("generatorRevision", generatorRevision());
         json.add("dimensionContract", dimensionContract().toJson());
         json.add("registryContract", registryContract().toJson());
         return json;
@@ -115,7 +115,7 @@ public final class GenerationEpoch {
                 "seedDerivationVersion",
                 "generatorAbi",
                 "rngVersion",
-                "kernelImplementationFingerprint",
+                "generatorRevision",
                 "dimensionContract",
                 "registryContract"
         );
@@ -134,11 +134,7 @@ public final class GenerationEpoch {
         );
         int generatorAbi = GenerationManifest.JsonSchema.requireInt(json, "generatorAbi", "epoch");
         int rngVersion = GenerationManifest.JsonSchema.requireInt(json, "rngVersion", "epoch");
-        String kernelImplementationFingerprint = GenerationManifest.JsonSchema.requireString(
-                json,
-                "kernelImplementationFingerprint",
-                "epoch"
-        );
+        int generatorRevision = GenerationManifest.JsonSchema.requireInt(json, "generatorRevision", "epoch");
         JsonObject contractJson = GenerationManifest.JsonSchema.requireObject(json, "dimensionContract", "epoch");
         DimensionContract contract = DimensionContract.fromJson(contractJson);
         JsonObject registryContractJson = GenerationManifest.JsonSchema.requireObject(
@@ -154,7 +150,7 @@ public final class GenerationEpoch {
                 seedDerivationVersion,
                 generatorAbi,
                 rngVersion,
-                kernelImplementationFingerprint,
+                generatorRevision,
                 contract,
                 registryContract
         ));
@@ -191,7 +187,7 @@ public final class GenerationEpoch {
         updateInt(digest, spec.seedDerivationVersion());
         updateInt(digest, spec.generatorAbi());
         updateInt(digest, spec.rngVersion());
-        updateString(digest, spec.kernelImplementationFingerprint());
+        updateInt(digest, spec.generatorRevision());
         DimensionContract contract = spec.dimensionContract();
         updateString(digest, contract.dimensionKey());
         updateString(digest, contract.dimensionTypeKey());
@@ -251,7 +247,7 @@ public final class GenerationEpoch {
             int seedDerivationVersion,
             int generatorAbi,
             int rngVersion,
-            String kernelImplementationFingerprint,
+            int generatorRevision,
             DimensionContract dimensionContract,
             GenerationRegistryContract registryContract
     ) {
@@ -269,10 +265,7 @@ public final class GenerationEpoch {
             if (rngVersion < 1) {
                 throw new IllegalArgumentException("RNG version must be positive.");
             }
-            kernelImplementationFingerprint = requireSha256(
-                    kernelImplementationFingerprint,
-                    "Generation kernel implementation fingerprint"
-            );
+            GenerationKernelRegistry.requireRevision(generatorRevision);
             dimensionContract = Objects.requireNonNull(dimensionContract, "dimensionContract");
             registryContract = Objects.requireNonNull(registryContract, "registryContract");
         }

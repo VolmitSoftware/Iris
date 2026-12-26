@@ -1021,10 +1021,10 @@ public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
             throw new IOException("Generation runtime for activation " + activation.activationId()
                     + " has no matching executable kernel for " + epoch.kernelVersion() + ".");
         }
-        if (!epoch.kernelImplementationFingerprint().equals(runtimeKernel.implementationFingerprint())) {
+        if (epoch.generatorRevision() != runtimeKernel.generatorRevision()) {
             throw new IOException("Generation runtime for activation " + activation.activationId()
-                    + " uses kernel implementation " + runtimeKernel.implementationFingerprint()
-                    + " instead of " + epoch.kernelImplementationFingerprint() + ".");
+                    + " uses generator revision " + runtimeKernel.generatorRevision()
+                    + " instead of " + epoch.generatorRevision() + ".");
         }
         Path expectedMantle = history.paths().activationMantleRoot(activation.activationId());
         if (!expectedMantle.equals(binding.mantleStorageDirectory())) {

@@ -304,7 +304,7 @@ public class PreparedHydrologyCacheIdentityTest {
     private static GenerationKernelRegistry.RuntimeKernel kernel(String implementation) {
         GenerationKernelRegistry.RuntimeKernel kernel = mock(GenerationKernelRegistry.RuntimeKernel.class);
         when(kernel.version()).thenReturn(new GenerationKernelRegistry.Version(1, 1, 1));
-        when(kernel.implementationFingerprint()).thenReturn(implementation);
+        when(kernel.buildFingerprint()).thenReturn(implementation);
         return kernel;
     }
 }

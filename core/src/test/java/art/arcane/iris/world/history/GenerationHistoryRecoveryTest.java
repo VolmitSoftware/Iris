@@ -49,6 +49,7 @@ public class GenerationHistoryRecoveryTest extends GenerationHistorySupport {
                 List.of(
                         new GenerationKernelRegistry.Kernel(
                                 1,
+                                1,
                                 "1".repeat(64),
                                 Map.of(
                                         new GenerationKernelRegistry.AlgorithmVersion(1, 1),
@@ -59,6 +60,7 @@ public class GenerationHistoryRecoveryTest extends GenerationHistorySupport {
                         ),
                         new GenerationKernelRegistry.Kernel(
                                 2,
+                                1,
                                 "2".repeat(64),
                                 Map.of(
                                         new GenerationKernelRegistry.AlgorithmVersion(1, 1),
@@ -97,12 +99,12 @@ public class GenerationHistoryRecoveryTest extends GenerationHistorySupport {
     }
 
     @Test
-    public void unchangedKernelBuildRetainsActivationOwnershipAndSavedMetadata() throws Exception {
-        Path world = temporaryFolder.newFolder("unchanged-build-world").toPath();
-        Path pack = createPack("unchanged-build-pack", "alpha");
+    public void aRebuiltIrisWithTheSameGeneratorRevisionKeepsTheWorldAsItIs() throws Exception {
+        Path world = temporaryFolder.newFolder("rebuilt-iris-world").toPath();
+        Path pack = createPack("rebuilt-iris-pack", "alpha");
         GenerationKernelRegistry.Version version = new GenerationKernelRegistry.Version(101, 1, 1);
         GenerationHistory original = GenerationHistory.create(world, pack, fingerprint(pack), 42L,
-                contract(), GenerationRegistryContract.empty(), version, singleKernel(version, "a"));
+                contract(), GenerationRegistryContract.empty(), version, singleKernel(version, 1, "a"));
         GenerationEpoch epoch = original.activeEpoch();
         Path installedPack = original.activePackRoot();
         Path region = Files.createDirectories(world.resolve("region")).resolve("r.0.0.mca");
@@ -110,7 +112,7 @@ public class GenerationHistoryRecoveryTest extends GenerationHistorySupport {
         byte[] savedBlocks = Files.readAllBytes(region);
         byte[] manifest = Files.readAllBytes(original.paths().manifest());
 
-        GenerationHistory rebuilt = GenerationHistory.open(world, singleKernel(version, "a"));
+        GenerationHistory rebuilt = GenerationHistory.open(world, singleKernel(version, 1, "b"));
         assertTrue(rebuilt.usesCurrentGenerator());
         rebuilt.prepareCurrentGenerator(32);
 
@@ -128,24 +130,24 @@ public class GenerationHistoryRecoveryTest extends GenerationHistorySupport {
     }
 
     @Test
-    public void changedImplementationWithTheSameAbiCreatesATransitionAndRetainsOldMetadata() throws Exception {
-        Path world = temporaryFolder.newFolder("changed-implementation-world").toPath();
-        Path pack = createPack("changed-implementation-pack", "alpha");
+    public void aRaisedGeneratorRevisionWithTheSameAbiCreatesATransitionAndRetainsOldMetadata() throws Exception {
+        Path world = temporaryFolder.newFolder("raised-revision-world").toPath();
+        Path pack = createPack("raised-revision-pack", "alpha");
         GenerationKernelRegistry.Version version = new GenerationKernelRegistry.Version(101, 1, 1);
         GenerationHistory original = GenerationHistory.create(world, pack, fingerprint(pack), 42L,
-                contract(), GenerationRegistryContract.empty(), version, singleKernel(version, "a"));
+                contract(), GenerationRegistryContract.empty(), version, singleKernel(version, 1, "a"));
         GenerationEpoch previous = original.activeEpoch();
         Path region = Files.createDirectories(world.resolve("region")).resolve("r.0.0.mca");
         SavedTerrainTestRegion.write(region, new int[][]{{0, 0}});
         byte[] savedBlocks = Files.readAllBytes(region);
-        GenerationHistory changed = GenerationHistory.open(world, singleKernel(version, "b"));
+        GenerationHistory changed = GenerationHistory.open(world, singleKernel(version, 2, "a"));
         assertFalse(changed.usesCurrentGenerator());
 
         changed.prepareCurrentGenerator(32);
 
         assertEquals(2L, changed.activeActivation().activationId());
         assertEquals(previous, changed.resolveEpoch(0, 0));
-        assertEquals("b".repeat(64), changed.resolveEpoch(1, 0).kernelImplementationFingerprint());
+        assertEquals(2, changed.resolveEpoch(1, 0).generatorRevision());
         assertEquals(previous.kernelVersion(), changed.activeEpoch().kernelVersion());
         assertTrue(changed.transitionPlan(2L).hasTransitionAtChunk(1, 0));
         assertArrayEquals(savedBlocks, Files.readAllBytes(region));
@@ -157,8 +159,8 @@ public class GenerationHistoryRecoveryTest extends GenerationHistorySupport {
         Path pack = createPack("build-upgrade-pack", "alpha");
         GenerationKernelRegistry.Version oldVersion = new GenerationKernelRegistry.Version(101, 1, 1);
         GenerationKernelRegistry.Version newVersion = new GenerationKernelRegistry.Version(102, 1, 1);
-        GenerationKernelRegistry firstBuild = singleKernel(oldVersion, "a");
-        GenerationKernelRegistry secondBuild = singleKernel(newVersion, "b");
+        GenerationKernelRegistry firstBuild = singleKernel(oldVersion, 1, "a");
+        GenerationKernelRegistry secondBuild = singleKernel(newVersion, 1, "b");
         GenerationHistory.create(world, pack, fingerprint(pack), 42L,
                 contract(), GenerationRegistryContract.empty(), oldVersion, firstBuild);
         Path region = Files.createDirectories(world.resolve("region")).resolve("r.0.0.mca");

@@ -57,6 +57,10 @@ tasks.named('processTestResources').configure {
     from(rootProject.file('gradle/mod-targets.json')) {
         into('studio-assets')
     }
+    into('training-pack') {
+        from('src/training/pack')
+        from(project(':core').file('src/test/resources/procedural-parts'))
+    }
 }
 
 // Studio calculates with some classes of the core, which the export rewrites as Dart.

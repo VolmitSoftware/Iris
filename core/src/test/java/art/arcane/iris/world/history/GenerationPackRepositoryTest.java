@@ -240,7 +240,7 @@ public class GenerationPackRepositoryTest {
                 -64, 384, 384, 1D, false, "none", 0, "0".repeat(64),
                 GenerationEpochContractFactory.CURRENT_DIMENSION_TYPE_FINGERPRINT_SCHEMA, digest('c'));
         return GenerationEpoch.create(new GenerationEpoch.Spec(fingerprint, GenerationPackFingerprint.CURRENT_VERSION,
-                42L, 1, 1, 1, GenerationKernelV1.IMPLEMENTATION_FINGERPRINT, contract, GenerationRegistryContract.empty()));
+                42L, 1, 1, 1, 1, contract, GenerationRegistryContract.empty()));
     }
 
     private void assertStorageLinkRejected(String component) throws Exception {

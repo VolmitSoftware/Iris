@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -22,7 +23,8 @@ final class GenerationKernelCatalog {
             }
             Catalog catalog = parse(input.readNBytes(MAXIMUM_BYTES + 1));
             List<GenerationKernelRegistry.Kernel> kernels = new ArrayList<>();
-            for (int abi : catalog.abis()) {
+            for (Map.Entry<Integer, Integer> registration : catalog.revisions().entrySet()) {
+                int abi = registration.getKey();
                 GenerationBuildRevision.Descriptor revision = GenerationBuildRevision.load(abi);
                 Class<? extends GenerationKernelRegistry.RuntimeFactory> factoryType = Class.forName(
                         revision.factoryClass(), true, GenerationKernelCatalog.class.getClassLoader())
@@ -31,7 +33,7 @@ final class GenerationKernelCatalog {
                 for (GenerationKernelRegistry.AlgorithmVersion algorithm : revision.algorithms()) {
                     factories.put(algorithm, factoryType.getDeclaredConstructor().newInstance());
                 }
-                kernels.add(new GenerationKernelRegistry.Kernel(abi, revision.fingerprint(), factories));
+                kernels.add(new GenerationKernelRegistry.Kernel(abi, registration.getValue(), revision.fingerprint(), factories));
             }
             return new GenerationKernelRegistry(catalog.current(), kernels);
         } catch (IOException | ReflectiveOperationException | IllegalArgumentException failure) {
@@ -56,11 +58,11 @@ final class GenerationKernelCatalog {
             }
             GenerationKernelRegistry.Version version = new GenerationKernelRegistry.Version(
                     positive(current[1]), positive(current[2]), positive(current[3]));
-            List<Integer> abis = new ArrayList<>();
+            Map<Integer, Integer> revisions = new LinkedHashMap<>();
             int previous = 0;
             for (int index = 2; index < lines.length - 1; index++) {
                 String[] kernel = lines[index].split("\t", -1);
-                if (kernel.length != 2 || !kernel[0].equals("kernel")) {
+                if (kernel.length != 3 || !kernel[0].equals("kernel")) {
                     throw new IllegalArgumentException("Invalid generation kernel registration.");
                 }
                 int abi = positive(kernel[1]);
@@ -68,12 +70,12 @@ final class GenerationKernelCatalog {
                     throw new IllegalArgumentException("Generation kernel registrations must be unique and sorted.");
                 }
                 previous = abi;
-                abis.add(abi);
+                revisions.put(abi, positive(kernel[2]));
             }
-            if (!abis.contains(version.generatorAbi())) {
+            if (!revisions.containsKey(version.generatorAbi())) {
                 throw new IllegalArgumentException("Current generation ABI is not registered.");
             }
-            return new Catalog(version, List.copyOf(abis));
+            return new Catalog(version, Collections.unmodifiableMap(revisions));
         } catch (IllegalArgumentException failure) {
             throw new IOException("Invalid generation kernel catalog.", failure);
         }
@@ -86,6 +88,7 @@ final class GenerationKernelCatalog {
         return Integer.parseInt(value);
     }
 
-    record Catalog(GenerationKernelRegistry.Version current, List<Integer> abis) {
+    /** @param revisions the generator revision of each registered ABI */
+    record Catalog(GenerationKernelRegistry.Version current, Map<Integer, Integer> revisions) {
     }
 }

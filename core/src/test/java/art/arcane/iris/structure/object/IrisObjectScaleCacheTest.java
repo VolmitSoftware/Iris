@@ -4,8 +4,6 @@ import art.arcane.iris.generation.memory.MemoryBudget;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.math.RNG;
-import org.junit.After;
-import org.junit.Before;
 import org.junit.Test;
 
 import java.util.concurrent.CountDownLatch;
@@ -18,7 +16,6 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.locks.LockSupport;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertNull;
@@ -35,55 +32,45 @@ public class IrisObjectScaleCacheTest {
             IrisObjectPlacementScaleInterpolator.NONE
     );
 
-    @Before
-    public void setUp() {
-        IrisObjectScale.invalidate(null);
-    }
-
-    @After
-    public void tearDown() {
-        IrisObjectScale.invalidate(null);
-    }
+    private final IrisObjectScale.ScaleCache variants = cache(Long.MAX_VALUE);
 
     @Test
     public void mutatedOriginCreatesStableReplacementAndCanBeReleased() {
         IrisObject origin = new IrisObject(2, 2, 2);
         IrisObjectScale scale = new IrisObjectScale().setSize(2D);
 
-        IrisObject first = scale.get(new RNG(1L), origin);
-        IrisObjectScale.ScaleCache keyCache = cache(10L);
-        IrisObjectScale.CacheKey originalKey = keyCache.key(origin, REQUEST, 0);
+        IrisObject first = scale.get(new RNG(1L), origin, variants);
+        IrisObjectScale.CacheKey originalKey = variants.key(origin, REQUEST, 0);
         int originalHash = originalKey.hashCode();
 
         origin.setW(3);
-        IrisObject second = scale.get(new RNG(1L), origin);
+        IrisObject second = scale.get(new RNG(1L), origin, variants);
 
         assertEquals(originalHash, originalKey.hashCode());
-        assertNotEquals(originalKey, keyCache.key(origin, REQUEST, 0));
+        assertNotEquals(originalKey, variants.key(origin, REQUEST, 0));
         assertNotSame(first, second);
         assertNotEquals(first.getW(), second.getW());
-        assertEquals(2, IrisObjectScale.cacheEntryCount());
+        assertEquals(2, variants.size());
 
-        IrisObjectScale.invalidate(null);
+        variants.invalidate(null);
 
-        assertEquals(0, IrisObjectScale.cacheEntryCount());
-        assertEquals(0L, IrisObjectScale.cacheEstimatedBytes());
-        assertFalse(IrisObjectScale.isOriginCached(origin));
+        assertEquals(0, variants.size());
+        assertEquals(0L, variants.estimatedBytes());
     }
 
     @Test
     public void voxelMutationReplacesCachedVariants() {
         IrisObject origin = new IrisObject(2, 2, 2);
         IrisObjectScale scale = new IrisObjectScale().setSize(2D);
-        IrisObject empty = scale.get(new RNG(1L), origin);
+        IrisObject empty = scale.get(new RNG(1L), origin, variants);
 
         origin.setUnsigned(0, 0, 0, mock(NativeBlockState.class));
-        IrisObject populated = scale.get(new RNG(1L), origin);
+        IrisObject populated = scale.get(new RNG(1L), origin, variants);
 
         assertEquals(0, empty.getBlocks().size());
         assertTrue(populated.getBlocks().size() > 0);
         assertNotSame(empty, populated);
-        assertEquals(2, IrisObjectScale.cacheEntryCount());
+        assertEquals(2, variants.size());
     }
 
     @Test
@@ -95,18 +82,18 @@ public class IrisObjectScaleCacheTest {
                 .setMaximumScale(2D);
         SequenceRng rng = new SequenceRng();
 
-        IrisObject first = scale.get(rng, origin);
-        IrisObject second = scale.get(rng, origin);
-        IrisObject third = scale.get(rng, origin);
-        IrisObject fourth = scale.get(rng, origin);
-        IrisObject repeated = scale.get(rng, origin);
+        IrisObject first = scale.get(rng, origin, variants);
+        IrisObject second = scale.get(rng, origin, variants);
+        IrisObject third = scale.get(rng, origin, variants);
+        IrisObject fourth = scale.get(rng, origin, variants);
+        IrisObject repeated = scale.get(rng, origin, variants);
 
         assertSame(first, repeated);
         assertNotEquals(first.getW(), second.getW());
         assertNotEquals(second.getW(), third.getW());
         assertNotEquals(third.getW(), fourth.getW());
-        assertEquals(4, IrisObjectScale.cacheEntryCount());
-        assertTrue(IrisObjectScale.cacheEstimatedBytes() > 0L);
+        assertEquals(4, variants.size());
+        assertTrue(variants.estimatedBytes() > 0L);
     }
 
     @Test
@@ -118,12 +105,12 @@ public class IrisObjectScaleCacheTest {
         AtomicReference<Thread> secondThread = new AtomicReference<>();
 
         try {
-            Future<IrisObject> first = executor.submit(() -> scale.get(new RNG(1L), origin));
+            Future<IrisObject> first = executor.submit(() -> scale.get(new RNG(1L), origin, variants));
             assertTrue(origin.firstScaleEntered.await(5L, TimeUnit.SECONDS));
             Future<IrisObject> second = executor.submit(() -> {
                 secondThread.set(Thread.currentThread());
                 secondInvoked.countDown();
-                return scale.get(new RNG(1L), origin);
+                return scale.get(new RNG(1L), origin, variants);
             });
             assertTrue(secondInvoked.await(5L, TimeUnit.SECONDS));
 
@@ -266,9 +253,9 @@ public class IrisObjectScaleCacheTest {
         for (int x = 0; x < 4; x++) {
             origin.setUnsigned(x, 0, 0, mock(NativeBlockState.class));
         }
-        new IrisObjectScale().setSize(2D).get(new RNG(1L), origin);
+        new IrisObjectScale().setSize(2D).get(new RNG(1L), origin, variants);
 
-        assertTrue(IrisObjectScale.cacheEstimatedBytes() > new IrisObject(8, 8, 8).retainedBytes());
+        assertTrue(variants.estimatedBytes() > new IrisObject(8, 8, 8).retainedBytes());
     }
 
     private static IrisObjectScale.ScaleCache cache(long limit) {

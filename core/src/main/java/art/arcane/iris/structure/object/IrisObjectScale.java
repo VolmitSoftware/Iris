@@ -119,6 +119,10 @@ public class IrisObjectScale {
     }
 
     public IrisObject get(RNG rng, IrisObject origin) {
+        return get(rng, origin, CACHE);
+    }
+
+    IrisObject get(RNG rng, IrisObject origin, ScaleCache cache) {
         if (origin == null) {
             return null;
         }
@@ -128,7 +132,7 @@ public class IrisObjectScale {
             return origin;
         }
 
-        return get(origin, request, request.selectVariant(rng));
+        return cache.get(origin, request, request.selectVariant(rng));
     }
 
     public static IrisObject getFixed(IrisObject origin, double factor) {
@@ -136,7 +140,7 @@ public class IrisObjectScale {
         if (origin == null || factor == 1D) {
             return origin;
         }
-        return get(origin, new ScaleRequest(factor, 1D, 1D, 7,
+        return CACHE.get(origin, new ScaleRequest(factor, 1D, 1D, 7,
                 IrisObjectPlacementScaleInterpolator.NONE), 0);
     }
 
@@ -146,38 +150,6 @@ public class IrisObjectScale {
                     + MINIMUM_FACTOR + " and " + MAXIMUM_FACTOR + ".");
         }
         return factor;
-    }
-
-    private static IrisObject get(IrisObject origin, ScaleRequest request, int variantIndex) {
-        CacheKey key = CACHE.key(origin, request, variantIndex);
-        CacheLookup lookup = CACHE.lookup(key);
-        if (lookup.variant() != null) {
-            return lookup.variant();
-        }
-
-        synchronized (CACHE.loadLock(key)) {
-            CacheLookup afterWait = CACHE.lookup(key);
-            if (afterWait.variant() != null) {
-                return afterWait.variant();
-            }
-
-            long started = System.nanoTime();
-            IrisObject variant = origin.scaled(request.scaleAt(variantIndex), request.interpolation());
-            CACHE.meter().miss(System.nanoTime() - started);
-            return CACHE.putIfCurrent(key, variant, CACHE_ENTRY_BYTES + variant.retainedBytes(), lookup.generation());
-        }
-    }
-
-    static int cacheEntryCount() {
-        return CACHE.size();
-    }
-
-    static long cacheEstimatedBytes() {
-        return CACHE.estimatedBytes();
-    }
-
-    static boolean isOriginCached(IrisObject origin) {
-        return CACHE.containsOrigin(origin);
     }
 
     private ScaleRequest snapshotRequest() {
@@ -251,10 +223,6 @@ public class IrisObjectScale {
 
         boolean belongsTo(IrisData candidate) {
             return owner == candidate;
-        }
-
-        boolean hasOrigin(IrisObject candidate) {
-            return get() == candidate;
         }
 
         @Override
@@ -334,7 +302,27 @@ public class IrisObjectScale {
             return new CacheKey(origin, request, variantIndex, collectedOrigins);
         }
 
-        Object loadLock(CacheKey key) {
+        IrisObject get(IrisObject origin, ScaleRequest request, int variantIndex) {
+            CacheKey key = key(origin, request, variantIndex);
+            CacheLookup lookup = lookup(key);
+            if (lookup.variant() != null) {
+                return lookup.variant();
+            }
+
+            synchronized (loadLock(key)) {
+                CacheLookup afterWait = lookup(key);
+                if (afterWait.variant() != null) {
+                    return afterWait.variant();
+                }
+
+                long started = System.nanoTime();
+                IrisObject variant = origin.scaled(request.scaleAt(variantIndex), request.interpolation());
+                meter.miss(System.nanoTime() - started);
+                return putIfCurrent(key, variant, CACHE_ENTRY_BYTES + variant.retainedBytes(), lookup.generation());
+            }
+        }
+
+        private Object loadLock(CacheKey key) {
             return loadLocks[key.loadHashCode() & (loadLocks.length - 1)];
         }
 
@@ -414,16 +402,6 @@ public class IrisObjectScale {
         synchronized long estimatedBytes() {
             drainCollectedOrigins();
             return estimatedBytes;
-        }
-
-        synchronized boolean containsOrigin(IrisObject origin) {
-            drainCollectedOrigins();
-            for (CacheKey key : entries.keySet()) {
-                if (key.hasOrigin(origin)) {
-                    return true;
-                }
-            }
-            return false;
         }
 
         private void evictToBudget() {

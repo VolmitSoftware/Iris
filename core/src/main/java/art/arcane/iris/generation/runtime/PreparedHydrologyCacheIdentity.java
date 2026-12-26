@@ -62,7 +62,7 @@ public record PreparedHydrologyCacheIdentity(String fingerprint) {
             update(digest, dependencies);
             update(digest, platformContext);
             update(digest, kernel.version().toString());
-            update(digest, kernel.implementationFingerprint());
+            update(digest, kernel.buildFingerprint());
             update(digest, Integer.toString(minimumHeight));
             update(digest, Integer.toString(maximumHeight));
             update(digest, Boolean.toString(transition != null));

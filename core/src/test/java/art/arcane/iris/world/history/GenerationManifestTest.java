@@ -100,7 +100,7 @@ public class GenerationManifestTest {
                 GenerationEpoch.CURRENT_SEED_DERIVATION_VERSION,
                 1,
                 1,
-                GenerationKernelV1.IMPLEMENTATION_FINGERPRINT,
+                1,
                 contract,
                 GenerationRegistryContract.empty()
         ));

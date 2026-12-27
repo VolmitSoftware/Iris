@@ -2,17 +2,15 @@ package art.arcane.iris.generation.hydrology.grid;
 
 import art.arcane.iris.generation.cache.HeapBytes;
 import art.arcane.iris.generation.memory.CacheMeter;
+import art.arcane.iris.generation.memory.ChunksInFlight;
 import art.arcane.iris.generation.memory.MemoryBudget;
 
-import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -34,6 +32,8 @@ public final class HeightLattice {
     private final int tileCells;
     private final long tileBytes;
     private final ConcurrentHashMap<Long, Tile> tiles;
+    /** Every kept tile, the next to go first. One used since it was queued gets another turn. */
+    private final ConcurrentLinkedQueue<Tile> order;
     private final AtomicLong clock;
     private final AtomicBoolean evicting;
     private final HeightLattice columns;
@@ -61,6 +61,7 @@ public final class HeightLattice {
         this.tileCells = 1 << (2 * tileShift);
         this.tileBytes = Tile.retainedBytes(tileCells);
         this.tiles = new ConcurrentHashMap<>();
+        this.order = new ConcurrentLinkedQueue<>();
         this.clock = new AtomicLong();
         this.evicting = new AtomicBoolean();
         this.columns = columns;
@@ -141,13 +142,19 @@ public final class HeightLattice {
         Math.multiplyExact(Math.addExact(cell0, Math.multiplyExact(extent - 1, stride)), cell);
     }
 
-    private Tile tile(int tileX, int tileZ) {
+    private Tile tile(int tileX, int tileZ, long stamp) {
         Long key = key(tileX, tileZ);
         Tile known = tiles.get(key);
-        if (known != null) {
-            return known;
+        if (known == null) {
+            Tile created = new Tile(key, tileCells, stamp);
+            known = tiles.putIfAbsent(key, created);
+            if (known == null) {
+                order.add(created);
+                return created;
+            }
         }
-        return tiles.computeIfAbsent(key, ignored -> new Tile(tileCells));
+        known.used = stamp;
+        return known;
     }
 
     MemoryBudget.Participant participant() {
@@ -167,18 +174,17 @@ public final class HeightLattice {
             return;
         }
         try {
-            List<IdleTile> idle = new ArrayList<>(tiles.size());
-            for (Map.Entry<Long, Tile> entry : tiles.entrySet()) {
-                Tile tile = entry.getValue();
-                if (tile.pending.get() == 0) {
-                    idle.add(new IdleTile(entry.getKey(), tile, tile.used));
+            for (int turns = 2 * tiles.size(); turns > 0 && weightBytes() > limitBytes; turns--) {
+                Tile oldest = order.poll();
+                if (oldest == null) {
+                    return;
                 }
-            }
-            idle.sort(Comparator.comparingLong(IdleTile::used));
-            for (int index = 0; index < idle.size() && weightBytes() > limitBytes; index++) {
-                IdleTile candidate = idle.get(index);
-                if (candidate.tile().pending.get() == 0) {
-                    tiles.remove(candidate.key(), candidate.tile());
+                long used = oldest.used;
+                if (oldest.pending.get() != 0 || used != oldest.queued) {
+                    oldest.queued = used;
+                    order.add(oldest);
+                } else {
+                    tiles.remove(oldest.key, oldest);
                 }
             }
         } finally {
@@ -268,10 +274,9 @@ public final class HeightLattice {
 
         private Tile tileOf(int tileX, int tileZ) {
             if (current == null || currentX != tileX || currentZ != tileZ) {
-                current = tile(tileX, tileZ);
+                current = tile(tileX, tileZ, stamp);
                 currentX = tileX;
                 currentZ = tileZ;
-                current.used = stamp;
             }
             return current;
         }
@@ -373,10 +378,13 @@ public final class HeightLattice {
         private final String[] fluidProfile;
         private final AtomicReferenceArray<CompletableFuture<Void>> marks;
         private final AtomicInteger pending = new AtomicInteger();
+        private final Long key;
         private volatile long used;
+        /** The use it was queued with; only the evicting thread changes it. */
+        private long queued;
 
         private static long retainedBytes(int cells) {
-            long tile = HeapBytes.object(HeapBytes.references(10) + Long.BYTES)
+            long tile = HeapBytes.object(HeapBytes.references(11) + 2L * Long.BYTES)
                     + 4L * HeapBytes.array(cells, Float.BYTES)
                     + 2L * HeapBytes.array(cells, 1L)
                     + HeapBytes.array(cells, Byte.BYTES)
@@ -384,10 +392,14 @@ public final class HeightLattice {
                     + HeapBytes.object(HeapBytes.REFERENCE)
                     + HeapBytes.object(Integer.BYTES);
             long mapEntry = HeapBytes.object(Integer.BYTES + HeapBytes.references(3)) + HeapBytes.BOXED_LONG + HeapBytes.REFERENCE;
-            return tile + mapEntry;
+            long queueNode = HeapBytes.object(HeapBytes.references(2));
+            return tile + mapEntry + queueNode;
         }
 
-        private Tile(int cells) {
+        private Tile(Long key, int cells, long stamp) {
+            this.key = key;
+            this.used = stamp;
+            this.queued = stamp;
             this.height = new float[cells];
             this.ocean = new boolean[cells];
             this.rainfall = new float[cells];
@@ -440,6 +452,12 @@ public final class HeightLattice {
         }
 
         @Override
+        public long neededBytes() {
+            int tilesAcrossChunk = Math.max(1, 16 / (cell << tileShift));
+            return (long) ChunksInFlight.COUNT * tilesAcrossChunk * tilesAcrossChunk * tileBytes;
+        }
+
+        @Override
         public CacheMeter meter() {
             return meter;
         }
@@ -455,9 +473,6 @@ public final class HeightLattice {
         int cellX(int index);
 
         int cellZ(int index);
-    }
-
-    private record IdleTile(Long key, Tile tile, long used) {
     }
 
     private record Span(int cellX0, int cellZ0, int width, int stride) implements Nodes {

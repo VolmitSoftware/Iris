@@ -443,7 +443,7 @@ public class CaveCarverTest {
     public void cavesCloseAroundTheWaterOfAWaterCaveAndStayAsTheyWereElsewhere() {
         int level = 90;
         List<WaterCave> water = List.of(
-                TestWaterCaves.cave(5L, 0.6f, TestWaterCaves.straight(-20, 40.5f, 50, level, level, level, level, level, level, level, level, level - 20)),
+                TestWaterCaves.cave(5L, 0.6f, TestWaterCaves.straight(-20, 40.5f, 50, level)),
                 TestWaterCaves.cave(6L, 0f, TestWaterCaves.straight(20, 90f, 20, level + 30)));
         List<String> caves = new ArrayList<>(PINNED_CAVES);
         caves.add(terraced(7));

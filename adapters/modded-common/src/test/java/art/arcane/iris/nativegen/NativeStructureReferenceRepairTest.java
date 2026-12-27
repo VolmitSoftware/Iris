@@ -63,6 +63,7 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.IntConsumer;
 import java.util.stream.Stream;
 
 import static org.junit.Assert.assertFalse;
@@ -434,6 +435,15 @@ public class NativeStructureReferenceRepairTest {
         @Override
         public IrisData getData() {
             return data;
+        }
+
+        @Override
+        public int getCacheID() {
+            return 1;
+        }
+
+        @Override
+        public void addGenerationRuntimeRetirementListener(IntConsumer listener) {
         }
 
         @Override

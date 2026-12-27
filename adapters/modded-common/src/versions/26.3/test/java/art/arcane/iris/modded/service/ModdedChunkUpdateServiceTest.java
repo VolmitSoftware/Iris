@@ -81,7 +81,7 @@ public class ModdedChunkUpdateServiceTest {
         when(selected.useChunk(0, 0)).thenAnswer(invocation -> chunk.use());
         when(selected.hasFlag(0, 0, MantleFlag.ETCHED)).thenReturn(true);
         NativeWorld level = mock(NativeWorld.class);
-        when(level.isChunkLoaded(0, 0)).thenReturn(true);
+        when(level.isChunkLoaded(anyInt(), anyInt())).thenReturn(true);
         Engine engine = engineWith(replacement);
         when(engine.getWorld().platformWorld()).thenReturn(level);
 
@@ -91,6 +91,22 @@ public class ModdedChunkUpdateServiceTest {
         verify(replacement, never()).isChunkLoaded(anyInt(), anyInt());
         verify(replacement, never()).useChunk(anyInt(), anyInt());
         assertFalse(chunk.inUse());
+    }
+
+    @Test
+    public void aRegeneratedChunkAtTheEdgeOfTheWorldWaitsForItsNeighbours() {
+        ChestUpdateMantleChunk chunk = new ChestUpdateMantleChunk();
+        Engine engine = updateEngine(chunk);
+        NativeWorld level = chestLevel();
+        when(level.isChunkLoaded(1, 0)).thenReturn(false);
+
+        try (MockedStatic<ModdedLootApplier> loot = mockStatic(ModdedLootApplier.class)) {
+            new ModdedChunkUpdateService().updateRegeneratedChunk(engine, level, engine.getMantle().getMantle(), 0, 0);
+
+            loot.verifyNoInteractions();
+        }
+        assertFalse(chunk.isFlagged(MantleFlag.ETCHED));
+        assertFalse(chunk.deleted());
     }
 
     @Test

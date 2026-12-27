@@ -16,6 +16,7 @@ import art.arcane.iris.structure.nativegen.StructureLocateSearch;
 import art.arcane.iris.structure.placement.IrisStructureLocator;
 import art.arcane.iris.structure.placement.IrisStructureStrata;
 import art.arcane.iris.structure.placement.IrisStructureWater;
+import art.arcane.iris.world.history.StandInSearch;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeModdedStructureStage;
 import art.arcane.volmlib.nativelib.minecraft26_2.terrain.NativeStructureVolumeSource;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockChangeSet;
@@ -34,7 +35,7 @@ import art.arcane.volmlib.util.math.RNG;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.IntBinaryOperator;
 
-final class ModdedNativeStructurePolicy implements NativeModdedStructureStage.Policy<
+class ModdedNativeStructurePolicy implements NativeModdedStructureStage.Policy<
         Engine, NativeStructureStartPlan, NativeStructureOwnershipRecord> {
     private static final int WORLD_CHECK_SHIFT_RECORD_LIMIT = 4096;
     private static final boolean WORLD_CHECK_ENABLED = Boolean.getBoolean("iris.worldcheck");
@@ -76,6 +77,11 @@ final class ModdedNativeStructurePolicy implements NativeModdedStructureStage.Po
             Engine context, StructureStagePolicy.LocateRequest<S, NativeStructureOwnershipRecord> request) {
         return new StructureLocateSearch<>(new StructureLocateSearch.Options<>(
                 context, request.key(), request.x(), request.z(), request.radius(), request.probe(), request.ownership()));
+    }
+
+    @Override
+    public StructureStagePolicy.StandIn nearestStandIn(Engine context, StructureStagePolicy.StandInRequest request) {
+        return StandInSearch.nearest(context, request);
     }
 
     @Override

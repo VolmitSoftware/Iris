@@ -2,10 +2,6 @@ package art.arcane.iris.probe;
 
 import art.arcane.iris.generation.chunk.SectionBuffer;
 import art.arcane.iris.generation.hydrology.engine.HydrologyRuntime;
-import art.arcane.iris.generation.mantle.ChunkArea;
-import art.arcane.iris.generation.mantle.DistantInvocation;
-import art.arcane.iris.generation.mantle.MantleComponent;
-import art.arcane.iris.generation.mantle.MantlePass;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.GenerationMeter;
 import art.arcane.iris.generation.runtime.GenerationMeter.Chunk;
@@ -60,9 +56,7 @@ final class SpeedRunner {
             }
         }
         GenerationMeter.Reading reading = GenerationMeter.read();
-        Map<Chunk, ChunkArea> structures = structures(engine, sites);
-        GenerationMeter.read();
-        return new SpeedRound(reading, sites, structures, planned);
+        return new SpeedRound(reading, sites, planned);
     }
 
     private static void planWater(Engine engine, List<SpeedSite> sites) {
@@ -84,25 +78,6 @@ final class SpeedRunner {
             }
             generated.run();
         }
-    }
-
-    /** What the structures that touch the sites touch in all. */
-    private static Map<Chunk, ChunkArea> structures(Engine engine, List<SpeedSite> sites) {
-        Map<Chunk, ChunkArea> starts = new HashMap<>();
-        for (MantlePass pass : engine.getMantle().getComponents()) {
-            for (MantleComponent component : pass.components()) {
-                if (component.getStage() == GenerationMeter.Stage.STRUCTURES && engine.getMantle().shouldGenerateComponent(component)) {
-                    for (SpeedSite site : sites) {
-                        for (Chunk chunk : site.chunks(0)) {
-                            for (DistantInvocation start : component.getDistantInvocations(chunk.x(), chunk.z())) {
-                                starts.put(new Chunk(start.chunkX(), start.chunkZ()), start.touches());
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        return starts;
     }
 
     /** How much of the chunk each biome covers. */

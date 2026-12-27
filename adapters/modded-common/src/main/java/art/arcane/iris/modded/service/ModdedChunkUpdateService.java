@@ -218,8 +218,9 @@ public final class ModdedChunkUpdateService implements ModdedTickableService {
                 updatePassChunk(engine, level, (int) chunkKey, (int) (chunkKey >> 32)));
     }
 
+    /** At the edge of the world the updates stay pending, and a pass makes them once the neighbours are there. */
     public void updateRegeneratedChunk(Engine engine, NativeWorld level, Mantle<Matter> mantle, int chunkX, int chunkZ) {
-        updateChunk(engine, level, mantle, chunkX, chunkZ, false);
+        updateChunk(engine, level, mantle, chunkX, chunkZ);
     }
 
     /**
@@ -230,7 +231,7 @@ public final class ModdedChunkUpdateService implements ModdedTickableService {
      */
     private boolean updatePassChunk(Engine engine, NativeWorld level, int chunkX, int chunkZ) {
         try {
-            return updateChunk(engine, level, engine.getMantle().getMantle(), chunkX, chunkZ, true);
+            return updateChunk(engine, level, engine.getMantle().getMantle(), chunkX, chunkZ);
         } catch (Throwable failure) {
             if (engine.isClosed() || engine.getMantle().getMantle().isClosed()) {
                 throw failure;
@@ -243,14 +244,12 @@ public final class ModdedChunkUpdateService implements ModdedTickableService {
         }
     }
 
-    private boolean updateChunk(Engine engine, NativeWorld level, Mantle<Matter> mantle,
-                             int chunkX, int chunkZ, boolean requireNeighbors) {
-        if (requireNeighbors) {
-            for (int x = -1; x <= 1; x++) {
-                for (int z = -1; z <= 1; z++) {
-                    if (!level.isChunkLoaded(chunkX + x, chunkZ + z)) {
-                        return false;
-                    }
+    /** Waits for the chunks around, because an update that reaches into a missing one would make it on this thread. */
+    private boolean updateChunk(Engine engine, NativeWorld level, Mantle<Matter> mantle, int chunkX, int chunkZ) {
+        for (int x = -1; x <= 1; x++) {
+            for (int z = -1; z <= 1; z++) {
+                if (!level.isChunkLoaded(chunkX + x, chunkZ + z)) {
+                    return false;
                 }
             }
         }

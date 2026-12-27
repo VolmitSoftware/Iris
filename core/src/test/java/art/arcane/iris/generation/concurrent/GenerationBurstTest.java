@@ -6,17 +6,13 @@ import org.junit.Test;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CompletionException;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ForkJoinPool;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertSame;
-import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 public class GenerationBurstTest {
@@ -110,79 +106,6 @@ public class GenerationBurstTest {
         } finally {
             release.countDown();
             MultiBurst.close(pool);
-        }
-    }
-
-    @Test(timeout = 20000)
-    public void aClaimRunsOnTheWaiterWhenEveryWorkerIsBusy() throws Exception {
-        int parallelism = 2;
-        MultiBurst burst = new MultiBurst.GenerationBurst("Generation Claim Test", () -> parallelism);
-        CountDownLatch release = new CountDownLatch(1);
-        AtomicInteger blocked = new AtomicInteger();
-        AtomicReference<Thread> ranOn = new AtomicReference<>();
-        try {
-            for (int index = 0; index < parallelism; index++) {
-                burst.execute(() -> {
-                    blocked.incrementAndGet();
-                    try {
-                        release.await();
-                    } catch (InterruptedException interrupted) {
-                        Thread.currentThread().interrupt();
-                    }
-                });
-            }
-            Await.until("every worker blocked", () -> blocked.get() == parallelism);
-
-            MultiBurst.Claim claim = burst.claim(() -> ranOn.set(Thread.currentThread()));
-            claim.join();
-
-            assertSame(Thread.currentThread(), ranOn.get());
-        } finally {
-            release.countDown();
-            burst.shutdownNow();
-        }
-    }
-
-    @Test(timeout = 20000)
-    public void aClaimAWorkerStartedIsAwaitedNotRunAgain() throws Exception {
-        MultiBurst burst = new MultiBurst.GenerationBurst("Generation Claim Test", () -> 2);
-        CountDownLatch started = new CountDownLatch(1);
-        CountDownLatch release = new CountDownLatch(1);
-        AtomicInteger runs = new AtomicInteger();
-        try {
-            MultiBurst.Claim claim = burst.claim(() -> {
-                runs.incrementAndGet();
-                started.countDown();
-                try {
-                    release.await();
-                } catch (InterruptedException interrupted) {
-                    Thread.currentThread().interrupt();
-                }
-            });
-            assertTrue(started.await(5, TimeUnit.SECONDS));
-            CompletableFuture<Void> joined = CompletableFuture.runAsync(claim::join);
-            release.countDown();
-            joined.get(5, TimeUnit.SECONDS);
-
-            assertEquals(1, runs.get());
-        } finally {
-            release.countDown();
-            burst.shutdownNow();
-        }
-    }
-
-    @Test(timeout = 20000)
-    public void aClaimRethrowsTheWorkFailure() {
-        MultiBurst burst = new MultiBurst.GenerationBurst("Generation Claim Test", () -> 1);
-        IllegalStateException failure = new IllegalStateException("claimed work failed");
-        try {
-            MultiBurst.Claim claim = burst.claim(() -> {
-                throw failure;
-            });
-            CompletionException thrown = assertThrows(CompletionException.class, claim::join);
-            assertSame(failure, thrown.getCause());
-        } finally {
-            burst.shutdownNow();
         }
     }
 

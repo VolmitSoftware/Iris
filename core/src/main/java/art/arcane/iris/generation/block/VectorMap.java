@@ -122,6 +122,35 @@ public class VectorMap<T> implements Iterable<Map.Entry<IrisBlockVector, T>> {
         }
     }
 
+    /** The smallest box around all blocks, found without putting them in order. */
+    public @NotNull Box box() {
+        int minX = Integer.MAX_VALUE;
+        int minY = Integer.MAX_VALUE;
+        int minZ = Integer.MAX_VALUE;
+        int maxX = Integer.MIN_VALUE;
+        int maxY = Integer.MIN_VALUE;
+        int maxZ = Integer.MIN_VALUE;
+        for (Map.Entry<Key, Map<Key, T>> chunk : map.entrySet()) {
+            Key from = chunk.getKey();
+            for (Key relative : chunk.getValue().keySet()) {
+                int x = (from.x << 10) + relative.x;
+                int y = (from.y << 10) + relative.y;
+                int z = (from.z << 10) + relative.z;
+                minX = Math.min(minX, x);
+                minY = Math.min(minY, y);
+                minZ = Math.min(minZ, z);
+                maxX = Math.max(maxX, x);
+                maxY = Math.max(maxY, y);
+                maxZ = Math.max(maxZ, z);
+            }
+        }
+        return new Box(minX, minY, minZ, maxX, maxY, maxZ);
+    }
+
+    /** Where blocks lie; the smallest numbers are above the largest when there are none. */
+    public record Box(int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
+    }
+
     /**
      * Estimated heap held by the map structure itself: hash tables, nodes and keys. Values are references only, since
      * block states are shared, and the ordered snapshot is weighed by its own budget participant.

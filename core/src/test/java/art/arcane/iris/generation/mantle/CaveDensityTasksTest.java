@@ -1,204 +1,72 @@
 package art.arcane.iris.generation.mantle;
 
+import art.arcane.iris.configuration.IrisSettings;
+import art.arcane.iris.generation.concurrent.MultiBurst;
+import org.junit.AfterClass;
+import org.junit.BeforeClass;
 import org.junit.Test;
 
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.ForkJoinPool;
-import java.util.concurrent.Future;
-import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertThrows;
 
 public class CaveDensityTasksTest {
-    @Test
-    public void saturatedParentsClaimQueuedWorkWithoutHelpingOtherLocks() throws Exception {
-        try (ForkJoinPool pool = new ForkJoinPool(2)) {
-            CountDownLatch parents = new CountDownLatch(2);
-            AtomicInteger executions = new AtomicInteger();
-            Runnable parent = () -> {
-                synchronized (new Object()) {
-                    parents.countDown();
-                    await(parents);
-                    CaveDensityTasks.run(List.of(
-                            executions::incrementAndGet, executions::incrementAndGet,
-                            executions::incrementAndGet, executions::incrementAndGet), pool);
-                }
-            };
-            Future<?> first = pool.submit(parent);
-            Future<?> second = pool.submit(parent);
-            first.get(5, TimeUnit.SECONDS);
-            second.get(5, TimeUnit.SECONDS);
-            assertEquals(8, executions.get());
-        }
+    private static IrisSettings previousSettings;
+
+    @BeforeClass
+    public static void bindSettings() {
+        previousSettings = IrisSettings.settings;
+        IrisSettings.settings = new IrisSettings();
+    }
+
+    @AfterClass
+    public static void unbindSettings() {
+        IrisSettings.settings = previousSettings;
     }
 
     @Test
-    public void failedCallerDrainsStartedWorkerBeforeThrowing() throws Exception {
-        try (ForkJoinPool pool = new ForkJoinPool(2)) {
-            CountDownLatch started = new CountDownLatch(1);
-            CountDownLatch release = new CountDownLatch(1);
-            CountDownLatch failed = new CountDownLatch(1);
-            AtomicInteger completed = new AtomicInteger();
-            IllegalStateException failure = new IllegalStateException("density failure");
-            Future<?> parent = pool.submit(() -> CaveDensityTasks.run(List.of(() -> {
-                await(started);
-                failed.countDown();
-                throw failure;
-            }, () -> {
-                started.countDown();
-                await(release);
-                completed.incrementAndGet();
-            }), pool));
-            try {
-                assertTrue(failed.await(5, TimeUnit.SECONDS));
-                assertFalse(parent.isDone());
-            } finally {
-                release.countDown();
-            }
-            try {
-                parent.get(5, TimeUnit.SECONDS);
-                fail("Expected density failure");
-            } catch (ExecutionException expected) {
-                Throwable cause = expected.getCause();
-                assertTrue(cause == failure || cause.getCause() == failure);
-            }
-            assertEquals(1, completed.get());
+    public void anIdlePoolTakesPartsOfItsWorkers() throws Exception {
+        assertEquals(0, CaveDensityTasks.workers());
+        for (MultiBurst pool : List.of(MultiBurst.burst, MultiBurst.hydrology)) {
+            assertEquals(pool.parallelism(), (int) pool.submit(CaveDensityTasks::workers).get(5L, TimeUnit.SECONDS));
         }
     }
 
-    @Test
-    public void interruptionDrainsWorkerAndRestoresInterruptStatus() throws Exception {
-        try (ForkJoinPool pool = new ForkJoinPool(2)) {
-            CountDownLatch started = new CountDownLatch(1);
-            CountDownLatch release = new CountDownLatch(1);
-            CountDownLatch awaiting = new CountDownLatch(1);
-            AtomicReference<Thread> parentThread = new AtomicReference<>();
-            AtomicInteger completed = new AtomicInteger();
-            Future<Boolean> parent = pool.submit(() -> {
-                parentThread.set(Thread.currentThread());
-                try {
-                    CaveDensityTasks.run(List.of(() -> {
-                        await(started);
-                        awaiting.countDown();
-                    }, () -> {
-                        started.countDown();
-                        await(release);
-                        completed.incrementAndGet();
-                    }), pool);
-                    return false;
-                } catch (IllegalStateException expected) {
-                    return Thread.currentThread().isInterrupted();
-                }
-            });
+    @Test(timeout = 20_000L)
+    public void planningTakesNoWorkerOfTheGenerationPool() throws Exception {
+        Set<Boolean> planners = ConcurrentHashMap.newKeySet();
+        CountDownLatch together = new CountDownLatch(2);
+        Runnable part = () -> {
+            planners.add(MultiBurst.hydrology.ownsCurrentThread());
+            together.countDown();
             try {
-                assertTrue(awaiting.await(5, TimeUnit.SECONDS));
-                parentThread.get().interrupt();
-                assertFalse(parent.isDone());
-            } finally {
-                release.countDown();
+                together.await();
+            } catch (InterruptedException interruption) {
+                Thread.currentThread().interrupt();
             }
-            assertTrue(parent.get(5, TimeUnit.SECONDS));
-            assertEquals(1, completed.get());
-        }
+        };
+        MultiBurst.hydrology.submit(() -> CaveDensityTasks.run(List.of(part, part))).get(10L, TimeUnit.SECONDS);
+        assertEquals(Set.of(true), planners);
     }
 
     @Test
-    public void rejectedSubmissionClaimsAllWorkBeforeFailureReturns() {
-        ForkJoinPool pool = new ForkJoinPool(2);
-        pool.shutdown();
+    public void aFailingPartIsThrownOnceTheOthersAreDone() throws Exception {
         AtomicInteger completed = new AtomicInteger();
-        try {
-            CaveDensityTasks.run(List.of(completed::incrementAndGet, completed::incrementAndGet), pool);
-            fail("Expected rejected submission");
-        } catch (RejectedExecutionException expected) {
+        IllegalStateException failure = new IllegalStateException("density failure");
+
+        MultiBurst.burst.submit(() -> {
+            IllegalStateException thrown = assertThrows(IllegalStateException.class, () -> CaveDensityTasks.run(List.of(() -> {
+                throw failure;
+            }, completed::incrementAndGet, completed::incrementAndGet)));
+            assertSame(failure, thrown);
             assertEquals(2, completed.get());
-        }
-    }
-
-    @Test
-    public void drainWaitsForStartedWorkWithoutAddingAWorker() throws Exception {
-        try (ForkJoinPool pool = new ForkJoinPool(2, ForkJoinPool.defaultForkJoinWorkerThreadFactory,
-                null, false, 2, 3, 2, null, 60, TimeUnit.SECONDS)) {
-            CountDownLatch started = new CountDownLatch(1);
-            CountDownLatch awaiting = new CountDownLatch(1);
-            CountDownLatch release = new CountDownLatch(1);
-            Future<?> parent = pool.submit(() -> CaveDensityTasks.run(List.of(() -> {
-                await(started);
-                awaiting.countDown();
-            }, () -> {
-                started.countDown();
-                await(release);
-            }), pool));
-            try {
-                assertTrue(awaiting.await(5, TimeUnit.SECONDS));
-                Thread.sleep(200L);
-                assertFalse(parent.isDone());
-                assertEquals(2, pool.getPoolSize());
-            } finally {
-                release.countDown();
-            }
-            parent.get(5, TimeUnit.SECONDS);
-        }
-    }
-
-    @Test
-    public void unavailableCompensationStillDrainsStartedWork() throws Exception {
-        try (ForkJoinPool pool = new ForkJoinPool(2, ForkJoinPool.defaultForkJoinWorkerThreadFactory,
-                null, false, 2, 2, 2, null, 60, TimeUnit.SECONDS)) {
-            CountDownLatch started = new CountDownLatch(1);
-            CountDownLatch awaiting = new CountDownLatch(1);
-            CountDownLatch release = new CountDownLatch(1);
-            AtomicInteger completed = new AtomicInteger();
-            Future<?> parent = pool.submit(() -> CaveDensityTasks.run(List.of(() -> {
-                await(started);
-                awaiting.countDown();
-            }, () -> {
-                started.countDown();
-                await(release);
-                completed.incrementAndGet();
-            }), pool));
-            try {
-                assertTrue(awaiting.await(5, TimeUnit.SECONDS));
-                assertFalse(parent.isDone());
-            } finally {
-                release.countDown();
-            }
-            parent.get(5, TimeUnit.SECONDS);
-            assertEquals(1, completed.get());
-        }
-    }
-
-    @Test
-    public void completedTasksStillPropagateAnExistingInterrupt() {
-        try (ForkJoinPool pool = new ForkJoinPool(1)) {
-            Thread.currentThread().interrupt();
-            try {
-                CaveDensityTasks.run(List.of(() -> {}), pool);
-                fail("Expected interrupted density batch");
-            } catch (IllegalStateException expected) {
-                assertTrue(Thread.currentThread().isInterrupted());
-            } finally {
-                Thread.interrupted();
-            }
-        }
-    }
-
-    private static void await(CountDownLatch latch) {
-        try {
-            if (!latch.await(5, TimeUnit.SECONDS)) {
-                throw new AssertionError("Timed out waiting for density task");
-            }
-        } catch (InterruptedException failure) {
-            Thread.currentThread().interrupt();
-            throw new AssertionError(failure);
-        }
+        }).get(5L, TimeUnit.SECONDS);
     }
 }

@@ -5,10 +5,13 @@ import art.arcane.iris.generation.block.TileData;
 import art.arcane.iris.generation.datapack.terrain.LandBend;
 import art.arcane.iris.generation.land.SampleLand;
 import art.arcane.iris.generation.runtime.Engine;
+import art.arcane.iris.generation.terrain.IrisRegion;
+import art.arcane.iris.generation.terrain.IrisRegionEntry;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.loading.ResourceLoader;
 import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.iris.structure.object.IrisObjectPlacement;
+import art.arcane.iris.structure.object.IrisObjectTranslate;
 import art.arcane.iris.testsupport.LandScene;
 import art.arcane.iris.testsupport.PlatformBinding;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
@@ -107,6 +110,25 @@ public class LandObjectsTest {
 
         assertTrue(placed.blocks.size() + " blocks", placed.blocks.size() > 60);
         assertTrue(placed.blocks.stream().noneMatch(block -> block.x() >= 40 && block.x() <= 63 && block.z() >= 20 && block.z() <= 51));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    public void aChunkReachesAsFarAsTheObjectsOfItsSides() {
+        LandScene scene = scene((x, z) -> 0);
+        scene.landRegion.setObjects(new KList<>(often(POST).setTranslate(new IrisObjectTranslate().setX(40))));
+        scene.irisRegion.setObjects(new KList<>(often(STAKE)));
+        scene.irisBiome.setObjects(new KList<>(often(STAKE).setTranslate(new IrisObjectTranslate().setX(9))));
+        scene.dimension.setRegions(IrisRegionEntry.plainList("iris", "land"));
+        ResourceLoader<IrisRegion> regions = mock(ResourceLoader.class);
+        when(regions.load("iris")).thenReturn(scene.irisRegion);
+        when(regions.load("land")).thenReturn(scene.landRegion);
+        when(scene.data.getRegionLoader()).thenReturn(regions);
+        MantleObjectComponent component = new MantleObjectComponent(scene.engineMantle);
+
+        assertEquals("the land's", 40, component.reachOf(3, 3, scene.complex));
+        assertEquals("the biome's", 9, component.reachOf(-2, 3, scene.complex));
+        assertEquals("both", 40, component.reachOf(0, 3, scene.complex));
     }
 
     @Test

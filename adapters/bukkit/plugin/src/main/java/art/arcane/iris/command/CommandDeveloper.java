@@ -20,6 +20,7 @@ package art.arcane.iris.command;
 
 import com.google.gson.JsonObject;
 import art.arcane.iris.Iris;
+import art.arcane.iris.IrisRuntime;
 import art.arcane.iris.pack.datapack.ServerConfigurator;
 import art.arcane.iris.pack.datapack.DataVersion;
 import art.arcane.iris.world.runtime.ChunkClearer;
@@ -329,7 +330,7 @@ public class CommandDeveloper implements DirectorExecutor {
                 return;
             }
             var center = player.getLocation();
-            new InPlaceChunkRegenerator(world, engine, sender, center.getBlockX() >> 4, center.getBlockZ() >> 4, radius).start();
+            new InPlaceChunkRegenerator(world, IrisRuntime.require().tickets().getHolder(world), engine, sender, center.getBlockX() >> 4, center.getBlockZ() >> 4, radius).start();
         })) {
             Iris.warn("Could not schedule regen on the thread owning the player.");
         }

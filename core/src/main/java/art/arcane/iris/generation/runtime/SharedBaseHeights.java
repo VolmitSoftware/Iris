@@ -2,24 +2,29 @@ package art.arcane.iris.generation.runtime;
 
 import art.arcane.iris.generation.cache.HeapBytes;
 import art.arcane.iris.generation.memory.CacheMeter;
+import art.arcane.iris.generation.memory.ChunksInFlight;
 import art.arcane.iris.generation.memory.MemoryBudget;
 
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.VarHandle;
-import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.LongAdder;
+import java.util.concurrent.locks.ReentrantLock;
 
 /**
  * A lossy direct-mapped table of base heights under the memory budget. The table starts at one slot and doubles
  * whenever a write displaces another column while at least half the slots are filled, as long as the doubled table
- * fits the last budget limit; a lower limit replaces it with a smaller table at once.
+ * fits the last budget limit; a lower limit replaces it with a smaller table at once. One thread copies the table while
+ * the others go on with the old one, and what they store in the meantime may be lost.
  */
 final class SharedBaseHeights implements MemoryBudget.Participant {
     private static final VarHandle INTS = MethodHandles.arrayElementVarHandle(int[].class);
     private static final VarHandle LONGS = MethodHandles.arrayElementVarHandle(long[].class);
     private static final long SLOT_BYTES = 2L * Long.BYTES + Integer.BYTES;
     private static final int LARGEST_TABLE = Integer.highestOneBit(Integer.MAX_VALUE);
+    private static final int COLUMNS_IN_FLIGHT = ChunksInFlight.COUNT << 8;
 
     private final CacheMeter meter = new CacheMeter();
+    private final ReentrantLock resizing = new ReentrantLock();
     private volatile Table table = new Table(1);
     private volatile long allowanceBytes;
 
@@ -74,25 +79,46 @@ final class SharedBaseHeights implements MemoryBudget.Participant {
     }
 
     @Override
+    public long neededBytes() {
+        return tableBytes(Integer.highestOneBit(COLUMNS_IN_FLIGHT) << 1);
+    }
+
+    @Override
     public CacheMeter meter() {
         return meter;
     }
 
     @Override
-    public synchronized void limit(long bytes) {
-        allowanceBytes = Math.max(0L, bytes);
-        Table current = table;
-        int fit = slotsFor(bytes);
-        if (current.bytes() > bytes && fit < current.keys.length) {
-            table = current.resized(fit);
+    public void limit(long bytes) {
+        resizing.lock();
+        try {
+            allowanceBytes = Math.max(0L, bytes);
+            Table current = table;
+            int fit = slotsFor(bytes);
+            if (current.bytes() > bytes && fit < current.keys.length) {
+                table = current.resized(fit);
+            }
+        } finally {
+            resizing.unlock();
         }
     }
 
-    private synchronized void grow(Table full) {
-        int capacity = full.keys.length;
-        if (table == full && capacity < LARGEST_TABLE && tableBytes(capacity << 1) <= allowanceBytes) {
-            table = full.resized(capacity << 1);
+    private void grow(Table full) {
+        if (!mayDouble(full) || !resizing.tryLock()) {
+            return;
         }
+        try {
+            if (table == full && mayDouble(full)) {
+                table = full.resized(full.keys.length << 1);
+            }
+        } finally {
+            resizing.unlock();
+        }
+    }
+
+    private boolean mayDouble(Table full) {
+        int capacity = full.keys.length;
+        return capacity < LARGEST_TABLE && tableBytes(capacity << 1) <= allowanceBytes;
     }
 
     private static int slotsFor(long bytes) {
@@ -117,7 +143,7 @@ final class SharedBaseHeights implements MemoryBudget.Participant {
         private final long[] values;
         private final int[] stamps;
         private final int mask;
-        private final AtomicInteger filled = new AtomicInteger();
+        private final LongAdder filled = new LongAdder();
 
         private Table(int capacity) {
             keys = new long[capacity];
@@ -127,7 +153,7 @@ final class SharedBaseHeights implements MemoryBudget.Participant {
         }
 
         private boolean halfFull() {
-            return filled.get() << 1 >= keys.length;
+            return filled.sum() << 1 >= keys.length;
         }
 
         private long bytes() {
@@ -150,7 +176,7 @@ final class SharedBaseHeights implements MemoryBudget.Participant {
                 return false;
             }
             if (stamp == 0) {
-                filled.incrementAndGet();
+                filled.increment();
             }
             boolean replaced = stamp != 0 && (long) LONGS.getAcquire(keys, slot) != key;
             LONGS.setRelease(keys, slot, key);

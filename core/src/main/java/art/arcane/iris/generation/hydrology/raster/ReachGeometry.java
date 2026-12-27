@@ -203,13 +203,12 @@ final class ReachGeometry {
     }
 
     static final class Lookup {
-        private final Map<Reach, ReachGeometry> geometries = new IdentityHashMap<>();
-        private final Map<Reach, StepLines> stepLines = new IdentityHashMap<>();
-        private final Map<Reach, ReachTrend> trends = new IdentityHashMap<>();
-        private final Map<Reach, BraidedWater> braids = new IdentityHashMap<>();
+        private final Map<Reach, Shapes> known = new IdentityHashMap<>();
         private final Map<Reach, Reach> plans;
         private final long seed;
         private final int seaLevel;
+        private Reach lastReach;
+        private Shapes lastShapes;
 
         Lookup(long seed, int seaLevel) {
             this(seed, seaLevel, Map.of());
@@ -221,14 +220,29 @@ final class ReachGeometry {
             this.plans = plans;
         }
 
-        ReachGeometry of(Reach reach) {
-            ReachGeometry known = geometries.get(reach);
-            if (known == null) {
-                Reach plan = plans.get(reach);
-                known = ReachGeometry.of(plan == null ? reach : plan, reach, seed, seaLevel);
-                geometries.put(reach, known);
+        /** What is worked out once for a reach, when a column first needs it. */
+        private static final class Shapes {
+            private ReachGeometry geometry;
+            private StepLines stepLines;
+            private ReachTrend trend;
+            private BraidedWater braids;
+        }
+
+        private Shapes shapes(Reach reach) {
+            if (reach != lastReach) {
+                lastShapes = known.computeIfAbsent(reach, ignored -> new Shapes());
+                lastReach = reach;
             }
-            return known;
+            return lastShapes;
+        }
+
+        ReachGeometry of(Reach reach) {
+            Shapes shapes = shapes(reach);
+            if (shapes.geometry == null) {
+                Reach plan = plans.get(reach);
+                shapes.geometry = ReachGeometry.of(plan == null ? reach : plan, reach, seed, seaLevel);
+            }
+            return shapes.geometry;
         }
 
         int head(ReachCursor.Choice choice) {
@@ -236,35 +250,35 @@ final class ReachGeometry {
         }
 
         int point(ReachCursor.Choice choice) {
-            int curved = of(choice.reach).point(choice);
-            return curved == choice.point() ? stepLines(choice.reach).point(choice) : curved;
+            if (choice.waterPoint < 0) {
+                int curved = of(choice.reach).point(choice);
+                choice.waterPoint = curved == choice.point() ? stepLines(choice.reach).point(choice) : curved;
+            }
+            return choice.waterPoint;
         }
 
         private StepLines stepLines(Reach reach) {
-            StepLines known = stepLines.get(reach);
-            if (known == null) {
-                known = StepLines.of(reach);
-                stepLines.put(reach, known);
+            Shapes shapes = shapes(reach);
+            if (shapes.stepLines == null) {
+                shapes.stepLines = StepLines.of(reach);
             }
-            return known;
+            return shapes.stepLines;
         }
 
         ReachTrend trend(Reach reach) {
-            ReachTrend known = trends.get(reach);
-            if (known == null) {
-                known = new ReachTrend(reach);
-                trends.put(reach, known);
+            Shapes shapes = shapes(reach);
+            if (shapes.trend == null) {
+                shapes.trend = new ReachTrend(reach);
             }
-            return known;
+            return shapes.trend;
         }
 
         BraidedWater braids(Reach reach) {
-            BraidedWater known = braids.get(reach);
-            if (known == null) {
-                known = new BraidedWater(reach, trend(reach), seed);
-                braids.put(reach, known);
+            Shapes shapes = shapes(reach);
+            if (shapes.braids == null) {
+                shapes.braids = new BraidedWater(reach, trend(reach), seed);
             }
-            return known;
+            return shapes.braids;
         }
 
         int lowestGrade(Reach reach, int segment) {

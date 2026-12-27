@@ -597,7 +597,7 @@ tasks.register('uncutTerrainDigest', JavaExec) {
 
 tasks.register('waterCaveProbe', JavaExec) {
     group = 'verification'
-    description = 'Lists the grottos and sinking rivers of a real pack, or generates, checks and draws them.'
+    description = 'Lists the grottos of a real pack, or generates, checks and draws them.'
     mainClass = 'art.arcane.iris.probe.WaterCaveProbe'
     classpath = sourceSets.main.runtimeClasspath
     jvmArgs('--add-modules', 'jdk.incubator.vector', '-Djava.awt.headless=true')

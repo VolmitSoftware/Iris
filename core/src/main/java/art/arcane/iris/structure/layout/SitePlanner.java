@@ -60,6 +60,7 @@ final class SitePlanner {
     private final int limit;
     private final GroundWear wear;
     private final List<Way> ways = new ArrayList<>();
+    private final List<Overpass> overpasses = new ArrayList<>();
     private final RNG rng;
     private SiteArrangement arrangement;
     private SiteArea area;
@@ -110,10 +111,12 @@ final class SitePlanner {
         layPaths(placed);
         fence();
         if (settings.getRetaining() == null) {
-            draft.soften(LayoutDraft.SOFTEN_REACH);
+            draft.soften(LayoutDraft.SOFTEN_REACH, LayoutDraft.SOFTEN_RISE);
         } else {
             draft.retain(settings.getRetaining());
         }
+        clearArea();
+        overpasses.forEach(this::clearUnder);
         draft.knownAt(area.x(), draft.ground(area.x(), area.z()), area.z());
         return draft.finish();
     }
@@ -129,7 +132,7 @@ final class SitePlanner {
 
     private void shapeArea() {
         LayoutBounds bounds = area.bounds();
-        if (settings.getGround() == SiteGround.FOLLOW && settings.getClearance() == 0 && settings.getFloor() == null) {
+        if (settings.getGround() == SiteGround.FOLLOW && settings.getFloor() == null) {
             return;
         }
         double[] smooth = settings.getGround() == SiteGround.SMOOTH ? smoothed(bounds) : null;
@@ -149,6 +152,21 @@ final class SitePlanner {
                     }
                 };
                 draft.shape(x, z, new GroundColumn(y, Kind.GROUND, surface(x, z, GroundSurface.NATURAL), settings.getClearance()));
+            }
+        }
+    }
+
+    /** Takes the trees off a site that leaves the land as it is, once the ground around its objects is sloped. */
+    private void clearArea() {
+        if (settings.getGround() != SiteGround.FOLLOW || settings.getClearance() == 0) {
+            return;
+        }
+        LayoutBounds bounds = area.bounds();
+        for (int x = bounds.minX(); x <= bounds.maxX(); x++) {
+            for (int z = bounds.minZ(); z <= bounds.maxZ(); z++) {
+                if (area.contains(x, z)) {
+                    draft.clear(x, z, draft.ground(x, z) + settings.getClearance());
+                }
             }
         }
     }
@@ -329,18 +347,33 @@ final class SitePlanner {
             context.objections().add(LayoutRefusal.TOO_STEEP);
             return false;
         }
-        int y = level ? terraces.level(spot.ahead()) : draft.level(plot);
+        long seed = rng.nextLong();
+        int sink = option.entry().getSink();
+        PieceOutline outline = level ? PieceOutline.whole(plot)
+                : context.pieces().outline(new PlannedPiece(option.key(), x, 1 - sink, z, face, context.style(), seed, plot));
+        int y = level ? terraces.level(spot.ahead()) : outline.level().isEmpty() ? draft.level(plot) : draft.level(outline.level());
         int headroom = Math.max(settings.getClearance(), size.height());
-        for (int blockX = plot.minX(); blockX <= plot.maxX(); blockX++) {
-            for (int blockZ = plot.minZ(); blockZ <= plot.maxZ(); blockZ++) {
-                draft.shape(blockX, blockZ, new GroundColumn(y, Kind.GROUND, surface(blockX, blockZ, GroundSurface.BARE), headroom));
-            }
+        outline.level().forEach((long column) -> {
+            GroundSurface natural = outline.covered().contains(column) ? GroundSurface.BARE : GroundSurface.NATURAL;
+            draft.shape(GroundWorks.x(column), GroundWorks.z(column), new GroundColumn(y, Kind.GROUND,
+                    surface(GroundWorks.x(column), GroundWorks.z(column), natural), headroom));
+        });
+        if (settings.getPath() != null && !outline.level().contains(GroundWorks.key(x, z))) {
+            // A path finds the height of the object in its middle column.
+            draft.shape(x, z, new GroundColumn(y, Kind.GROUND, surface(x, z, GroundSurface.NATURAL), headroom));
         }
-        draft.place(option.key(), size, x, y + 1 - option.entry().getSink(), z, face, context.style(), rng.nextLong());
+        overpasses.add(new Overpass(outline, y, y + size.height()));
+        draft.place(option.key(), size, x, y + 1 - sink, z, face, context.style(), seed);
         if (!isCenter) {
             objects.place(option);
         }
         return true;
+    }
+
+    /** Keeps the land out of an object where it passes over or under the ground. */
+    private void clearUnder(Overpass over) {
+        over.outline().passing().forEach((column, range) -> draft.clear(GroundWorks.x(column), GroundWorks.z(column),
+                range.isUnderIt() ? over.top() : terrain.minY(), over.y() + range.lowest(), over.y() + range.highest()));
     }
 
     /** Whether a scattered object would stand on a way to the middle, or behind another object on its own way there. */
@@ -510,12 +543,13 @@ final class SitePlanner {
     }
 
     /**
-     * Where an object goes.
+     * An object as it stands on the ground.
      *
-     * @param sideways blocks from the middle to the side
-     * @param ahead    blocks from the middle toward the entrance
-     * @param zone     how far out it is, from 0 to 1
+     * @param y   the ground it stands on
+     * @param top its highest layer
      */
+    private record Overpass(PieceOutline outline, int y, int top) {
+    }
 
     /** A straight way from a column to the middle of the site, and the plot of the object it comes from. */
     private record Way(int x, int z, LayoutBounds plot) {

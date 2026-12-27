@@ -6,9 +6,6 @@ import java.util.Arrays;
 import java.util.function.Predicate;
 
 final class ReachCursor {
-    /** A stretch is 32 segments; reach points lie about a block apart. */
-    static final int STRETCH_SHIFT = 5;
-
     final Choice channel = new Choice();
     final Choice bank = new Choice();
     final Choice nearest = new Choice();
@@ -20,7 +17,7 @@ final class ReachCursor {
      * As {@link #contourBanks} for reaches with a valley, but one entry for every stretch of a reach. The nearest place on a winding river
      * jumps from one arm to another, so a valley taken from that place alone would end in a wall.
      */
-    final Waters valleyStretches = new Waters(STRETCH_SHIFT);
+    final Waters valleyStretches = new Waters();
     private final ReachGeometry.Lookup brinks;
 
     ReachCursor() {
@@ -41,14 +38,15 @@ final class ReachCursor {
         resolveChannel();
     }
 
-    void reset() {
+    /** Forgets everything, for a lookup among so many reaches and stretches. */
+    void reset(int reaches, int stretches) {
         channel.reset();
         bank.reset();
         nearest.reset();
         edge.reset();
-        waters.reset();
-        contourBanks.reset();
-        valleyStretches.reset();
+        waters.reset(reaches);
+        contourBanks.reset(reaches);
+        valleyStretches.reset(stretches);
     }
 
     ReachHit hit() {
@@ -69,6 +67,11 @@ final class ReachCursor {
         double distance = Double.POSITIVE_INFINITY;
         double x;
         double z;
+        /** What the raster has worked out for this place. Any other place forgets it. */
+        int waterPoint = -1;
+        double edge = Double.NaN;
+        ContourProfile.Site site;
+        BraidedWater.Spot spot;
 
         void reset() {
             reach = null;
@@ -76,6 +79,7 @@ final class ReachCursor {
             index = -1;
             t = 0D;
             distance = Double.POSITIVE_INFINITY;
+            forget();
         }
 
         /** Takes the candidate if it lies nearer to the column at {@code columnX, columnZ} than the one held. */
@@ -120,6 +124,10 @@ final class ReachCursor {
 
         private void set(Choice other) {
             set(other.reach, other.segment, other.index, other.t, other.distance, other.x, other.z);
+            waterPoint = other.waterPoint;
+            edge = other.edge;
+            site = other.site;
+            spot = other.spot;
         }
 
         private void set(Reach candidate, int candidateSegment, int candidateIndex, double candidateT, double candidateDistance, double columnX, double columnZ) {
@@ -130,6 +138,14 @@ final class ReachCursor {
             distance = candidateDistance;
             x = columnX;
             z = columnZ;
+            forget();
+        }
+
+        private void forget() {
+            waterPoint = -1;
+            edge = Double.NaN;
+            site = null;
+            spot = null;
         }
 
         private ReachHit hit(ReachHit.Coverage coverage) {
@@ -137,27 +153,23 @@ final class ReachCursor {
         }
     }
 
+    /** One place for every number: a reach, or a stretch of one. */
     static final class Waters {
-        private static final int WHOLE_REACH = 31;
-
         private Choice[] entries = {new Choice(), new Choice(), new Choice(), new Choice()};
+        private int[] numbers = new int[4];
         private int size;
-        /** The entry found last. Segments come in the order of their reach, so the next one mostly belongs to it too. */
-        private int last;
-        private final int entryShift;
+        /** The entry of each number, or -1. */
+        private int[] entryOf = {-1, -1, -1, -1};
 
-        /** One entry for every reach. */
-        Waters() {
-            this(WHOLE_REACH);
-        }
-
-        /** One entry for every {@code 1 << entryShift} segments of a reach. */
-        private Waters(int entryShift) {
-            this.entryShift = entryShift;
-        }
-
-        void reset() {
+        void reset(int known) {
+            for (int entry = 0; entry < size; entry++) {
+                entryOf[numbers[entry]] = -1;
+            }
             size = 0;
+            if (entryOf.length < known) {
+                entryOf = new int[Math.max(known, 2 * entryOf.length)];
+                Arrays.fill(entryOf, -1);
+            }
         }
 
         boolean isEmpty() {
@@ -172,9 +184,10 @@ final class ReachCursor {
             return entries[entry];
         }
 
-        void offer(Reach reach, int segment, int index, double t, double distance, double x, double z) {
-            Choice held = held(reach, segment);
-            if (held != null) {
+        void offer(int number, Reach reach, int segment, int index, double t, double distance, double x, double z) {
+            int entry = entryOf[number];
+            if (entry >= 0) {
+                Choice held = entries[entry];
                 if (distance < held.distance || distance == held.distance && segment < held.segment) {
                     held.set(reach, segment, index, t, distance, x, z);
                 }
@@ -183,41 +196,31 @@ final class ReachCursor {
             if (size == entries.length) {
                 grow();
             }
-            last = size;
+            entryOf[number] = size;
+            numbers[size] = number;
             entries[size++].set(reach, segment, index, t, distance, x, z);
         }
 
-        /** What is held for this part of the reach, or null. */
-        Choice held(Reach reach, int segment) {
-            long id = reach.id();
-            int part = segment >> entryShift;
-            if (last < size && holds(last, id, part)) {
-                return entries[last];
-            }
-            for (int entry = 0; entry < size; entry++) {
-                if (holds(entry, id, part)) {
-                    last = entry;
-                    return entries[entry];
-                }
-            }
-            return null;
-        }
-
-        private boolean holds(int entry, long id, int part) {
-            Choice held = entries[entry];
-            return held.segment >> entryShift == part && held.reach.id() == id;
+        /** What is held for a number, or null. */
+        Choice held(int number) {
+            int entry = entryOf[number];
+            return entry < 0 ? null : entries[entry];
         }
 
         private void keep(Predicate<Choice> wet, Choice bank) {
             int kept = 0;
             for (int entry = 0; entry < size; entry++) {
                 Choice held = entries[entry];
+                int number = numbers[entry];
                 if (!wet.test(held)) {
                     bank.offer(held);
+                    entryOf[number] = -1;
                     continue;
                 }
                 entries[entry] = entries[kept];
-                entries[kept++] = held;
+                entries[kept] = held;
+                numbers[kept] = number;
+                entryOf[number] = kept++;
             }
             size = kept;
         }
@@ -263,6 +266,7 @@ final class ReachCursor {
                 larger[entry] = new Choice();
             }
             entries = larger;
+            numbers = Arrays.copyOf(numbers, grown);
         }
     }
 }

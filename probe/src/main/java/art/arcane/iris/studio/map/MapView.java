@@ -27,7 +27,7 @@ enum MapView {
     BIOMES("Biomes", "The biome at each spot, in the biome's colour", Group.WORLD, TileType.BIOME),
     REGIONS("Regions", "The region each spot belongs to; pick one to see the biomes it places", Group.WORLD, TileType.REGION),
     HEIGHT("Height", "Terrain height, from deep water to snowy peaks", Group.WORLD, TileType.HEIGHT),
-    RIVERS("Rivers", "Streams, rivers, falls, ponds, lakes, sea inlets, grottos, sinking rivers and cave pools from the hydrology",
+    RIVERS("Rivers", "Streams, rivers, falls, ponds, lakes, sea inlets, grottos and cave pools from the hydrology",
             Group.WORLD, TileType.RIVER),
     LAND_BIOMES("Land biomes", "The land biome each spot would get, also where the sea is", Group.BIOME_STREAMS, TileType.BIOME_LAND),
     SEA_BIOMES("Sea biomes", "The sea biome each spot would get, also where the land is", Group.BIOME_STREAMS, TileType.BIOME_SEA),

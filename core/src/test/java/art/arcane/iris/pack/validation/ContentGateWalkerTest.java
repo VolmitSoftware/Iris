@@ -66,6 +66,19 @@ public class ContentGateWalkerTest {
         return field.get(owner);
     }
 
+    @Test
+    public void aStructureStaysWithoutTheUnknownOnesItStandsInFor() {
+        IrisStructure keep = new IrisStructure();
+        keep.setLoadKey("keep");
+        keep.getStandsInFor().addAll(List.of("minecraft:strongold", "minecraft:village_plains"));
+
+        CompatStatus status = gate().evaluate(keep);
+
+        assertFalse(status.excluded());
+        assertFinding(only(status), CompatRegistry.STRUCTURE, "minecraft:strongold", CompatAction.DROPPED, "structure", "keep", "standsInFor[0]");
+        assertEquals(List.of("minecraft:village_plains"), keep.getStandsInFor());
+    }
+
     private static CompatFinding only(CompatStatus status) {
         assertEquals(status.reasons().toString(), 1, status.reasons().size());
         return status.reasons().getFirst();

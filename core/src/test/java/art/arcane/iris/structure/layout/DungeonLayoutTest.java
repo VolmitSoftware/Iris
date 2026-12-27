@@ -37,6 +37,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
 import java.util.Set;
 
 import static org.junit.Assert.assertEquals;
@@ -303,6 +304,29 @@ public class DungeonLayoutTest {
             }
         }
         assertTrue("opened into the cave " + opened, opened >= 12);
+    }
+
+    @Test
+    public void chunksThatGenerateInAnyOrderDigTheSameDungeon() {
+        LayoutTerrain land = SampleLand.flat();
+        int opened = 0;
+        for (String kind : List.of("mine", "crypt", "sealed")) {
+            String layout = kind.equals("sealed") ? CRYPT.replace("\"way\":\"STAIRS\"", "\"way\":\"NONE\",\"caveReach\":16") : KINDS.get(kind);
+            for (long seed = 0; seed < SEEDS; seed++) {
+                LayoutPlan plan = layout(layout).plan(context(land, seed, 0.3, kind.equals("sealed") ? 40 : 70));
+                assertNotNull(plan);
+                DugWorld.Caves caves = (x, y, z) -> y > 4 && y < 62 && Math.floorMod(x + 2 * z + y / 4, 29) < 7 ? y < 30 ? "minecraft:water" : "" : null;
+                DugWorld whole = new DugWorld(land, caves).build(data, "test", plan);
+
+                DugWorld parts = new DugWorld(land, caves).buildByChunk(data, "test", plan, new Random(seed));
+
+                assertEquals(kind + " seed " + seed, whole.written, parts.written);
+                assertEquals(kind + " seed " + seed, whole.dug, parts.dug);
+                opened += whole.dug.longStream().anyMatch(at -> !plan.bounds().contains(DugWorld.x(at), DugWorld.z(at))) ? 1 : 0;
+                assertTrue(whole.written.keySet().longStream().allMatch(at -> plan.built().contains(DugWorld.x(at), DugWorld.z(at))));
+            }
+        }
+        assertTrue("ways out past the columns of the site " + opened, opened > 0);
     }
 
     @Test

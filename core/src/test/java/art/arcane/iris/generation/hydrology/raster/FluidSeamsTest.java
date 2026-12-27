@@ -72,6 +72,14 @@ public class FluidSeamsTest {
     }
 
     @Test
+    public void aChunkWithNothingToSealNeverLooksOverItsEdge() {
+        assertNull(FluidSeams.seal(LAVA_CRUST, SEED, 6, 0, columns(x -> {
+            assertTrue("column " + x, x >> 4 == 6);
+            return "water";
+        }, x -> true)));
+    }
+
+    @Test
     public void fallingFluidTakesItsSeamWhereItLandsOnAnotherFluid() {
         assertEquals("crust", FluidSeams.fallingFluid(LAVA_CRUST, "lava", "@sea"));
         assertEquals("crust", FluidSeams.fallingFluid(LAVA_CRUST, "lava", "water"));

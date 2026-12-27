@@ -23,8 +23,17 @@ final class BoundsBlend {
     private GeneratorBounds[] met = new GeneratorBounds[16];
     private NoiseBounds[] ranges = new NoiseBounds[16];
     private double[] shares = new double[16];
+    private int[] positions = new int[16];
     private int metCount;
     private final RoundSamples round = new RoundSamples();
+    /** The blocks that the points of a round blend lie in, row by row. A blend spans at most three each way. */
+    private final RoundLinks.Block[] blocks = new RoundLinks.Block[9];
+    private final int[] kindsFrom = new int[9];
+    private int[] kindMet = new int[64];
+    private long firstRow;
+    private long firstColumn;
+    private int blockColumns;
+    private int blockCount;
     private Links links;
     private int group;
     private int[] generators = new int[16];
@@ -71,28 +80,135 @@ final class BoundsBlend {
     }
 
     private void addRound(TerrainGenerators terrain, int group, double x, double z, Links source) {
-        round.around(Math.round(x), Math.round(z), terrain.interpolator(group).getHorizontalScale());
-        for (int point = 0; point < round.size(); point++) {
-            int index = meet(source.at(group, round, point));
-            shares[index] += round.weight(point);
+        double centerX = Math.round(x);
+        double centerZ = Math.round(z);
+        double scale = terrain.interpolator(group).getHorizontalScale();
+        boolean gridded = round.span(centerX, centerZ, scale) && blocks(group, source);
+        if (gridded && blockCount == 1 && blocks[0].kinds() == 1) {
+            append(blocks[0].links(0));
+            return;
+        }
+        if (gridded) {
+            round.weigh(centerX, centerZ, scale);
+            shareBlocks();
+        } else {
+            round.around(centerX, centerZ, scale);
+            for (int point = 0; point < round.size(); point++) {
+                int index = meet(source.at(group, round.x(point), round.z(point)));
+                shares[index] += round.weight(point);
+            }
         }
         if (metCount == 1) {
             append(met[0]);
             return;
         }
-        for (int generator = terrain.start(group); generator < terrain.end(group); generator++) {
-            NoiseBounds first = met[0].of(generator);
+        Arrays.fill(positions, 0, metCount, 0);
+        for (int generator = nextGenerator(); generator != GeneratorBounds.END; generator = nextGenerator()) {
+            NoiseBounds first = take(0, generator);
             boolean varies = false;
             double min = 0D;
             double max = 0D;
             for (int index = 1; index < metCount; index++) {
-                NoiseBounds range = met[index].of(generator);
+                NoiseBounds range = take(index, generator);
                 varies |= !GeneratorBounds.same(range, first);
                 min += shares[index] * (range.min() - first.min());
                 max += shares[index] * (range.max() - first.max());
             }
             append(generator, varies ? new NoiseBounds(first.min() + min / round.total(), first.max() + max / round.total()) : first);
         }
+    }
+
+    /**
+     * Finds the blocks that the points of the round blend lie in. Blocks that all link one range count as one.
+     *
+     * @return false when nobody keeps them
+     */
+    private boolean blocks(int group, Links source) {
+        firstRow = RoundLinks.blockOf(round.firstRow());
+        firstColumn = RoundLinks.blockOf(round.firstColumn());
+        long lastRow = RoundLinks.blockOf(round.lastRow());
+        long lastColumn = RoundLinks.blockOf(round.lastColumn());
+        blockColumns = (int) (lastColumn - firstColumn) + 1;
+        blockCount = 0;
+        int kinds = 0;
+        boolean same = true;
+        for (long row = firstRow; row <= lastRow; row++) {
+            for (long column = firstColumn; column <= lastColumn; column++) {
+                RoundLinks.Block block = source.block(group, row, column);
+                if (block == null) {
+                    return false;
+                }
+                same &= block.kinds() == 1 && (blockCount == 0 || block.links(0) == blocks[0].links(0));
+                blocks[blockCount] = block;
+                kindsFrom[blockCount++] = kinds;
+                kinds += block.kinds();
+            }
+        }
+        if (same) {
+            blockCount = 1;
+            return true;
+        }
+        if (kindMet.length < kinds) {
+            kindMet = new int[2 * kinds];
+        }
+        Arrays.fill(kindMet, 0, kinds, -1);
+        return true;
+    }
+
+    /** Adds up the weight of each range in the blocks, row by row. */
+    private void shareBlocks() {
+        int point = 0;
+        int index = -1;
+        double share = 0D;
+        for (int line = 0; line < round.lines(); line++) {
+            long row = round.firstRow() + line;
+            int blockRow = (int) (RoundLinks.blockOf(row) - firstRow) * blockColumns;
+            int lineEnd = round.lineEnd(line);
+            long column = round.lineColumn(line);
+            while (point < lineEnd) {
+                int at = blockRow + (int) (RoundLinks.blockOf(column) - firstColumn);
+                RoundLinks.Block block = blocks[at];
+                int blockEnd = (int) Math.min(lineEnd, point + RoundLinks.nextBlock(column) - column);
+                while (point < blockEnd) {
+                    int next = meet(at, block.kindAt(row, column++));
+                    if (next != index) {
+                        if (index >= 0) {
+                            shares[index] = share;
+                        }
+                        index = next;
+                        share = shares[index];
+                    }
+                    share += round.weight(point++);
+                }
+            }
+        }
+        shares[index] = share;
+    }
+
+    private int meet(int block, int kind) {
+        int slot = kindsFrom[block] + kind;
+        if (kindMet[slot] < 0) {
+            kindMet[slot] = meet(blocks[block].links(kind));
+        }
+        return kindMet[slot];
+    }
+
+    /** The lowest generator that a met range still has to give. */
+    private int nextGenerator() {
+        int next = GeneratorBounds.END;
+        for (int index = 0; index < metCount; index++) {
+            next = Math.min(next, met[index].generator(positions[index]));
+        }
+        return next;
+    }
+
+    private NoiseBounds take(int index, int generator) {
+        int position = positions[index];
+        if (met[index].generator(position) != generator) {
+            return GeneratorBounds.FLAT;
+        }
+        positions[index] = position + 1;
+        return met[index].bounds(position);
     }
 
     /** The blended ranges of the groups added since {@link #begin()}: the previous result again when they are equal. */
@@ -143,6 +259,7 @@ final class BoundsBlend {
                 met = Arrays.copyOf(met, metCount * 2);
                 ranges = Arrays.copyOf(ranges, metCount * 2);
                 shares = Arrays.copyOf(shares, metCount * 2);
+                positions = Arrays.copyOf(positions, metCount * 2);
             }
             shares[metCount] = 0D;
             met[metCount++] = linked;
@@ -159,9 +276,9 @@ final class BoundsBlend {
     interface Links {
         GeneratorBounds at(int group, double x, double z);
 
-        /** The same for a point of a round blend. Neighbouring places ask for the same points again. */
-        default GeneratorBounds at(int group, RoundSamples points, int index) {
-            return at(group, points.x(index), points.z(index));
+        /** A block of the grid of a round blend, or null when nobody keeps them. */
+        default RoundLinks.Block block(int group, long row, long column) {
+            return null;
         }
     }
 }

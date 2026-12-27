@@ -9,14 +9,18 @@ public final class ValueNoise {
         int iz = Math.floorDiv(z, scale);
         double u = fade(Math.floorMod(x, scale) / (double) scale);
         double v = fade(Math.floorMod(z, scale) / (double) scale);
-        double a = CellHash.unit(CellHash.mix(seed, salt, ix, iz));
-        double b = CellHash.unit(CellHash.mix(seed, salt, ix + 1, iz));
-        double c = CellHash.unit(CellHash.mix(seed, salt, ix, iz + 1));
-        double d = CellHash.unit(CellHash.mix(seed, salt, ix + 1, iz + 1));
+        long layer = CellHash.layer(seed, salt);
+        long west = CellHash.column(layer, ix);
+        long east = CellHash.column(layer, ix + 1);
+        return blend(CellHash.unit(CellHash.cell(west, iz)), CellHash.unit(CellHash.cell(east, iz)),
+                CellHash.unit(CellHash.cell(west, iz + 1)), CellHash.unit(CellHash.cell(east, iz + 1)), u, v);
+    }
+
+    static double blend(double a, double b, double c, double d, double u, double v) {
         return 2D * ((a + (b - a) * u) * (1D - v) + (c + (d - c) * u) * v) - 1D;
     }
 
-    private static double fade(double value) {
+    static double fade(double value) {
         return value * value * value * (value * (value * 6D - 15D) + 10D);
     }
 }

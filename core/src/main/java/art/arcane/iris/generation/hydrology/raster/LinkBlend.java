@@ -108,6 +108,15 @@ public final class LinkBlend {
         return regraded(feeder, settled, feeder.halfWidth(), feeder.depth(), seaLevel);
     }
 
+    /** Lets the water of the river it enters stand in the end of a reach. */
+    static Reach backwater(Reach reach, int level, int seaLevel) {
+        int[] grade = reach.grade().clone();
+        for (int point = 0; point < grade.length; point++) {
+            grade[point] = Math.max(grade[point], level);
+        }
+        return regraded(reach, grade, reach.halfWidth(), reach.depth(), seaLevel);
+    }
+
     static ConfluenceGrader.Footprint footprint(Reach reach) {
         return new ConfluenceGrader.Footprint(reach.xs(), reach.zs(), reach.halfWidth());
     }

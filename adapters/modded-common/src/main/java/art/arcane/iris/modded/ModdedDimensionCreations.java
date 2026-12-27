@@ -29,6 +29,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 
 public final class ModdedDimensionCreations {
     private static final Map<String, ModdedDimensionInjection.Async<?, ?, ?>> ACTIVE = new ConcurrentHashMap<>();
@@ -47,12 +48,35 @@ public final class ModdedDimensionCreations {
             return CompletableFuture.failedFuture(new IllegalStateException(
                     ModdedDimensionManager.alreadyExists(dimensionId)));
         }
-        ModdedDimensionRegistryStore.PersistentDimension dimension =
-                new ModdedDimensionRegistryStore.PersistentDimension(dimensionId, pack, packDimensionKey, seed);
-        ModdedDimensionInjection.Async<ModdedWorldEngines.PreparedPack, ModdedDimensionManager.PendingInjection, Engine> creation =
-                ModdedDimensionInjection.async(dimension, new CreationSteps(server), server::execute);
-        if (ACTIVE.putIfAbsent(dimensionId, creation) != null) {
-            return CompletableFuture.failedFuture(new IllegalStateException(beingCreated(dimensionId)));
+        return start(server, new ModdedDimensionRegistryStore.PersistentDimension(dimensionId, pack, packDimensionKey, seed),
+                new CreationSteps(server));
+    }
+
+    /**
+     * Opens a dimension that ends with its server and reads the live pack.
+     *
+     * @param stages told on the thread that begins the stage
+     */
+    public static CompletableFuture<Void> createStudio(
+            NativeModdedServer server,
+            String dimensionId,
+            String pack,
+            long seed,
+            Consumer<ModdedStudioStage> stages
+    ) {
+        return start(server, new ModdedDimensionRegistryStore.PersistentDimension(dimensionId, pack, pack, seed),
+                new StudioSteps(server, stages));
+    }
+
+    private static <P> CompletableFuture<Void> start(
+            NativeModdedServer server,
+            ModdedDimensionRegistryStore.PersistentDimension dimension,
+            ModdedDimensionInjection.Steps<P, ModdedDimensionManager.PendingInjection, Engine> steps
+    ) {
+        ModdedDimensionInjection.Async<P, ModdedDimensionManager.PendingInjection, Engine> creation =
+                ModdedDimensionInjection.async(dimension, steps, server::execute);
+        if (ACTIVE.putIfAbsent(dimension.id(), creation) != null) {
+            return CompletableFuture.failedFuture(new IllegalStateException(beingCreated(dimension.id())));
         }
         CompletableFuture<Void> created = creation.result().handle(
                 (ModdedDimensionInjection.Result result, Throwable failure) -> settle(creation, dimension, result));
@@ -143,6 +167,46 @@ public final class ModdedDimensionCreations {
         @Override
         public void discard(ModdedWorldEngines.PreparedPack prepared) {
             prepared.close();
+        }
+    }
+
+    private record StudioSteps(NativeModdedServer server, Consumer<ModdedStudioStage> stages)
+            implements ModdedDimensionInjection.Steps<ModdedDimensionManager.RuntimePack, ModdedDimensionManager.PendingInjection, Engine> {
+        @Override
+        public ModdedDimensionManager.RuntimePack prepare(ModdedDimensionRegistryStore.PersistentDimension dimension) {
+            stages.accept(ModdedStudioStage.PACK);
+            return ModdedDimensionManager.transientStudioPack(dimension.pack(), dimension.dimension());
+        }
+
+        @Override
+        public ModdedDimensionManager.PendingInjection begin(
+                ModdedDimensionRegistryStore.PersistentDimension dimension,
+                ModdedDimensionManager.RuntimePack prepared
+        ) {
+            stages.accept(ModdedStudioStage.LEVEL);
+            return ModdedDimensionManager.beginInjection(server, dimension, prepared);
+        }
+
+        @Override
+        public Engine build(ModdedDimensionManager.PendingInjection level, ModdedDimensionManager.RuntimePack prepared) {
+            stages.accept(ModdedStudioStage.GENERATOR);
+            ModdedDimensionManager.Handle handle = level.handle();
+            return level.present() ? null
+                    : ModdedWorldEngines.createStudio(handle.level(), handle.pack(), prepared.dimensionKey(), handle.seed());
+        }
+
+        @Override
+        public void complete(ModdedDimensionManager.PendingInjection level, Engine engine) {
+            ModdedDimensionManager.completeInjection(server, level, engine);
+        }
+
+        @Override
+        public void abandon(ModdedDimensionManager.PendingInjection level, Engine engine, Throwable failure) {
+            ModdedDimensionManager.abandonInjection(server, level, engine, failure);
+        }
+
+        @Override
+        public void discard(ModdedDimensionManager.RuntimePack prepared) {
         }
     }
 }

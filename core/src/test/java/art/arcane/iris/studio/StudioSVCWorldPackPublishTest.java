@@ -413,7 +413,8 @@ public class StudioSVCWorldPackPublishTest {
         try (MockedStatic<IrisData> data = mockStatic(IrisData.class, CALLS_REAL_METHODS)) {
             data.when(() -> IrisData.get(target.toFile())).thenReturn(installed);
 
-            assertEquals("main", StudioSVC.loadInstalledDimension(target, source, "main").getLoadKey());
+            assertEquals("main", StudioSVC.loadInstalledDimension(target, source,
+                    PackFingerprints.computePackTreeFingerprint(target.toFile()), "main").getLoadKey());
             assertSame(sourceValidation, PackValidationRegistry.requireLoadable(target));
         } finally {
             installed.close();
@@ -430,7 +431,9 @@ public class StudioSVCWorldPackPublishTest {
                 PackFingerprints.computePackTreeFingerprint(source.toFile()), PackValidationCache.contextFingerprint());
         Files.writeString(target.resolve("dimensions/main.json"), "{");
 
-        assertThrows(BrokenPackException.class, () -> StudioSVC.loadInstalledDimension(target, source, "main"));
+        String changed = PackFingerprints.computePackTreeFingerprint(target.toFile());
+
+        assertThrows(BrokenPackException.class, () -> StudioSVC.loadInstalledDimension(target, source, changed, "main"));
         assertTrue(PackValidationRegistry.isBroken(target));
     }
 

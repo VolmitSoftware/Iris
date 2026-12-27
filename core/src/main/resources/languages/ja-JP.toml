@@ -180,6 +180,7 @@
 #   {status}  現在のプレビュー状態のテキスト。
 #   {structure}  検索中の構造物の名前または識別子。
 #   {structureKey}  要求された構造物のレジストリまたはパック内の識別子。
+#   {structures}  再配置できなかった構造物の数。
 #   {summary}  完了した操作の書式付き結果概要。
 #   {suppressed}  Iris の配置で置き換えられたネイティブ構造物の数。
 #   {surface}  テレポートコマンドの提案で使う地表の Y 座標。
@@ -1197,18 +1198,20 @@ ready_progress = "§6Studio §a準備完了§7 100%"
 "stage.prepare_world_pack" = "ワールドパックを準備中"
 "stage.install_datapacks" = "データパックをインストール中"
 "stage.create_world" = "ワールドを作成中"
-"stage.apply_world_rules" = "ワールドルールを適用中"
 "stage.prepare_generator" = "ジェネレーターを準備中"
 "stage.teleport_player" = "テレポート中"
 "stage.finalize_open" = "完了処理中"
-"stage.cleanup" = "クリーンアップ中"
+
+[iris.runtime.entry]
+plan_structures = "構造物を計画中"
+generate_chunks = "{done} / {total} チャンクを生成中"
 
 [iris.runtime.world_create]
 teleport_failed = "§eワールドを作成しましたが、自動テレポートに失敗しました。/iris teleport world={world} をお試しください"
-"lifecycle.action" = "{bar}§7 §e{percent}%§7 | §f{stage}{detail}§8 {elapsed}"
-"lifecycle.action.failed" = "{bar}§7 §c失敗§7 | §f{stage}{detail}§8 {elapsed}"
+"lifecycle.action" = "{bar}§7 §e{percent}%§7 | §f{stage}§8 {elapsed}"
+"lifecycle.action.failed" = "{bar}§7 §c失敗§7 | §f{stage}§8 {elapsed}"
 "lifecycle.action.ready" = "{bar}§7 §a100%§7 | §aワールドの準備完了§8 {elapsed}"
-"lifecycle.console" = "§6ワールド §b{world} {bar} §e{percent}%§7 {stage}{detail}§8 ({elapsed})"
+"lifecycle.console" = "§6ワールド §b{world} {bar} §e{percent}%§7 {stage}§8 ({elapsed})"
 "lifecycle.console.failed" = "§6ワールド §b{world}§7 | §c作成に失敗しました§8（{elapsed} 経過後）"
 "lifecycle.console.ready" = "§6ワールド §b{world}§7 | §a準備完了§8（{elapsed}）"
 "stage.initializing" = "初期化中"
@@ -1217,7 +1220,7 @@ teleport_failed = "§eワールドを作成しましたが、自動テレポー�
 "stage.prepare_world_pack" = "ワールドパックを準備中"
 "stage.install_datapacks" = "データパックをインストール中"
 "stage.prepare_generator" = "ジェネレーターを準備中"
-"stage.create_world" = "スポーンを生成中"
+"stage.create_world" = "ワールドを作成中"
 "stage.register_world" = "ワールドを登録中"
 "stage.teleport_player" = "ワールドに入場中"
 "stage.pregenerate" = "事前生成中"
@@ -1249,6 +1252,7 @@ progress = "§e{world} の置き換え: {stage} ({elapsed}秒経過)"
 "regen.failed" = "再生成に失敗しました"
 "regen.radius" = "半径は 0～64 チャンクです"
 "regen.counts" = "再生成 {applied}/{total}、スキップ {skipped}"
+"regen.structures" = "、配置できなかった構造物: {structures}"
 "title.delete" = "削除"
 "title.golden_hash" = "GoldenHash"
 "stage.preparing" = "準備中"

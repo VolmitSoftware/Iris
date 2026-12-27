@@ -60,17 +60,38 @@ public final class StructurePlacementScope {
         return placements;
     }
 
-    /** Whether the structure is one that is placed on the land at a column or in the caves below. Water and shores count as the land behind them. */
+    /**
+     * Whether the structure is one that is placed on the land at a column or in the caves below. Water and shores count as the
+     * land behind them, and also suit what they place themselves.
+     */
     public static boolean suits(Engine engine, String structure, int x, int z) {
-        return suits(engine, structure, x, z, IrisComplex::getTrueBiomeStream);
+        return suits(engine, structure, x, z, IrisComplex::getTrueBiomeStream, complex -> new KList<>(complex.getTrueBiomeStream().get(x, z)));
     }
 
-    /** The same by the biomes there are before rivers, which are known without planning any. */
+    /**
+     * The same by the biomes there are before rivers, which are known without planning any. A river may bring a shore, so any
+     * that is possible will do.
+     */
     public static boolean suitsWithoutRivers(Engine engine, String structure, int x, int z) {
-        return suits(engine, structure, x, z, IrisComplex::getBaseBiomeStream);
+        return suits(engine, structure, x, z, IrisComplex::getBaseBiomeStream, complex -> complex.possibleTrueBiomes(x, z));
     }
 
-    private static boolean suits(Engine engine, String structure, int x, int z, Function<IrisComplex, ProceduralStream<IrisBiome>> biomes) {
+    /**
+     * Whether a structure that stands on its shore may reach over a column beside it. Most of them are longer than a beach is
+     * wide. False for a structure that no shore places.
+     */
+    public static boolean reachesPastShore(Engine engine, String structure, int x, int z) {
+        IrisComplex complex = engine.getComplex();
+        return complex != null && scopeIndex(engine).biome() && complex.possibleTrueBiomes(x, z).stream()
+                .anyMatch(biome -> biome.isShore() && places(biome.getStructures(), structure));
+    }
+
+    /**
+     * @param biomes   where the land is
+     * @param surfaces the biomes the column may show
+     */
+    private static boolean suits(Engine engine, String structure, int x, int z, Function<IrisComplex, ProceduralStream<IrisBiome>> biomes,
+                                 Function<IrisComplex, KList<IrisBiome>> surfaces) {
         IrisComplex complex = engine.getComplex();
         if (complex == null) {
             return true;
@@ -80,7 +101,17 @@ public final class StructurePlacementScope {
         if (biome != null && !biome.isLand()) {
             biome = complex.getLandBiomeStream().get(x, z);
         }
-        return placementsAt(engine, index, biome, x, z).stream().anyMatch(placement -> placement.getStructures().contains(structure));
+        return places(placementsAt(engine, index, biome, x, z), structure)
+                || index.biome() && surfaces.apply(complex).stream().anyMatch(surface -> placesOffLand(surface, structure));
+    }
+
+    /** Leaves out what the region and the dimension place there, since the land behind may replace it. */
+    private static boolean placesOffLand(IrisBiome biome, String structure) {
+        return biome != null && !biome.isLand() && places(biome.getStructures(), structure);
+    }
+
+    private static boolean places(KList<IrisStructurePlacement> placements, String structure) {
+        return placements != null && placements.stream().anyMatch(placement -> placement != null && placement.getStructures().contains(structure));
     }
 
     /** The placements that count where these scopes meet, given nearest first. Of those that share a placementId only the nearest does. */

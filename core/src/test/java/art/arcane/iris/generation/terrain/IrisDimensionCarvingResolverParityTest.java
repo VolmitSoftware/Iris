@@ -118,6 +118,69 @@ public class IrisDimensionCarvingResolverParityTest {
     }
 
     @Test
+    public void everyHeightOfABandHasTheBiomeTheBandWasResolvedFor() {
+        for (Fixture fixture : List.of(createFixture(), createMixedDepthFixture())) {
+            for (int variation : new int[]{0, 26}) {
+                IrisDimension dimension = fixture.engine.getDimension();
+                doReturn(variation).when(dimension).getCarvingCeilingVariation();
+                IrisDimensionCarvingResolver.Snapshot snapshot = IrisDimensionCarvingResolver.snapshot(fixture.engine);
+                IrisDimensionCarvingResolver.State scalar = new IrisDimensionCarvingResolver.State();
+                int bands = 0;
+                int heights = 0;
+                for (int x = -48; x <= 48; x += 7) {
+                    for (int from = -90; from <= 360; from += 45) {
+                        HeightBand band = new HeightBand();
+                        IrisBiome biome = snapshot.resolveBiome(x, from, 11, band);
+                        assertTrue(band.contains(from));
+                        bands++;
+                        for (int y = -90; y <= 360; y++) {
+                            if (band.contains(y)) {
+                                heights++;
+                                assertSame("From " + from + " at " + x + "," + y, IrisDimensionCarvingResolver.resolveBiome(
+                                        fixture.engine, x, y, 11, scalar), biome);
+                            }
+                        }
+                    }
+                }
+                assertTrue(heights + " heights in " + bands + " bands", heights > bands * 20);
+            }
+        }
+    }
+
+    @Test
+    public void aBandEndsWhereARootOrAChildStartsAndCoversOneHeightUnderAnExpression() {
+        Fixture fixture = createFixture();
+        IrisDimension dimension = fixture.engine.getDimension();
+        IrisDimensionCarvingEntry parent = spy(dimension.getCarvingEntryIndex().get("root-low"));
+        parent.setWorldYRange(new IrisRange(-64.5, 100.5));
+        parent.setChildRecursionDepth(1);
+        parent.setChildren(new KList<>("child-a"));
+        dimension.getCarvingEntryIndex().get("child-a").setWorldYRange(new IrisRange(-20, 20));
+        CNG generator = mock(CNG.class);
+        doReturn(0.5D).when(generator).noiseFast2D(anyDouble(), anyDouble());
+        doReturn(generator).when(parent).getChildrenGenerator(anyLong(), any(PackRuntime.class));
+        doReturn(new KList<>(List.of(parent))).when(dimension).getCarving();
+        dimension.getCarvingEntryIndex().put("root-low", parent);
+
+        assertBand(fixture, 0, -20, 20);
+        assertBand(fixture, 50, 21, 100);
+        assertBand(fixture, -30, -64, -21);
+        assertBand(fixture, -65, Integer.MIN_VALUE, -65);
+        assertBand(fixture, 200, 101, Integer.MAX_VALUE);
+        parent.getChildStyle().setExpression("live-height");
+        assertBand(fixture, 0, 0, 0);
+    }
+
+    private static void assertBand(Fixture fixture, int y, int lowest, int highest) {
+        HeightBand band = new HeightBand();
+        IrisDimensionCarvingResolver.snapshot(fixture.engine).resolveBiome(7, y, 9, band);
+        assertTrue(band.contains(lowest));
+        assertTrue(band.contains(highest));
+        assertTrue(lowest == Integer.MIN_VALUE || !band.contains(lowest - 1));
+        assertTrue(highest == Integer.MAX_VALUE || !band.contains(highest + 1));
+    }
+
+    @Test
     public void scopedSnapshotsBindReplacementRuntimeWithoutSharingPriorResults() {
         Fixture first = createFixture();
         Fixture replacement = createMixedDepthFixture();
@@ -292,6 +355,44 @@ public class IrisDimensionCarvingResolverParityTest {
         }
 
         verify(generator, times(256)).noiseFast2D(anyDouble(), anyDouble());
+    }
+
+    @Test
+    public void columnsAskedAgainUnderAnotherRootKeepTheirAnswer() {
+        Fixture fixture = createFixture();
+        CNG generator = mock(CNG.class);
+        doAnswer((InvocationOnMock call) -> Math.floorMod((int) (call.<Double>getArgument(0) * 31D + call.<Double>getArgument(1) * 17D), 100) / 100D)
+                .when(generator).noiseFast2D(anyDouble(), anyDouble());
+        List<IrisDimensionCarvingEntry> roots = List.of(
+                spy(fixture.engine.getDimension().getCarvingEntryIndex().get("root-low")),
+                spy(fixture.engine.getDimension().getCarvingEntryIndex().get("root-high")));
+        for (IrisDimensionCarvingEntry root : roots) {
+            root.setChildRecursionDepth(1);
+            doReturn(generator).when(root).getChildrenGenerator(anyLong(), any(PackRuntime.class));
+        }
+        Map<List<Integer>, IrisDimensionCarvingEntry> fresh = new HashMap<>();
+        for (int root = 0; root < roots.size(); root++) {
+            for (int x = -3; x < 19; x++) {
+                for (int z = -3; z < 19; z++) {
+                    fresh.put(List.of(root, x, z), IrisDimensionCarvingResolver.resolveFromRoot(fixture.engine, roots.get(root), x, -1500, z,
+                            new IrisDimensionCarvingResolver.State()));
+                }
+            }
+        }
+        clearInvocations(generator);
+        IrisDimensionCarvingResolver.State state = new IrisDimensionCarvingResolver.State();
+
+        for (int pass = 0; pass < 3; pass++) {
+            for (int root = 0; root < roots.size(); root++) {
+                for (int x = -3; x < 19; x++) {
+                    for (int z = -3; z < 19; z++) {
+                        assertSame(fresh.get(List.of(root, x, z)),
+                                IrisDimensionCarvingResolver.resolveFromRoot(fixture.engine, roots.get(root), x, -1500, z, state));
+                    }
+                }
+            }
+        }
+        verify(generator, times(2 * 22 * 22)).noiseFast2D(anyDouble(), anyDouble());
     }
 
     @Test

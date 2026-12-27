@@ -24,9 +24,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
-import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 public class IrisObjectGlobalScaleTest {
     @Rule
@@ -126,9 +124,7 @@ public class IrisObjectGlobalScaleTest {
         Path snippets = Files.createDirectories(root.resolve("snippet/object-scale"));
         Files.writeString(snippets.resolve("unit.json"), "{}");
         Files.writeString(snippets.resolve("half.json"), "{\"size\":0.5}");
-        IrisData data = mock(IrisData.class, CALLS_REAL_METHODS);
-        when(data.getDataFolder()).thenReturn(root.toFile());
-        Gson loaderGson = new GsonBuilder().registerTypeAdapterFactory(data).create();
+        Gson loaderGson = new GsonBuilder().registerTypeAdapterFactory(IrisData.openRuntime(root.toFile())).create();
         IrisDimension dimension = new IrisDimension().setAllObjectScaleFactor(2D);
         IrisObject origin = new IrisObject(4, 4, 4);
         IrisObjectPlacement unit = loaderGson.fromJson(

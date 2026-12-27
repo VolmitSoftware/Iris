@@ -35,6 +35,12 @@ public final class StructurePlacementMarker {
         return placement + LOOT + encodeKey(loot);
     }
 
+    /** Whether an object wrote the marker on its own, not as a piece of a structure. */
+    public static boolean isObject(String marker) {
+        Decoded decoded = decode(marker);
+        return decoded != null && !decoded.structureAware();
+    }
+
     /** The marker shared by every block of the placement. */
     public static String withoutLoot(String marker) {
         int loot = marker == null ? -1 : lootIndex(marker);

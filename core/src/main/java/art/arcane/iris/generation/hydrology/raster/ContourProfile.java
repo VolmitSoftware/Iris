@@ -1,7 +1,7 @@
 package art.arcane.iris.generation.hydrology.raster;
 
 import art.arcane.iris.generation.hydrology.config.IrisBedShape;
-import art.arcane.iris.generation.hydrology.grid.ValueNoise;
+import art.arcane.iris.generation.hydrology.grid.NoiseLayer;
 import art.arcane.iris.generation.hydrology.water.HydrologyTier;
 
 /**
@@ -101,10 +101,41 @@ final class ContourProfile {
     private static final long SALT_RIM = 0x434f4e52494dL;
     private static final long SALT_BED = 0x434f4e424544L;
 
-    private final long seed;
+    // Every channel and valley stretch beside a column reads the same noise, so each layer remembers its last column.
+    private final NoiseLayer wobbleNoise;
+    private final NoiseLayer bitesNoise;
+    private final NoiseLayer roughNoise;
+    private final NoiseLayer bareNoise;
+    private final NoiseLayer barEdgeNoise;
+    private final NoiseLayer barPatchesNoise;
+    private final NoiseLayer barHeightNoise;
+    private final NoiseLayer gentleNoise;
+    private final NoiseLayer beachNoise;
+    private final NoiseLayer rimNoise;
+    private final NoiseLayer mudNoise;
+    private final NoiseLayer varietyNoise;
+    private final NoiseLayer plainNoise;
+    private final NoiseLayer sidesNoise;
+    private final NoiseLayer bumpsNoise;
+    private final NoiseLayer bedNoise;
 
     ContourProfile(long seed) {
-        this.seed = seed;
+        this.wobbleNoise = new NoiseLayer(seed, SALT_WOBBLE);
+        this.bitesNoise = new NoiseLayer(seed, SALT_BITES);
+        this.roughNoise = RoughStretches.layer(seed);
+        this.bareNoise = new NoiseLayer(seed, SALT_BARE);
+        this.barEdgeNoise = new NoiseLayer(seed, SALT_RIM);
+        this.barPatchesNoise = new NoiseLayer(seed, SALT_BAR_PATCHES);
+        this.barHeightNoise = new NoiseLayer(seed, SALT_BAR_PATCHES);
+        this.gentleNoise = new NoiseLayer(seed, SALT_GENTLE);
+        this.beachNoise = new NoiseLayer(seed, SALT_BEACH);
+        this.rimNoise = new NoiseLayer(seed, SALT_RIM);
+        this.mudNoise = new NoiseLayer(seed, SALT_MUD);
+        this.varietyNoise = new NoiseLayer(seed, SALT_VARIETY);
+        this.plainNoise = new NoiseLayer(seed, SALT_PLAIN);
+        this.sidesNoise = new NoiseLayer(seed, SALT_SIDES);
+        this.bumpsNoise = new NoiseLayer(seed, SALT_BUMPS);
+        this.bedNoise = new NoiseLayer(seed, SALT_BED);
     }
 
     /**
@@ -128,33 +159,33 @@ final class ContourProfile {
         double low = 1D - smoothStep(above / HIGH_GROUND);
         double perched = smoothStep((-above - PERCH_START) / PERCH_SPAN);
         double spread = 1D + (contour.spread() - 1D) * low * (1D - perched);
-        double swing = 1D + contour.wobble() * ValueNoise.at(seed, SALT_WOBBLE, site.x(), site.z(), swingScale(site.tier()));
+        double swing = 1D + contour.wobble() * wobbleNoise.at(site.x(), site.z(), swingScale(site.tier()));
         double bend = 1D - barShare(site) + OUTER_SCOUR * Math.max(0D, -site.inside());
-        double bites = brokenness(site) * (1D - barShare(site)) * ValueNoise.at(seed, SALT_BITES, site.x(), site.z(), BITE_SCALE);
+        double bites = brokenness(site) * (1D - barShare(site)) * bitesNoise.at(site.x(), site.z(), BITE_SCALE);
         return Math.max(MIN_EDGE, site.halfWidth() * spread * swing * bend + bites);
     }
 
     /** Blocks the shoreline may jump here: the tier's roughness along rough stretches, 0 along calm ones, less where the channel is narrow. */
     private double brokenness(Site site) {
         double roughness = Math.min(site.tier().form().contour().roughness(), MAX_BITE_PER_WIDTH * site.halfWidth());
-        return roughness == 0D ? 0D : roughness * RoughStretches.at(seed, site.x(), site.z());
+        return roughness == 0D ? 0D : roughness * RoughStretches.at(roughNoise, site.x(), site.z());
     }
 
     /** Blocks of bare ground behind a broken shoreline, in patches. */
     double bareWidth(Site site) {
         double brokenness = brokenness(site);
-        return brokenness == 0D ? 0D : brokenness * (BARE_WIDTH + BARE_SWING * ValueNoise.at(seed, SALT_BARE, site.x(), site.z(), BITE_SCALE));
+        return brokenness == 0D ? 0D : brokenness * (BARE_WIDTH + BARE_SWING * bareNoise.at(site.x(), site.z(), BITE_SCALE));
     }
 
     /** Blocks of dry bar between the water and the bank behind it, 0 where this tier or bend has none. */
     double barWidth(Site site) {
         double width = BAR_INLAND * site.halfWidth() * barShare(site);
-        return width < BAR_MIN_WIDTH ? 0D : width + BAR_EDGE_SWING * ValueNoise.at(seed, SALT_RIM, site.x(), site.z(), RIM_SCALE);
+        return width < BAR_MIN_WIDTH ? 0D : width + BAR_EDGE_SWING * barEdgeNoise.at(site.x(), site.z(), RIM_SCALE);
     }
 
     /** Whether a bar shows bare gravel this share of its width from the water; its landward half breaks up into the bank behind it. */
     boolean bareBar(Site site, double share) {
-        double patch = (1D + ValueNoise.at(seed, SALT_BAR_PATCHES, site.x(), site.z(), BITE_SCALE)) / 2D;
+        double patch = (1D + barPatchesNoise.at(site.x(), site.z(), BITE_SCALE)) / 2D;
         return share <= 1D - BAR_OVERGROWN * patch;
     }
 
@@ -164,36 +195,40 @@ final class ContourProfile {
         if (gap >= width) {
             return 0D;
         }
-        double height = Math.min(BAR_CREST, BAR_CREST_PER_BLOCK * width) * (1D + BAR_CREST_SWING * ValueNoise.at(seed, SALT_BAR_PATCHES, site.z(), site.x(), RIM_SCALE));
+        double height = Math.min(BAR_CREST, BAR_CREST_PER_BLOCK * width) * (1D + BAR_CREST_SWING * barHeightNoise.at(site.z(), site.x(), RIM_SCALE));
         return height * Math.sin(Math.PI * gap / width);
     }
 
     /** 1 where the bank slides into the water, 0 where it ends in a step. Outer banks are cut steep, straights alternate. */
     private double gentleness(Site site) {
-        double drawn = GENTLE + GENTLE_SWING * ValueNoise.at(seed, SALT_GENTLE, site.x(), site.z(), GENTLE_SCALE);
+        double drawn = GENTLE + GENTLE_SWING * gentleNoise.at(site.x(), site.z(), GENTLE_SCALE);
         return Math.clamp(drawn + Math.max(0D, site.inside()), 0D, 1D) * (1D - smoothStep(-site.inside() / FULLY_CUT_OUTSIDE));
     }
 
     /** Blocks of gravel along a gentle shore, in patches. */
     double beachWidth(Site site) {
-        return BEACH_WIDTH * gentleness(site) * ValueNoise.at(seed, SALT_BEACH, site.x(), site.z(), BEACH_SCALE);
+        return BEACH_WIDTH * gentleness(site) * beachNoise.at(site.x(), site.z(), BEACH_SCALE);
     }
 
     double rimWidth(Site site) {
-        return RIM_WIDTH + RIM_SWING * ValueNoise.at(seed, SALT_RIM, site.z(), site.x(), RIM_SCALE);
+        return RIM_WIDTH + RIM_SWING * rimNoise.at(site.z(), site.x(), RIM_SCALE);
     }
 
     /** Blocks of muddy shore, in patches where slow water lies in flat land. */
     double mudWidth(Site site, double slope) {
         double flat = 1D - smoothStep(slope / MUD_MAX_SLOPE);
-        return MUD_WIDTH * flat * (ValueNoise.at(seed, SALT_MUD, site.x(), site.z(), MUD_SCALE) - MUD_MIN_NOISE);
+        return MUD_WIDTH * flat * (mudNoise.at(site.x(), site.z(), MUD_SCALE) - MUD_MIN_NOISE);
     }
 
-    /** The ground this channel wants {@code gap} blocks outside its water, never above the natural ground. */
-    double bank(Site site, double gap, Land land, double floodplain, double reach) {
+    /**
+     * The ground this channel wants {@code gap} blocks outside its water, never above the natural ground.
+     *
+     * @param sides what {@link #valley} returns for the same place
+     */
+    double bank(Site site, double gap, Land land, double sides, double reach) {
         double floor = site.tier().form().hasValley() ? level(site, gap) : site.head();
         double shoulder = SHOULDER * smoothStep(gap / SHOULDER_BLEND);
-        double shaped = Math.max(softMin(valley(site, gap, land, floodplain), land.exact(), shoulder), Math.min(land.exact(), floor));
+        double shaped = Math.max(softMin(sides, land.exact(), shoulder), Math.min(land.exact(), floor));
         return land.exact() + kept(gap, reach) * (shaped - land.exact());
     }
 
@@ -206,7 +241,7 @@ final class ContourProfile {
     double valley(Site site, double gap, Land land, double floodplain) {
         double inner = Math.max(0D, site.inside());
         double outer = Math.max(0D, -site.inside());
-        double variety = ValueNoise.at(seed, SALT_VARIETY, site.x(), site.z(), swingScale(site.tier()));
+        double variety = varietyNoise.at(site.x(), site.z(), swingScale(site.tier()));
         double foot = Math.max(0D, FOOT - FOOT_LOST_INSIDE * inner + FOOT_GAINED_OUTSIDE * outer + FOOT_VARIETY * variety) * (1D - gentleness(site))
                 + barCrest(site, gap);
         double rise = Math.clamp(RISE_PER_SLOPE * land.slope(), MIN_RISE, MAX_RISE) * (1D - RISE_LOST_INSIDE * inner + RISE_GAINED_OUTSIDE * outer)
@@ -223,7 +258,7 @@ final class ContourProfile {
     /** Blocks of flat valley floor beside a channel whose valley is sized for this half-width. */
     double valleyPlain(Site site, Land land, double width) {
         HydrologyTier.Valley valley = site.tier().form().valley();
-        double drawn = Math.exp(PLAIN_VARIETY * valley.variation() * ValueNoise.at(seed, SALT_PLAIN, site.x(), site.z(), PLAIN_SCALE));
+        double drawn = Math.exp(PLAIN_VARIETY * valley.variation() * plainNoise.at(site.x(), site.z(), PLAIN_SCALE));
         return (valley.plain() + valley.plainPerWidth() * width) * drawn * (1D - PLAIN_LOST_ON_STEEP * steepness(site, land));
     }
 
@@ -234,7 +269,7 @@ final class ContourProfile {
 
     private double valleyRise(Site site, Land land) {
         HydrologyTier.Valley valley = site.tier().form().valley();
-        double drawn = Math.exp(SIDE_VARIETY * valley.variation() * ValueNoise.at(seed, SALT_SIDES, site.x(), site.z(), SIDE_SCALE));
+        double drawn = Math.exp(SIDE_VARIETY * valley.variation() * sidesNoise.at(site.x(), site.z(), SIDE_SCALE));
         return valley.slope() * drawn * (1D + SIDE_GAINED_ON_STEEP * steepness(site, land));
     }
 
@@ -268,7 +303,7 @@ final class ContourProfile {
     private double bumps(Site site, double gap) {
         double brokenness = gap >= BUMP_REACH ? 0D : brokenness(site);
         return brokenness == 0D ? 0D : BUMP_SHARE * brokenness * (1D - smoothStep(gap / BUMP_REACH))
-                * ValueNoise.at(seed, SALT_BUMPS, site.x(), site.z(), BITE_SCALE);
+                * bumpsNoise.at(site.x(), site.z(), BITE_SCALE);
     }
 
     /**
@@ -291,7 +326,7 @@ final class ContourProfile {
         HydrologyTier.Bed bed = tier.form().bed();
         double u = Math.clamp(across, 0D, 1D);
         double shape = bed.shape() == IrisBedShape.SHALLOW ? 1D - smoothStep(u) : 1D - u * u;
-        double cut = depth * shape + bed.noise() * ValueNoise.at(seed, SALT_BED, x, z, BED_SCALE);
+        double cut = depth * shape + bed.noise() * bedNoise.at(x, z, BED_SCALE);
         return (int) Math.max(1L, Math.round(cut));
     }
 
@@ -301,7 +336,7 @@ final class ContourProfile {
         if (strength == 0f) {
             return cut;
         }
-        return (int) Math.max(1L, Math.round(cut + strength * ValueNoise.at(seed, SALT_BED, x, z, BED_SCALE)));
+        return (int) Math.max(1L, Math.round(cut + strength * bedNoise.at(x, z, BED_SCALE)));
     }
 
     /** The smaller of two values with the corner between them rounded over {@code blend}. */

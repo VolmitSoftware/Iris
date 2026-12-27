@@ -34,8 +34,12 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Random;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -355,6 +359,46 @@ public class GroundWriterTest {
         assertEquals("false", property(1, 72, "up"));
         assertEquals("true", property(0, 72, "up"));
         assertEquals("none", property(0, 72, "west"));
+    }
+
+    @Test
+    public void chunksThatGenerateInAnyOrderShapeTheSameGround() {
+        Random random = new Random(3);
+        GroundFence fence = new GroundFence(palette("oak_fence"), 1);
+        for (int x = -30; x <= 30; x++) {
+            for (int z = -30; z <= 30; z++) {
+                if (random.nextInt(3) > 0) {
+                    works.set(x, z, new GroundColumn(66 + random.nextInt(9), random.nextInt(4) == 0 ? Kind.DECK : Kind.GROUND,
+                            random.nextBoolean() ? GroundSurface.NATURAL : GroundSurface.paved(palette("gravel")), 3, random.nextInt(4) == 0 ? fence : null));
+                }
+                if (random.nextInt(9) == 0) {
+                    works.raise(x, z, new GroundRun(72, 75, palette("stone_bricks"), BlockShape.FULL, 0));
+                }
+                if (random.nextInt(4) == 0) {
+                    land.set(x, 70 + random.nextInt(8), z, "minecraft:oak_leaves");
+                }
+            }
+        }
+        works.keepAround(3, new LayoutBounds(-33, -33, 32, 32));
+        Map<Long, String> trees = new HashMap<>(land.written);
+        LayoutTerrain hills = SampleLand.hills(5);
+        write(hills);
+        Map<Long, String> whole = new HashMap<>(land.written);
+        Map<Long, GroundFinish> finished = new HashMap<>(land.finished);
+        List<LayoutBounds> parts = new ArrayList<>();
+        works.chunks().forEach((long chunk) -> parts.add(new LayoutBounds(GroundWorks.x(chunk) << 4, GroundWorks.z(chunk) << 4, GroundWorks.x(chunk) << 4 | 15, GroundWorks.z(chunk) << 4 | 15)));
+        assertEquals("from -3 to 2 both ways", 36, parts.size());
+
+        for (int turn = 0; turn < 4; turn++) {
+            Collections.shuffle(parts, random);
+            land.written.clear();
+            land.written.putAll(trees);
+            land.finished.clear();
+            parts.forEach(part -> GroundWriter.write(MockPackData.create(), works, hills, land, 11, part));
+
+            assertEquals(whole, land.written);
+            assertEquals(finished, land.finished);
+        }
     }
 
     private String property(int x, int y, String name) {

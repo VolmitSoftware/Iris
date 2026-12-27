@@ -589,13 +589,13 @@ public final class TidalPlanner {
 
     private int clearHead(float[] xs, float[] zs, long shape, ShapedNetwork network) {
         float[] distance = ReachShaper.distances(xs, zs);
-        float[] widths = widths(shape, distance);
+        ArmCourse course = new ArmCourse(xs, zs, widths(shape, distance), distance);
         float keep = 0f;
         for (Reach river : network.reaches()) {
             float band = Math.min(river.tier().bankBand(), CLEARANCE_BAND) + CLEARANCE_MARGIN;
             for (int segment = 0; segment < river.xs().length; segment++) {
                 float apart = river.grade()[segment] - settings.seaLevel() <= LOW_RIVER ? CLEARANCE_MARGIN + LOW_RIVER_BAND : band;
-                keep = Math.max(keep, blocked(xs, zs, widths, distance, river.xs()[segment], river.zs()[segment], river.halfWidth()[segment] + apart));
+                keep = Math.max(keep, course.blocked(river.xs()[segment], river.zs()[segment], river.halfWidth()[segment] + apart));
             }
         }
         for (Pond pond : network.ponds()) {
@@ -604,7 +604,7 @@ public final class TidalPlanner {
             for (int j = 0; j < mask.depth(); j++) {
                 for (int i = 0; i < mask.width(); i++) {
                     if (mask.node(i, j)) {
-                        keep = Math.max(keep, blocked(xs, zs, widths, distance, mask.originX() + i * mask.step(), mask.originZ() + j * mask.step(), radius));
+                        keep = Math.max(keep, course.blocked(mask.originX() + i * mask.step(), mask.originZ() + j * mask.step(), radius));
                     }
                 }
             }
@@ -617,18 +617,6 @@ public final class TidalPlanner {
             head++;
         }
         return head;
-    }
-
-    private static float blocked(float[] xs, float[] zs, float[] widths, float[] distance, float x, float z, float radius) {
-        for (int point = xs.length - 1; point >= 0; point--) {
-            float gap = widths[point] + radius;
-            float dx = xs[point] - x;
-            float dz = zs[point] - z;
-            if (dx * dx + dz * dz < gap * gap) {
-                return distance[point] + radius + widths[point];
-            }
-        }
-        return 0f;
     }
 
     private Reach reach(long id, long shape, float[] xs, float[] zs) {

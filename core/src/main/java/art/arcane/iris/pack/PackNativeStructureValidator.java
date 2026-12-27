@@ -115,16 +115,24 @@ final class PackNativeStructureValidator {
                                     + structureKey + "'.");
                             continue;
                         }
-                        String vanillaSource = structure.optString("vanillaSource", "").trim();
-                        if (!PackValidator.RESOURCE_KEY_PATTERN.matcher(vanillaSource).matches()) {
+                        if (!standsInForOne(structure.optJSONArray("standsInFor"))) {
                             blockingErrors.add("Dimension '" + resourceKey + "' structures[" + placementIndex
                                     + "] requests REPLACE_SOURCE for structure '" + structureKey
-                                    + "', but its vanillaSource is not a valid namespaced registry key.");
+                                    + "', but its standsInFor names no valid namespaced registry key.");
                         }
                     }
                 }
             }
         }
         return blockingErrors;
+    }
+
+    private static boolean standsInForOne(JSONArray sources) {
+        for (int index = 0; sources != null && index < sources.length(); index++) {
+            if (PackValidator.RESOURCE_KEY_PATTERN.matcher(sources.optString(index, "")).matches()) {
+                return true;
+            }
+        }
+        return false;
     }
 }

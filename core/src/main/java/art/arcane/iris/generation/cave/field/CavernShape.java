@@ -20,7 +20,10 @@ package art.arcane.iris.generation.cave.field;
 
 import art.arcane.iris.generation.cave.CaveCavern;
 import art.arcane.iris.generation.cave.CavePillars;
+import art.arcane.iris.generation.cave.field.ChunkPillars.Cut;
 import art.arcane.iris.generation.noise.IrisGeneratorStyle;
+
+import java.util.stream.IntStream;
 
 /**
  * Caverns: the rooms where one slow field rises above a threshold. Pillars stand where a second field peaks: there the
@@ -41,6 +44,7 @@ import art.arcane.iris.generation.noise.IrisGeneratorStyle;
 final class CavernShape extends LatticeShape {
     private static final int ROOMS = 0;
     private static final int NOT_READ = -1;
+    private static final int[] NO_FIELDS = new int[0];
     /** A room is the part of a feature above the threshold, which is narrower than the feature itself. */
     private static final double FEATURE_BLOCKS_PER_ROOM_BLOCK = 1.6D;
     /** Closing a cavern takes a little more than its most open spot, so nothing is left at the very edge of its limits. */
@@ -81,6 +85,7 @@ final class CavernShape extends LatticeShape {
     private final int pillarMiddleField;
     private final int pillarFootField;
     private final int[] gateFields;
+    private final int[] detailFields;
     private final int fieldCount;
 
     CavernShape(CaveNoise noise, CaveCavern cavern, PillarStands.Heights heights) {
@@ -115,6 +120,7 @@ final class CavernShape extends LatticeShape {
             this.pillarField = NOT_READ;
             this.pillarMiddleField = NOT_READ;
             this.pillarFootField = NOT_READ;
+            this.detailFields = NO_FIELDS;
             this.fieldCount = nextField;
             return;
         }
@@ -134,6 +140,7 @@ final class CavernShape extends LatticeShape {
         boolean thresholdsAtPoints = pillarsChangeWithHeight && pillarSizeVaries;
         this.pillarMiddleField = thresholdsAtPoints ? nextField++ : NOT_READ;
         this.pillarFootField = thresholdsAtPoints ? nextField++ : NOT_READ;
+        this.detailFields = IntStream.of(pillarField, pillarMiddleField, pillarFootField).filter(field -> field != NOT_READ).toArray();
         this.fieldCount = nextField;
     }
 
@@ -215,12 +222,24 @@ final class CavernShape extends LatticeShape {
 
     /** A cell no room reaches is ruled out before its pillars are read. */
     @Override
-    protected int[] gateFields() {
-        return gateFields;
+    protected int[] fieldsOf(Stage stage) {
+        return switch (stage) {
+            case GATE -> gateFields;
+            case BODY -> NO_FIELDS;
+            case DETAIL -> detailFields;
+        };
     }
 
     @Override
-    protected void readGateFields(int x, int y, int z, double[] values) {
+    protected void readFields(Stage stage, int x, int y, int z, double[] values) {
+        if (stage == Stage.GATE) {
+            readRoom(x, y, z, values);
+        } else {
+            readPillars(x, y, z, values);
+        }
+    }
+
+    private void readRoom(int x, int y, int z, double[] values) {
         double room = rooms.at(x, y, z);
         if (mostOpenField == NOT_READ) {
             values[ROOMS] = room;
@@ -236,8 +255,7 @@ final class CavernShape extends LatticeShape {
         return pass.cell(ROOMS).highest() > threshold;
     }
 
-    @Override
-    protected void readFields(int x, int y, int z, double[] values) {
+    private void readPillars(int x, int y, int z, double[] values) {
         if (pillarField != NOT_READ) {
             values[pillarField] = pillars.at(x, y, z);
         }
@@ -247,36 +265,79 @@ final class CavernShape extends LatticeShape {
         }
     }
 
+    /** The limits only ever close a room further, so a block at or under the threshold is rock whatever they say. */
     @Override
-    protected boolean mayCarveIn(Pass pass) {
-        return true;
+    protected long blocksWithin(Pass pass) {
+        double[] room = pass.cell(ROOMS).atBlocks();
+        long blocks = 0L;
+        for (int block = 0; block < LatticeCell.BLOCKS; block++) {
+            blocks |= (room[block] > threshold ? 1L : 0L) << block;
+        }
+        return blocks;
     }
 
     @Override
-    protected Cut cutAt(Pass pass, int stepX, int stepZ, double shareY, double openness, int column) {
-        double mostOpenHere = mostOpenField == NOT_READ ? mostOpen : pass.cell(mostOpenField).at(stepX, stepZ, shareY);
-        double ownOpenness = pass.ownOpenness();
-        double open = pass.cell(ROOMS).at(stepX, stepZ, shareY) - threshold - ((1D - ownOpenness) * mostOpenHere * CLOSING_MARGIN);
-        if (stepHeight > 0 && open > 0D && !pass.opensDownToGround(column)) {
-            return Cut.ROCK;
+    protected void carveCell(Pass pass, long blocks, CaveLimits limits, CarveSink sink) {
+        boolean free = pass.isFree(limits);
+        boolean hasTerraces = stepHeight > 0;
+        double[] room = pass.cell(ROOMS).atBlocks();
+        double[] mostOpenAt = mostOpenField == NOT_READ ? null : pass.cell(mostOpenField).atBlocks();
+        int groundLoadedFor = Integer.MIN_VALUE;
+        boolean hasGround = false;
+        for (long left = blocks; left != 0L; left &= left - 1L) {
+            int block = Long.numberOfTrailingZeros(left);
+            int column = pass.columnOf(block);
+            int y = pass.heightOf(block);
+            double ownOpenness = free ? 1D : limits.openness(column, y);
+            if (ownOpenness <= 0D) {
+                continue;
+            }
+            double openness = free ? 1D : ownOpenness * limits.shareLeftByWater(column, y);
+            // A terrace over the water still has to find its ground down here.
+            if (openness <= 0D && !hasTerraces) {
+                continue;
+            }
+            double mostOpenHere = mostOpenAt == null ? mostOpen : mostOpenAt[block];
+            double open = room[block] - threshold - ((1D - ownOpenness) * mostOpenHere * CLOSING_MARGIN);
+            if (hasTerraces && open > 0D) {
+                if (y != groundLoadedFor) {
+                    groundLoadedFor = y;
+                    hasGround = pass.loadGround(this, y, y < limits.lowestY() ? y : groundUnder(y));
+                }
+                if (!pass.opensDownToGround(column, y)) {
+                    continue;
+                }
+                if (hasGround) {
+                    double mostOpenGround = mostOpenAt == null ? mostOpen : pass.ground(mostOpenField, block);
+                    open = Math.min(open, pass.ground(ROOMS, block) - threshold
+                            - ((1D - pass.groundOpenness(limits, column)) * mostOpenGround * CLOSING_MARGIN));
+                }
+            }
+            // Water caves close the room block by block, so the terraces over the water stay as they are.
+            open -= (ownOpenness - openness) * mostOpenHere * CLOSING_MARGIN;
+            if (open <= 0D || openness <= 0D || y < limits.lowestY()) {
+                continue;
+            }
+            int localX = column >> 4;
+            int localZ = column & 15;
+            switch (leftByPillars(pass, block, column, y, open, mostOpenHere)) {
+                case OPEN -> sink.carve(localX, y, localZ);
+                case OPEN_BY_PILLAR -> sink.carveByPillar(localX, y, localZ);
+                case PILLAR -> sink.stand(localX, y, localZ, true);
+                case PILLAR_FOOT -> sink.stand(localX, y, localZ, false);
+            }
         }
-        if (open > 0D && pass.hasGround()) {
-            double mostOpenGround = mostOpenField == NOT_READ ? mostOpen : pass.ground(mostOpenField, stepX, stepZ);
-            open = Math.min(open, pass.ground(ROOMS, stepX, stepZ) - threshold - ((1D - pass.groundOpenness()) * mostOpenGround * CLOSING_MARGIN));
-        }
-        // Water caves close the room block by block, so the terraces over the water stay as they are.
-        open -= (ownOpenness - openness) * mostOpenHere * CLOSING_MARGIN;
-        if (open <= 0D) {
-            return Cut.ROCK;
-        }
+    }
+
+    private Cut leftByPillars(Pass pass, int block, int column, int y, double open, double mostOpenHere) {
         if (stands != null) {
-            return pass.pillars().cutAt(column, pass.y());
+            return pass.pillars().cutAt(column, y);
         }
         if (pillars == null) {
             return Cut.OPEN;
         }
         double strength = pillarsChangeWithHeight
-                ? pointPillarStrength(pass, stepX, stepZ, shareY)
+                ? pointPillarStrength(pass, block)
                 : columnPillarStrength(pass, column);
         if (open > strength * mostOpenHere) {
             return pillarsArePainted && strength > NO_PILLAR ? Cut.OPEN_BY_PILLAR : Cut.OPEN;
@@ -284,12 +345,12 @@ final class CavernShape extends LatticeShape {
         return strength >= BEARING_STRENGTH ? Cut.PILLAR : Cut.PILLAR_FOOT;
     }
 
-    private double pointPillarStrength(Pass pass, int stepX, int stepZ, double shareY) {
-        double value = pass.cell(pillarField).at(stepX, stepZ, shareY);
+    private double pointPillarStrength(Pass pass, int block) {
+        double value = pass.cell(pillarField).atBlocks()[block];
         if (pillarMiddleField == NOT_READ) {
             return pillarStrength(value, pillarMiddle, pillarFoot);
         }
-        return pillarStrength(value, pass.cell(pillarMiddleField).at(stepX, stepZ, shareY), pass.cell(pillarFootField).at(stepX, stepZ, shareY));
+        return pillarStrength(value, pass.cell(pillarMiddleField).atBlocks()[block], pass.cell(pillarFootField).atBlocks()[block]);
     }
 
     /** {@link #pillarStrength} of a straight pillar, read once per column of the chunk. */

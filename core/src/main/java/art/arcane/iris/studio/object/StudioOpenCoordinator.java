@@ -1,5 +1,8 @@
 package art.arcane.iris.studio.object;
 
+import art.arcane.iris.world.runtime.EntryArea;
+import art.arcane.iris.world.runtime.EntryChunkRequests;
+import art.arcane.iris.world.runtime.EntryTerrain;
 import art.arcane.iris.world.runtime.TransientWorldCleanupSupport;
 import art.arcane.iris.world.runtime.WorldDeletionQueue;
 import art.arcane.iris.world.runtime.WorldRuntimeControlService;
@@ -29,6 +32,7 @@ import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
+import org.jetbrains.annotations.Nullable;
 
 import java.io.File;
 import java.io.IOException;
@@ -48,6 +52,7 @@ import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -136,16 +141,14 @@ public final class StudioOpenCoordinator {
         try {
             long openStart = System.nanoTime();
             long t = openStart;
-            updateStage(request, "resolve_dimension", 0.04D);
+            updateStage(request, "resolve_dimension", 0.01D);
             if (IrisToolbelt.getDimension(request.dimensionKey()) == null) {
                 throw new IrisException("Dimension cannot be found for id " + request.dimensionKey() + ".");
             }
 
-            updateStage(request, "prepare_world_pack", 0.10D);
             cleanupStaleTransientWorlds(request.worldName());
             t = logStudioPhase(request, "resolve_dimension_and_cleanup", t, openStart);
 
-            updateStage(request, "install_datapacks", 0.18D);
             IrisCreator creator = IrisToolbelt.createWorld()
                     .seed(request.seed())
                     .sender(request.sender())
@@ -153,7 +156,7 @@ public final class StudioOpenCoordinator {
                     .name(request.worldName())
                     .dimension(request.dimensionKey())
                     .datapackPreparation(request.openKind().datapackPreparation())
-                    .studioProgressConsumer((progress, stage) -> updateStage(request, mapCreatorStage(stage), progress))
+                    .studioProgressConsumer((progress, stage) -> updateStage(request, stage, progress))
                     .studioTimingConsumer((phase, duration) -> logMeasuredStudioPhase(request, phase, duration));
             world = creator.create();
             t = logStudioPhase(request, "create_world_total", t, openStart);
@@ -162,41 +165,33 @@ public final class StudioOpenCoordinator {
                 throw new IllegalStateException("Studio runtime provider is unavailable for world \"" + request.worldName() + "\".");
             }
             World entryWorld = world;
-            PlatformChunkGenerator entryProvider = provider;
-            entryBootstrap = endStudioEntryBootstrap(entryWorld, entryProvider);
-
-            updateStage(request, "apply_world_rules", 0.72D);
-            final World rulesWorld = world;
+            updateStage(request, "prepare_generator", 0.46D);
+            entryBootstrap = endStudioEntryBootstrap(entryWorld, provider);
             CompletableFuture<Boolean> rulesApplied =
-                    J.sfut(() -> WorldRuntimeControlService.get().applyStudioWorldRules(rulesWorld));
+                    J.sfut(() -> WorldRuntimeControlService.get().applyStudioWorldRules(entryWorld));
+            WorldRuntimeControlService.get().prepareGenerator(entryWorld);
+            if (provider.getEngine() instanceof IrisEngine irisEngine) {
+                irisEngine.awaitGenerationCacheWarm();
+            }
+            entryBootstrap.get();
             if (rulesApplied != null) {
                 rulesApplied.get();
             }
-            t = logStudioPhase(request, "apply_world_rules", t, openStart);
-
-            updateStage(request, "prepare_generator", 0.78D);
-            WorldRuntimeControlService.get().prepareGenerator(world);
             t = logStudioPhase(request, "prepare_generator", t, openStart);
 
-            Location entryAnchor = WorldRuntimeControlService.get().resolveEntryAnchor(world);
-            if (entryAnchor == null) {
+            boolean playerEnters = request.playerName() != null && !request.playerName().isBlank();
+            if (playerEnters) {
+                generateEntry(request, entryWorld, (BukkitChunkGenerator) provider);
+                t = logStudioPhase(request, "generate_entry", t, openStart);
+            }
+
+            Location entryLocation = WorldRuntimeControlService.get().resolveEntryAnchor(world);
+            if (entryLocation == null) {
                 throw new IllegalStateException("Studio entry anchor could not be resolved.");
             }
             t = logStudioPhase(request, "resolve_entry_anchor", t, openStart);
 
-            updateStage(request, "prepare_structure_rings", 0.79D);
-            entryBootstrap.get();
-            t = logStudioPhase(request, "prepare_structure_rings", t, openStart);
-
-            updateStage(request, "prepare_generation_caches", 0.88D);
-            if (entryProvider.getEngine() instanceof IrisEngine irisEngine) {
-                irisEngine.awaitGenerationCacheWarm();
-            }
-            t = logStudioPhase(request, "prepare_generation_caches", t, openStart);
-
-            Location entryLocation = entryAnchor;
-
-            if (request.playerName() != null && !request.playerName().isBlank()) {
+            if (playerEnters) {
                 updateStage(request, "teleport_player", 0.96D);
                 Player player = resolvePlayer(request.playerName());
                 if (player == null) {
@@ -255,7 +250,6 @@ public final class StudioOpenCoordinator {
             abandonStudioEntryBootstrap(world, e);
             IrisLogging.reportError("Studio open failed for world \"" + request.worldName() + "\".", e);
             if (!request.retainOnFailure()) {
-                updateStage(request, "cleanup", 1.00D);
                 if (LifecycleOperationCoordinator.get()
                         .active(LifecycleOperationCoordinator.Domain.SERVER_LIFECYCLE)
                         .isPresent()) {
@@ -279,6 +273,18 @@ public final class StudioOpenCoordinator {
             }
             future.completeExceptionally(e);
         }
+    }
+
+    /** Before the teleport, which would generate them too but could not tell how far they are. */
+    private void generateEntry(StudioOpenRequest request, World world, BukkitChunkGenerator generator)
+            throws InterruptedException, ExecutionException, TimeoutException {
+        Location spawn = generator.getInitialSpawnLocation(world);
+        EntryArea area = EntryArea.seenFrom(spawn.getBlockX(), spawn.getBlockZ());
+        EntryTerrain terrain = EntryTerrain.prepare(generator.getEngine(), area);
+        EntryTerrain.await(EntryChunkRequests.request(world, area), () -> terrain,
+                (EntryTerrain.Progress entry) -> request.report(new StudioOpenProgress(
+                        0.50D + 0.45D * entry.fraction(), "generate_chunks", entry)),
+                EntryTerrain.TIMEOUT_SECONDS, TimeUnit.SECONDS);
     }
 
     private void deferFailedOpenCleanupToRestart(
@@ -695,24 +701,7 @@ public final class StudioOpenCoordinator {
     }
 
     private void updateStage(StudioOpenRequest request, String stage, double progress) {
-        if (request.progressConsumer() != null) {
-            request.progressConsumer().accept(new StudioOpenProgress(progress, stage));
-        }
-    }
-
-    private String mapCreatorStage(String stage) {
-        if (stage == null || stage.isBlank()) {
-            return "create_world";
-        }
-
-        String normalized = stage.trim().toLowerCase();
-        return switch (normalized) {
-            case "resolve_dimension", "resolving dimension" -> "resolve_dimension";
-            case "prepare_world_pack", "preparing world pack" -> "prepare_world_pack";
-            case "install_datapacks", "installing datapacks", "datapacks ready" -> "install_datapacks";
-            case "create_world", "creating world", "world created" -> "create_world";
-            default -> normalized.replace(' ', '_');
-        };
+        request.report(new StudioOpenProgress(progress, stage, null));
     }
 
     private static Throwable unwrapFailure(Throwable throwable) {
@@ -777,6 +766,12 @@ public final class StudioOpenCoordinator {
             }
         }
 
+        private void report(StudioOpenProgress progress) {
+            if (progressConsumer != null) {
+                progressConsumer.accept(progress);
+            }
+        }
+
         public static StudioOpenRequest studioProject(
                 IrisProject project,
                 VolmitSender sender,
@@ -836,7 +831,8 @@ public final class StudioOpenCoordinator {
         }
     }
 
-    public record StudioOpenProgress(double progress, String stage) {
+    /** @param entry the terrain around the entry point while it is generated, otherwise null */
+    public record StudioOpenProgress(double progress, String stage, @Nullable EntryTerrain.Progress entry) {
     }
 
     public record StudioOpenResult(World world, Location entryLocation) {

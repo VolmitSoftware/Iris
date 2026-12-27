@@ -59,16 +59,6 @@ public class DecayControlPlacer implements IObjectPlacer {
     }
 
     @Override
-    public boolean beginCovered(BlockPosition position) {
-        return delegate.beginCovered(position);
-    }
-
-    @Override
-    public void endCovered() {
-        delegate.endCovered();
-    }
-
-    @Override
     public NativeBlockState getTerrain(int x, int y, int z) {
         return delegate.getTerrain(x, y, z);
     }

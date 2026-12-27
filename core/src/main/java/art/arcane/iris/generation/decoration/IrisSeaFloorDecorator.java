@@ -18,6 +18,7 @@
 
 package art.arcane.iris.generation.decoration;
 
+import art.arcane.iris.generation.block.B;
 import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.biome.IrisBiome;
@@ -65,7 +66,7 @@ public class IrisSeaFloorDecorator extends IrisEngineDecorator {
                 return;
             }
             NativeBlockState block = decorator.getBlockData100(biome, partRNG, realX, height, realZ, runtime);
-            if (block != null) {
+            if (block != null && !B.isAir(block)) {
                 data.set(x, height, z, block);
             }
             return;
@@ -82,7 +83,10 @@ public class IrisSeaFloorDecorator extends IrisEngineDecorator {
             if (block == null) {
                 break;
             }
-            data.set(x, h, z, block);
+            // Packs list air for "nothing here", which is water below the surface.
+            if (!B.isAir(block)) {
+                data.set(x, h, z, block);
+            }
         }
     }
 }

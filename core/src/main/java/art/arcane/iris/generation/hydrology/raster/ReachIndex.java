@@ -31,6 +31,8 @@ public final class ReachIndex {
     private final Map<Long, List<Reach>> feeders;
     private final Map<Long, Reach> byId;
     private final Map<Long, List<Pond>> outlets;
+    private final List<Reach> leaving;
+    private final List<Pond> spilling;
 
     private ReachIndex(WindowKey window, List<Reach> reaches, List<Pond> ponds) {
         this.reaches = List.copyOf(reaches);
@@ -60,6 +62,8 @@ public final class ReachIndex {
         this.feeders = feeders(this.reaches);
         this.byId = byId(window, this.reaches);
         this.outlets = outlets(this.ponds);
+        this.leaving = this.reaches.stream().filter(reach -> reach.downstreamId() != 0L && !byId.containsKey(reach.downstreamId())).toList();
+        this.spilling = this.ponds.stream().filter(pond -> pond.outletReachId() != 0L && !byId.containsKey(pond.outletReachId())).toList();
     }
 
     public static ReachIndex build(WindowKey window, List<Reach> reaches, List<Pond> ponds) {
@@ -78,12 +82,7 @@ public final class ReachIndex {
         float maxX = chunkX * 16f + 16f + halo;
         float minZ = chunkZ * 16f - halo;
         float maxZ = chunkZ * 16f + 16f + halo;
-        BitSet found = gather(reachBuckets, minBlockX, minBlockZ, endBlockX, endBlockZ, reaches.size());
-        for (int index = found.nextSetBit(0); index >= 0; index = found.nextSetBit(index + 1)) {
-            if (meets(corridors[index], minX, minZ, maxX, maxZ)) {
-                outReaches.add(reaches.get(index));
-            }
-        }
+        reachesIn(minX, minZ, maxX, maxZ, outReaches);
         BitSet wet = gather(pondBuckets, minBlockX, minBlockZ, endBlockX - 1, endBlockZ - 1, ponds.size());
         for (int index = wet.nextSetBit(0); index >= 0; index = wet.nextSetBit(index + 1)) {
             int[] footprint = footprints[index];
@@ -93,11 +92,21 @@ public final class ReachIndex {
         }
     }
 
+    /** Adds every reach whose water or banks may touch the area. */
+    void reachesIn(float minX, float minZ, float maxX, float maxZ, List<Reach> out) {
+        BitSet found = gather(reachBuckets, (int) Math.floor(minX), (int) Math.floor(minZ), (int) Math.ceil(maxX), (int) Math.ceil(maxZ), reaches.size());
+        for (int index = found.nextSetBit(0); index >= 0; index = found.nextSetBit(index + 1)) {
+            if (meets(corridors[index], minX, minZ, maxX, maxZ)) {
+                out.add(reaches.get(index));
+            }
+        }
+    }
+
     /**
      * Bytes this index adds on top of the reaches and ponds it shares with its window plan.
      */
     public long retainedBytes() {
-        long bytes = HeapBytes.object(HeapBytes.references(9L) + 4L * Integer.BYTES) + HeapBytes.of(corridors) + HeapBytes.of(footprints);
+        long bytes = HeapBytes.object(HeapBytes.references(11L) + 4L * Integer.BYTES) + HeapBytes.of(corridors) + HeapBytes.of(footprints);
         for (float[] corridor : corridors) {
             bytes += HeapBytes.of(corridor);
         }
@@ -106,6 +115,7 @@ public final class ReachIndex {
         }
         bytes += reachBuckets.retainedBytes() + pondBuckets.retainedBytes();
         bytes += mapBytes(feeders.size()) + mapBytes(byId.size()) + mapBytes(outlets.size());
+        bytes += HeapBytes.list(leaving.size()) + HeapBytes.list(spilling.size());
         for (List<Reach> fed : feeders.values()) {
             bytes += HeapBytes.list(fed.size());
         }
@@ -122,6 +132,16 @@ public final class ReachIndex {
 
     public List<Reach> feeders(long downstreamId) {
         return feeders.getOrDefault(downstreamId, List.of());
+    }
+
+    /** The reaches that run into a stretch another window has to plan. */
+    public List<Reach> leaving() {
+        return leaving;
+    }
+
+    /** The ponds whose outlet another window has to plan. */
+    public List<Pond> spilling() {
+        return spilling;
     }
 
     public Reach reach(long id) {

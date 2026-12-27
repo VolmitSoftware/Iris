@@ -12,6 +12,7 @@ import art.arcane.iris.generation.hydrology.config.IrisHydrology;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyPolicy;
 import art.arcane.iris.generation.hydrology.plan.HydrologyPlanCache;
 import art.arcane.iris.generation.hydrology.plan.HydrologySettings;
+import art.arcane.iris.generation.hydrology.plan.OnwardCourses;
 import art.arcane.iris.generation.hydrology.plan.RegionKey;
 import art.arcane.iris.generation.hydrology.plan.RegionPlan;
 import art.arcane.iris.generation.hydrology.plan.WindowComputation;
@@ -23,6 +24,7 @@ import art.arcane.iris.generation.hydrology.query.HydrologyFeatureRef;
 import art.arcane.iris.generation.hydrology.query.HydrologyFeatureType;
 import art.arcane.iris.generation.hydrology.raster.ChunkWaterRaster;
 import art.arcane.iris.generation.hydrology.raster.WaterRole;
+import art.arcane.iris.generation.memory.MemoryBudget;
 import art.arcane.iris.generation.hydrology.underground.WaterCave;
 import art.arcane.iris.generation.hydrology.water.Pond;
 import art.arcane.iris.generation.hydrology.water.PondKind;
@@ -85,6 +87,7 @@ import java.util.stream.Stream;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
@@ -251,7 +254,6 @@ public class HydrologyRuntimeTest {
             follower.start();
             await(() -> follower.getState() == Thread.State.WAITING || follower.getState() == Thread.State.TIMED_WAITING,
                     "the second demand waits");
-            assertEquals(0, planners.naturalSamplesOn(follower));
         } finally {
             gate.countDown();
             leader.join(TimeUnit.SECONDS.toMillis(TIMEOUT_SECONDS));
@@ -259,7 +261,84 @@ public class HydrologyRuntimeTest {
         }
         assertFalse(first.get().provisional());
         assertSame(first.get(), second.get());
-        assertEquals(0, planners.naturalSamplesOn(follower));
+        assertEquals(1, planners.originSamples.get());
+    }
+
+    @Test(timeout = 180_000L)
+    public void aThreadBuildsTheRastersBesideOneThatAnotherThreadBuilds() throws Exception {
+        FakePlanners planners = new FakePlanners(settings(0, false));
+        HydrologyPlanCache cache = new HydrologyPlanCache(planners.settings, planners::region, planners::window, pool(planners, 2), () -> false,
+                TestBudgets.unbounded());
+        CountDownLatch gate = new CountDownLatch(1);
+        AtomicReference<Thread> slow = new AtomicReference<>();
+        HydrologyRuntime runtime = new HydrologyRuntime(planners.settings, cache, planners::outline, (x, z) -> {
+            int height = planners.natural(x, z);
+            if (Thread.currentThread() == slow.get()) {
+                FakePlanners.hold(gate);
+            }
+            return height;
+        }, () -> false, planners.ticker::get, TestBudgets.unbounded());
+        runtimes.add(runtime);
+        AtomicReference<ChunkWaterRaster> first = new AtomicReference<>();
+        AtomicReference<ChunkWaterRaster> second = new AtomicReference<>();
+        Thread leader = new Thread(() -> first.set(runtime.raster(0, 0)), "raster-leader");
+        Thread follower = new Thread(() -> second.set(runtime.raster(0, 0)), "raster-follower");
+        slow.set(leader);
+        try {
+            leader.start();
+            await(() -> planners.naturalSamplesOn(leader) > 0, "the first demand starts sampling");
+            follower.start();
+            await(() -> planners.naturalSamplesOn(follower) > 0 && follower.getState() == Thread.State.WAITING,
+                    "the second demand waits once nothing beside it is missing");
+            int sampled = planners.naturalSamples.get();
+            for (int chunkZ = -1; chunkZ <= 1; chunkZ++) {
+                for (int chunkX = -1; chunkX <= 1; chunkX++) {
+                    if ((chunkX | chunkZ) >= 0 && (chunkX | chunkZ) != 0) {
+                        runtime.raster(chunkX, chunkZ);
+                    }
+                }
+            }
+            assertEquals(sampled, planners.naturalSamples.get());
+            assertNull(second.get());
+        } finally {
+            gate.countDown();
+            leader.join(TimeUnit.SECONDS.toMillis(TIMEOUT_SECONDS));
+            follower.join(TimeUnit.SECONDS.toMillis(TIMEOUT_SECONDS));
+        }
+        assertSame(first.get(), second.get());
+    }
+
+    @Test(timeout = 180_000L)
+    public void aFailureBesideTheAskedRasterStaysThere() throws Exception {
+        FakePlanners planners = new FakePlanners(settings(0, false));
+        HydrologyPlanCache cache = new HydrologyPlanCache(planners.settings, planners::region, planners::window, pool(planners, 2), () -> false,
+                TestBudgets.unbounded());
+        CountDownLatch gate = new CountDownLatch(1);
+        AtomicReference<Thread> slow = new AtomicReference<>();
+        HydrologyRuntime runtime = new HydrologyRuntime(planners.settings, cache, planners::outline, (x, z) -> {
+            int height = planners.natural(x, z);
+            if (Thread.currentThread() != slow.get()) {
+                throw new IllegalStateException("terrain sampling failed");
+            }
+            FakePlanners.hold(gate);
+            return height;
+        }, () -> false, planners.ticker::get, TestBudgets.unbounded());
+        runtimes.add(runtime);
+        AtomicReference<ChunkWaterRaster> second = new AtomicReference<>();
+        Thread leader = new Thread(() -> runtime.raster(0, 0), "raster-leader");
+        Thread follower = new Thread(() -> second.set(runtime.raster(0, 0)), "raster-follower");
+        slow.set(leader);
+        try {
+            leader.start();
+            await(() -> planners.naturalSamplesOn(leader) > 0, "the first demand starts sampling");
+            follower.start();
+            await(() -> planners.naturalSamplesOn(follower) > 0, "the second demand fails beside it");
+        } finally {
+            gate.countDown();
+            leader.join(TimeUnit.SECONDS.toMillis(TIMEOUT_SECONDS));
+            follower.join(TimeUnit.SECONDS.toMillis(TIMEOUT_SECONDS));
+        }
+        assertFalse(second.get().provisional());
     }
 
     @Test(timeout = 180_000L)
@@ -306,6 +385,29 @@ public class HydrologyRuntimeTest {
         assertFalse(riverless.provisional());
         assertSame(riverless, runtime.raster(25, 25));
         assertEquals(1, planners.windowCalls(new WindowKey(0, 0)));
+    }
+
+    @Test(timeout = 180_000L)
+    public void aThreadBuildsTheRastersAroundItOnceEvenWithoutRoomToKeepThem() throws Exception {
+        FakePlanners planners = new FakePlanners(settings());
+        HydrologyPlanCache cache = new HydrologyPlanCache(planners.settings, planners::region, planners::window, pool(planners, 2), () -> false,
+                TestBudgets.unbounded());
+        HydrologyRuntime runtime = new HydrologyRuntime(planners.settings, cache, planners::outline, planners::natural, () -> false, planners.ticker::get,
+                new MemoryBudget(() -> 0L));
+        runtimes.add(runtime);
+        ChunkWaterRaster[] around = new ChunkWaterRaster[9];
+        for (int chunk = 0; chunk < 9; chunk++) {
+            around[chunk] = runtime.raster(chunk % 3, chunk / 3);
+        }
+        int sampled = planners.naturalSamples.get();
+
+        for (int chunk = 0; chunk < 9; chunk++) {
+            assertSame(around[chunk], runtime.raster(chunk % 3, chunk / 3));
+        }
+
+        assertTrue(sampled > 0);
+        assertEquals(sampled, planners.naturalSamples.get());
+        assertNotSame(around[0], runtime.raster(40, 40));
     }
 
     @Test(timeout = 180_000L)
@@ -364,7 +466,7 @@ public class HydrologyRuntimeTest {
         FakePlanners planners = new FakePlanners(settings());
         HydrologyRuntime runtime = runtime(planners, () -> false);
         WaterCave grotto = FakePlanners.grotto();
-        assertEquals(new HydrologyFeatureRef(grotto.id(), HydrologyFeatureType.GROTTO, grotto.mouthX(), grotto.mouthLevel(), grotto.mouthZ()),
+        assertEquals(new HydrologyFeatureRef(grotto.id(), HydrologyFeatureType.GROTTO, grotto.mouthX(), grotto.level(), grotto.mouthZ()),
                 runtime.nearestFeature(1050, 405, HydrologyFeatureQuery.of(HydrologyFeatureType.GROTTO), 512, ANY, RUNNING).orElseThrow());
         assertEquals(List.of(grotto), runtime.waterCaves(grotto.mouthX() >> 4, grotto.mouthZ() >> 4, 0));
         assertEquals(List.of(), runtime.waterCaves(0, 0, 0));
@@ -1381,7 +1483,7 @@ public class HydrologyRuntimeTest {
                         pond(POND + 1, PondKind.SEEDED, 70, 296, 296, 3)));
             }
             if (key.equals(new WindowKey(1, 0))) {
-                return new WindowPlan(key, List.of(tidal()), List.of(), List.of(grotto()));
+                return new WindowPlan(key, List.of(tidal()), List.of(), List.of(grotto()), OnwardCourses.NONE);
             }
             if (key.equals(new WindowKey(3, 0))) {
                 return new WindowPlan(key, List.of(), List.of(pond(FAR_POND, PondKind.NATURAL, 75, 1700, 100, 3)));
@@ -1413,9 +1515,9 @@ public class HydrologyRuntimeTest {
         }
 
         static WaterCave grotto() {
-            WaterCave.Arm arm = new WaterCave.Arm(1, new float[]{1090f, 1080f, 1070f, 1060f}, new float[]{420f, 420f, 424f, 430f}, new int[]{40, 40, 40, 40},
+            WaterCave.Arm arm = new WaterCave.Arm(1, new float[]{1090f, 1080f, 1070f, 1060f}, new float[]{420f, 420f, 424f, 430f},
                     new float[]{40f, 40f, 40f, 40f}, new float[]{6f, 6f, 5f, 5f}, new float[]{6f, 6f, 6f, 6f}, new float[]{3f, 3f, 3f, 3f});
-            return new WaterCave(0x47524FL, WaterCave.Kind.GROTTO, 0L, "water", "", 0.5f, List.of(arm), List.of(), null, new long[0]);
+            return new WaterCave(0x47524FL, 40, "", 0.5f, List.of(arm), List.of(), null, new long[0]);
         }
 
         private Reach tidal() {

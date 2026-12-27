@@ -24,7 +24,7 @@ public class IrisStructureFoundationWriteTest {
         NativeBlockState deepslateBricks = mock(NativeBlockState.class);
         when(palette.get(rng, 12, -247, -18, runtime)).thenReturn(deepslateBricks);
 
-        IrisStructureComponent.writeFoundationSupport(
+        StructureWork.writeFoundationSupport(
                 writer, palette, rng, runtime, 12, 9, -18, -256);
 
         InOrder order = inOrder(palette, writer);
@@ -41,7 +41,7 @@ public class IrisStructureFoundationWriteTest {
         PackRuntime runtime = PackRuntime.standalone(null);
 
         try {
-            IrisStructureComponent.writeFoundationSupport(
+            StructureWork.writeFoundationSupport(
                     writer, palette, rng, runtime, 12, 9, -18, -256);
         } catch (IllegalStateException error) {
             assertTrue(error.getMessage().contains("12,-247,-18"));

@@ -18,6 +18,8 @@
 
 package art.arcane.iris.generation.mantle;
 
+import art.arcane.iris.structure.placement.StructurePlacementMarker;
+
 import java.util.BitSet;
 import java.util.HashMap;
 import java.util.Map;
@@ -41,7 +43,7 @@ public final class RecordedCells {
         BitSet cells = new BitSet();
         Map<String, Boolean> objects = new HashMap<>();
         mantles.inChunk(chunkX, chunkZ, chunk -> chunk.iterate(String.class, (x, y, z, marker) -> {
-            if (objects.computeIfAbsent(marker, TouchedObjects::isObjectMarker)) {
+            if (objects.computeIfAbsent(marker, StructurePlacementMarker::isObject)) {
                 cells.set(index(x, y, z));
             }
         }));

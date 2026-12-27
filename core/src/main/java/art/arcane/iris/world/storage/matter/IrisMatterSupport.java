@@ -34,7 +34,6 @@ public final class IrisMatterSupport {
         }
 
         IrisMatter.registerSliceType(new EntityMatter());
-        IrisMatter.registerSliceType(new CoveredObjectsMatter());
         IrisMatter.registerSliceType(new CustomBlockOwnershipMatter());
         IrisMatter.registerSliceType(new GroundFinishMatter());
         IrisMatter.registerSliceType(new ObjectContinuationMatter());

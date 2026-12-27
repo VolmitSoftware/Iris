@@ -4,6 +4,7 @@ import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.platform.bukkit.nms.INMSBinding;
 import art.arcane.volmlib.nativelib.terrain.NativeChunkRequest;
+import art.arcane.volmlib.nativelib.terrain.NativeSavedChunkRequest;
 import org.bukkit.Chunk;
 import org.bukkit.World;
 import org.bukkit.plugin.Plugin;
@@ -17,9 +18,11 @@ import java.util.concurrent.CompletableFuture;
 import static org.junit.Assert.assertSame;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -75,6 +78,27 @@ public class TicketHolderTest {
         when(binding.holdsRequestedChunks()).thenReturn(true);
         when(binding.requestChunk(world, 3, -4)).thenReturn(request);
         return request;
+    }
+
+    @Test
+    public void savedChunksAreLetGoWithEverythingElse() {
+        NativeSavedChunkRequest open = mock(NativeSavedChunkRequest.class);
+        when(binding.requestSavedChunk(world, 3, -4)).thenReturn(open);
+        CompletableFuture<Chunk> chunk = new CompletableFuture<>();
+        when(open.chunk()).thenReturn(chunk);
+        CompletableFuture<Void> light = new CompletableFuture<>();
+        doReturn(light).when(open).light();
+
+        NativeSavedChunkRequest request = tickets.requestSaved(3, -4);
+        assertSame(chunk, request.chunk());
+        assertSame(light, request.light());
+        tickets.releaseAll();
+        verify(open).close();
+        tickets.requestSaved(3, -4).close();
+        tickets.releaseAll();
+
+        verify(open, times(2)).close();
+        verify(world, never()).addPluginChunkTicket(anyInt(), anyInt(), any());
     }
 
     @Test

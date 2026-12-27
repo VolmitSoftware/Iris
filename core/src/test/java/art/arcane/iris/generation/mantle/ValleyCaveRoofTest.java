@@ -39,25 +39,25 @@ import art.arcane.iris.world.IrisWorld;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.mantle.runtime.Mantle;
 import art.arcane.volmlib.util.mantle.runtime.MantleChunk;
+import art.arcane.volmlib.util.matter.IrisMatter;
 import art.arcane.volmlib.util.matter.Matter;
 import art.arcane.volmlib.util.matter.MatterCavern;
-import art.arcane.volmlib.util.matter.MatterSlice;
 import art.arcane.volmlib.util.stream.ProceduralStream;
 import org.junit.Test;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.BiPredicate;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
-import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -180,34 +180,22 @@ public class ValleyCaveRoofTest {
         ChunkContext context = mock(ChunkContext.class);
         when(context.getComplex()).thenReturn(complex);
 
-        boolean[] carved = new boolean[WORLD_HEIGHT * 256];
+        Map<Integer, Matter> sections = new HashMap<>();
         MantleWriter writer = mock(MantleWriter.class);
         Mantle<Matter> storage = mock(Mantle.class);
         when(storage.getWorldHeight()).thenReturn(WORLD_HEIGHT);
         when(writer.getMantle()).thenReturn(storage);
         MantleChunk<Matter> chunk = mock(MantleChunk.class);
-        when(chunk.getOrCreate(anyInt())).thenAnswer(call -> section(carved, call.<Integer>getArgument(0) * 16));
+        when(chunk.getOrCreate(anyInt())).thenAnswer(call -> sections.computeIfAbsent(call.<Integer>getArgument(0), index -> new IrisMatter(16, 16, 16)));
         when(writer.acquireChunk(anyInt(), anyInt())).thenReturn(chunk);
 
         EngineMantle mantle = mock(EngineMantle.class);
         when(mantle.getEngine()).thenReturn(engine);
         new MantleCarvingComponent(mantle, false).generateLayer(writer, chunkX, chunkZ, context);
+        boolean[] carved = new boolean[WORLD_HEIGHT * 256];
+        sections.forEach((index, section) -> section.<MatterCavern>slice(MatterCavern.class)
+                .iterateSync((x, y, z, cavern) -> carved[(index * 16 + y) * 256 + x * 16 + z] = true));
         return carved;
-    }
-
-    @SuppressWarnings("unchecked")
-    private static Matter section(boolean[] carved, int bottom) {
-        Matter section = mock(Matter.class);
-        MatterSlice<MatterCavern> slice = mock(MatterSlice.class);
-        doAnswer(call -> {
-            int x = call.getArgument(0);
-            int y = bottom + call.<Integer>getArgument(1);
-            int z = call.getArgument(2);
-            carved[y * 256 + x * 16 + z] = true;
-            return null;
-        }).when(slice).set(anyInt(), anyInt(), anyInt(), any());
-        doAnswer(call -> slice).when(section).slice(MatterCavern.class);
-        return section;
     }
 
     private static IrisCave openCave() {

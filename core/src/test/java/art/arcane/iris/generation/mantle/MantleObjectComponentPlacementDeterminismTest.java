@@ -3,6 +3,7 @@ package art.arcane.iris.generation.mantle;
 import art.arcane.iris.generation.context.ChunkContext;
 import art.arcane.iris.generation.memory.MemoryBudget;
 import art.arcane.iris.generation.runtime.Engine;
+import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.collection.KList;
@@ -131,6 +132,9 @@ public class MantleObjectComponentPlacementDeterminismTest {
                 published.put(position, value);
                 return null;
             }).when(writer).setData(anyInt(), anyInt(), anyInt(), any(NativeBlockState.class));
+            IrisComplex complex = mock(IrisComplex.class);
+            when(complex.allowsNewGenerationChunk(anyInt(), anyInt())).thenReturn(true);
+            when(context.getComplex()).thenReturn(complex);
             component = new OrdinaryObjects(engineMantle, this);
         }
 
@@ -190,6 +194,11 @@ public class MantleObjectComponentPlacementDeterminismTest {
 
         @Override
         protected int computeRadius() {
+            return 16;
+        }
+
+        @Override
+        int reachOf(int chunkX, int chunkZ, IrisComplex complex) {
             return 16;
         }
 

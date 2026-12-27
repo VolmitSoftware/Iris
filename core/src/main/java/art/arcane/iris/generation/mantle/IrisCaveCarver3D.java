@@ -563,11 +563,13 @@ public class IrisCaveCarver3D {
     private byte[] classifyPassParallel(DensityPass pass) {
         int rows = pass.lastY() - pass.firstY() + 1;
         if (!parallelDensity || rows < 64
-                || (long) rows * pass.columnCount() < MINIMUM_PARALLEL_DENSITY_CELLS
-                || CaveDensityTasks.workers() < 2) {
+                || (long) rows * pass.columnCount() < MINIMUM_PARALLEL_DENSITY_CELLS) {
             return null;
         }
         int workers = Math.min(MAXIMUM_DENSITY_WORKERS, CaveDensityTasks.workers());
+        if (workers < 2) {
+            return null;
+        }
         byte[] classified = new byte[Math.multiplyExact(pass.maximumY() - pass.minimumY() + 1, 256)];
         int rowsPerWorker = Math.ceilDiv(rows, workers);
         ArrayList<Runnable> tasks = new ArrayList<>(workers);
@@ -642,11 +644,10 @@ public class IrisCaveCarver3D {
             int x, int z, int minimumY, int maximumY, int step, double[] thresholds, int[] tops
     ) {
         int rows = (maximumY - minimumY) / step + 1;
-        if (!parallelDensity || rows < 64
-                || CaveDensityTasks.workers() < 2) {
+        int workers = !parallelDensity || rows < 64 ? 0 : Math.min(MAXIMUM_DENSITY_WORKERS, CaveDensityTasks.workers());
+        if (workers < 2) {
             return null;
         }
-        int workers = Math.min(MAXIMUM_DENSITY_WORKERS, CaveDensityTasks.workers());
         int[] tileTops = new int[64];
         int samples = 0;
         for (int tile = 0; tile < 64; tile++) {
@@ -1562,9 +1563,9 @@ public class IrisCaveCarver3D {
                 low = Double.NEGATIVE_INFINITY;
             }
             double high = (y >= plan.cellBreakFloorMin[cell] ? plan.cellThresholdMaxBoost[cell] : plan.cellThresholdMax[cell]) - fade;
-            int decision = CaveCellKernel.decide(d00, d01, d10, d11,
-                    CaveCellKernel.threshold(low, normalizationFactor, inverseNormalization),
-                    CaveCellKernel.threshold(high, normalizationFactor, inverseNormalization));
+            double thresholdLow = normalized(low);
+            double thresholdHigh = normalized(high);
+            int decision = CaveCellKernel.decide(d00, d01, d10, d11, thresholdLow, thresholdHigh);
             boolean uniform = !nearWater && !plan.cellProtected[cell] && y <= plan.cellMinTopY[cell];
             if (decision == CaveCellKernel.NONE) {
                 scratch.solidCells++;
@@ -1583,7 +1584,8 @@ public class IrisCaveCarver3D {
                 if (uniform && y < plan.cellCeilingFadeStart[cell] && y < plan.cellBreakFloorMin[cell]) {
                     classifyPlainMixedCell(plan, cell, fade, d00, d01, d10, d11, rowBits);
                 } else {
-                    classifyMixedCell(plan, cell, y, minY, surfaceBreakThresholdBoost, verticalEdgeFade, d00, d01, d10, d11, rowBits);
+                    classifyMixedCell(plan, cell, y, minY, surfaceBreakThresholdBoost, verticalEdgeFade, d00, d01, d10, d11,
+                            thresholdLow, thresholdHigh, rowBits);
                 }
             }
         }
@@ -1600,6 +1602,8 @@ public class IrisCaveCarver3D {
             double d01,
             double d10,
             double d11,
+            double thresholdLow,
+            double thresholdHigh,
             long[] rowBits
     ) {
         double[] adaptiveTx = plan.adaptiveTx;
@@ -1611,13 +1615,18 @@ public class IrisCaveCarver3D {
             double tx = adaptiveTx[rowColumn];
             double dx0 = d00 + ((d10 - d00) * tx);
             double dx1 = d01 + ((d11 - d01) * tx);
+            int line = CaveCellKernel.decide(dx0, dx1, dx0, dx1, thresholdLow, thresholdHigh);
+            if (line == CaveCellKernel.NONE) {
+                continue;
+            }
             double slope = dx1 - dx0;
             for (int column = rowColumn; column < rowColumn + ADAPTIVE_DEEP_SAMPLE_STEP; column++) {
                 if (!isCellColumnActive(plan, column, y)) {
                     continue;
                 }
                 double predictedDensity = dx0 + (slope * adaptiveTz[column]);
-                if (isOpen(plan, predictedDensity, column, y, minY, surfaceBreakThresholdBoost, verticalEdgeFade)) {
+                if (line == CaveCellKernel.ALL
+                        || isOpen(plan, predictedDensity, column, y, minY, surfaceBreakThresholdBoost, verticalEdgeFade)) {
                     rowBits[column >> 6] |= 1L << column;
                 }
             }

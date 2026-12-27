@@ -1,12 +1,10 @@
 package art.arcane.iris.generation.mantle;
 
-import art.arcane.iris.world.storage.matter.PreObjectMatterCell;
-import art.arcane.volmlib.util.hunk.bits.DataContainer;
-import art.arcane.volmlib.util.hunk.storage.PaletteOrHunk;
 import art.arcane.volmlib.util.mantle.runtime.MantleChunk;
 import art.arcane.volmlib.util.matter.Matter;
 import art.arcane.volmlib.util.matter.MatterCavern;
-import art.arcane.volmlib.util.matter.MatterSlice;
+
+import java.util.Arrays;
 
 /**
  * Which blocks of one mantle chunk are carved, one bit per block and column by column, copied once under the chunk monitor.
@@ -15,6 +13,9 @@ import art.arcane.volmlib.util.matter.MatterSlice;
 final class CarvedMask {
     private static final int COLUMNS = 256;
     private static final int SECTION_BLOCKS = 16;
+    private static final int SECTIONS_PER_WORD = Long.SIZE / SECTION_BLOCKS;
+    private static final int SLICE_WORDS = SECTION_BLOCKS * SECTION_BLOCKS / Long.SIZE;
+    private static final int SECTION_WORDS = SECTION_BLOCKS * SLICE_WORDS;
 
     private final int height;
     private final int wordsPerColumn;
@@ -29,14 +30,20 @@ final class CarvedMask {
     static CarvedMask of(MantleChunk<Matter> chunk, int height) {
         CarvedMask mask = new CarvedMask(height);
         int sections = Math.min(chunk.sectionCount(), (height + SECTION_BLOCKS - 1) / SECTION_BLOCKS);
+        long[] marks = new long[SECTION_WORDS];
         synchronized (chunk) {
             for (int section = 0; section < sections; section++) {
                 Matter matter = chunk.exists(section) ? chunk.get(section) : null;
                 if (matter != null) {
-                    mask.read(matter, section * SECTION_BLOCKS);
+                    Arrays.fill(marks, 0L);
+                    TerrainMatterView.markCaverns(matter, MatterCavern::isCavern, marks);
+                    for (int z = 0; z < SECTION_BLOCKS; z++) {
+                        mask.read(marks, z, section);
+                    }
                 }
             }
         }
+        mask.cutOffAtTheTop();
         return mask;
     }
 
@@ -66,34 +73,64 @@ final class CarvedMask {
         return Math.min(height, (word * Long.SIZE) + Long.numberOfTrailingZeros(left));
     }
 
-    @SuppressWarnings("unchecked")
-    private void read(Matter matter, int baseY) {
-        MatterSlice<MatterCavern> caverns = matter.getSlice(MatterCavern.class);
-        if (caverns instanceof PaletteOrHunk<?> storage && storage.isPalette()) {
-            ((DataContainer<MatterCavern>) storage.palette()).iteratePresent((int position, MatterCavern cavern) ->
-                    set(position & 15, baseY + ((position >> 4) & 15), position >> 8, cavern));
-        } else if (caverns != null) {
-            caverns.iterateSync((Integer x, Integer y, Integer z, MatterCavern cavern) -> set(x, baseY + y, z, cavern));
-        }
-        MatterSlice<PreObjectMatterCell> journal = matter.getSlice(PreObjectMatterCell.class);
-        if (journal != null) {
-            journal.iterateSync((Integer x, Integer y, Integer z, PreObjectMatterCell cell) -> {
-                if (cell != null && cell.cavernCaptured()) {
-                    set(x, baseY + y, z, cell.cavern());
-                }
-            });
-        }
-    }
-
-    private void set(int x, int y, int z, MatterCavern cavern) {
-        if (y >= height) {
+    /**
+     * Takes over one slice of a section across Z. The marks hold four rows of 16 blocks along X to a word, the lowest row
+     * first; turned over, they hold four columns of 16 blocks each.
+     */
+    private void read(long[] marks, int z, int section) {
+        int first = z * SLICE_WORDS;
+        if ((marks[first] | marks[first + 1] | marks[first + 2] | marks[first + 3]) == 0L) {
             return;
         }
-        int word = (column(x, z) * wordsPerColumn) + (y / Long.SIZE);
-        if (cavern != null && cavern.isCavern()) {
-            carved[word] |= 1L << y;
-        } else {
-            carved[word] &= ~(1L << y);
+        long columns0 = turnSquares(marks[first]);
+        long columns1 = turnSquares(marks[first + 1]);
+        long columns2 = turnSquares(marks[first + 2]);
+        long columns3 = turnSquares(marks[first + 3]);
+        long swapped = ((columns0 >>> 4) ^ columns1) & 0x0F0F0F0F0F0F0F0FL;
+        columns0 ^= swapped << 4;
+        columns1 ^= swapped;
+        swapped = ((columns2 >>> 4) ^ columns3) & 0x0F0F0F0F0F0F0F0FL;
+        columns2 ^= swapped << 4;
+        columns3 ^= swapped;
+        swapped = ((columns0 >>> 8) ^ columns2) & 0x00FF00FF00FF00FFL;
+        columns0 ^= swapped << 8;
+        columns2 ^= swapped;
+        swapped = ((columns1 >>> 8) ^ columns3) & 0x00FF00FF00FF00FFL;
+        columns1 ^= swapped << 8;
+        columns3 ^= swapped;
+        add(columns0, 0, z, section);
+        add(columns1, 4, z, section);
+        add(columns2, 8, z, section);
+        add(columns3, 12, z, section);
+    }
+
+    /** Swaps rows and columns inside each square of four by four bits, which lie side by side in four rows of 16. */
+    private static long turnSquares(long rows) {
+        long swapped = (rows ^ (rows >>> 15)) & 0x0000AAAA0000AAAAL;
+        long turned = rows ^ swapped ^ (swapped << 15);
+        swapped = (turned ^ (turned >>> 30)) & 0x00000000CCCCCCCCL;
+        return turned ^ swapped ^ (swapped << 30);
+    }
+
+    /** Adds what a section holds of four columns side by side along X. */
+    private void add(long columns, int x, int z, int section) {
+        int word = (column(x, z) * wordsPerColumn) + (section / SECTIONS_PER_WORD);
+        int shift = (section % SECTIONS_PER_WORD) * SECTION_BLOCKS;
+        int nextColumn = SECTION_BLOCKS * wordsPerColumn;
+        carved[word] |= (columns & 0xFFFFL) << shift;
+        carved[word + nextColumn] |= ((columns >>> 16) & 0xFFFFL) << shift;
+        carved[word + (2 * nextColumn)] |= ((columns >>> 32) & 0xFFFFL) << shift;
+        carved[word + (3 * nextColumn)] |= (columns >>> 48) << shift;
+    }
+
+    /** Drops what a section that reaches over the top holds there. */
+    private void cutOffAtTheTop() {
+        if (height % Long.SIZE == 0) {
+            return;
+        }
+        long belowTop = (1L << height) - 1L;
+        for (int word = wordsPerColumn - 1; word < carved.length; word += wordsPerColumn) {
+            carved[word] &= belowTop;
         }
     }
 

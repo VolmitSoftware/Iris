@@ -17,6 +17,10 @@ final class SmoothGround {
     private final double[] nodes;
     private final double[] weightsX = new double[SUPPORT];
     private final double[] weightsZ = new double[SUPPORT];
+    /** The column read last: every channel beside it asks for its height again. */
+    private int lastX;
+    private int lastZ;
+    private double lastHeight = Double.NaN;
 
     SmoothGround(NaturalHeights natural, int minX, int minZ, int size) {
         this.natural = natural;
@@ -28,9 +32,14 @@ final class SmoothGround {
     }
 
     double height(int x, int z) {
-        blend(weightsX, x);
-        blend(weightsZ, z);
-        return sum(x, z);
+        if (x != lastX || z != lastZ || Double.isNaN(lastHeight)) {
+            blend(weightsX, x);
+            blend(weightsZ, z);
+            lastHeight = sum(x, z);
+            lastX = x;
+            lastZ = z;
+        }
+        return lastHeight;
     }
 
     /** Steepness of the smoothed ground, in blocks of rise per block. */

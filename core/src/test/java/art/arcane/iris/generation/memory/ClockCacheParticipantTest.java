@@ -65,4 +65,17 @@ public class ClockCacheParticipantTest {
 
         assertTrue(participant.weightBytes() < weight * 6L / 10L);
     }
+
+    @Test
+    public void theNeededBytesHoldTheNeededEntries() {
+        for (int entries : new int[]{0, 3, 5_000}) {
+            ConcurrentClockCache<Integer> cache = filled(entries + ConcurrentClockCache.WAYS, entries);
+            ClockCacheParticipant<Integer> participant = new ClockCacheParticipant<>("test", cache, (Integer value) -> value,
+                    1_000L, 160, new CacheMeter());
+
+            participant.limit(participant.neededBytes());
+
+            assertEquals(160, cache.capacity());
+        }
+    }
 }

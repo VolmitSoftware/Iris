@@ -47,6 +47,12 @@ import static org.junit.Assert.assertTrue;
 public class TownPlannerTest {
     private static final int RADIUS = 104;
     private static final int SEEDS = 12;
+    private static final String DIGESTS = """
+            dbee25bb acd235ad 997c1fae 1db67652 81d9c37b 39dd772c 6e621b95 bc69efa0 100f9cb1 3947177b 58afb962 faca228b 2d882295 572df7e3 ca87ff38 f1d4b6f9
+            4e8260a1 df2eba36 e81f7e23 ec726f6e c5e8f382 d3622e18 afa65acf f76bc48f 476fcb98 6b63f0f4 c6b8db50 43e05602 732bf9a9 dbb622a9 493b26a3 324f9459
+            0146b769 16a7847c 080efdb2 be2916a2 4ccfc13e 6c02cd5f 5ffb98db a83e99ba 683d47f1 4348b7b7 300dd998 21cd7b58 d381b9ab 846cbd72 575d990f 34b81195
+            c7529eff 79d7c120 c208f694 e078eaae df516d07 70ebb672 56ece02a 36cf099b a411373f ff358103 faff1bfb ec0ddf89 80639254 bf30f63d 9e1f4986 06f8bd00
+            0e71467b 79c36959 c92e4dfb 871e595c e9e2c3b5 44398321 59a7f999 99b017e2""";
     static final Set<String> BUILDINGS = Set.of("cottage", "house", "inn", "smithy", "chapel");
     static final SamplePieces PIECES = new SamplePieces().with("cottage", 9, 9, 7).sized("cottage", 6).with("house", 7, 11, 10)
             .with("inn", 15, 11, 12).with("smithy", 11, 8, 6).with("chapel", 9, 17, 20).with("well", 5, 5, 4)
@@ -60,6 +66,18 @@ public class TownPlannerTest {
             assertEquals(name, described(town.plan()), described(again));
             assertNotEquals(name, described(town.plan()), described(town().plan(context(town.land(), town.seed() + 1000, ProceduralInputs.NONE))));
         });
+    }
+
+    /** Planning may get faster, but a seed keeps its town: every building and every column of the ground. */
+    @Test
+    public void aSeedKeepsItsTown() {
+        List<String> plans = new ArrayList<>();
+        everyTown((name, town) -> plans.add(BuiltPlan.digest(town.plan())));
+        for (long seed = 0; seed < SEEDS; seed++) {
+            plans.add(BuiltPlan.digest(town().plan(context(SampleLand.rolling(seed), seed, ProceduralInputs.NONE))));
+            plans.add(BuiltPlan.digest(hamlet().plan(context(SampleLand.foothills(seed), seed, ProceduralInputs.NONE))));
+        }
+        assertEquals(List.of(DIGESTS.split("\\s")), plans);
     }
 
     @Test

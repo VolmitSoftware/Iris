@@ -38,6 +38,7 @@ import art.arcane.volmlib.util.math.RNG;
 import art.arcane.volmlib.util.stream.ProceduralStream;
 import org.junit.Test;
 
+import java.util.List;
 import java.util.Set;
 
 import static org.junit.Assert.assertEquals;
@@ -106,7 +107,7 @@ public class IrisStructureLocatorContractTest {
         IrisData data = MockPackData.create();
         IrisStructure structure = new IrisStructure().setLayout(new IrisStructureLayout());
         structure.setLoadKey("test:city");
-        structure.setVanillaSource("source:city");
+        structure.getStandsInFor().add("source:city");
         when(data.load(IrisStructure.class, "test:city_definition", false)).thenReturn(structure);
 
         IrisStructurePlacement editable = new IrisStructurePlacement();
@@ -173,11 +174,11 @@ public class IrisStructureLocatorContractTest {
     }
 
     @Test
-    public void vanillaSourceRequiresExplicitDimensionSuppression() {
+    public void aStandInTurnsTheOriginalOffOnlyWhereTheDimensionSaysSo() {
         IrisData data = MockPackData.create();
         IrisStructure structure = new IrisStructure().setLayout(new IrisStructureLayout());
         structure.setLoadKey("test:city");
-        structure.setVanillaSource("minecraft:ancient_city");
+        structure.getStandsInFor().add("minecraft:ancient_city");
         when(data.load(IrisStructure.class, "test:city", false)).thenReturn(structure);
 
         IrisStructurePlacement placement = new IrisStructurePlacement();
@@ -201,11 +202,62 @@ public class IrisStructureLocatorContractTest {
     }
 
     @Test
+    public void theLandOfAnOlderPackAnswersWithTheStructuresOfThatPack() {
+        IrisData older = MockPackData.create();
+        when(older.load(IrisStructure.class, "keep", false)).thenReturn(new IrisStructure());
+        IrisData newer = MockPackData.create();
+        IrisStructure keep = new IrisStructure();
+        keep.getStandsInFor().add("minecraft:stronghold");
+        when(newer.load(IrisStructure.class, "keep", false)).thenReturn(keep);
+        IrisStructurePlacement placement = new IrisStructurePlacement();
+        placement.getStructures().add("keep");
+        IrisDimension dimension = mock(IrisDimension.class);
+        when(dimension.getStructures()).thenReturn(new KList<IrisStructurePlacement>().qadd(placement));
+        when(dimension.getAllRegions(any())).thenReturn(new KList<>());
+        when(dimension.getReachableBiomes(any())).thenReturn(new KList<>());
+        Engine engine = mock(Engine.class);
+        when(engine.getDimension()).thenReturn(dimension);
+
+        when(engine.getCacheID()).thenReturn(1);
+        when(engine.getData()).thenReturn(older);
+        assertFalse(IrisStructureLocator.isPlaced(engine, "minecraft:stronghold"));
+        when(engine.getCacheID()).thenReturn(2);
+        when(engine.getData()).thenReturn(newer);
+        assertTrue(IrisStructureLocator.isPlaced(engine, "minecraft:stronghold"));
+        assertEquals(Set.of("keep"), IrisStructureLocator.standInsFor(engine, List.of("minecraft:mineshaft", "MINECRAFT:STRONGHOLD")));
+        when(engine.getCacheID()).thenReturn(1);
+        assertFalse(IrisStructureLocator.isPlaced(engine, "minecraft:stronghold"));
+    }
+
+    @Test
+    public void aStandInMayNameTheOriginalInEverySpellingThePackCheckTakes() {
+        IrisData data = MockPackData.create();
+        IrisStructure keep = new IrisStructure().setLayout(new IrisStructureLayout());
+        keep.getStandsInFor().addAll(List.of("stronghold", "Minecraft:Mansion"));
+        when(data.load(IrisStructure.class, "keep", false)).thenReturn(keep);
+        IrisStructurePlacement placement = new IrisStructurePlacement();
+        placement.getStructures().add("keep");
+        IrisDimension dimension = mock(IrisDimension.class);
+        when(dimension.getStructures()).thenReturn(new KList<IrisStructurePlacement>().qadd(placement));
+        when(dimension.getAllRegions(any())).thenReturn(new KList<>());
+        when(dimension.getReachableBiomes(any())).thenReturn(new KList<>());
+        Engine engine = mock(Engine.class);
+        when(engine.getDimension()).thenReturn(dimension);
+        when(engine.getData()).thenReturn(data);
+        when(engine.getMinHeight()).thenReturn(-64);
+        when(engine.getHeight()).thenReturn(384);
+
+        assertEquals(Set.of("keep"), IrisStructureLocator.standInsFor(engine, List.of("minecraft:stronghold")));
+        assertEquals(Set.of("keep"), IrisStructureLocator.standInsFor(engine, List.of("minecraft:mansion")));
+        assertEquals(Set.of("keep", "minecraft:stronghold", "minecraft:mansion"), IrisStructureLocator.locatableEditableKeys(engine));
+    }
+
+    @Test
     public void regionReplacementFailsInsteadOfFallingBackToNative() {
         IrisData data = MockPackData.create();
         IrisStructure structure = new IrisStructure().setLayout(new IrisStructureLayout());
         structure.setLoadKey("test:city");
-        structure.setVanillaSource("minecraft:ancient_city");
+        structure.getStandsInFor().add("minecraft:ancient_city");
         when(data.load(IrisStructure.class, "test:city", false)).thenReturn(structure);
 
         IrisStructurePlacement placement = new IrisStructurePlacement();
@@ -228,7 +280,7 @@ public class IrisStructureLocatorContractTest {
     }
 
     @Test
-    public void missingVanillaSourceFailsInsteadOfFallingBackToNative() {
+    public void aReplacementThatStandsInForNothingFailsInsteadOfFallingBackToNative() {
         IrisData data = MockPackData.create();
         IrisStructure structure = new IrisStructure().setLayout(new IrisStructureLayout());
         structure.setLoadKey("test:city");
@@ -246,7 +298,7 @@ public class IrisStructureLocatorContractTest {
 
         assertReplacementFailure(
                 () -> IrisStructureLocator.suppressesVanilla(engine, "minecraft:ancient_city"),
-                "valid namespaced vanillaSource");
+                "stand in for a valid namespaced structure");
     }
 
     @Test
@@ -487,12 +539,10 @@ public class IrisStructureLocatorContractTest {
 
         IrisStructure selected = new IrisStructure();
         selected.setLoadKey("test:second");
-        selected.setVanillaSource("minecraft:second");
         IrisStructureLocator.ResolvedPlacement resolved = new IrisStructureLocator.ResolvedPlacement(
                 placement, selectedKey, selected, null, selectsLast, new IrisPosition(0, 64, 0));
-        assertFalse(IrisStructureLocator.matchesResolved(resolved, "test:first"));
-        assertTrue(IrisStructureLocator.matchesResolved(resolved, "test:second"));
-        assertTrue(IrisStructureLocator.matchesResolved(resolved, "minecraft:second"));
+        assertFalse(IrisStructureLocator.matchesResolved(resolved, Set.of("test:first")));
+        assertTrue(IrisStructureLocator.matchesResolved(resolved, Set.of("test:second", "test:third")));
     }
 
     @Test

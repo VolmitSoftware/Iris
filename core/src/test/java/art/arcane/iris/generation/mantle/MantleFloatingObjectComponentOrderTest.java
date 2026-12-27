@@ -36,6 +36,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.stream.Collectors;
 
 import static org.junit.Assert.assertEquals;
@@ -87,6 +88,15 @@ public class MantleFloatingObjectComponentOrderTest {
     }
 
     @Test
+    public void chunksWithoutIslandsAreNotSearchedForPlaces() {
+        Fixture fixture = new Fixture(16);
+        fixture.generate(1);
+
+        assertFalse(fixture.sampled.isEmpty());
+        assertTrue(fixture.sampled.toString(), fixture.sampled.stream().allMatch(chunk -> Math.abs(chunk) <= 1));
+    }
+
+    @Test
     public void aNeighbourStillToComeKeepsTheRestOfTheObjects() {
         Fixture fixture = new Fixture(32);
         fixture.generate(0);
@@ -125,6 +135,8 @@ public class MantleFloatingObjectComponentOrderTest {
         private final FloatingIslandBoundarySampler boundary;
         private final FloatingIslandSample sample;
         private final int islandEnd;
+        /** The chunks along x a parent biome was asked for in. */
+        private final Set<Integer> sampled = new TreeSet<>();
         private final MantleFloatingObjectComponent component;
 
         /** Islands from x 0 up to the given one, without it. */
@@ -153,6 +165,8 @@ public class MantleFloatingObjectComponentOrderTest {
             when(biomes.get(anyDouble(), anyDouble())).thenAnswer(call -> biome(((Number) call.getArgument(0)).intValue(),
                     ((Number) call.getArgument(1)).intValue(), sea));
             when(complex.getTrueBiomeStream()).thenReturn(biomes);
+            when(complex.hasFloatingIslands(anyInt(), anyInt())).thenAnswer(call ->
+                    biome(call.<Integer>getArgument(0) << 4, call.<Integer>getArgument(1) << 4, sea) == islands);
             when(complex.getData()).thenReturn(data);
             when(complex.allowsNewGenerationChunk(anyInt(), anyInt())).thenReturn(true);
             when(complex.allowsNewGenerationFootprint(anyInt(), anyInt(), anyInt(), anyInt())).thenReturn(true);
@@ -174,7 +188,10 @@ public class MantleFloatingObjectComponentOrderTest {
             when(engineMantle.getComplex()).thenReturn(complex);
             when(engineMantle.getMantle()).thenReturn(mantle);
 
-            boundary = new FloatingIslandBoundarySampler((x, z) -> biome(x, z, sea));
+            boundary = new FloatingIslandBoundarySampler((x, z) -> {
+                sampled.add(x >> 4);
+                return biome(x, z, sea);
+            });
             when(context.getComplex()).thenReturn(complex);
             when(context.getFloatingIslandBoundarySampler()).thenReturn(boundary);
             component = new MantleFloatingObjectComponent(engineMantle);

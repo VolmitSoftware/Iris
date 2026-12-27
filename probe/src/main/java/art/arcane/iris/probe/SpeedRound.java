@@ -3,11 +3,11 @@ package art.arcane.iris.probe;
 import art.arcane.iris.generation.hydrology.plan.HydrologyPlanCache;
 import art.arcane.iris.generation.hydrology.plan.RegionKey;
 import art.arcane.iris.generation.hydrology.plan.WindowKey;
-import art.arcane.iris.generation.mantle.ChunkArea;
 import art.arcane.iris.generation.runtime.GenerationMeter;
 import art.arcane.iris.generation.runtime.GenerationMeter.Chunk;
 import art.arcane.iris.generation.runtime.GenerationMeter.Cost;
 import art.arcane.iris.generation.runtime.GenerationMeter.Part;
+import art.arcane.iris.generation.runtime.GenerationMeter.Plan;
 import art.arcane.iris.generation.runtime.GenerationMeter.Stage;
 
 import java.util.ArrayList;
@@ -28,19 +28,14 @@ final class SpeedRound {
 
     private final GenerationMeter.Reading reading;
     private final List<SpeedSite> sites;
-    private final Map<Chunk, ChunkArea> structures;
     private final Map<Stage, List<Chunk>> samples = new EnumMap<>(Stage.class);
 
     private final double waterPlanNanos;
 
-    /**
-     * @param structures the chunks that a structure touches, by the chunk it starts in
-     * @param planned    the round that planned the water, null for this one
-     */
-    SpeedRound(GenerationMeter.Reading reading, List<SpeedSite> sites, Map<Chunk, ChunkArea> structures, SpeedRound planned) {
+    /** @param planned the round that planned the water, null for this one */
+    SpeedRound(GenerationMeter.Reading reading, List<SpeedSite> sites, SpeedRound planned) {
         this.reading = reading;
         this.sites = sites;
-        this.structures = structures;
         this.waterPlanNanos = planned == null
                 ? each(HydrologyPlanCache.REGION) / CHUNKS_PER_REGION + each(HydrologyPlanCache.WINDOW) / CHUNKS_PER_WINDOW
                 : planned.waterPlanNanos;
@@ -52,8 +47,7 @@ final class SpeedRound {
     /** The nanoseconds that a chunk of a large world costs in the stage. */
     double nanos(Stage stage) {
         return switch (stage) {
-            case STRUCTURES -> structures();
-            case STRUCTURE_PLANS -> structurePlans();
+            case STRUCTURE_PLANS, STRUCTURE_PIECES -> plans(stage);
             case WATER_PLANS -> waterPlanNanos;
             case LOADING -> 0.0;
             default -> samples.get(stage).stream().mapToLong(chunk -> nanos(chunk, stage)).average().orElse(0.0);
@@ -116,7 +110,8 @@ final class SpeedRound {
     Map<String, Place> places(Function<Chunk, Map<String, Double>> shares) {
         Map<String, Place> places = new HashMap<>();
         for (Stage stage : Stage.values()) {
-            if (stage == Stage.STRUCTURES || stage == Stage.STRUCTURE_PLANS || stage == Stage.WATER_PLANS || stage == Stage.LOADING) {
+            if (stage == Stage.STRUCTURES || stage == Stage.STRUCTURE_PLANS || stage == Stage.STRUCTURE_PIECES
+                    || stage == Stage.WATER_PLANS || stage == Stage.LOADING) {
                 continue;
             }
             Map<String, double[]> spent = new HashMap<>();
@@ -138,35 +133,20 @@ final class SpeedRound {
         return cost == null || cost.count() == 0L ? 0.0 : (double) cost.nanos() / cost.count();
     }
 
-    /** A structure is built by every site it touches, so a larger one is met more often. */
-    private double structures() {
+    /** Every site in reach of a start works on it, so one that reaches farther is met more often. */
+    private double plans(Stage stage) {
         double sum = 0.0;
-        for (Map.Entry<Chunk, ChunkArea> start : structures.entrySet()) {
-            ChunkArea touched = start.getValue();
-            sum += perChunk(start.getKey(), Stage.STRUCTURES, touched.minX(), touched.minZ(), touched.maxX(), touched.maxZ());
-        }
-        return sum / sites.size();
-    }
-
-    private double structurePlans() {
-        double sum = 0.0;
-        for (Map.Entry<Chunk, Integer> plan : reading.plans().entrySet()) {
-            Chunk start = plan.getKey();
+        for (Map.Entry<Plan, Integer> plan : reading.plans().entrySet()) {
+            Chunk start = plan.getKey().chunk();
             int reach = plan.getValue();
-            sum += perChunk(start, Stage.STRUCTURE_PLANS, start.x() - reach, start.z() - reach, start.x() + reach, start.z() + reach);
-        }
-        return sum / sites.size();
-    }
-
-    /** The cost of a start for each place that a site could stand and meet it. */
-    private double perChunk(Chunk start, Stage stage, int minX, int minZ, int maxX, int maxZ) {
-        double sum = 0.0;
-        for (SpeedSite site : sites) {
-            if (site.touches(minX, minZ, maxX, maxZ)) {
-                sum += nanos(start, stage) / ((double) (maxX - minX + site.side()) * (maxZ - minZ + site.side()));
+            for (SpeedSite site : sites) {
+                if (plan.getKey().stage() == stage && site.touches(start.x() - reach, start.z() - reach, start.x() + reach, start.z() + reach)) {
+                    // The cost for each place that a site could stand and meet the start.
+                    sum += nanos(start, stage) / square(2.0 * reach + site.side());
+                }
             }
         }
-        return sum;
+        return sum / sites.size();
     }
 
     private long nanos(Chunk chunk, Stage stage) {
@@ -201,7 +181,7 @@ final class SpeedRound {
         return chunks;
     }
 
-    /** The rings that did the stage in every chunk, around all sites. Farther out only chunks near structures did. */
+    /** The rings that did the stage in every chunk, around all sites. */
     private List<Chunk> layerSample(Stage stage) {
         List<Chunk> sample = new ArrayList<>(own());
         for (int distance = 1; ; distance++) {

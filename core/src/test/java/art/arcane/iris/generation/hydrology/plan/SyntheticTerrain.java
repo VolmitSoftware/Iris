@@ -315,6 +315,29 @@ final class SyntheticTerrain implements HydrologyTerrainSource {
         });
     }
 
+    /**
+     * A valley that sinks away from the sea in the west, behind a ridge its water has to cut through. A window whose view ends
+     * inside the valley sees it drain east.
+     */
+    static SyntheticTerrain valleyBehindARidge(double coastX, double ridgeX, double lowestX, double axisZ) {
+        double crest = SEA_LEVEL + 62D;
+        double lowest = SEA_LEVEL + 44D;
+        double halfWidth = 230D;
+        double length = 300D;
+        return new SyntheticTerrain((x, z) -> {
+            double floor;
+            if (x < ridgeX) {
+                floor = SEA_LEVEL + (crest - SEA_LEVEL) * (x - coastX) / (ridgeX - coastX);
+            } else if (x < lowestX) {
+                floor = Math.max(lowest + 0.01D * (lowestX - x), crest - 0.25D * (x - ridgeX));
+            } else {
+                floor = lowest + 0.3D * (x - lowestX);
+            }
+            double beyond = Math.max(Math.abs(z - axisZ) - halfWidth, x - lowestX - length);
+            return Math.max(OCEAN_FLOOR, floor + 0.15D * Math.abs(z - axisZ) - Math.max(0D, beyond));
+        }).withPondsBlocked((x, z) -> true);
+    }
+
     static SyntheticTerrain valleySlope() {
         return new SyntheticTerrain(SyntheticTerrain::valleySlope);
     }

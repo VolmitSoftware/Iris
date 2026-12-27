@@ -38,6 +38,15 @@ public class RetainedChunkBytesTest {
     }
 
     @Test
+    public void theLiveSetSpreadOverTheRetainedChunksIsTheMostOneCanCost() {
+        RetainedChunkBytes bytes = new RetainedChunkBytes();
+        bytes.sample(100, 10_000L);
+        bytes.sample(200, 100_000L);
+
+        assertEquals(100D, bytes.perChunk(), 1.0E-9D);
+    }
+
+    @Test
     public void aSlopeThatIsNotPositiveIsUnknown() {
         RetainedChunkBytes bytes = new RetainedChunkBytes();
         bytes.sample(0, 2_000L);

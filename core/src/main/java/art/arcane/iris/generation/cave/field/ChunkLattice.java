@@ -29,6 +29,7 @@ public final class ChunkLattice {
     public static final int CELLS_PER_CHUNK_AXIS = 16 / CELL_BLOCKS;
     private static final int POINTS_PER_AXIS = CELLS_PER_CHUNK_AXIS + 1;
     private static final int POINTS_PER_LAYER = POINTS_PER_AXIS * POINTS_PER_AXIS;
+    private static final int CORNERS = 0b11 | (0b11 << POINTS_PER_AXIS);
 
     private final int originX;
     private final int originZ;
@@ -69,9 +70,14 @@ public final class ChunkLattice {
         return POINTS_PER_LAYER * (cellsY + 1);
     }
 
-    /** World X of the lattice points numbered {@code pointX} along the chunk. */
-    int pointX(int pointX) {
-        return originX + (pointX * CELL_BLOCKS);
+    /** The corners of a cell in the layer under and over it, a bit for each by its number in the layer. */
+    static int corners(int cellX, int cellZ) {
+        return CORNERS << ((cellX * POINTS_PER_AXIS) + cellZ);
+    }
+
+    /** World X of a lattice point by its number in its layer. */
+    int pointX(int point) {
+        return originX + ((point / POINTS_PER_AXIS) * CELL_BLOCKS);
     }
 
     /** Height of the lattice points in layer {@code layer}. */
@@ -79,12 +85,16 @@ public final class ChunkLattice {
         return baseY + (layer * CELL_BLOCKS);
     }
 
-    /** World Z of the lattice points numbered {@code pointZ} along the chunk. */
-    int pointZ(int pointZ) {
-        return originZ + (pointZ * CELL_BLOCKS);
+    /** World Z of a lattice point by its number in its layer. */
+    int pointZ(int point) {
+        return originZ + ((point % POINTS_PER_AXIS) * CELL_BLOCKS);
+    }
+
+    int pointIndex(int layer, int point) {
+        return (layer * POINTS_PER_LAYER) + point;
     }
 
     int pointIndex(int pointX, int layer, int pointZ) {
-        return (layer * POINTS_PER_LAYER) + (pointX * POINTS_PER_AXIS) + pointZ;
+        return pointIndex(layer, (pointX * POINTS_PER_AXIS) + pointZ);
     }
 }

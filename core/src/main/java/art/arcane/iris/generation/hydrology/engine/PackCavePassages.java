@@ -3,6 +3,7 @@ package art.arcane.iris.generation.hydrology.engine;
 import art.arcane.iris.generation.cave.IrisCave;
 import art.arcane.iris.generation.cave.field.CaveCarver;
 import art.arcane.iris.generation.cave.field.CngNoiseFactory;
+import art.arcane.iris.generation.cave.field.HeightBand;
 import art.arcane.iris.generation.hydrology.grid.CavePassages;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.PackRuntime;
@@ -31,15 +32,12 @@ public final class PackCavePassages implements CavePassages {
     }
 
     @Override
-    public void open(int chunkX, int chunkZ, int[] surface, Opened opened) {
+    public void open(int chunkX, int chunkZ, int[] surface, int lowest, int highest, Opened opened) {
         double[] weight = new double[COLUMNS];
         Arrays.fill(weight, 1D);
         Shape carved = shape();
-        carved.carver().carve(chunkX << 4, chunkZ << 4, surface, weight, new boolean[COLUMNS], (localX, y, localZ) -> {
-            if (y > carved.lavaTop()) {
-                opened.open(localX, y, localZ);
-            }
-        });
+        HeightBand band = new HeightBand(Math.max(lowest, carved.lavaTop() + 1), highest);
+        carved.carver().carve(chunkX << 4, chunkZ << 4, new CaveCarver.ChunkColumns(surface, weight, new boolean[COLUMNS], null), band, opened::open);
     }
 
     private Shape shape() {

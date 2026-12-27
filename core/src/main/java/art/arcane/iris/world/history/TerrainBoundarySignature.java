@@ -132,6 +132,10 @@ public final class TerrainBoundarySignature {
             return paletteIndices.length;
         }
 
+        short paletteIndex(int sampleIndex) {
+            return paletteIndices[sampleIndex];
+        }
+
         public String biomeAtSample(int sampleIndex) {
             validateSampleIndex(sampleIndex, paletteIndices.length);
             return palette.get(paletteIndices[sampleIndex]);

@@ -18,16 +18,13 @@
 package art.arcane.iris.generation.procedural.part;
 
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
+import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
+import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
+import it.unimi.dsi.fastutil.objects.Reference2BooleanOpenHashMap;
 
-import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Deque;
-import java.util.HashMap;
-import java.util.HashSet;
+import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.TreeSet;
 
 /**
  * Joins the blocks of joined parts by their sides: where one meets another block only at an edge or corner, it adds the
@@ -36,86 +33,131 @@ import java.util.TreeSet;
 final class EdgeJoiner {
     /** Distances closer than this count as the same, so rounding does not pick the block. */
     private static final double SAME = 1.0E-6;
-    private static final List<int[]> EDGES = steps(2);
-    private static final List<int[]> CORNERS = steps(3);
+    /** The neighbours at an edge, then those at a corner. */
+    static final List<Step> STEPS = steps();
 
     private final PartCanvas canvas;
-    private final Map<Long, NativeBlockState> painted;
-    private final Map<NativeBlockState, Boolean> firm = new HashMap<>();
-    private final Set<Long> added = new HashSet<>();
-    private final Deque<Long> open;
+    private final Long2ObjectMap<NativeBlockState> painted;
+    /** Every painted block that has to be held by its sides, and those added. */
+    private final BlockBits firm;
+    private final LongArrayFIFOQueue open;
+    private boolean added;
 
-    private EdgeJoiner(PartCanvas canvas, Map<Long, NativeBlockState> painted) {
+    private EdgeJoiner(PartCanvas canvas, Long2ObjectMap<NativeBlockState> painted) {
         this.canvas = canvas;
         this.painted = painted;
-        this.open = new ArrayDeque<>(new TreeSet<>(canvas.joined().keySet()));
+        this.firm = new BlockBits(painted.keySet());
+        Reference2BooleanOpenHashMap<NativeBlockState> firmStates = new Reference2BooleanOpenHashMap<>();
+        for (Long2ObjectMap.Entry<NativeBlockState> block : painted.long2ObjectEntrySet()) {
+            NativeBlockState state = block.getValue();
+            if (!firmStates.containsKey(state)) {
+                firmStates.put(state, LooseBlocks.isFirm(state));
+            }
+            if (firmStates.getBoolean(state)) {
+                long key = block.getLongKey();
+                firm.add(PartCanvas.x(key), PartCanvas.y(key), PartCanvas.z(key));
+            }
+        }
+        long[] first = canvas.joined().keySet().toLongArray();
+        Arrays.sort(first);
+        this.open = new LongArrayFIFOQueue(first.length + 1);
+        for (long key : first) {
+            open.enqueue(key);
+        }
     }
 
     /** Whether it added any block to the canvas; {@code painted} has to be painted again then. */
-    static boolean join(PartCanvas canvas, Map<Long, NativeBlockState> painted) {
+    static boolean join(PartCanvas canvas, Long2ObjectMap<NativeBlockState> painted) {
         if (canvas.joined().isEmpty()) {
             return false;
         }
         EdgeJoiner joiner = new EdgeJoiner(canvas, painted);
         joiner.run();
-        return !joiner.added.isEmpty();
+        return joiner.added;
     }
 
     private void run() {
         while (!open.isEmpty()) {
-            long key = open.poll();
-            int[] at = {PartCanvas.x(key), PartCanvas.y(key), PartCanvas.z(key)};
-            if (!holds(at)) {
+            long key = open.dequeueLong();
+            int x = PartCanvas.x(key);
+            int y = PartCanvas.y(key);
+            int z = PartCanvas.z(key);
+            if (!firm.has(x, y, z)) {
                 continue;
             }
-            for (int[] step : EDGES) {
-                if (holds(moved(at, step)) && !isHeldAtEdge(at, step)) {
-                    add(at, moved(at, step), waysOver(at, step));
-                }
-            }
-            for (int[] step : CORNERS) {
-                if (holds(moved(at, step)) && !isHeldAtCorner(at, step)) {
-                    add(at, moved(at, step), waysOver(at, step));
+            int around = around(x, y, z);
+            for (Step step : STEPS) {
+                if ((around & step.end()) != 0 && !step.isHeld(around)) {
+                    add(new int[]{x, y, z}, step.offset());
+                    around = around(x, y, z);
                 }
             }
         }
     }
 
-    /** Whether the blocks beside both of the two lead from one to the other. */
-    private boolean isHeldAtEdge(int[] at, int[] step) {
-        if (leadsOver(at, step)) {
-            return true;
-        }
-        int level = step[0] == 0 ? 0 : step[1] == 0 ? 1 : 2;
-        for (int side = -1; side <= 1; side += 2) {
-            int[] beside = at.clone();
-            beside[level] += side;
-            if (holds(beside) && holds(moved(beside, step)) && leadsOver(beside, step)) {
-                return true;
+    /** Which of the 27 blocks around and at a position are firm, as {@link #bit} numbers them. */
+    private int around(int x, int y, int z) {
+        int around = 0;
+        for (int stepX = -1; stepX <= 1; stepX++) {
+            for (int stepY = -1; stepY <= 1; stepY++) {
+                for (int stepZ = -1; stepZ <= 1; stepZ++) {
+                    if (firm.has(x + stepX, y + stepY, z + stepZ)) {
+                        around |= bit(stepX, stepY, stepZ);
+                    }
+                }
             }
         }
-        return false;
+        return around;
     }
 
-    private boolean leadsOver(int[] at, int[] step) {
-        for (int axis = 0; axis < 3; axis++) {
-            if (step[axis] != 0 && holds(moved(at, axis, step))) {
-                return true;
-            }
-        }
-        return false;
+    static int bit(int stepX, int stepY, int stepZ) {
+        return 1 << ((stepX + 1) * 9 + (stepY + 1) * 3 + stepZ + 1);
     }
 
-    /** Any block between the two meets both, by a side or at an edge that is joined on its own. */
-    private boolean isHeldAtCorner(int[] at, int[] step) {
-        int[] end = moved(at, step);
-        for (int axis = 0; axis < 3; axis++) {
-            int[] back = {-step[0], -step[1], -step[2]};
-            if (holds(moved(at, axis, step)) || holds(moved(end, axis, back))) {
+    /**
+     * The step to a neighbour that shares no side with the block.
+     *
+     * @param end     the neighbour
+     * @param between any of these holds the two together
+     * @param besides rows beside the two that lead from one to the other
+     */
+    record Step(int[] offset, int end, int between, List<Row> besides) {
+        static Step of(int x, int y, int z) {
+            int end = bit(x, y, z);
+            if (x != 0 && y != 0 && z != 0) {
+                // Any block between the two meets both, by a side or at an edge that is joined on its own.
+                return new Step(new int[]{x, y, z}, end, bit(x, 0, 0) | bit(0, y, 0) | bit(0, 0, z) | bit(0, y, z) | bit(x, 0, z) | bit(x, y, 0), List.of());
+            }
+            List<Row> besides = new ArrayList<>();
+            for (int side = -1; side <= 1; side += 2) {
+                int besideX = x == 0 ? side : 0;
+                int besideY = y == 0 ? side : 0;
+                int besideZ = z == 0 ? side : 0;
+                besides.add(new Row(bit(besideX, besideY, besideZ) | bit(besideX + x, besideY + y, besideZ + z), over(besideX, besideY, besideZ, x, y, z)));
+            }
+            return new Step(new int[]{x, y, z}, end, over(0, 0, 0, x, y, z), List.copyOf(besides));
+        }
+
+        /** The two blocks that share a side with both a position and the one an edge step away from it. */
+        private static int over(int fromX, int fromY, int fromZ, int x, int y, int z) {
+            return (x == 0 ? 0 : bit(fromX + x, fromY, fromZ)) | (y == 0 ? 0 : bit(fromX, fromY + y, fromZ)) | (z == 0 ? 0 : bit(fromX, fromY, fromZ + z));
+        }
+
+        boolean isHeld(int around) {
+            if ((around & between) != 0) {
                 return true;
             }
+            for (Row row : besides) {
+                if ((around & row.ends()) == row.ends() && (around & row.between()) != 0) {
+                    return true;
+                }
+            }
+            return false;
         }
-        return false;
+    }
+
+    /** Leads over when both of its ends are there and any of those between them. */
+    private record Row(int ends, int between) {
     }
 
     /** Every shortest row of blocks from one to the other, without the two, those that start lower first. */
@@ -135,12 +177,13 @@ final class EdgeJoiner {
         return ways;
     }
 
-    private void add(int[] from, int[] to, List<List<int[]>> ways) {
+    private void add(int[] from, int[] step) {
+        int[] to = moved(from, step);
         double[] start = canvas.joined().get(key(from));
         double[] end = canvas.joined().getOrDefault(key(to), start);
         List<int[]> nearest = null;
         double least = Double.MAX_VALUE;
-        for (List<int[]> way : ways) {
+        for (List<int[]> way : waysOver(from, step)) {
             if (!way.stream().allMatch(this::isFree)) {
                 continue;
             }
@@ -159,8 +202,9 @@ final class EdgeJoiner {
             double[] middle = canvas.joined().getOrDefault(key(source), start);
             canvas.place(block[0], block[1], block[2], PartMode.ADD, cell);
             canvas.join(key(block), middle);
-            added.add(key(block));
-            open.add(key(block));
+            firm.add(block[0], block[1], block[2]);
+            added = true;
+            open.enqueue(key(block));
         }
     }
 
@@ -169,15 +213,6 @@ final class EdgeJoiner {
         long key = key(at);
         return canvas.kept(key) == null && canvas.built(key) == null && !canvas.cleared().contains(key)
                 && (canvas.get(key) == null || painted.containsKey(key));
-    }
-
-    private boolean holds(int[] at) {
-        long key = key(at);
-        if (added.contains(key)) {
-            return true;
-        }
-        NativeBlockState state = painted.get(key);
-        return state != null && firm.computeIfAbsent(state, LooseBlocks::isFirm);
     }
 
     /** How far a block is from the line between two points. */
@@ -207,14 +242,15 @@ final class EdgeJoiner {
         return key(at) == key(other);
     }
 
-    /** The steps to every neighbour that differs along so many axes. */
-    private static List<int[]> steps(int axes) {
-        List<int[]> steps = new ArrayList<>();
-        for (int y = -1; y <= 1; y++) {
-            for (int x = -1; x <= 1; x++) {
-                for (int z = -1; z <= 1; z++) {
-                    if (Math.abs(x) + Math.abs(y) + Math.abs(z) == axes) {
-                        steps.add(new int[]{x, y, z});
+    private static List<Step> steps() {
+        List<Step> steps = new ArrayList<>();
+        for (int axes = 2; axes <= 3; axes++) {
+            for (int y = -1; y <= 1; y++) {
+                for (int x = -1; x <= 1; x++) {
+                    for (int z = -1; z <= 1; z++) {
+                        if (Math.abs(x) + Math.abs(y) + Math.abs(z) == axes) {
+                            steps.add(Step.of(x, y, z));
+                        }
                     }
                 }
             }

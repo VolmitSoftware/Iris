@@ -182,6 +182,7 @@
 #   {status}  Önizlemenin geçerli durum metni.
 #   {structure}  Konumu aranan yapının adı veya kimliği.
 #   {structureKey}  İstenen yapının kayıt veya pack kimliği.
+#   {structures}  Yeniden yerleştirilemeyen yapıların sayısı.
 #   {summary}  Tamamlanan işlemin biçimlendirilmiş sonuçları.
 #   {suppressed}  Iris yerleştirmeleriyle değiştirilen yerel yapıların sayısı.
 #   {surface}  Önerilen ışınlanma komutunda kullanılan yüzey Y koordinatı.
@@ -1199,18 +1200,20 @@ ready_progress = "§6Studio §aHAZIR§7 100%"
 "stage.prepare_world_pack" = "Dünya paketi hazırlanıyor"
 "stage.install_datapacks" = "Datapack'ler kuruluyor"
 "stage.create_world" = "Dünya oluşturuluyor"
-"stage.apply_world_rules" = "Dünya kuralları uygulanıyor"
 "stage.prepare_generator" = "Oluşturucu hazırlanıyor"
 "stage.teleport_player" = "Işınlanıyor"
 "stage.finalize_open" = "Tamamlanıyor"
-"stage.cleanup" = "Temizleniyor"
+
+[iris.runtime.entry]
+plan_structures = "Yapılar planlanıyor"
+generate_chunks = "{done} / {total} chunk oluşturuluyor"
 
 [iris.runtime.world_create]
 teleport_failed = "§eDünya oluşturuldu, ancak otomatik ışınlanma başarısız oldu. /iris teleport world={world} komutunu deneyin"
-"lifecycle.action" = "{bar}§7 §e{percent}%§7 | §f{stage}{detail}§8 {elapsed}"
-"lifecycle.action.failed" = "{bar}§7 §cBAŞARISIZ§7 | §f{stage}{detail}§8 {elapsed}"
+"lifecycle.action" = "{bar}§7 §e{percent}%§7 | §f{stage}§8 {elapsed}"
+"lifecycle.action.failed" = "{bar}§7 §cBAŞARISIZ§7 | §f{stage}§8 {elapsed}"
 "lifecycle.action.ready" = "{bar}§7 §a100%§7 | §aDünya hazır§8 {elapsed}"
-"lifecycle.console" = "§6Dünya §b{world} {bar} §e{percent}%§7 {stage}{detail}§8 ({elapsed})"
+"lifecycle.console" = "§6Dünya §b{world} {bar} §e{percent}%§7 {stage}§8 ({elapsed})"
 "lifecycle.console.failed" = "§6Dünya §b{world}§7 | §coluşturma başarısız oldu§8, geçen süre {elapsed}"
 "lifecycle.console.ready" = "§6Dünya §b{world}§7 | §ahazır§8, süre {elapsed}"
 "stage.initializing" = "Başlatılıyor"
@@ -1219,7 +1222,7 @@ teleport_failed = "§eDünya oluşturuldu, ancak otomatik ışınlanma başarıs
 "stage.prepare_world_pack" = "Dünya paketi hazırlanıyor"
 "stage.install_datapacks" = "Datapack'ler kuruluyor"
 "stage.prepare_generator" = "Oluşturucu hazırlanıyor"
-"stage.create_world" = "Spawn oluşturuluyor"
+"stage.create_world" = "Dünya oluşturuluyor"
 "stage.register_world" = "Dünya kaydediliyor"
 "stage.teleport_player" = "Dünyaya giriliyor"
 "stage.pregenerate" = "Ön oluşturuluyor"
@@ -1251,6 +1254,7 @@ progress = "§e{world} değişimi: {stage} ({elapsed} saniye geçti)"
 "regen.failed" = "Yenileme başarısız"
 "regen.radius" = "Yarıçap 0–64 chunk olmalıdır"
 "regen.counts" = "{applied}/{total} yenilendi, {skipped} atlandı"
+"regen.structures" = ", yerleştirilemeyen yapılar: {structures}"
 "title.delete" = "Silme"
 "title.golden_hash" = "GoldenHash"
 "stage.preparing" = "Hazırlanıyor"

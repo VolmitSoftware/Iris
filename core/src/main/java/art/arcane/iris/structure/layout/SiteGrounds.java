@@ -198,12 +198,15 @@ final class SiteGrounds {
         return best == null ? null : new Ground(best.area(), best.terraces(), best.cost() + MOVE_COST * Math.hypot(movedX, movedZ));
     }
 
-    /** Whether the biomes in the middle and at the sides of the area are ones the site belongs in. */
+    /** Whether the biome in the middle of the area is one the site belongs in, and those at its sides ones it may reach over. */
     private boolean isSuited(SiteArea area) {
+        if (!terrain.suits(area.x(), area.z())) {
+            return false;
+        }
         int across = area.across();
         int along = area.along();
-        for (int[] at : new int[][]{{0, 0}, {-across, 0}, {across, 0}, {0, -along}, {0, along}}) {
-            if (!terrain.suits(area.worldX(at[0], at[1]), area.worldZ(at[0], at[1]))) {
+        for (int[] at : new int[][]{{-across, 0}, {across, 0}, {0, -along}, {0, along}}) {
+            if (!terrain.suitsEdge(area.worldX(at[0], at[1]), area.worldZ(at[0], at[1]))) {
                 return false;
             }
         }

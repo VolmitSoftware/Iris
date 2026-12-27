@@ -20,7 +20,7 @@ public final class RegenerationService {
 
     public enum State { RUNNING, RESTARTING, STOPPED, COMPLETE, FAILED }
     public enum Result { APPLIED, SKIPPED, STALE }
-    public record Progress(State state, int applied, int skipped, int total, Throwable failure) {
+    public record Progress(State state, int applied, int skipped, int structures, int total, Throwable failure) {
         public int processed() {
             return applied + skipped;
         }
@@ -29,11 +29,14 @@ public final class RegenerationService {
     public interface Pass extends AutoCloseable {
         boolean current();
         Result regenerate(int x, int z, BooleanSupplier stopped) throws Exception;
+        /** Structures of the regenerated chunks that failed to be placed again. */
+        int unplacedStructures();
         @Override void close() throws Exception;
     }
 
     public interface Factory {
-        Pass open() throws Exception;
+        /** @param area the chunks of the pass as x and z, in the order of their turns */
+        Pass open(List<int[]> area) throws Exception;
     }
 
     public static boolean start(String world, int x, int z, int radius, Factory factory, Consumer<Progress> report) {
@@ -79,19 +82,20 @@ public final class RegenerationService {
         private volatile boolean stopped;
         private int applied;
         private int skipped;
+        private int structures;
         private int total;
 
         private Progress progress(State state, Throwable failure) {
-            return new Progress(state, applied, skipped, total, failure);
+            return new Progress(state, applied, skipped, structures, total, failure);
         }
 
         private Progress run(List<int[]> area, Factory factory, Consumer<Progress> report) throws Exception {
             total = area.size();
             while (!stopped) {
-                applied = skipped = 0;
+                applied = skipped = structures = 0;
                 report.accept(progress(State.RUNNING, null));
                 boolean stale = false;
-                Pass pass = factory.open();
+                Pass pass = factory.open(area);
                 try (pass) {
                     for (int[] target : area) {
                         if (stopped || !pass.current()) {
@@ -103,6 +107,7 @@ public final class RegenerationService {
                             stale = true;
                             break;
                         }
+                        structures = pass.unplacedStructures();
                         if (result == Result.APPLIED) {
                             applied++;
                         } else {

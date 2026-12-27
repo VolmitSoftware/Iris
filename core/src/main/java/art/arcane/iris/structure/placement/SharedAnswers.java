@@ -19,6 +19,7 @@
 package art.arcane.iris.structure.placement;
 
 import art.arcane.iris.generation.concurrent.GenerationWait;
+import art.arcane.iris.generation.memory.CacheMeter;
 import com.github.benmanes.caffeine.cache.Cache;
 
 import java.util.concurrent.CompletableFuture;
@@ -30,21 +31,23 @@ import java.util.function.Supplier;
  * Answers that take long to find, each found by one thread while the others that want it wait. Finding one must not ask for
  * another, and must not need anything that a waiting thread may hold.
  */
-final class SharedAnswers<K, V> {
+public final class SharedAnswers<K, V> {
     private final Cache<K, V> known;
     private final Predicate<V> isFinal;
+    private final CacheMeter meter = new CacheMeter();
     private final ConcurrentHashMap<K, CompletableFuture<V>> running = new ConcurrentHashMap<>();
 
     /** @param isFinal whether an answer may be kept and shared */
-    SharedAnswers(Cache<K, V> known, Predicate<V> isFinal) {
+    public SharedAnswers(Cache<K, V> known, Predicate<V> isFinal) {
         this.known = known;
         this.isFinal = isFinal;
     }
 
     /** @param mayWait false to find the answer here even when another thread is at it */
-    V get(K key, boolean mayWait, Supplier<V> find) {
+    public V get(K key, boolean mayWait, Supplier<V> find) {
         V answer = known.getIfPresent(key);
         if (answer != null) {
+            meter.hit();
             return answer;
         }
         if (!mayWait) {
@@ -71,8 +74,14 @@ final class SharedAnswers<K, V> {
         }
     }
 
+    public CacheMeter meter() {
+        return meter;
+    }
+
     private V found(K key, Supplier<V> find) {
+        long start = System.nanoTime();
         V answer = find.get();
+        meter.miss(System.nanoTime() - start);
         if (isFinal.test(answer)) {
             known.put(key, answer);
         }

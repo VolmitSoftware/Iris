@@ -39,6 +39,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.IntBinaryOperator;
+import java.util.function.Predicate;
 
 final class WorldCheckStructureAudit {
     static final List<StructureCheck> STRUCTURE_CHECKS = List.of(
@@ -63,20 +64,35 @@ final class WorldCheckStructureAudit {
         boolean pass = true;
         int nonVillagePassed = 0;
         boolean villagePass = false;
+        boolean villageExpected = false;
         PendingVillagePoi pendingPoi = null;
-        for (StructureCheck check : STRUCTURE_CHECKS) {
+        List<StructureCheck> checks = expected((String key) -> NativeStructureGenerationPolicy.resolve(
+                generator.commandEngine(), key, false).generate());
+        ModdedIrisLog.info("[worldcheck] vanilla structures this pack lets generate: {}",
+                checks.stream().map(StructureCheck::label).toList());
+        for (StructureCheck check : checks) {
             StructureCheckResult result = checkNativeStructure(level, generator, origin, check);
             if (!result.pass()) {
                 pass = false;
             }
             if (check.label().equals("village")) {
+                villageExpected = true;
                 villagePass = result.pass();
                 pendingPoi = result.pendingPoi();
             } else if (result.pass()) {
                 nonVillagePassed++;
             }
         }
-        return new NativeStructureGate(pass, nonVillagePassed, villagePass, pendingPoi);
+        return new NativeStructureGate(pass, checks.size(), nonVillagePassed, villageExpected, villagePass, pendingPoi);
+    }
+
+    /** A pack may turn vanilla structures off or replace them, and then the world has none to look for. */
+    static List<StructureCheck> expected(Predicate<String> generates) {
+        return STRUCTURE_CHECKS.stream()
+                .map((StructureCheck check) -> new StructureCheck(check.label(),
+                        check.registryKeys().stream().filter(generates).toList(), check.locateRadius()))
+                .filter((StructureCheck check) -> !check.registryKeys().isEmpty())
+                .toList();
     }
 
     private static StructureCheckResult checkNativeStructure(NativeWorld level,
@@ -274,8 +290,9 @@ final class WorldCheckStructureAudit {
     record StructureCheck(String label, List<String> registryKeys, int locateRadius) {
     }
 
-    record NativeStructureGate(boolean passBeforePoi, int nonVillagePassed,
+    record NativeStructureGate(boolean passBeforePoi, int total, int nonVillagePassed, boolean villageExpected,
                                boolean villagePassBeforePoi, PendingVillagePoi pendingPoi) {
+        static final NativeStructureGate NOT_RUN = new NativeStructureGate(false, 0, 0, true, false, null);
     }
 
     private record StructureCheckResult(boolean pass, PendingVillagePoi pendingPoi) {

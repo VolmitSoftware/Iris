@@ -182,6 +182,7 @@
 #   {status}  Esikatselun nykyinen tilateksti.
 #   {structure}  Paikannettavan rakenteen nimi tai tunniste.
 #   {structureKey}  Pyydetyn rakenteen rekisteri- tai pakettitunniste.
+#   {structures}  Niiden rakenteiden määrä, joita ei voitu sijoittaa uudelleen.
 #   {summary}  Valmistuneen toiminnon muotoillut tulokset.
 #   {suppressed}  Iris-sijoituksilla korvattujen natiivirakenteiden määrä.
 #   {surface}  Ehdotetussa teleporttikomennossa käytetty pinnan Y-koordinaatti.
@@ -1199,18 +1200,20 @@ ready_progress = "§6Studio §aVALMIS§7 100%"
 "stage.prepare_world_pack" = "Valmistellaan maailmapakettia"
 "stage.install_datapacks" = "Asennetaan datapaketteja"
 "stage.create_world" = "Luodaan maailmaa"
-"stage.apply_world_rules" = "Otetaan maailmansäännöt käyttöön"
 "stage.prepare_generator" = "Valmistellaan generaattoria"
 "stage.teleport_player" = "Teleportoidaan"
 "stage.finalize_open" = "Viimeistellään"
-"stage.cleanup" = "Siivotaan"
+
+[iris.runtime.entry]
+plan_structures = "Suunnitellaan rakenteita"
+generate_chunks = "Luodaan {done} / {total} chunkia"
 
 [iris.runtime.world_create]
 teleport_failed = "§eMaailma luotiin, mutta automaattinen teleportti epäonnistui.  Yritä /iris teleport world={world}"
-"lifecycle.action" = "{bar}§7 §e{percent}%§7 | §f{stage}{detail}§8 {elapsed}"
-"lifecycle.action.failed" = "{bar}§7 §cEPÄONNISTUI§7 | §f{stage}{detail}§8 {elapsed}"
+"lifecycle.action" = "{bar}§7 §e{percent}%§7 | §f{stage}§8 {elapsed}"
+"lifecycle.action.failed" = "{bar}§7 §cEPÄONNISTUI§7 | §f{stage}§8 {elapsed}"
 "lifecycle.action.ready" = "{bar}§7 §a100%§7 | §aMaailma valmis§8 {elapsed}"
-"lifecycle.console" = "§6Maailma §b{world} {bar} §e{percent}%§7 {stage}{detail}§8 ({elapsed})"
+"lifecycle.console" = "§6Maailma §b{world} {bar} §e{percent}%§7 {stage}§8 ({elapsed})"
 "lifecycle.console.failed" = "§6Maailma §b{world}§7 | §cluominen epäonnistui§8 ajan {elapsed} jälkeen"
 "lifecycle.console.ready" = "§6Maailma §b{world}§7 | §avalmis§8 ajassa {elapsed}"
 "stage.initializing" = "Alustetaan"
@@ -1219,7 +1222,7 @@ teleport_failed = "§eMaailma luotiin, mutta automaattinen teleportti epäonnist
 "stage.prepare_world_pack" = "Valmistellaan maailmapakettia"
 "stage.install_datapacks" = "Asennetaan datapaketteja"
 "stage.prepare_generator" = "Valmistellaan generaattoria"
-"stage.create_world" = "Generoidaan spawn-aluetta"
+"stage.create_world" = "Luodaan maailmaa"
 "stage.register_world" = "Rekisteröidään maailmaa"
 "stage.teleport_player" = "Siirrytään maailmaan"
 "stage.pregenerate" = "Esigeneroidaan"
@@ -1251,6 +1254,7 @@ progress = "§eMaailman {world} korvaaminen: {stage} ({elapsed}s kulunut)"
 "regen.failed" = "Uudelleenluonti epäonnistui"
 "regen.radius" = "Säteen on oltava 0–64 lohkoa"
 "regen.counts" = "{applied}/{total} luotu uudelleen, {skipped} ohitettu"
+"regen.structures" = ", sijoittamatta jääneet rakenteet: {structures}"
 "title.delete" = "Poista"
 "title.golden_hash" = "GoldenHash"
 "stage.preparing" = "Valmistellaan"

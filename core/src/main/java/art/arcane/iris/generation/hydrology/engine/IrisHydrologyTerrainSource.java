@@ -16,21 +16,21 @@ import art.arcane.iris.generation.terrain.InferredType;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.volmlib.util.noise.CNG;
+import art.arcane.volmlib.util.parallel.BurstExecutorSupport;
+import art.arcane.volmlib.util.parallel.MultiBurstSupport;
 import art.arcane.volmlib.util.stream.ProceduralStream;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import java.util.concurrent.CancellationException;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.RejectedExecutionException;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Function;
 
 public final class IrisHydrologyTerrainSource implements HydrologyTerrainSource, ChannelFluids {
     private static final int MINIMUM_SLICE = 256;
+    /** Few enough that what is found out about a place is still at hand when the next question about it comes. */
+    private static final int COLUMNS_AT_ONCE = 128;
     private static final int POLICY_CAPACITY = 4096;
     private static final IrisHydrologyWetness UNBOUNDED_WETNESS = new IrisHydrologyWetness();
     private static final long SALT_CLIMATE = 0x434c494d415445L;
@@ -74,7 +74,7 @@ public final class IrisHydrologyTerrainSource implements HydrologyTerrainSource,
             throw new IllegalArgumentException("Sample buffer capacity " + out.height().length + " is below " + xs.length);
         }
         int slices = pool == null ? 1 : Math.min(parallelism, Math.ceilDiv(xs.length, MINIMUM_SLICE));
-        if (slices < 2) {
+        if (slices < 2 || !MultiBurstSupport.canHelp(pool)) {
             sampleRange(xs, zs, out, baseOnly, 0, xs.length);
         } else {
             sampleParallel(xs, zs, out, baseOnly, slices);
@@ -96,59 +96,32 @@ public final class IrisHydrologyTerrainSource implements HydrologyTerrainSource,
     }
 
     @Override
-    public int worldBottom() {
-        return dimension.getMinHeight();
-    }
-
-    @Override
     public CavePassages passages() {
         return passages;
     }
 
     private void sampleParallel(int[] xs, int[] zs, HydrologySampleBuffer out, boolean baseOnly, int slices) {
         int size = Math.ceilDiv(xs.length, slices);
-        List<Slice> parts = new ArrayList<>(slices);
+        List<Runnable> parts = new ArrayList<>(slices);
         for (int from = 0; from < xs.length; from += size) {
-            parts.add(new Slice(xs, zs, out, baseOnly, from, Math.min(xs.length, from + size)));
+            int start = from;
+            int end = Math.min(xs.length, from + size);
+            parts.add(GenerationMeter.carried(() -> sampleRange(xs, zs, out, baseOnly, start, end)));
         }
-        for (int index = 1; index < parts.size(); index++) {
-            try {
-                pool.execute(GenerationMeter.carried(parts.get(index)));
-            } catch (RejectedExecutionException rejected) {
-                break;
-            }
-        }
-        for (Slice part : parts) {
-            part.run();
-        }
-        Throwable failure = null;
-        for (Slice part : parts) {
-            Throwable failed = part.await();
-            if (failure == null) {
-                failure = failed;
-            } else if (failed != null && failed != failure) {
-                failure.addSuppressed(failed);
-            }
-        }
-        if (failure instanceof RuntimeException runtime) {
-            throw runtime;
-        }
-        if (failure instanceof Error error) {
-            throw error;
-        }
-        if (failure != null) {
-            throw new IllegalStateException("Hydrology terrain sampling failed.", failure);
-        }
+        BurstExecutorSupport.runAll(pool, parts);
     }
 
     private void sampleRange(int[] xs, int[] zs, HydrologySampleBuffer out, boolean baseOnly, int from, int to) {
-        double[] heights = new double[to - from];
+        double[] heights = new double[Math.min(COLUMNS_AT_ONCE, to - from)];
         try (HydrologyBinding.Scope ignored = binding.open()) {
             ChunkBakeCache.enterSparse();
             try {
-                complex.sampleHydrologyHeights(xs, zs, from, to, baseOnly, heights);
-                for (int index = from; index < to; index++) {
-                    sampleColumn(xs[index], zs[index], heights[index - from], out, baseOnly, index);
+                for (int start = from; start < to; start += COLUMNS_AT_ONCE) {
+                    int end = Math.min(to, start + COLUMNS_AT_ONCE);
+                    complex.sampleHydrologyHeights(xs, zs, start, end, baseOnly, heights);
+                    for (int index = start; index < end; index++) {
+                        sampleColumn(xs[index], zs[index], heights[index - start], out, baseOnly, index);
+                    }
                 }
             } finally {
                 ChunkBakeCache.exitSparse();
@@ -251,53 +224,6 @@ public final class IrisHydrologyTerrainSource implements HydrologyTerrainSource,
         @Override
         public int hashCode() {
             return 31 * System.identityHashCode(biomes) + System.identityHashCode(region);
-        }
-    }
-
-    private final class Slice implements Runnable {
-        private final int[] xs;
-        private final int[] zs;
-        private final HydrologySampleBuffer out;
-        private final boolean baseOnly;
-        private final int from;
-        private final int to;
-        private final AtomicBoolean claimed = new AtomicBoolean();
-        private final CountDownLatch done = new CountDownLatch(1);
-        private volatile Throwable failure;
-
-        private Slice(int[] xs, int[] zs, HydrologySampleBuffer out, boolean baseOnly, int from, int to) {
-            this.xs = xs;
-            this.zs = zs;
-            this.out = out;
-            this.baseOnly = baseOnly;
-            this.from = from;
-            this.to = to;
-        }
-
-        @Override
-        public void run() {
-            if (!claimed.compareAndSet(false, true)) {
-                return;
-            }
-            try {
-                sampleRange(xs, zs, out, baseOnly, from, to);
-            } catch (Throwable failed) {
-                failure = failed;
-            } finally {
-                done.countDown();
-            }
-        }
-
-        private Throwable await() {
-            try {
-                done.await();
-            } catch (InterruptedException interruption) {
-                Thread.currentThread().interrupt();
-                CancellationException cancelled = new CancellationException("Hydrology terrain sampling was interrupted.");
-                cancelled.initCause(interruption);
-                throw cancelled;
-            }
-            return failure;
         }
     }
 }

@@ -55,11 +55,6 @@ public final class LandTerrainSource implements HydrologyTerrainSource {
     }
 
     @Override
-    public int worldBottom() {
-        return iris.worldBottom();
-    }
-
-    @Override
     public CavePassages passages() {
         return iris.passages();
     }

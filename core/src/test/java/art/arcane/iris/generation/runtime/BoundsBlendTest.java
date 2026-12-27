@@ -47,6 +47,53 @@ public class BoundsBlendTest {
     }
 
     @Test
+    public void aRoundBlendThatKnowsItsSurroundingsAsksForNoPoint() {
+        Terrain terrain = new Terrain(InterpolationMethod.ROUND, 13D);
+        GeneratorBounds linked = terrain.compiled.links(0, terrain.both);
+        BoundsBlend blend = new BoundsBlend();
+        blend.begin();
+        blend.add(terrain.compiled, 0, 41D, -7D, new BoundsBlend.Links() {
+            @Override
+            public GeneratorBounds at(int group, double x, double z) {
+                throw new AssertionError("point " + x + " " + z);
+            }
+
+            @Override
+            public RoundLinks.Block block(int group, long row, long column) {
+                return new RoundLinks.Block(group, row, column, (pointRow, pointColumn) -> linked);
+            }
+        });
+
+        assertTrue(linked.sameAs(blend.result()));
+    }
+
+    @Test
+    public void aRoundBlendMeetsAsManyRangesAsItHasPoints() {
+        IrisInterpolator interpolator = new IrisInterpolator().setFunction(InterpolationMethod.ROUND).setHorizontalScale(13D);
+        IrisGenerator[] shapes = {generator("alpha", interpolator), generator("beta", interpolator), generator("gamma", interpolator)};
+        IrisBiome[] biomes = new IrisBiome[40];
+        for (int index = 0; index < biomes.length; index++) {
+            biomes[index] = FixedLink.biome(new FixedLink(shapes[index % 3], -index, index), new FixedLink(shapes[(index + 1) % 3], index, 2 * index));
+        }
+        TerrainGenerators terrain = TerrainGenerators.compile(List.of(biomes), FixedLink::find);
+        BoundsBlend blend = new BoundsBlend();
+        blend.begin();
+        int[] looked = new int[1];
+        blend.add(terrain, 0, 3D, 9D, (group, x, z) -> terrain.links(group, biomes[looked[0]++ % biomes.length]));
+
+        for (int shape = 0; shape < shapes.length; shape++) {
+            String key = shapes[shape].getLoadKey();
+            int[] sampled = new int[1];
+            NoiseBounds expected = interpolator.interpolateBounds(3D, 9D, (x, z) -> {
+                IrisBiome biome = biomes[sampled[0]++ % biomes.length];
+                return new NoiseBounds(biome.getGenLinkMin(key), biome.getGenLinkMax(key));
+            });
+            assertEquals(key, expected.min(), blend.result().of(shape).min(), 1.0E-12D);
+            assertEquals(key, expected.max(), blend.result().of(shape).max(), 1.0E-12D);
+        }
+    }
+
+    @Test
     public void severalGeneratorsLookUpEachBiomeOnce() {
         for (InterpolationMethod method : InterpolationMethod.values()) {
             Terrain terrain = new Terrain(method, 13D);

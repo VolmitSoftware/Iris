@@ -10,7 +10,6 @@ import art.arcane.iris.generation.hydrology.config.IrisHydrologyTier;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyMaterials;
 import art.arcane.iris.generation.hydrology.config.IrisGrottos;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyUnderground;
-import art.arcane.iris.generation.hydrology.config.IrisSinkingRivers;
 import art.arcane.iris.generation.hydrology.config.IrisMeanderShape;
 import art.arcane.iris.generation.hydrology.config.IrisSeaInlets;
 import art.arcane.iris.generation.hydrology.water.HydrologyTier;
@@ -45,7 +44,7 @@ public class HydrologySettingsTest {
     private static final int SEA_LEVEL = 62;
     private static final int MIN_Y = -64;
     private static final int MAX_Y = 320;
-    private static final long DEFAULT_FINGERPRINT = -2044731715035142673L;
+    private static final long DEFAULT_FINGERPRINT = 3903542899533822303L;
 
     @Test
     public void densityIsBoundedAndChangesThePlanIdentity() {
@@ -345,13 +344,7 @@ public class HydrologySettingsTest {
                 underground -> underground.getGrottos().setArms(0),
                 underground -> underground.getGrottos().setLinkChance(0.1D),
                 underground -> underground.getGrottos().setBiome("caves/sea"),
-                underground -> underground.setPassages("shapes/passages"),
-                underground -> underground.getSinkingRivers().setEnabled(false),
-                underground -> underground.getSinkingRivers().setChance(0.2D),
-                underground -> underground.getSinkingRivers().setDrop(new KList<>(40, 90)),
-                underground -> underground.getSinkingRivers().setLowestY(-60),
-                underground -> underground.getSinkingRivers().setLinkChance(0.2D),
-                underground -> underground.getSinkingRivers().setBiome("caves/deep"));
+                underground -> underground.setPassages("shapes/passages"));
         for (Consumer<IrisHydrologyUnderground> tweak : caves) {
             IrisHydrology config = new IrisHydrology();
             tweak.accept(config.getUnderground());
@@ -912,28 +905,6 @@ public class HydrologySettingsTest {
             tweak.accept(config.getUnderground().getGrottos());
             IllegalArgumentException failure = assertThrows(IllegalArgumentException.class, () -> compile(config));
             assertTrue(failure.getMessage(), failure.getMessage().contains("underground.grottos"));
-        }
-    }
-
-    @Test
-    public void sinkingRiverKnobsAreBounded() {
-        List<Consumer<IrisSinkingRivers>> bad = List.of(
-                rivers -> rivers.setChance(1.5D),
-                rivers -> rivers.setLength(new KList<>(16, 420)),
-                rivers -> rivers.setLength(new KList<>(160, 4000)),
-                rivers -> rivers.setDrop(new KList<>(2, 40)),
-                rivers -> rivers.setDrop(new KList<>(140, 60)),
-                rivers -> rivers.setRadius(new KList<>(1D, 7D)),
-                rivers -> rivers.setHeadroom(new KList<>(1, 7)),
-                rivers -> rivers.setFallHeight(new KList<>(0, 12)),
-                rivers -> rivers.setHallRadius(new KList<>(12D, 90D)),
-                rivers -> rivers.setLinkChance(-0.1D),
-                rivers -> rivers.setRoughness(1.5D));
-        for (Consumer<IrisSinkingRivers> tweak : bad) {
-            IrisHydrology config = new IrisHydrology();
-            tweak.accept(config.getUnderground().getSinkingRivers());
-            IllegalArgumentException failure = assertThrows(IllegalArgumentException.class, () -> compile(config));
-            assertTrue(failure.getMessage(), failure.getMessage().contains("underground.sinkingRivers"));
         }
     }
 

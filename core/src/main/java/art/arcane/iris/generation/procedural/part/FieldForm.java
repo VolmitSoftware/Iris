@@ -51,6 +51,9 @@ final class FieldForm {
     private final ProceduralValue profile;
     private final double erosion;
     private final double scale;
+    /** How far from the middle line a block may lie at most, and how far bending space moves it to each side. */
+    private final double widest;
+    private final double farthestBend;
     private final double ledges;
     private final double[] layerTops;
     private final double[] dip;
@@ -88,6 +91,10 @@ final class FieldForm {
         facets = facets((int) Math.max(0, Math.min(PackLimits.MAX_PROCEDURAL_FIELD_FACETS, Math.round(field.facets().sample(rng, t)))), rng);
         cracks = cracks((int) Math.max(0, Math.min(PackLimits.MAX_PROCEDURAL_FIELD_CRACKS, Math.round(field.cracks().sample(rng, t)))), rng);
         seed = rng.nextLong();
+        double depth = radius * erosion * EROSION_DEPTH;
+        // A curve that leaves the stretch between its ends does so at its start.
+        widest = (profile == null ? 1 : Math.max(0, Math.max(profile.at(0), profile.highest()))) * radius + FieldNoise.FARTHEST_OUT * depth;
+        farthestBend = 0.5 * Math.min(depth, scale);
     }
 
     static int layersOf(double height) {
@@ -175,6 +182,14 @@ final class FieldForm {
         return (int) Math.ceil(radius * stretch * (1 + erosion * EROSION_DEPTH * 0.5) + Math.abs(lean)) + 1;
     }
 
+    /** The farthest its blocks lie to each side of its spot, whatever wears it: the lowest and highest x, then z. */
+    double[] sides() {
+        double outX = widest * Math.hypot(stretch * along[0], along[2]) + farthestBend;
+        double outZ = widest * Math.hypot(stretch * along[2], along[0]) + farthestBend;
+        return new double[]{Math.min(0, lean * along[0]) - outX, Math.max(0, lean * along[0]) + outX,
+                Math.min(0, lean * along[2]) - outZ, Math.max(0, lean * along[2]) + outZ};
+    }
+
     int layers() {
         return layers;
     }
@@ -201,6 +216,20 @@ final class FieldForm {
     }
 
     boolean isSolid(int x, int y, int z) {
+        return isInReach(x, z) && isFilled(x, y, z);
+    }
+
+    /** False only for a column that has no solid block at any height, however space is bent. */
+    private boolean isInReach(int x, int z) {
+        double lengthwise = x * along[0] + z * along[2];
+        double sideways = x * along[2] - z * along[0];
+        double beyondLean = lengthwise - Math.max(Math.min(0, lean), Math.min(Math.max(0, lean), lengthwise));
+        // Space bends along both axes at once; the rest is room for rounding.
+        double farthest = widest + 1.5 * farthestBend + 0.01;
+        return beyondLean * beyondLean / (stretch * stretch) + sideways * sideways <= farthest * farthest;
+    }
+
+    private boolean isFilled(int x, int y, int z) {
         double depth = radius * erosion * EROSION_DEPTH;
         double warpX = x;
         double warpY = y + 0.5;

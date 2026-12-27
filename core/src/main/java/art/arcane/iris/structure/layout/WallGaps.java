@@ -18,7 +18,6 @@
 
 package art.arcane.iris.structure.layout;
 
-import it.unimi.dsi.fastutil.ints.IntArrayFIFOQueue;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 
 import java.util.Arrays;
@@ -40,6 +39,18 @@ final class WallGaps {
     private final int[] through;
     /** What flows out of a column over each of its sides. */
     private final int[][] across;
+    /** How far the column on each side is in the arrays. */
+    private final int[] offsets;
+    /** One bit for every side of a column one can step over. */
+    private final byte[] open;
+    /**
+     * How many steps every state is from the starts, or {@link #NONE}. A column has two states, entered at twice its index
+     * and left from the one after.
+     */
+    private final int[] ranks;
+    private final int[] queue;
+    /** The ways on from a state that are used up: first the one to its column's other state, then one for every side. */
+    private final byte[] tried;
 
     /** The land the way out leads over. */
     interface Land {
@@ -60,8 +71,18 @@ final class WallGaps {
         costs = new int[heights.length];
         through = new int[heights.length];
         across = new int[SIDES.length][heights.length];
+        offsets = new int[]{area.depth(), -area.depth(), 1, -1};
+        open = new byte[heights.length];
+        ranks = new int[2 * heights.length];
+        queue = new int[ranks.length];
+        tried = new byte[ranks.length];
         for (int index = 0; index < heights.length; index++) {
             heights[index] = land.height(x(index), z(index));
+        }
+        for (int index = 0; index < heights.length; index++) {
+            for (int side = 0; side < SIDES.length && heights[index] != LayoutTerrain.DRY; side++) {
+                open[index] |= (byte) (leads(index, side) ? 1 << side : 0);
+            }
         }
     }
 
@@ -82,22 +103,15 @@ final class WallGaps {
                 starts.add(index);
             }
         }
-        int[] from = new int[2 * heights.length];
-        for (int end = search(starts, from); end != NONE; end = search(starts, from)) {
-            int least = NEVER;
-            for (int state = end; from[state] != state; state = from[state]) {
-                least = Math.min(least, room(from[state], state));
-            }
-            if (least == NEVER) {
-                return null;
-            }
-            for (int state = end; from[state] != state; state = from[state]) {
-                push(from[state], state, least);
-            }
+        if (getsOut(starts, NEVER)) {
+            return null;
+        }
+        while (getsOut(starts, 1)) {
+            fill(starts);
         }
         IntArrayList cut = new IntArrayList();
         for (int index = 0; index < heights.length; index++) {
-            if (from[2 * index] != NONE && from[2 * index + 1] == NONE) {
+            if (ranks[2 * index] != NONE && ranks[2 * index + 1] == NONE) {
                 cut.add(index);
             }
         }
@@ -112,75 +126,128 @@ final class WallGaps {
         return z(cut);
     }
 
-    /** Looks for a way from the starts over the edge of the area. A column has two states, entered at twice its index and left from the one after. */
-    private int search(IntArrayList starts, int[] from) {
-        Arrays.fill(from, NONE);
-        IntArrayFIFOQueue open = new IntArrayFIFOQueue();
+    /** Ranks the states by their distance from the starts on ways with some room left, and tells whether one of them leads over the edge of the area. */
+    private boolean getsOut(IntArrayList starts, int least) {
+        Arrays.fill(ranks, NONE);
+        int count = 0;
         for (int start : starts) {
-            from[2 * start] = 2 * start;
-            open.enqueue(2 * start);
+            ranks[2 * start] = 0;
+            queue[count++] = 2 * start;
         }
-        while (!open.isEmpty()) {
-            int state = open.dequeueInt();
-            int index = state / 2;
-            if (state % 2 == 1 && isEdge(index)) {
-                return state;
+        boolean isOut = false;
+        for (int next = 0; next < count; next++) {
+            int state = queue[next];
+            if (isOut(state)) {
+                isOut = true;
+                continue;
             }
-            int other = state ^ 1;
-            if (from[other] == NONE && room(state, other) > 0) {
-                from[other] = state;
-                open.enqueue(other);
-            }
-            for (int side = 0; side < SIDES.length; side++) {
-                int beside = beside(index, side);
-                int next = 2 * beside + 1 - state % 2;
-                if (beside != NONE && from[next] == NONE && room(state, next) > 0) {
-                    from[next] = state;
-                    open.enqueue(next);
+            for (int way = 0; way <= SIDES.length; way++) {
+                int to = to(state, way);
+                if (to != NONE && ranks[to] == NONE && room(state, way) >= least) {
+                    ranks[to] = ranks[state] + 1;
+                    queue[count++] = to;
                 }
             }
         }
-        return NONE;
+        return isOut;
     }
 
-    private boolean isEdge(int index) {
-        int row = index % area.depth();
-        return index < area.depth() || index >= heights.length - area.depth() || row == 0 || row == area.depth() - 1;
+    /** Lets as much flow out as fits on ways that go from rank to rank. */
+    private void fill(IntArrayList starts) {
+        Arrays.fill(tried, (byte) 0);
+        for (int start : starts) {
+            int length = 1;
+            queue[0] = 2 * start;
+            while (length > 0) {
+                int state = queue[length - 1];
+                if (isOut(state)) {
+                    length = push(length);
+                    continue;
+                }
+                int to = NONE;
+                while (tried[state] <= SIDES.length && to == NONE) {
+                    int beside = to(state, tried[state]);
+                    if (beside != NONE && ranks[beside] == ranks[state] + 1 && room(state, tried[state]) > 0) {
+                        to = beside;
+                    } else {
+                        tried[state]++;
+                    }
+                }
+                if (to != NONE) {
+                    queue[length++] = to;
+                } else if (--length > 0) {
+                    tried[queue[length - 1]]++;
+                }
+            }
+        }
     }
 
-    /** The column on a side that one can step to, or {@link #NONE}. */
-    private int beside(int index, int side) {
+    /**
+     * Lets as much flow along the way in the queue as its narrowest place takes.
+     *
+     * @return how many of its states come before that place
+     */
+    private int push(int length) {
+        int least = NEVER;
+        int narrowest = 0;
+        for (int at = 0; at < length - 1; at++) {
+            int room = room(queue[at], tried[queue[at]]);
+            if (room < least) {
+                least = room;
+                narrowest = at;
+            }
+        }
+        for (int at = 0; at < length - 1; at++) {
+            push(queue[at], tried[queue[at]], least);
+        }
+        return narrowest + 1;
+    }
+
+    private boolean isOut(int state) {
+        int row = state / 2 % area.depth();
+        return state % 2 == 1 && (state / 2 < area.depth() || state / 2 >= heights.length - area.depth() || row == 0 || row == area.depth() - 1);
+    }
+
+    /** Whether one can step to the column on a side. */
+    private boolean leads(int index, int side) {
         int column = index / area.depth() + SIDES[side][0];
         int row = index % area.depth() + SIDES[side][1];
         if (column < 0 || row < 0 || column >= area.width() || row >= area.depth()) {
-            return NONE;
+            return false;
         }
-        int beside = column * area.depth() + row;
-        return heights[beside] != LayoutTerrain.DRY && Math.abs(heights[beside] - heights[index]) <= 1 ? beside : NONE;
+        int beside = index + offsets[side];
+        return heights[beside] != LayoutTerrain.DRY && Math.abs(heights[beside] - heights[index]) <= 1;
     }
 
-    /** How much more can flow from one state to one next to it. */
-    private int room(int from, int to) {
-        int index = from / 2;
-        if (index == to / 2) {
-            return from % 2 == 0 ? costs[index] == NEVER ? NEVER : costs[index] - through[index] : through[index];
+    /** The state one of the ways from a state leads to, or {@link #NONE}. */
+    private int to(int state, int way) {
+        if (way == 0) {
+            return state ^ 1;
         }
-        return from % 2 == 1 ? NEVER : across[side(to / 2, index)][to / 2];
+        return (open[state / 2] >> way - 1 & 1) == 0 ? NONE : 2 * (state / 2 + offsets[way - 1]) + 1 - state % 2;
     }
 
-    private void push(int from, int to, int amount) {
-        int index = from / 2;
-        if (index == to / 2) {
-            through[index] += from % 2 == 0 ? amount : -amount;
-        } else if (from % 2 == 1) {
-            across[side(index, to / 2)][index] += amount;
+    /** How much more can flow one of the ways from a state. */
+    private int room(int state, int way) {
+        int index = state / 2;
+        if (way == 0) {
+            return state % 2 == 1 ? through[index] : costs[index] == NEVER ? NEVER : costs[index] - through[index];
+        }
+        return state % 2 == 1 ? NEVER : across[opposite(way - 1)][index + offsets[way - 1]];
+    }
+
+    private void push(int state, int way, int amount) {
+        int index = state / 2;
+        if (way == 0) {
+            through[index] += state % 2 == 0 ? amount : -amount;
+        } else if (state % 2 == 1) {
+            across[way - 1][index] += amount;
         } else {
-            across[side(to / 2, index)][to / 2] -= amount;
+            across[opposite(way - 1)][index + offsets[way - 1]] -= amount;
         }
     }
 
-    private int side(int index, int beside) {
-        int away = beside - index;
-        return away == area.depth() ? 0 : away == -area.depth() ? 1 : away == 1 ? 2 : 3;
+    private static int opposite(int side) {
+        return side ^ 1;
     }
 }

@@ -69,6 +69,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -119,6 +120,23 @@ public class MantleCarvedTerrainTest {
         assertNull(carved.caveFluid(5, 20, 5));
         assertThrows(IllegalStateException.class, () -> carved.voxel(32, 20, 0));
         assertThrows(IllegalStateException.class, () -> carved.voxel(0, 20, -17));
+    }
+
+    @Test
+    public void aSectionOfAChunkIsReadOnce() {
+        Scene scene = new Scene();
+        cavern(scene.chunk(0, 0), 3, 20, 3, (byte) 0);
+        MantleCarvedTerrain carved = scene.carved();
+        for (int x = 0; x < 16; x++) {
+            for (int z = 0; z < 16; z++) {
+                assertEquals(x == 3 && z == 3 ? CaveVoxel.AIR : CaveVoxel.SOLID, carved.voxel(x, 20, z));
+                assertEquals(CaveVoxel.SOLID, carved.voxel(x, 30, z));
+                assertEquals(CaveVoxel.SOLID, carved.voxel(x, 33, z));
+            }
+        }
+
+        verify(scene.mantleChunk(0, 0), times(1)).get(1);
+        verify(scene.mantleChunk(0, 0), times(1)).get(2);
     }
 
     @Test

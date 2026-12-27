@@ -28,7 +28,7 @@ public class NativeStructureSuppressionSchemaTest {
         assertEquals("Leaves native generation enabled alongside this Iris structure placement.",
                 values.getJSONObject(0).getString("description"));
         assertEquals("REPLACE_SOURCE", values.getJSONObject(1).getString("const"));
-        assertEquals("Suppresses the structure's vanillaSource when used by a validated dimension-level replacement placement.",
+        assertEquals("Suppresses the structures in the structure's standsInFor when used by a validated dimension-level replacement placement.",
                 values.getJSONObject(1).getString("description"));
     }
 

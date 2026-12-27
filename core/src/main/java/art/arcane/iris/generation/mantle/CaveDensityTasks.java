@@ -18,106 +18,33 @@
 
 package art.arcane.iris.generation.mantle;
 
-import java.util.ArrayList;
+import art.arcane.iris.generation.concurrent.MultiBurst;
+import art.arcane.volmlib.util.parallel.BurstExecutorSupport;
+import org.jetbrains.annotations.Nullable;
+
 import java.util.List;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.ForkJoinPool;
-import java.util.concurrent.ForkJoinWorkerThread;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 /** Shares the density of one chunk between the workers of the pool that carves it. */
 final class CaveDensityTasks {
     private CaveDensityTasks() {
     }
 
-    /** How many workers could take a part, or 0 on a thread outside a pool. */
+    /** How many workers could take a part now, or 0 when none is free or this thread is outside the pools. The next call may differ. */
     static int workers() {
-        return Thread.currentThread() instanceof ForkJoinWorkerThread worker ? worker.getPool().getParallelism() : 0;
+        MultiBurst pool = pool();
+        return pool != null && pool.canHelp() ? pool.parallelism() : 0;
     }
 
-    /** Runs all parts on the pool of the calling worker. */
+    /** Runs all parts and throws the first failure once none is running any more. */
     static void run(List<Runnable> work) {
-        run(work, ((ForkJoinWorkerThread) Thread.currentThread()).getPool());
+        BurstExecutorSupport.runAll(pool(), work);
     }
 
-    static void run(List<Runnable> work, ForkJoinPool pool) {
-        ArrayList<Task> tasks = new ArrayList<>(work.size());
-        for (Runnable runnable : work) {
-            tasks.add(new Task(runnable));
+    /** The pool of this thread. Planning must not need the generation pool, whose workers may all wait for a plan. */
+    private static @Nullable MultiBurst pool() {
+        if (MultiBurst.hydrology.ownsCurrentThread()) {
+            return MultiBurst.hydrology;
         }
-        Throwable failure = null;
-        for (int index = 1; index < tasks.size(); index++) {
-            try {
-                pool.execute(tasks.get(index));
-            } catch (RuntimeException | Error rejected) {
-                failure = rejected;
-                break;
-            }
-        }
-        for (Task task : tasks) {
-            task.run();
-        }
-        boolean interrupted = Thread.interrupted();
-        for (Task task : tasks) {
-            // Every task still unfinished here is already running on another worker, so a plain wait cannot starve
-            // the pool and needs no compensating thread.
-            boolean complete = false;
-            while (!complete) {
-                try {
-                    task.complete.await();
-                    complete = true;
-                } catch (InterruptedException interruption) {
-                    interrupted = true;
-                }
-            }
-            if (task.failure != null) {
-                if (failure == null) {
-                    failure = task.failure;
-                } else if (failure != task.failure) {
-                    failure.addSuppressed(task.failure);
-                }
-            }
-        }
-        interrupted |= Thread.interrupted();
-        if (interrupted) {
-            Thread.currentThread().interrupt();
-            InterruptedException interruption = new InterruptedException("Cave density classification interrupted.");
-            if (failure == null) {
-                failure = new IllegalStateException(interruption);
-            } else {
-                failure.addSuppressed(interruption);
-            }
-        }
-        if (failure instanceof Error error) {
-            throw error;
-        }
-        if (failure instanceof RuntimeException runtimeFailure) {
-            throw runtimeFailure;
-        }
-    }
-
-    private static final class Task implements Runnable {
-        private final Runnable work;
-        private final AtomicBoolean claimed = new AtomicBoolean();
-        private final CountDownLatch complete = new CountDownLatch(1);
-        private Throwable failure;
-
-        private Task(Runnable work) {
-            this.work = work;
-        }
-
-        @Override
-        public void run() {
-            if (!claimed.compareAndSet(false, true)) {
-                return;
-            }
-            try {
-                work.run();
-            } catch (RuntimeException | Error failed) {
-                failure = failed;
-            } finally {
-                complete.countDown();
-            }
-        }
+        return MultiBurst.burst.ownsCurrentThread() ? MultiBurst.burst : null;
     }
 }

@@ -5,7 +5,7 @@ import art.arcane.iris.generation.biome.FloatingIslandSample;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.biome.IrisBiomePaletteLayer;
 import art.arcane.iris.generation.biome.IrisFloatingChildBiomes;
-import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.block.BoundBlockState;
 import art.arcane.iris.generation.hydrology.raster.WaterRole;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.GenerationFailures;
@@ -28,6 +28,8 @@ import java.util.IdentityHashMap;
  * them as the ground an island object stands on.
  */
 public final class FloatingIslandColumnPainter {
+    private static final BoundBlockState BARRIER = BoundBlockState.of("minecraft:barrier");
+    private static final BoundBlockState STONE = BoundBlockState.of("minecraft:stone");
     private final Engine engine;
     private final RNG rng;
 
@@ -62,7 +64,7 @@ public final class FloatingIslandColumnPainter {
             }
             int depth = topDepthByEntry.getOrDefault(entry, 0);
             int bottomDepth = bottomDepths == null || bottomDepths[k] < 0 ? depth : bottomDepths[k];
-            NativeBlockState block = selectPaletteBlock(entry, paletteContext.topBlocks, paletteContext.bottomBlocks, paletteContext.physicalDepth ? paletteContext.surfaceY - y : depth, bottomDepth, paletteContext.fallbackSolid);
+            NativeBlockState block = selectPaletteBlock(entry, paletteContext.topBlocks, paletteContext.bottomBlocks, paletteContext.physicalDepth ? paletteContext.surfaceY - y : depth, bottomDepth);
             if (block != null) {
                 sink.set(y, block);
             }
@@ -72,10 +74,7 @@ public final class FloatingIslandColumnPainter {
         IrisFloatingChildBiomes entry = sample.entry;
         Integer localFluidHeight = entry.getLocalFluidHeight();
         if (localFluidHeight != null && localFluidHeight > 0) {
-            NativeBlockState fluid = B.getStateOrNull(entry.getFluidBlock());
-            if (fluid == null) {
-                fluid = B.getState("minecraft:water");
-            }
+            NativeBlockState fluid = entry.resolveFluid();
             int fluidCap = Math.min(sample.thickness - 1, localFluidHeight);
             for (int k = 1; k <= fluidCap; k++) {
                 if (sample.solidMask[k]) {
@@ -161,7 +160,7 @@ public final class FloatingIslandColumnPainter {
             }
 
             if (dimension != null && dimension.isExplodeBiomePalettes()) {
-                NativeBlockState barrier = B.getState("minecraft:barrier");
+                NativeBlockState barrier = BARRIER.get();
                 for (int j = 0; j < dimension.getExplodeBiomePaletteSize(); j++) {
                     generated.add(barrier);
 
@@ -200,26 +199,26 @@ public final class FloatingIslandColumnPainter {
         return bottomDepths;
     }
 
-    private static NativeBlockState selectPaletteBlock(IrisFloatingChildBiomes entry, KList<NativeBlockState> topBlocks, KList<NativeBlockState> bottomBlocks, int topDepth, int bottomDepth, NativeBlockState fallbackSolid) {
+    private static NativeBlockState selectPaletteBlock(IrisFloatingChildBiomes entry, KList<NativeBlockState> topBlocks, KList<NativeBlockState> bottomBlocks, int topDepth, int bottomDepth) {
         FloatingBottomPaletteMode mode = entry == null || entry.getBottomPaletteMode() == null ? FloatingBottomPaletteMode.DEPTH : entry.getBottomPaletteMode();
         if (mode == FloatingBottomPaletteMode.MIRROR_TOP) {
-            return paletteBlock(topBlocks, Math.min(topDepth, bottomDepth), fallbackSolid);
+            return paletteBlock(topBlocks, Math.min(topDepth, bottomDepth));
         }
         if (mode == FloatingBottomPaletteMode.CUSTOM && bottomDepth < topDepth) {
             if (bottomBlocks != null && !bottomBlocks.isEmpty()) {
-                return paletteBlock(bottomBlocks, bottomDepth, fallbackSolid);
+                return paletteBlock(bottomBlocks, bottomDepth);
             }
-            return paletteBlock(topBlocks, bottomDepth, fallbackSolid);
+            return paletteBlock(topBlocks, bottomDepth);
         }
-        return paletteBlock(topBlocks, topDepth, fallbackSolid);
+        return paletteBlock(topBlocks, topDepth);
     }
 
-    private static NativeBlockState paletteBlock(KList<NativeBlockState> blocks, int depth, NativeBlockState fallbackSolid) {
+    private static NativeBlockState paletteBlock(KList<NativeBlockState> blocks, int depth) {
         if (blocks == null || blocks.isEmpty()) {
-            return fallbackSolid;
+            return STONE.get();
         }
         NativeBlockState block = blocks.hasIndex(depth) ? blocks.get(depth) : blocks.getLast();
-        return block == null ? fallbackSolid : block;
+        return block == null ? STONE.get() : block;
     }
 
     private PaletteContext createPaletteContext(IrisBiome parent, IrisFloatingChildBiomes entry, IrisDimension dimension, int wx, int wz, int paletteDepth, int surfaceY, int baseY, PackRuntime runtime, IrisComplex complex) {
@@ -234,7 +233,7 @@ public final class FloatingIslandColumnPainter {
             topBlocks = parent.generateLayers(dimension, wx, wz, layerRng, topPaletteDepth, surfaceY, runtime, complex);
         }
         KList<NativeBlockState> bottomBlocks = generateBottomPaletteLayers(entry, dimension, wx, wz, layerRng, paletteDepth, runtime, complex);
-        return new PaletteContext(topBlocks, bottomBlocks, B.getState("minecraft:stone"), surfaceY, physicalDepth);
+        return new PaletteContext(topBlocks, bottomBlocks, surfaceY, physicalDepth);
     }
 
     private static boolean usesPhysicalDepth(IrisBiome biome, IrisFloatingChildBiomes entry) {
@@ -248,6 +247,6 @@ public final class FloatingIslandColumnPainter {
     }
 
     private record PaletteContext(KList<NativeBlockState> topBlocks, KList<NativeBlockState> bottomBlocks,
-                                  NativeBlockState fallbackSolid, int surfaceY, boolean physicalDepth) {
+                                  int surfaceY, boolean physicalDepth) {
     }
 }

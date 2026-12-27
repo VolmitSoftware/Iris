@@ -73,6 +73,7 @@ import art.arcane.iris.generation.terrain.ContinentGenerator;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.context.IrisContext;
 import art.arcane.iris.generation.context.ChunkContext;
+import art.arcane.iris.generation.context.ChunkedDataCache;
 import art.arcane.iris.generation.terrain.transform.TerrainTransformRegistry;
 import art.arcane.iris.generation.terrain.transform.TerrainTransformRuntime;
 import art.arcane.iris.generation.terrain.transform.TerrainTransformer;
@@ -101,6 +102,7 @@ import lombok.Setter;
 import lombok.ToString;
 
 import java.lang.ref.WeakReference;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
@@ -116,8 +118,8 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 
 @Data
-@EqualsAndHashCode(exclude = {"data", "boundsSampler", "sharedBaseHeights", "sharedBoundsBiomes", "contextRegionStream", "regionLinks", "baseHeights", "bakeCache", "regionSource", "baseBiomeSource", "caveSource", "rockSource", "fluidSource", "inferredByType", "naturalHeightSource", "naturalTrueBiomeSource", "trueBiomeSource", "terrainGenerators", "biomeLayout", "terrainFiles", "imageMapRuntime", "terrainEngine", "terrain3D", "land", "landRegions", "landStreams", "irisHeightStream", "irisRegionStream", "hydrologyRuntime", "shoreBiomes", "waterVegetation", "effectiveChunks", "biomeLineages"})
-@ToString(exclude = {"data", "boundsSampler", "sharedBaseHeights", "sharedBoundsBiomes", "contextRegionStream", "regionLinks", "baseHeights", "bakeCache", "regionSource", "baseBiomeSource", "caveSource", "rockSource", "fluidSource", "inferredByType", "naturalHeightSource", "naturalTrueBiomeSource", "trueBiomeSource", "terrainGenerators", "biomeLayout", "terrainFiles", "imageMapRuntime", "terrainEngine", "terrain3D", "land", "landRegions", "landStreams", "irisHeightStream", "irisRegionStream", "hydrologyRuntime", "shoreBiomes", "waterVegetation", "effectiveChunks", "biomeLineages"})
+@EqualsAndHashCode(exclude = {"data", "boundsSampler", "sharedBaseHeights", "sharedBoundsBiomes", "roundLinks", "contextRegionStream", "regionLinks", "baseHeights", "bakeCache", "regionSource", "baseBiomeSource", "caveSource", "rockSource", "fluidSource", "inferredByType", "naturalHeightSource", "naturalTrueBiomeSource", "trueBiomeSource", "terrainGenerators", "biomeLayout", "terrainFiles", "imageMapRuntime", "terrainEngine", "terrain3D", "land", "landRegions", "landStreams", "irisHeightStream", "irisRegionStream", "hydrologyRuntime", "shoreBiomes", "waterVegetation", "effectiveChunks", "biomeLineages", "islandBiomes"})
+@ToString(exclude = {"data", "boundsSampler", "sharedBaseHeights", "sharedBoundsBiomes", "roundLinks", "contextRegionStream", "regionLinks", "baseHeights", "bakeCache", "regionSource", "baseBiomeSource", "caveSource", "rockSource", "fluidSource", "inferredByType", "naturalHeightSource", "naturalTrueBiomeSource", "trueBiomeSource", "terrainGenerators", "biomeLayout", "terrainFiles", "imageMapRuntime", "terrainEngine", "terrain3D", "land", "landRegions", "landStreams", "irisHeightStream", "irisRegionStream", "hydrologyRuntime", "shoreBiomes", "waterVegetation", "effectiveChunks", "biomeLineages", "islandBiomes"})
 public class IrisComplex implements DataProvider {
     private static final long NEGATIVE_ZERO_BITS = Double.doubleToRawLongBits(-0D);
     private static final AtomicLong lastBoundsFailureLog = new AtomicLong(0L);
@@ -134,6 +136,7 @@ public class IrisComplex implements DataProvider {
     private final transient ThreadSlots<EffectiveWater.Chunks> effectiveChunks = new ThreadSlots<>(() -> new EffectiveWater.Chunks(false));
     private transient volatile SharedBaseHeights sharedBaseHeights;
     private transient volatile SharedBoundsBiomes sharedBoundsBiomes;
+    private transient volatile RoundLinks roundLinks;
     @Getter(AccessLevel.NONE)
     private final transient ChunkBakeCache bakeCache;
     @Getter(AccessLevel.NONE)
@@ -160,6 +163,8 @@ public class IrisComplex implements DataProvider {
     private final transient TerrainFiles terrainFiles;
     @Getter(AccessLevel.NONE)
     private final transient BiomeLayout biomeLayout;
+    @Getter(AccessLevel.NONE)
+    private final transient IslandBiomes islandBiomes;
     private final TransitionGenerationPlan transitionGenerationPlan;
     private RNG rng;
     private double fluidHeight;
@@ -431,9 +436,7 @@ public class IrisComplex implements DataProvider {
             }
         }
         terrain3D = !terrain3DEnabled ? null : new Terrain3DRuntime(
-                new Terrain3DRuntime.Sources(
-                        (x, z) -> baseTerrainHeightStream.getDouble(x, z),
-                        this::sampleTerrain3DBiome),
+                new Terrain3DRuntime.Sources(new Terrain3DHeights(), this::sampleTerrain3DBiome),
                 new Terrain3DRuntime.Options(engine.getSeedManager().getTerrain(), engine.getHeight(),
                         fluidHeight, packRuntime, terrain3DEnabled));
         unblendedNaturalHeightStream = terrain3DEnabled
@@ -476,6 +479,10 @@ public class IrisComplex implements DataProvider {
         waterVegetation = hydrologyRuntime.enabled() ? HydrologyVegetationSource.create(engine.getDimension(), hydrologyRuntime.settings(), data,
                 policyRegions, policyBiomes) : HydrologyVegetationSource.NONE;
         shoreBands = hydrologyRuntime.enabled() && HydrologyShoreBiomes.banded(engine.getDimension(), policyRegions, policyBiomes);
+        List<IrisBiome> unlisted = new ArrayList<>(imageMapRuntime.getMappedBiomes());
+        unlisted.addAll(focusBiome != null ? List.of(focusBiome)
+                : shoreBands ? HydrologyShoreBiomes.listed(engine.getDimension(), policyRegions, policyBiomes, data) : List.of());
+        islandBiomes = IslandBiomes.compile(preparedRegions, biomeLayout, unlisted);
         heightStream = new BakedHeightStream(bakeCache, () -> terrainEngine.getPlatformHooks().isMainThread(),
                 this::resolveHydrologyTerrainHeight, this::resolveHydrologyTerrainHeight);
         roundedHeighteightStream = GenerationStreams.contextInjecting(heightStream, engine, this, (c, x, z) -> c.getHeight().getDouble(x, z))
@@ -655,17 +662,18 @@ public class IrisComplex implements DataProvider {
             effectiveChunks.get().put(chunkX, chunkZ, EffectiveWater.Chunk.EMPTY);
             return;
         }
-        ChunkWaterRaster[] around = new ChunkWaterRaster[9];
-        for (int slot = 0; slot < around.length; slot++) {
+        ChunkWaterRaster[] rasters = new ChunkWaterRaster[9];
+        for (int slot = 0; slot < rasters.length; slot++) {
             int rasterX = chunkX + slot % 3 - 1;
             int rasterZ = chunkZ + slot / 3 - 1;
-            around[slot] = waterRaster(rasterX, rasterZ);
-            if (around[slot].provisional()) {
+            rasters[slot] = waterRaster(rasterX, rasterZ);
+            if (rasters[slot].provisional()) {
                 throw new IllegalStateException("Chunk " + chunkX + "," + chunkZ + " cannot be generated: the water raster of chunk "
                         + rasterX + "," + rasterZ + " is not planned on this thread. Hydrology generates only off the server thread.");
             }
         }
-        effectiveChunks.get().put(chunkX, chunkZ, buildEffectiveChunk(chunkX, chunkZ, around));
+        effectiveChunks.get().put(chunkX, chunkZ, buildEffectiveChunk(chunkX, chunkZ,
+                new RastersAround(chunkX, chunkZ, this::waterRaster, rasters)));
         if (!terrainEngine.isPreview()) {
             hydrologyRuntime.prepareAhead(chunkX, chunkZ);
         }
@@ -693,36 +701,27 @@ public class IrisComplex implements DataProvider {
             }
             return chunk;
         }
-        ChunkWaterRaster[] around = new ChunkWaterRaster[9];
-        around[4] = waterRaster(chunkX, chunkZ);
-        if (around[4].provisional()) {
+        RastersAround around = new RastersAround(chunkX, chunkZ, this::waterRaster);
+        if (around.own().provisional()) {
             ProvisionalSampling.mark();
             return EffectiveWater.Chunk.EMPTY;
         }
-        if (!around[4].empty()) {
-            for (int slot = 0; slot < around.length; slot++) {
-                if (slot == 4) {
-                    continue;
-                }
-                around[slot] = waterRaster(chunkX + slot % 3 - 1, chunkZ + slot / 3 - 1);
-                if (around[slot].provisional()) {
-                    ProvisionalSampling.mark();
-                    return null;
-                }
-            }
-        }
         chunk = buildEffectiveChunk(chunkX, chunkZ, around);
+        if (around.provisional()) {
+            ProvisionalSampling.mark();
+            return null;
+        }
         known.put(chunkX, chunkZ, chunk);
         return chunk;
     }
 
-    private EffectiveWater.Chunk buildEffectiveChunk(int chunkX, int chunkZ, ChunkWaterRaster[] around) {
-        ChunkWaterRaster own = around[4];
+    private EffectiveWater.Chunk buildEffectiveChunk(int chunkX, int chunkZ, RastersAround around) {
+        ChunkWaterRaster own = around.own();
         if (own.empty()) {
             return EffectiveWater.Chunk.EMPTY;
         }
         long[] columns = new long[256];
-        EffectiveWater.settleGrid(chunkX << 4, chunkZ << 4, 16, 16, rasterColumns(chunkX, chunkZ, around), columns);
+        EffectiveWater.settleGrid(chunkX << 4, chunkZ << 4, 16, 16, rasterColumns(around), columns);
         WaterRole[] roles = new WaterRole[256];
         boolean[] owned = new boolean[256];
         for (int index = 0; index < columns.length; index++) {
@@ -739,7 +738,7 @@ public class IrisComplex implements DataProvider {
         return new EffectiveWater.Chunk(columns, roles, owned, own, sealedFluids(chunkX, chunkZ, around));
     }
 
-    private String[] sealedFluids(int chunkX, int chunkZ, ChunkWaterRaster[] around) {
+    private String[] sealedFluids(int chunkX, int chunkZ, RastersAround around) {
         HydrologySettings settings = hydrologyRuntime.settings();
         if (settings.seams().isEmpty()) {
             return null;
@@ -747,7 +746,7 @@ public class IrisComplex implements DataProvider {
         return FluidSeams.seal(settings.seams(), settings.seed(), chunkX, chunkZ, new FluidSeams.Columns() {
             @Override
             public String fluid(int x, int z) {
-                ChunkWaterRaster raster = around[aroundSlot(chunkX, chunkZ, x, z)];
+                ChunkWaterRaster raster = around.at(x, z);
                 if (raster.empty() || seamWeight(x, z) == 0D || !raster.role(x & 15, z & 15).wet()) {
                     return null;
                 }
@@ -756,7 +755,7 @@ public class IrisComplex implements DataProvider {
 
             @Override
             public boolean sea(int x, int z) {
-                ChunkWaterRaster raster = around[aroundSlot(chunkX, chunkZ, x, z)];
+                ChunkWaterRaster raster = around.at(x, z);
                 int ground = raster.empty() || seamWeight(x, z) == 0D ? naturalTrueHeight(x, z) : raster.terrainHeight(x & 15, z & 15);
                 return ground < transitionFluidHeight(x, z, fluidHeight);
             }
@@ -845,6 +844,20 @@ public class IrisComplex implements DataProvider {
             }
             return;
         }
+        fillBaseHeights(xs, zs, from, count, heights);
+        if (baseOnly || terrain3D == null && transitionDisplacement == null) {
+            return;
+        }
+        if (terrain3D != null) {
+            terrain3D.prepare(xs, zs, from, to);
+        }
+        for (int index = 0; index < count; index++) {
+            heights[index] = irisHeightStream.getDouble(xs[from + index], zs[from + index]);
+        }
+    }
+
+    /** Works out the base heights together that nobody has kept. */
+    private void fillBaseHeights(int[] xs, int[] zs, int from, int count, double[] heights) {
         SharedBaseHeights memo = sharedBaseHeights();
         HeightScratch heightScratch = HeightScratch.POOL.borrow();
         TerrainBatchScratch scratch = heightScratch.noise;
@@ -860,6 +873,11 @@ public class IrisComplex implements DataProvider {
                 int x = xs[from + index];
                 int z = zs[from + index];
                 double known = memo.get(x, z);
+                if (Double.isNaN(known)) {
+                    int column = (z & 15) << 4 | x & 15;
+                    ChunkPlanes.Plane baked = bakeCache.readyPlane(BakePlane.BASE_HEIGHT, x >> 4, z >> 4, column);
+                    known = baked == null ? Double.NaN : baked.doubleAt(column);
+                }
                 if (Double.isNaN(known)) {
                     batchXs[missing] = x;
                     batchZs[missing] = z;
@@ -882,11 +900,21 @@ public class IrisComplex implements DataProvider {
             scratch.resetIndices(indexMark);
             HeightScratch.POOL.release(heightScratch);
         }
-        if (baseOnly || terrain3D == null && transitionDisplacement == null) {
-            return;
+    }
+
+    private final class Terrain3DHeights implements Terrain3DRuntime.BaseHeightSource {
+        @Override
+        public double sample(int x, int z) {
+            return baseTerrainHeightStream.getDouble(x, z);
         }
-        for (int index = 0; index < count; index++) {
-            heights[index] = irisHeightStream.getDouble(xs[from + index], zs[from + index]);
+
+        @Override
+        public void sample(int[] xs, int[] zs, int count, double[] heights) {
+            if (heightBatch && count > 1) {
+                fillBaseHeights(xs, zs, 0, count, heights);
+            } else {
+                Terrain3DRuntime.BaseHeightSource.super.sample(xs, zs, count, heights);
+            }
         }
     }
 
@@ -969,6 +997,22 @@ public class IrisComplex implements DataProvider {
         }
     }
 
+    private void prepareTerrain3D(int originX, int originZ, long[] missing) {
+        if (terrain3D == null) {
+            return;
+        }
+        int[] xs = new int[256];
+        int[] zs = new int[256];
+        int count = 0;
+        for (int index = 0; index < 256; index++) {
+            if ((missing[index >>> 6] & (1L << (index & 63))) != 0L) {
+                xs[count] = originX + (index & 15);
+                zs[count++] = originZ + (index >> 4);
+            }
+        }
+        terrain3D.prepare(xs, zs, 0, count);
+    }
+
     private IrisBiome proceduralBaseBiome(double x, double z) {
         return biomeLayout.implode(inferredByType.get(baseTypeStream.get(x, z)).get(x, z), x, z);
     }
@@ -1006,11 +1050,12 @@ public class IrisComplex implements DataProvider {
         }
 
         private void naturalPlane(int chunkX, int chunkZ, long[] missing, double[] values) {
-            if (!isLandChunk(chunkX, chunkZ)) {
-                prefetchBaseHeights(chunkX, chunkZ, missing);
-            }
             int originX = chunkX << 4;
             int originZ = chunkZ << 4;
+            if (!isLandChunk(chunkX, chunkZ)) {
+                prefetchBaseHeights(chunkX, chunkZ, missing);
+                prepareTerrain3D(originX, originZ, missing);
+            }
             for (int index = 0; index < 256; index++) {
                 if ((missing[index >>> 6] & (1L << (index & 63))) != 0L) {
                     values[index] = naturalHeightSource.getDouble(originX + (index & 15), originZ + (index >> 4));
@@ -1222,21 +1267,22 @@ public class IrisComplex implements DataProvider {
         return fluidStream.get(x, z);
     }
 
-    public void effectiveWaterHeads(int chunkX, int chunkZ, ChunkWaterRaster[] around, int[] heads) {
+    public void effectiveWaterHeads(int chunkX, int chunkZ, ChunkWaterRaster[] rasters, int[] heads) {
         int size = 18;
         long[] settled = new long[size * size];
-        EffectiveWater.settleGrid((chunkX << 4) - 1, (chunkZ << 4) - 1, size, size, rasterColumns(chunkX, chunkZ, around), settled);
+        EffectiveWater.settleGrid((chunkX << 4) - 1, (chunkZ << 4) - 1, size, size,
+                rasterColumns(new RastersAround(chunkX, chunkZ, this::waterRaster, rasters)), settled);
         for (int index = 0; index < settled.length; index++) {
             heads[index] = EffectiveWater.head(settled[index]);
         }
     }
 
-    private EffectiveWater.Columns rasterColumns(int chunkX, int chunkZ, ChunkWaterRaster[] around) {
+    private EffectiveWater.Columns rasterColumns(RastersAround around) {
         return new EffectiveWater.Columns() {
             @Override
             public long pre(int x, int z) {
-                ChunkWaterRaster raster = around[aroundSlot(chunkX, chunkZ, x, z)];
-                if (raster == null || raster.empty()) {
+                ChunkWaterRaster raster = around.at(x, z);
+                if (raster.empty()) {
                     return EffectiveWater.column(0, EffectiveWater.DRY);
                 }
                 double weight = seamWeight(x, z);
@@ -1245,14 +1291,10 @@ public class IrisComplex implements DataProvider {
 
             @Override
             public boolean rasterWet(int x, int z) {
-                ChunkWaterRaster raster = around[aroundSlot(chunkX, chunkZ, x, z)];
-                return raster != null && raster.waterHead(x & 15, z & 15) != EffectiveWater.DRY && seamWeight(x, z) != 0D;
+                ChunkWaterRaster raster = around.at(x, z);
+                return raster.waterHead(x & 15, z & 15) != EffectiveWater.DRY && seamWeight(x, z) != 0D;
             }
         };
-    }
-
-    private static int aroundSlot(int chunkX, int chunkZ, int x, int z) {
-        return ((z >> 4) - chunkZ + 1) * 3 + (x >> 4) - chunkX + 1;
     }
 
     public IrisHydrologyMaterials resolveWaterMaterials(int x, int z) {
@@ -1796,6 +1838,52 @@ public class IrisComplex implements DataProvider {
         return possible;
     }
 
+    /** Whether the true biome of any column of the chunk has floating islands. Only columns that can show one resolve it. */
+    public boolean hasFloatingIslands(int chunkX, int chunkZ) {
+        ChunkedDataCache<IrisRegion> regions = new ChunkedDataCache<>(regionStream, chunkX << 4, chunkZ << 4, true);
+        ChunkedDataCache<IrisBiome> bases = new ChunkedDataCache<>(baseBiomeStream, chunkX << 4, chunkZ << 4, true);
+        regions.fill();
+        boolean based = false;
+        for (int index = 0; index < 256; index++) {
+            int x = (chunkX << 4) + (index & 15);
+            int z = (chunkZ << 4) + (index >> 4);
+            IrisBiome ofLand = landBiomeAt(x, z);
+            if (ofLand != null) {
+                if (IslandBiomes.carries(ofLand)) {
+                    return true;
+                }
+                continue;
+            }
+            IrisRegion region = regions.get(index & 15, index >> 4);
+            if (!islandBiomes.in(region)) {
+                continue;
+            }
+            if (!based) {
+                bases.fill();
+                based = true;
+            }
+            if (mayHaveFloatingIslands(bases.get(index & 15, index >> 4), region, x, z) && IslandBiomes.carries(trueBiomeStream.get(x, z))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean mayHaveFloatingIslands(IrisBiome base, IrisRegion region, int x, int z) {
+        if (islandBiomes.everywhere()) {
+            return IslandBiomes.anyCarries(possibleTrueBiomes(x, z));
+        }
+        if (IslandBiomes.carries(base)) {
+            return true;
+        }
+        for (InferredType type : islandBiomes.lists(region)) {
+            if (type != base.getInferredType() && IslandBiomes.carries(biomeLayout.implode(inferredByType.get(type).get(x, z), x, z))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private void addPossible(KList<IrisBiome> possible, IrisBiome biome, int x, int z) {
         if (biome != null) {
             possible.add(biomeLayout.implode(biome, x, z));
@@ -1907,6 +1995,25 @@ public class IrisComplex implements DataProvider {
         }
     }
 
+    private RoundLinks roundLinks(ProceduralStream<IrisBiome> source) {
+        RoundLinks shared = roundLinks;
+        if (shared != null && shared.source() == source) {
+            return shared;
+        }
+        synchronized (this) {
+            shared = roundLinks;
+            if (shared == null || shared.source() != source) {
+                if (shared != null) {
+                    MemoryBudget.get().unregister(shared.participant());
+                }
+                shared = new RoundLinks(source);
+                budgeted(shared.participant());
+                roundLinks = shared;
+            }
+            return shared;
+        }
+    }
+
     /** A focus biome shows everywhere, so the land of its region stays away. */
     private void prepareRegion(TerrainFiles files, IrisRegion region, KList<IrisRegion> prepared, KList<IrisRegion> withLand) {
         if (region.getLand() != null && focusBiome == null) {
@@ -1978,11 +2085,14 @@ public class IrisComplex implements DataProvider {
      * {@link #isInUse()} makes the caller fall back to a freshly allocated sampler.
      */
     private static final class BoundsSampler implements BoundsBlend.Links, RegionLinks.Memory {
+        private static final int RECENT_BLOCKS = 16;
+
         private final CoordinateBiomeCache sampleCache = new CoordinateBiomeCache(4096);
-        private RoundLinks roundLinks;
+        private RoundLinks.Block[] recentBlocks;
         private WeakReference<ProceduralStream<IrisBiome>> sampleSource = new WeakReference<>(null);
         private IrisComplex complex;
         private SharedBoundsBiomes sharedBiomes;
+        private RoundLinks sharedLinks;
         private BakedStream<IrisBiome> bakedBiomes;
         private RegionLinks regional;
         private boolean integerCoordinates;
@@ -1998,6 +2108,7 @@ public class IrisComplex implements DataProvider {
             this.integerCoordinates = complex.baseBiomeStream instanceof BakedStream<?>
                     || complex.baseBiomeStream instanceof CachedStream2D<?>;
             this.sharedBiomes = integerCoordinates ? complex.sharedBoundsBiomes(complex.baseBiomeStream) : null;
+            this.sharedLinks = complex.roundLinks(complex.baseBiomeStream);
             this.bakedBiomes = complex.regionLinks != null && complex.baseBiomeStream instanceof BakedStream<IrisBiome> baked
                     ? baked : null;
             this.regional = bakedBiomes == null ? null : complex.regionLinks;
@@ -2005,7 +2116,7 @@ public class IrisComplex implements DataProvider {
             if (sampleSource.get() != complex.baseBiomeStream) {
                 sampleCache.clear();
                 // The sampler belongs to one complex, whose generators are final, so only the stream can change.
-                roundLinks = null;
+                recentBlocks = null;
                 sampleSource = new WeakReference<>(complex.baseBiomeStream);
             }
         }
@@ -2013,27 +2124,48 @@ public class IrisComplex implements DataProvider {
         private void release() {
             complex = null;
             sharedBiomes = null;
+            sharedLinks = null;
             bakedBiomes = null;
             regional = null;
             inUse = false;
         }
 
         @Override
-        public GeneratorBounds at(int group, RoundSamples points, int index) {
-            if (roundLinks == null) {
-                roundLinks = new RoundLinks(complex.terrainGenerators.groups());
+        public RoundLinks.Block block(int group, long row, long column) {
+            if (recentBlocks == null) {
+                recentBlocks = new RoundLinks.Block[complex.terrainGenerators.groups() * RECENT_BLOCKS];
             }
-            long cell = points.cell(index);
-            GeneratorBounds known = roundLinks.get(group, cell);
-            if (known != null) {
-                return known;
+            int slot = group * RECENT_BLOCKS + ((int) row & 3) * 4 + ((int) column & 3);
+            RoundLinks.Block recent = recentBlocks[slot];
+            if (recent != null && recent.is(group, row, column)) {
+                return recent;
             }
-            int failuresBefore = failures;
-            GeneratorBounds found = at(group, points.x(index), points.z(index));
-            if (failures == failuresBefore) {
-                roundLinks.put(group, cell, found);
+            RoundLinks.Block block = sharedLinks.get(group, row, column);
+            if (block == null) {
+                int failuresBefore = failures;
+                long start = System.nanoTime();
+                double scale = complex.terrainGenerators.interpolator(group).getHorizontalScale();
+                ChunkBakeCache.enterSparse();
+                try {
+                    block = new RoundLinks.Block(group, row, column, (pointRow, pointColumn) -> {
+                        double x = RoundSamples.x(pointRow, pointColumn, scale);
+                        double z = RoundSamples.z(pointRow, pointColumn, scale);
+                        try {
+                            return sample(group, null, x, z, this::pass);
+                        } catch (Throwable e) {
+                            return failed(x, z, e);
+                        }
+                    });
+                } finally {
+                    ChunkBakeCache.exitSparse();
+                }
+                if (failures != failuresBefore) {
+                    return block;
+                }
+                block = sharedLinks.put(block, System.nanoTime() - start);
             }
-            return found;
+            recentBlocks[slot] = block;
+            return block;
         }
 
         @Override
@@ -2057,8 +2189,7 @@ public class IrisComplex implements DataProvider {
                 long start = System.nanoTime();
                 ChunkBakeCache.enterSparse();
                 try {
-                    return regional == null ? bounds(group, remember(sampleX, sampleZ, complex.baseBiomeStream.get(xx, zz)))
-                            : regionalBounds(group, known, sampleX, sampleZ);
+                    return sample(group, known, xx, zz, this);
                 } finally {
                     ChunkBakeCache.exitSparse();
                     if (missedShared != null) {
@@ -2066,33 +2197,48 @@ public class IrisComplex implements DataProvider {
                     }
                 }
             } catch (Throwable e) {
-                GenerationFailures.rethrowEngineFailure(e);
-                failures++;
-                long now = System.currentTimeMillis();
-                long last = lastBoundsFailureLog.get();
-                // The five second gate keeps this off the hot path; the once key keeps it out of a log
-                // scan for the rest of the generation, where the same cause repeats for every column.
-                if (now - last >= 5000L && lastBoundsFailureLog.compareAndSet(last, now)
-                        && IrisLogging.warnOnce("biome-bounds:" + e.getClass().getName() + ":" + e.getMessage(),
-                        "Failed to sample interpolated biome bounds at " + xx + " " + zz + ", flattening height to zero: " + e.getClass().getSimpleName() + ": " + e.getMessage())) {
-                    IrisLogging.reportError(e);
-                }
+                return failed(xx, zz, e);
             }
+        }
 
+        private GeneratorBounds failed(double x, double z, Throwable e) {
+            GenerationFailures.rethrowEngineFailure(e);
+            failures++;
+            long now = System.currentTimeMillis();
+            long last = lastBoundsFailureLog.get();
+            // The five second gate keeps this off the hot path; the once key keeps it out of a log
+            // scan for the rest of the generation, where the same cause repeats for every column.
+            if (now - last >= 5000L && lastBoundsFailureLog.compareAndSet(last, now)
+                    && IrisLogging.warnOnce("biome-bounds:" + e.getClass().getName() + ":" + e.getMessage(),
+                    "Failed to sample interpolated biome bounds at " + x + " " + z + ", flattening height to zero: " + e.getClass().getSimpleName() + ": " + e.getMessage())) {
+                IrisLogging.reportError(e);
+            }
             return GeneratorBounds.NONE;
         }
 
-        private GeneratorBounds regionalBounds(int group, Object known, double x, double z) {
+        private GeneratorBounds sample(int group, Object known, double xx, double zz, RegionLinks.Memory memory) {
+            double x = integerCoordinates ? (int) xx : xx;
+            double z = integerCoordinates ? (int) zz : zz;
+            return regional == null ? bounds(group, memory.remember(x, z, complex.baseBiomeStream.get(xx, zz)))
+                    : regionalBounds(group, known, x, z, memory);
+        }
+
+        /** The points of a block are asked for once, so nothing keeps their biomes. */
+        private <T> T pass(double x, double z, T sample) {
+            return sample;
+        }
+
+        private GeneratorBounds regionalBounds(int group, Object known, double x, double z, RegionLinks.Memory memory) {
             RegionBounds.Pick pick = known instanceof RegionBounds.Pick picked ? picked : null;
             IrisRegion region = pick != null ? pick.region() : known instanceof IrisRegion cached ? cached : null;
             if (region == null) {
                 IrisBiome baked = bakedBiomes.baked((int) x, (int) z);
                 if (baked != null) {
-                    return bounds(group, remember(x, z, baked));
+                    return bounds(group, memory.remember(x, z, baked));
                 }
-                region = remember(x, z, complex.contextRegionStream.get(x, z));
+                region = memory.remember(x, z, complex.contextRegionStream.get(x, z));
             }
-            return regional.at(group, region, pick, x, z, this);
+            return regional.at(group, region, pick, x, z, memory);
         }
 
         private GeneratorBounds bounds(int group, IrisBiome biome) {
@@ -2106,35 +2252,6 @@ public class IrisComplex implements DataProvider {
             }
             sampleCache.put(x, z, sample);
             return sample;
-        }
-    }
-
-    /**
-     * What the grid points of the round blends link, a window of 16 by 16 points per group. A blend spans 9 rows and
-     * 8 columns, so the corners of a chunk rarely push each other out.
-     */
-    private static final class RoundLinks {
-        private final long[] cells;
-        private final GeneratorBounds[] links;
-
-        private RoundLinks(int groups) {
-            cells = new long[groups << 8];
-            links = new GeneratorBounds[groups << 8];
-        }
-
-        private GeneratorBounds get(int group, long cell) {
-            int slot = slot(group, cell);
-            return cells[slot] == cell ? links[slot] : null;
-        }
-
-        private void put(int group, long cell, GeneratorBounds bounds) {
-            int slot = slot(group, cell);
-            cells[slot] = cell;
-            links[slot] = bounds;
-        }
-
-        private static int slot(int group, long cell) {
-            return group << 8 | (int) (cell >>> 28) & 0xF0 | (int) cell & 0xF;
         }
     }
 
@@ -2225,6 +2342,9 @@ public class IrisComplex implements DataProvider {
         }
         MemoryBudget budget = MemoryBudget.get();
         budget.unregister(bakeCache.participant());
+        if (roundLinks != null) {
+            budget.unregister(roundLinks.participant());
+        }
         for (Object cached : new Object[]{naturalSlopeStream, waterHeadStream, heightFluidStream, sharedBaseHeights,
                 sharedBoundsBiomes}) {
             if (cached instanceof MemoryBudget.Participant participant) {

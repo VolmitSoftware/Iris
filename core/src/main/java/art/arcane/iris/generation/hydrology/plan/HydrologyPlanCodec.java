@@ -20,31 +20,32 @@ import java.util.List;
 import java.util.Optional;
 
 public final class HydrologyPlanCodec {
-    private static final int MAGIC = 0x49485953;
+    private static final int MAGIC = 0x49485954;
     private static final byte WINDOW = 'W';
     private static final byte REGION = 'R';
     private static final int POINT_BYTES = 5 * Integer.BYTES + 1;
     private static final int REACH_BYTES = 2 * Long.BYTES + 5 * Integer.BYTES + 2 * POINT_BYTES;
     private static final int POND_BYTES = 2 * Long.BYTES + 1 + 15 * Integer.BYTES;
-    private static final int ARM_POINT_BYTES = 7 * Integer.BYTES;
+    private static final int ARM_POINT_BYTES = 6 * Integer.BYTES;
     private static final int ARM_BYTES = 2 * Integer.BYTES + 2 * ARM_POINT_BYTES;
     private static final int HOLE_BYTES = 4 * Integer.BYTES;
     private static final int TUNNEL_POINT_BYTES = 3 * Integer.BYTES;
-    private static final int WATER_CAVE_BYTES = 2 * Long.BYTES + 7 * Integer.BYTES + 1 + ARM_BYTES;
+    private static final int WATER_CAVE_BYTES = Long.BYTES + 7 * Integer.BYTES + ARM_BYTES;
 
     private HydrologyPlanCodec() {
     }
 
     public static byte[] encode(HydrologySettings settings, WindowPlan plan) {
-        return encode(settings, WINDOW, plan.key().wx(), plan.key().wz(), plan.reaches(), plan.ponds(), plan.caves());
+        return encode(settings, WINDOW, plan.key().wx(), plan.key().wz(), plan.reaches(), plan.ponds(), plan.caves(), plan.onward());
     }
 
     public static byte[] encode(HydrologySettings settings, RegionPlan plan) {
-        return encode(settings, REGION, plan.key().rx(), plan.key().rz(), plan.majorReaches(), plan.lakes(), List.of());
+        return encode(settings, REGION, plan.key().rx(), plan.key().rz(), plan.majorReaches(), plan.lakes(), List.of(), OnwardCourses.NONE);
     }
 
     public static Optional<WindowPlan> decodeWindow(HydrologySettings settings, byte[] data) {
-        return decode(settings, WINDOW, data).map(body -> new WindowPlan(new WindowKey(body.x(), body.z()), body.reaches(), body.ponds(), body.caves()));
+        return decode(settings, WINDOW, data).map(body -> new WindowPlan(new WindowKey(body.x(), body.z()), body.reaches(), body.ponds(), body.caves(),
+                body.onward()));
     }
 
     public static Optional<RegionPlan> decodeRegion(HydrologySettings settings, byte[] data) {
@@ -52,7 +53,7 @@ public final class HydrologyPlanCodec {
     }
 
     private static byte[] encode(HydrologySettings settings, byte kind, int x, int z, List<Reach> reaches, List<Pond> ponds,
-                                 List<WaterCave> caves) {
+                                 List<WaterCave> caves, OnwardCourses onward) {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         try (DataOutputStream out = new DataOutputStream(bytes)) {
             out.writeInt(MAGIC);
@@ -60,22 +61,27 @@ public final class HydrologyPlanCodec {
             out.writeLong(settings.fingerprint());
             out.writeInt(x);
             out.writeInt(z);
-            out.writeInt(reaches.size());
-            for (Reach reach : reaches) {
-                writeReach(out, reach, tierIndex(settings, reach));
-            }
-            out.writeInt(ponds.size());
-            for (Pond pond : ponds) {
-                writePond(out, pond);
-            }
+            writeWater(out, settings, reaches, ponds);
             out.writeInt(caves.size());
             for (WaterCave cave : caves) {
                 writeWaterCave(out, cave);
             }
+            writeWater(out, settings, onward.reaches(), onward.ponds());
         } catch (IOException failure) {
             throw new UncheckedIOException(failure);
         }
         return bytes.toByteArray();
+    }
+
+    private static void writeWater(DataOutputStream out, HydrologySettings settings, List<Reach> reaches, List<Pond> ponds) throws IOException {
+        out.writeInt(reaches.size());
+        for (Reach reach : reaches) {
+            writeReach(out, reach, tierIndex(settings, reach));
+        }
+        out.writeInt(ponds.size());
+        for (Pond pond : ponds) {
+            writePond(out, pond);
+        }
     }
 
     private static int tierIndex(HydrologySettings settings, Reach reach) {
@@ -145,9 +151,7 @@ public final class HydrologyPlanCodec {
 
     private static void writeWaterCave(DataOutputStream out, WaterCave cave) throws IOException {
         out.writeLong(cave.id());
-        out.writeByte(cave.kind().code());
-        out.writeLong(cave.riverId());
-        writeString(out, cave.fluid());
+        out.writeInt(cave.level());
         writeString(out, cave.biome());
         out.writeInt(Float.floatToRawIntBits(cave.roughness()));
         out.writeInt(cave.arms().size());
@@ -156,9 +160,6 @@ public final class HydrologyPlanCodec {
             out.writeInt(arm.xs().length);
             writeFloats(out, arm.xs());
             writeFloats(out, arm.zs());
-            for (int level : arm.level()) {
-                out.writeInt(level);
-            }
             writeFloats(out, arm.centre());
             writeFloats(out, arm.halfWidth());
             writeFloats(out, arm.roof());
@@ -203,35 +204,44 @@ public final class HydrologyPlanCodec {
             }
             int x = in.getInt();
             int z = in.getInt();
-            int reachCount = count(in, REACH_BYTES);
-            List<Reach> reaches = new ArrayList<>(reachCount);
-            for (int index = 0; index < reachCount; index++) {
-                reaches.add(readReach(in, settings));
-            }
-            int pondCount = count(in, POND_BYTES);
-            List<Pond> ponds = new ArrayList<>(pondCount);
-            for (int index = 0; index < pondCount; index++) {
-                ponds.add(readPond(in));
-            }
+            List<Reach> reaches = readReaches(in, settings);
+            List<Pond> ponds = readPonds(in);
             int caveCount = count(in, WATER_CAVE_BYTES);
             List<WaterCave> caves = new ArrayList<>(caveCount);
             for (int index = 0; index < caveCount; index++) {
                 caves.add(readWaterCave(in));
             }
+            OnwardCourses onward = new OnwardCourses(readReaches(in, settings), readPonds(in));
             if (in.hasRemaining()) {
                 return Optional.empty();
             }
-            return Optional.of(new Body(x, z, reaches, ponds, caves));
+            return Optional.of(new Body(x, z, reaches, ponds, caves, onward));
         } catch (BufferUnderflowException | IllegalArgumentException | IllegalStateException malformed) {
             return Optional.empty();
         }
     }
 
+    private static List<Reach> readReaches(ByteBuffer in, HydrologySettings settings) {
+        int count = count(in, REACH_BYTES);
+        List<Reach> reaches = new ArrayList<>(count);
+        for (int index = 0; index < count; index++) {
+            reaches.add(readReach(in, settings));
+        }
+        return reaches;
+    }
+
+    private static List<Pond> readPonds(ByteBuffer in) {
+        int count = count(in, POND_BYTES);
+        List<Pond> ponds = new ArrayList<>(count);
+        for (int index = 0; index < count; index++) {
+            ponds.add(readPond(in));
+        }
+        return ponds;
+    }
+
     private static WaterCave readWaterCave(ByteBuffer in) {
         long id = in.getLong();
-        WaterCave.Kind kind = WaterCave.Kind.fromCode(Byte.toUnsignedInt(in.get()));
-        long riverId = in.getLong();
-        String fluid = readString(in);
+        int level = in.getInt();
         String biome = readString(in);
         float roughness = Float.intBitsToFloat(in.getInt());
         int armCount = count(in, ARM_BYTES);
@@ -258,7 +268,7 @@ public final class HydrologyPlanCodec {
         for (int plug = 0; plug < plugs.length; plug++) {
             plugs[plug] = in.getLong();
         }
-        return new WaterCave(id, kind, riverId, fluid, biome, roughness, arms, holes, tunnel, plugs);
+        return new WaterCave(id, level, biome, roughness, arms, holes, tunnel, plugs);
     }
 
     private static WaterCave.Arm readArm(ByteBuffer in) {
@@ -266,11 +276,7 @@ public final class HydrologyPlanCodec {
         int points = count(in, ARM_POINT_BYTES);
         float[] xs = readFloats(in, points);
         float[] zs = readFloats(in, points);
-        int[] level = new int[points];
-        for (int point = 0; point < points; point++) {
-            level[point] = in.getInt();
-        }
-        return new WaterCave.Arm(mouth, xs, zs, level, readFloats(in, points), readFloats(in, points), readFloats(in, points),
+        return new WaterCave.Arm(mouth, xs, zs, readFloats(in, points), readFloats(in, points), readFloats(in, points),
                 readFloats(in, points));
     }
 
@@ -362,6 +368,6 @@ public final class HydrologyPlanCodec {
         return value;
     }
 
-    private record Body(int x, int z, List<Reach> reaches, List<Pond> ponds, List<WaterCave> caves) {
+    private record Body(int x, int z, List<Reach> reaches, List<Pond> ponds, List<WaterCave> caves, OnwardCourses onward) {
     }
 }

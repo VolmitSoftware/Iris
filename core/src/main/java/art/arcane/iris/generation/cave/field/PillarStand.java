@@ -71,6 +71,15 @@ final class PillarStand {
     record Span(double least, double most) {
     }
 
+    /**
+     * What one height makes of a pillar, the same in every column: where its middle lies, how wide it is, and where its
+     * parts are. The heights of a chunk are looked at one after the other, so each is worked out once for all its columns.
+     *
+     * @param parts what {@link #clusterAt} or, for the legs of a rooted pillar, {@link #tips} makes of this height
+     */
+    record Level(double y, double axisX, double axisZ, double up, double down, double past, double width, double[] parts, double[] branches) {
+    }
+
     /** What the pillars of one form may take at one place. */
     record Choice(Span thickness, Span foot, Span head, Span lean, Span roughness) {
     }
@@ -193,17 +202,120 @@ final class PillarStand {
      * @param unevenness a smooth noise from -1 to 1 that roughens the surface
      */
     double outside(double blockX, double y, double blockZ, double unevenness) {
-        return smoothOutside(blockX, y, blockZ) + (unevenness * grain);
+        return smoothOutside(blockX, blockZ, level(y)) + (unevenness * grain);
     }
 
     /** {@link #outside} without the roughness. */
-    double smoothOutside(double blockX, double y, double blockZ) {
-        double dx = blockX - axisX(y);
-        double dz = blockZ - axisZ(y);
-        double up = y - floor;
-        double down = height - up;
-        double past = Math.max(0D, Math.max(-up, -down) - PAST_ROOM_SLACK) * NARROWING_PAST_ROOM;
-        return silhouette(dx, dz, Math.max(0D, Math.min(height, up)), Math.max(0D, Math.min(height, down))) + past;
+    double smoothOutside(double blockX, double blockZ, Level level) {
+        return silhouette(blockX - level.axisX(), blockZ - level.axisZ(), level) + level.past();
+    }
+
+    /**
+     * How far from the pillar's middle, {@link Level#axisX} and {@link Level#axisZ}, a block of this height can lie at
+     * most for {@link #smoothOutside} to be {@code outside} or less. Negative where no block does.
+     */
+    double farthest(Level level, double outside) {
+        double left = outside - level.past();
+        double up = level.up();
+        double down = level.down();
+        return switch (shape) {
+            case COLUMN, CONE, HOURGLASS, UMBRELLA, TIERED, BEADED -> left + level.width();
+            case STALAGMITE -> farthestOfSpike(left, up, stalagmiteLength(), foot);
+            case STALACTITE -> farthestOfSpike(left, down, stalactiteLength(), head);
+            case JAWS -> Math.max(farthestOfSpike(left, up, lowerJaw(), foot), farthestOfSpike(left, down, height - jawGap() - lowerJaw(), head));
+            case HOODOO -> left + (radius * Math.max(Math.max(foot, 0.5D) * 1.13D, head));
+            case CHIMNEY -> left + (radius * Math.max(foot, 0.75D));
+            case TWISTED -> (left / 0.8D) + (radius * 1.1D * flared(up, down));
+            case HEXAGONS -> Math.max(0D, left) + (radius * HEXAGONS_OUT_TO) + hexagonSize();
+            case SPIRAL -> left + Math.max(SMALLEST_RADIUS, radius * 1.5D);
+            case BLADE -> cornerAt(left + (radius * ((1.7D * Math.max(foot, 0.8D)) + 0.45D)), left + Math.max(0.9D, radius * 0.34D));
+            case ARCH -> farthestOfArch(left);
+            case CURTAIN -> cornerAt(left + (radius * 2.8D), left + 0.85D + Math.min(1.8D, radius * 0.5D));
+            case BROKEN -> farthestOfBroken(left, up, down);
+            case CLUSTER -> farthestOfCluster(left, level.parts());
+            case ROOTED -> left + Math.max(radius * 0.85D, Math.max(farthestTip(level.parts()), farthestTip(level.branches())));
+            case SHARDS -> Double.POSITIVE_INFINITY;
+        };
+    }
+
+    private double farthestOfSpike(double left, double along, double length, double base) {
+        if (along < length) {
+            return left + spikeRadius(along, length, base);
+        }
+        double pastTip = along - length;
+        return left < pastTip ? -1D : Math.sqrt((left * left) - (pastTip * pastTip));
+    }
+
+    private double farthestOfArch(double left) {
+        double half = archHalf();
+        double tube = left + (Math.max(1.2D, radius * 0.45D) * 1.6D);
+        return cornerAt(half * (1D + (tube / Math.min(half, archCrown()))), tube);
+    }
+
+    private double farthestOfBroken(double left, double up, double down) {
+        double standing = left + (radius * flared(up, down));
+        double across = left + (radius * 0.88D);
+        if (up - (radius * 0.7D) > across) {
+            return standing;
+        }
+        return Math.max(standing, cornerAt(left + (radius * (Math.max(1D, foot) + 0.5D)) + fallenLength(), across));
+    }
+
+    private double farthestOfCluster(double left, double[] here) {
+        double farthest = -1D;
+        for (int part = 0; part < here.length / 2; part++) {
+            double pastTip = here[(part * 2) + 1];
+            double reaches = pastTip >= 0D ? left < pastTip ? Double.NEGATIVE_INFINITY : left : left + here[part * 2];
+            farthest = Math.max(farthest, Math.hypot(parts[part * PART_VALUES], parts[(part * PART_VALUES) + 1]) + reaches);
+        }
+        return farthest;
+    }
+
+    /** How far the thick end of a leg lies from the pillar's middle. */
+    private static double farthestTip(double[] tips) {
+        double farthest = 0D;
+        for (int at = 1; at < tips.length; at += 2) {
+            farthest = Math.max(farthest, Math.hypot(tips[at], tips[at + 1]) + tips[0]);
+        }
+        return farthest;
+    }
+
+    /** The distance of the corner of a rectangle from its middle, negative for one turned inside out. */
+    private static double cornerAt(double halfLength, double halfWidth) {
+        return halfLength < 0D || halfWidth < 0D ? -1D : Math.hypot(halfLength, halfWidth);
+    }
+
+    Level level(double y) {
+        double rise = y - floor;
+        double drop = height - rise;
+        double up = Math.max(0D, Math.min(height, rise));
+        double down = Math.max(0D, Math.min(height, drop));
+        double past = Math.max(0D, Math.max(-rise, -drop) - PAST_ROOM_SLACK) * NARROWING_PAST_ROOM;
+        double split = split();
+        double[] partsHere = switch (shape) {
+            case CLUSTER -> clusterAt(up, down);
+            case ROOTED -> up < split ? tips(up / split, foot) : new double[0];
+            default -> new double[0];
+        };
+        double[] branches = switch (shape) {
+            case ROOTED -> head > 1D && down < split ? tips(down / split, head) : new double[0];
+            default -> new double[0];
+        };
+        return new Level(y, axisX(y), axisZ(y), up, down, past, width(up, down), partsHere, branches);
+    }
+
+    /** How far a round pillar reaches from its middle at one height; 0 for the other forms. */
+    private double width(double up, double down) {
+        double share = up / height;
+        return switch (shape) {
+            case COLUMN -> radius * flared(up, down);
+            case CONE -> radius * blend(foot, 0.3D, Math.pow(share, 0.7D));
+            case HOURGLASS -> radius * blend(0.35D, share < 0.5D ? foot : head, Math.pow(Math.abs((2D * share) - 1D), 1.6D));
+            case UMBRELLA -> umbrella(up, down);
+            case TIERED -> tiered(up, share);
+            case BEADED -> radius * (0.34D + (0.72D * Math.sqrt(Math.abs(Math.sin((Math.PI * up / beadHeight()) + (first * Math.PI))))));
+            default -> 0D;
+        };
     }
 
     private double axisX(double y) {
@@ -218,31 +330,27 @@ final class PillarStand {
         return Math.max(0D, Math.min(1D, (y - floor) / height)) - 0.5D;
     }
 
-    private double silhouette(double dx, double dz, double up, double down) {
+    private double silhouette(double dx, double dz, Level level) {
         double distance = Math.sqrt((dx * dx) + (dz * dz));
-        double share = up / height;
+        double up = level.up();
+        double down = level.down();
         return switch (shape) {
-            case COLUMN -> distance - (radius * flared(up, down));
-            case CONE -> distance - (radius * blend(foot, 0.3D, Math.pow(share, 0.7D)));
-            case HOURGLASS -> distance - (radius * blend(0.35D, share < 0.5D ? foot : head, Math.pow(Math.abs((2D * share) - 1D), 1.6D)));
-            case STALAGMITE -> spike(distance, up, height * (0.3D + (0.45D * first)), foot);
-            case STALACTITE -> spike(distance, down, height * (0.3D + (0.5D * first)), head);
+            case COLUMN, CONE, HOURGLASS, UMBRELLA, TIERED, BEADED -> distance - level.width();
+            case STALAGMITE -> spike(distance, up, stalagmiteLength(), foot);
+            case STALACTITE -> spike(distance, down, stalactiteLength(), head);
             case JAWS -> jaws(distance, up, down);
             case HOODOO -> hoodoo(distance, up);
-            case UMBRELLA -> umbrella(distance, up, down);
             case CHIMNEY -> chimney(distance, dx, dz, up);
             case TWISTED -> twisted(distance, dx, dz, up, down);
-            case TIERED -> tiered(distance, up, share);
-            case BEADED -> distance - (radius * (0.34D + (0.72D * Math.sqrt(Math.abs(Math.sin((Math.PI * up / beadHeight()) + (first * Math.PI)))))));
             case HEXAGONS -> hexagons(dx, dz, up, down);
             case SPIRAL -> spiral(distance, dx, dz, up);
             case BLADE -> blade(dx, dz, up);
             case ARCH -> arch(dx, dz, up);
             case CURTAIN -> curtain(dx, dz, down);
             case BROKEN -> broken(distance, dx, dz, up, down);
-            case CLUSTER -> cluster(dx, dz, up, down);
+            case CLUSTER -> cluster(dx, dz, level.parts());
             case SHARDS -> shards(dx, dz, up, down);
-            case ROOTED -> rooted(distance, dx, dz, up, down);
+            case ROOTED -> rooted(distance, dx, dz, level);
         };
     }
 
@@ -256,13 +364,31 @@ final class PillarStand {
         if (along >= length) {
             return Math.hypot(distance, along - length);
         }
-        return distance - (radius * base * Math.pow(1D - (along / length), 0.75D));
+        return distance - spikeRadius(along, length, base);
+    }
+
+    private double spikeRadius(double along, double length, double base) {
+        return radius * base * Math.pow(1D - (along / length), 0.75D);
+    }
+
+    private double stalagmiteLength() {
+        return height * (0.3D + (0.45D * first));
+    }
+
+    private double stalactiteLength() {
+        return height * (0.3D + (0.5D * first));
     }
 
     private double jaws(double distance, double up, double down) {
-        double gap = Math.min(height * 0.3D, 1.5D + (first * 3D));
-        double lower = (height - gap) * (0.35D + (0.35D * second));
-        return Math.min(spike(distance, up, lower, foot), spike(distance, down, height - gap - lower, head));
+        return Math.min(spike(distance, up, lowerJaw(), foot), spike(distance, down, height - jawGap() - lowerJaw(), head));
+    }
+
+    private double jawGap() {
+        return Math.min(height * 0.3D, 1.5D + (first * 3D));
+    }
+
+    private double lowerJaw() {
+        return (height - jawGap()) * (0.35D + (0.35D * second));
     }
 
     private double hoodoo(double distance, double up) {
@@ -277,11 +403,11 @@ final class PillarStand {
         return Math.min(Math.max(stem, up - stemTop), Math.max(capstone, Math.max(up - top, stemTop - up)));
     }
 
-    private double umbrella(double distance, double up, double down) {
+    private double umbrella(double up, double down) {
         double spread = Math.min(height * 0.5D, (radius * Math.max(1D, head)) + 2D);
         double opening = Math.max(0D, 1D - (down / spread));
         double flareHeight = Math.min(height * 0.3D, (radius * 1.5D) + 1D);
-        return distance - (radius * (1D + ((foot - 1D) * easeOut(up / flareHeight)) + ((head - 1D) * Math.pow(opening, 2.2D))));
+        return radius * (1D + ((foot - 1D) * easeOut(up / flareHeight)) + ((head - 1D) * Math.pow(opening, 2.2D)));
     }
 
     private double chimney(double distance, double dx, double dz, double up) {
@@ -308,10 +434,10 @@ final class PillarStand {
         return (distance - (radius * lobe * flared(up, down))) * 0.8D;
     }
 
-    private double tiered(double distance, double up, double share) {
+    private double tiered(double up, double share) {
         double tier = Math.max(3D, Math.min(9D, radius * (0.9D + (0.5D * first))));
         double inTier = ((up / tier) + second) % 1D;
-        return distance - (radius * (0.5D + (0.65D * (1D - inTier))) * blend(foot, head, share));
+        return radius * (0.5D + (0.65D * (1D - inTier))) * blend(foot, head, share);
     }
 
     private double beadHeight() {
@@ -319,7 +445,7 @@ final class PillarStand {
     }
 
     private double hexagons(double dx, double dz, double up, double down) {
-        double cell = Math.max(1.6D, Math.min(3.2D, radius * 0.45D));
+        double cell = hexagonSize();
         double along = ((dx * turnCos) + (dz * turnSin)) / cell;
         double across = ((dz * turnCos) - (dx * turnSin)) / cell;
         double q = along * (2D / 3D);
@@ -341,6 +467,10 @@ final class PillarStand {
         double fromFloor = height * steps * (0.12D + (0.75D * roll));
         double fromCeiling = height * steps * 0.55D * dice.roll(77 + (columnQ * 131) + (columnR * 2539));
         return Math.min(up - fromFloor, down - fromCeiling);
+    }
+
+    private double hexagonSize() {
+        return Math.max(1.6D, Math.min(3.2D, radius * 0.45D));
     }
 
     /** The six-sided cell around an axial position, its q in the high half and its r in the low half. */
@@ -383,12 +513,20 @@ final class PillarStand {
     private double arch(double dx, double dz, double up) {
         double along = Math.abs((dx * turnCos) + (dz * turnSin));
         double across = Math.abs((dz * turnCos) - (dx * turnSin));
-        double half = radius * 2.5D;
-        double crown = Math.min(height * 0.9D, half * (1D + (0.9D * first)));
+        double half = archHalf();
+        double crown = archCrown();
         double onCurve = Math.hypot(along / half, up / crown);
         double off = Math.abs(onCurve - 1D) * Math.min(half, crown);
         double tube = Math.max(1.2D, radius * 0.45D) * (1D + (0.6D * easeOut(up / (crown * 0.5D))));
         return Math.hypot(off, across) - tube;
+    }
+
+    private double archHalf() {
+        return radius * 2.5D;
+    }
+
+    private double archCrown() {
+        return Math.min(height * 0.9D, archHalf() * (1D + (0.9D * first)));
     }
 
     private double curtain(double dx, double dz, double down) {
@@ -408,13 +546,17 @@ final class PillarStand {
         double stubLength = (height * (0.12D + (0.22D * second))) - (along * 0.45D);
         double column = distance - (radius * flared(up, down));
         double standing = Math.min(Math.max(column, up - stumpTop), Math.max(column, down - stubLength));
-        double fallenLength = Math.min(height * 0.4D, radius * 4.2D);
+        double fallenLength = fallenLength();
         double fallenAt = along - (radius * (Math.max(1D, foot) + 0.5D));
         double drum = Math.max(2.4D, radius * 1.7D);
         double crack = fallenAt < 0D ? 0D : (0.45D - Math.min(fallenAt % drum, drum - (fallenAt % drum)));
         double fallenUp = up - (radius * 0.7D);
         double fallen = Math.max(Math.sqrt((fallenUp * fallenUp) + (across * across)) - (radius * 0.88D), Math.max(-fallenAt, fallenAt - fallenLength));
         return Math.min(standing, Math.max(fallen, crack));
+    }
+
+    private double fallenLength() {
+        return Math.min(height * 0.4D, radius * 4.2D);
     }
 
     /** Thin columns and spikes: where each stands, its radius, and how far it comes up from the floor and down from the ceiling. */
@@ -435,30 +577,37 @@ final class PillarStand {
         return made;
     }
 
-    private double cluster(double dx, double dz, double up, double down) {
-        double nearest = Double.POSITIVE_INFINITY;
-        for (int at = 0; at < parts.length; at += PART_VALUES) {
-            double offX = dx - parts[at];
-            double offZ = dz - parts[at + 1];
-            double distance = Math.sqrt((offX * offX) + (offZ * offZ));
+    /** For each part of a cluster how wide it is at one height, then how far that height is past its tip, or -1 below the tip. */
+    private double[] clusterAt(double up, double down) {
+        int count = parts.length / PART_VALUES;
+        double[] made = new double[count * 2];
+        for (int part = 0; part < count; part++) {
+            int at = part * PART_VALUES;
             double fromFloor = parts[at + 3];
-            double fromCeiling = parts[at + 4];
+            double along = fromFloor > 0D ? up : down;
+            double length = fromFloor > 0D ? fromFloor : parts[at + 4];
+            made[(part * 2) + 1] = -1D;
             if (fromFloor > height) {
-                nearest = Math.min(nearest, distance - (parts[at + 2] * flared(up, down)));
-            } else if (fromFloor > 0D) {
-                nearest = Math.min(nearest, thinSpike(distance, up, fromFloor, parts[at + 2]));
+                made[part * 2] = parts[at + 2] * flared(up, down);
+            } else if (along < length) {
+                made[part * 2] = parts[at + 2] * 1.5D * Math.pow(1D - (along / length), 0.6D);
             } else {
-                nearest = Math.min(nearest, thinSpike(distance, down, fromCeiling, parts[at + 2]));
+                made[(part * 2) + 1] = along - length;
             }
         }
-        return nearest;
+        return made;
     }
 
-    private static double thinSpike(double distance, double along, double length, double width) {
-        if (along >= length) {
-            return Math.hypot(distance, along - length);
+    private double cluster(double dx, double dz, double[] here) {
+        double nearest = Double.POSITIVE_INFINITY;
+        for (int part = 0; part < here.length / 2; part++) {
+            double offX = dx - parts[part * PART_VALUES];
+            double offZ = dz - parts[(part * PART_VALUES) + 1];
+            double distance = Math.sqrt((offX * offX) + (offZ * offZ));
+            double pastTip = here[(part * 2) + 1];
+            nearest = Math.min(nearest, pastTip >= 0D ? Math.hypot(distance, pastTip) : distance - here[part * 2]);
         }
-        return distance - (width * 1.5D * Math.pow(1D - (along / length), 0.6D));
+        return nearest;
     }
 
     /** Crystals: where each grows from, the direction it points in, its length and radius, and whether it hangs from the ceiling. */
@@ -514,29 +663,45 @@ final class PillarStand {
         return made;
     }
 
-    private double rooted(double distance, double dx, double dz, double up, double down) {
-        double split = Math.min(height * (head > 1D ? 0.42D : 0.55D), radius * (3D + (3D * second)));
-        double trunk = distance - (radius * 0.85D);
-        double legs = up >= split ? trunk : spread(dx, dz, up / split, foot);
-        double branches = head <= 1D || down >= split ? trunk : spread(dx, dz, down / split, head);
-        double middle = Math.max(trunk, Math.max((split * 0.7D) - up, head <= 1D ? Double.NEGATIVE_INFINITY : (split * 0.7D) - down));
-        return Math.min(middle, Math.min(up >= split ? Double.POSITIVE_INFINITY : legs,
-                head <= 1D || down >= split ? Double.POSITIVE_INFINITY : branches));
+    /** How high the legs of a rooted pillar meet, and how far under the ceiling its branches do. */
+    private double split() {
+        return Math.min(height * (head > 1D ? 0.42D : 0.55D), radius * (3D + (3D * second)));
     }
 
-    /** Distance to the nearest leg, {@code share} of the way from its tip to the trunk. */
-    private double spread(double dx, double dz, double share, double width) {
+    private double rooted(double distance, double dx, double dz, Level level) {
+        double split = split();
+        double trunk = distance - (radius * 0.85D);
+        double middle = Math.max(trunk, Math.max((split * 0.7D) - level.up(), head <= 1D ? Double.NEGATIVE_INFINITY : (split * 0.7D) - level.down()));
+        return Math.min(middle, Math.min(outsideTips(dx, dz, level.parts()), outsideTips(dx, dz, level.branches())));
+    }
+
+    /** How thick the legs are {@code share} of the way from their tips to the trunk, then the x and z of each. */
+    private double[] tips(double share, double width) {
         double out = radius * ((width * 1.5D * Math.pow(1D - share, 1.4D)) + (0.35D * (1D - share)) + 0.25D);
-        double thick = Math.max(SMALLEST_RADIUS, radius * (0.3D + (0.3D * share)));
-        double nearest = Double.POSITIVE_INFINITY;
-        for (int at = 0; at < parts.length; at += PART_VALUES) {
+        int count = parts.length / PART_VALUES;
+        double[] made = new double[1 + (count * 2)];
+        made[0] = Math.max(SMALLEST_RADIUS, radius * (0.3D + (0.3D * share)));
+        for (int leg = 0; leg < count; leg++) {
+            int at = leg * PART_VALUES;
             double turn = parts[at] + (parts[at + 1] * (1D - share));
             double legOut = out * parts[at + 2];
-            double offX = dx - (Math.cos(turn) * legOut);
-            double offZ = dz - (Math.sin(turn) * legOut);
-            nearest = Math.min(nearest, Math.sqrt((offX * offX) + (offZ * offZ)) - thick);
+            made[1 + (leg * 2)] = Math.cos(turn) * legOut;
+            made[2 + (leg * 2)] = Math.sin(turn) * legOut;
         }
-        return nearest;
+        return made;
+    }
+
+    private static double outsideTips(double dx, double dz, double[] tips) {
+        if (tips.length == 0) {
+            return Double.POSITIVE_INFINITY;
+        }
+        double nearest = Double.POSITIVE_INFINITY;
+        for (int at = 1; at < tips.length; at += 2) {
+            double offX = dx - tips[at];
+            double offZ = dz - tips[at + 1];
+            nearest = Math.min(nearest, (offX * offX) + (offZ * offZ));
+        }
+        return Math.sqrt(nearest) - tips[0];
     }
 
     private static double blend(double from, double to, double share) {

@@ -35,4 +35,9 @@ record WallDoors(PieceCatalog all) implements PieceCatalog {
     public List<PieceDoor> doors(String key) {
         return all.doors(key).stream().filter(door -> !door.isFlat()).toList();
     }
+
+    @Override
+    public PieceOutline outline(PlannedPiece piece) {
+        return all.outline(piece);
+    }
 }

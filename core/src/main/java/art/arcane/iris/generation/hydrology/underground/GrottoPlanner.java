@@ -1,6 +1,5 @@
 package art.arcane.iris.generation.hydrology.underground;
 
-import art.arcane.iris.generation.hydrology.cave.HydrologyCaveCell;
 import art.arcane.iris.generation.hydrology.grid.CellHash;
 import art.arcane.iris.generation.hydrology.grid.DemGrid;
 import art.arcane.iris.generation.hydrology.grid.HeightLattice;
@@ -671,10 +670,9 @@ final class GrottoPlanner {
             arms.add(passage(view, anchor, rivals, side, CellHash.unit(CellHash.mix(side.id(), SALT_BEACH, 0, 0)) < BEACH_ODDS));
         }
         List<WaterCave.Hole> holes = holes(main, passage);
-        WaterCave whole = CutOffWater.plug(new WaterCave(walk.id(), WaterCave.Kind.GROTTO, 0L, HydrologyCaveCell.SEA_FLUID, config.biome(), config.roughness(),
-                arms, holes, null, new long[0]));
-        return whole != null || arms.size() == 1 ? whole : CutOffWater.plug(new WaterCave(walk.id(), WaterCave.Kind.GROTTO, 0L, HydrologyCaveCell.SEA_FLUID,
-                config.biome(), config.roughness(), List.of(passage), holes, null, new long[0]));
+        WaterCave whole = CutOffWater.plug(new WaterCave(walk.id(), sea, config.biome(), config.roughness(), arms, holes, null, new long[0]));
+        return whole != null || arms.size() == 1 ? whole : CutOffWater.plug(new WaterCave(walk.id(), sea, config.biome(), config.roughness(),
+                List.of(passage), holes, null, new long[0]));
     }
 
     private List<Course> sides(WindowKey window, View view, Anchor anchor, List<Anchor> rivals, Course main) {
@@ -760,8 +758,6 @@ final class GrottoPlanner {
         halfWidth = eased(halfWidth);
         roof = eased(roof);
         floor = eased(floor);
-        int[] level = new int[xs.length];
-        Arrays.fill(level, sea);
         float[] centre = new float[xs.length];
         for (int point = 0; point < xs.length; point++) {
             roof[point] = Math.min(roof[point], roofCap[point]);
@@ -774,7 +770,7 @@ final class GrottoPlanner {
                 roof[point] = Math.max(MIN_ROOF, roof[point] - lift * 0.5f);
             }
         }
-        return new WaterCave.Arm(Math.max(0, course.coast()), xs, zs, level, centre, halfWidth, roof, floor);
+        return new WaterCave.Arm(Math.max(0, course.coast()), xs, zs, centre, halfWidth, roof, floor);
     }
 
     private float ringReach() {

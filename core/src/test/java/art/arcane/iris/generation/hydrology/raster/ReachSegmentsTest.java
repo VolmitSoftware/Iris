@@ -60,6 +60,66 @@ public class ReachSegmentsTest {
     }
 
     @Test
+    public void watersAloneAreTheSameAsInAFullLookup() {
+        SplittableRandom random = new SplittableRandom(77L);
+        int wet = 0;
+        for (int trial = 0; trial < 24; trial++) {
+            int originX = random.nextInt(-2000, 2000) << 4;
+            int originZ = random.nextInt(-2000, 2000) << 4;
+            ReachSegments segments = new ReachSegments(16, true);
+            int count = 1 + random.nextInt(5);
+            for (int river = 0; river < count; river++) {
+                segments.addAll(winding(trial * 100L + river, random.nextBoolean() ? TIER : contourTier(random.nextBoolean()), originX + 8, originZ + 8, random));
+            }
+            segments.coverChannels(originX - 17, originZ - 17, originX + 32, originZ + 32);
+            ReachCursor full = new ReachCursor();
+            ReachCursor waters = new ReachCursor();
+            for (int z = originZ - 20; z <= originZ + 35; z++) {
+                for (int x = originX - 20; x <= originX + 35; x++) {
+                    segments.nearest(x, z, ReachSegments.Scope.CHANNEL, full);
+                    segments.nearest(x, z, ReachSegments.Scope.WATERS, waters);
+                    String at = " at " + x + "," + z + " in trial " + trial;
+                    assertSameChoice("channel" + at, full.channel, waters.channel);
+                    assertEquals("waters" + at, full.waters.size(), waters.waters.size());
+                    for (int entry = 0; entry < full.waters.size(); entry++) {
+                        ReachCursor.Choice expected = full.waters.get(entry);
+                        assertSameChoice("water" + at, expected, held(waters.waters, expected.reach));
+                    }
+                    wet += full.waters.isEmpty() ? 0 : 1;
+                }
+            }
+        }
+        assertTrue("wet columns " + wet, wet > 1000);
+    }
+
+    @Test
+    public void onePlaceIsHeldForEveryNumberWhateverIsDropped() {
+        ReachCursor cursor = new ReachCursor();
+        SplittableRandom random = new SplittableRandom(9L);
+        List<Reach> reaches = new ArrayList<>();
+        for (int river = 0; river < 12; river++) {
+            reaches.add(randomWalk(river, 0, 0, random));
+        }
+        for (int known = 12; known > 0; known--) {
+            cursor.reset(known, 1);
+            for (int number = 0; number < known; number++) {
+                cursor.waters.offer(number, reaches.get(number), 0, number, 0D, 4D + number, 0D, 0D);
+                cursor.waters.offer(number, reaches.get(number), 0, number, 0D, 3D + number, 0D, 0D);
+                cursor.waters.offer(number, reaches.get(number), 0, number, 0D, 9D + number, 0D, 0D);
+            }
+            assertEquals(known, cursor.waters.size());
+
+            cursor.keepWet(water -> water.reach.id() % 3L != 0L);
+
+            for (int number = 0; number < known; number++) {
+                ReachCursor.Choice held = cursor.waters.held(number);
+                assertEquals(number % 3 == 0, held == null);
+                assertTrue(held == null || held.reach == reaches.get(number) && held.distance == 3D + number);
+            }
+        }
+    }
+
+    @Test
     public void shoreLookupsBesideContourRiversKeepTheNearestPlaceOfEveryStretch() {
         SplittableRandom random = new SplittableRandom(4242L);
         int stretches = 0;
@@ -105,6 +165,15 @@ public class ReachSegmentsTest {
         }
         assertTrue("valley stretches seen " + stretches, stretches > 10_000);
         assertTrue("wet columns " + wet, wet > 200);
+    }
+
+    private static ReachCursor.Choice held(ReachCursor.Waters waters, Reach reach) {
+        for (int entry = 0; entry < waters.size(); entry++) {
+            if (waters.get(entry).reach.id() == reach.id()) {
+                return waters.get(entry);
+            }
+        }
+        throw new AssertionError("Nothing held for reach " + reach.id());
     }
 
     private static void assertPlaces(String what, Map<List<Long>, Place> expected, ReachCursor.Waters actual, boolean split) {

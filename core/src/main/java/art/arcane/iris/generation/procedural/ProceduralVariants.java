@@ -18,16 +18,12 @@
 
 package art.arcane.iris.generation.procedural;
 
-import art.arcane.iris.generation.runtime.GenerationMeter;
-import art.arcane.volmlib.util.collection.KList;
 import art.arcane.iris.pack.PackLimits;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.volmlib.util.math.RNG;
-import com.google.gson.JsonParseException;
 
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -50,10 +46,8 @@ public abstract class ProceduralVariants {
     private final long seed;
     private final int variantCount;
     private final IrisData data;
-    private final BakedVariants cache = new BakedVariants();
-    private final Map<RoomVariant, BakedVariants> byRoom = new ConcurrentHashMap<>();
-    /** Why the pool can not be baked, only touched while the cache bakes; null when nothing is known to be wrong. */
-    private RuntimeException failure;
+    private final List<PooledVariant> pool;
+    private final Map<RoomVariant, PooledVariant> byRoom = new ConcurrentHashMap<>();
 
     protected ProceduralVariants(String path, long seed, int variantCount, IrisData data) {
         this.path = path;
@@ -63,6 +57,7 @@ public abstract class ProceduralVariants {
         }
         this.variantCount = variantCount;
         this.data = data;
+        this.pool = IntStream.range(0, variantCount).mapToObj(index -> new PooledVariant(this, index, ProceduralInputs.NONE)).toList();
     }
 
     /**
@@ -72,6 +67,9 @@ public abstract class ProceduralVariants {
      * @param inputs what its host decided
      */
     protected abstract ProceduralShape generate(int index, ProceduralInputs inputs, RNG rng, ObjectBuilder blocks, BakeProfile profile);
+
+    /** The most room {@link #generate} with the same arguments may take, worked out without baking; empty when it has no blocks. */
+    protected abstract Optional<VariantSize> largest(int index, ProceduralInputs inputs, RNG rng);
 
     final ProceduralShape generate(int index, RNG rng, ObjectBuilder blocks, BakeProfile profile) {
         return generate(index, ProceduralInputs.NONE, rng, blocks, profile);
@@ -97,33 +95,39 @@ public abstract class ProceduralVariants {
 
     public abstract boolean isTree();
 
-    /** Every variant, baked on first use. A recipe that can not be baked fails the same way every time, without being tried again. */
+    /** Every variant that has blocks, baked for the first time where nothing asked for it yet. */
     public List<IrisObject> variants() {
-        return java.util.Collections.unmodifiableList(cache.get(() -> GenerationMeter.loading(this::bakePool)));
+        return pool.stream().map(PooledVariant::object).flatMap(Optional::stream).toList();
     }
 
-    private KList<IrisObject> bakePool() {
-        if (failure != null) {
-            throw failure;
-        }
-        try {
-            return new KList<>(bake(newBuilder(), BakeProfile.NONE));
-        } catch (IllegalArgumentException | JsonParseException wrongRecipe) {
-            failure = wrongRecipe;
-            throw wrongRecipe;
-        }
+    /** Every variant, baked or not. */
+    List<PooledVariant> pool() {
+        return pool;
     }
 
-    /** One of the variants, picked with {@code rng}; empty when none baked. */
+    /** One of the variants, picked with {@code rng}, or the next that has blocks; empty when none does. */
     public Optional<IrisObject> variant(RNG rng) {
-        List<IrisObject> all = variants();
-        return all.isEmpty() ? Optional.empty() : Optional.of(all.get(rng.i(all.size())));
+        return firstFrom(rng.i(variantCount));
+    }
+
+    /** The first variant that has blocks; empty when none does. */
+    Optional<IrisObject> first() {
+        return firstFrom(0);
+    }
+
+    private Optional<IrisObject> firstFrom(int index) {
+        for (int step = 0; step < variantCount; step++) {
+            Optional<IrisObject> variant = pool.get((index + step) % variantCount).object();
+            if (variant.isPresent()) {
+                return variant;
+            }
+        }
+        return Optional.empty();
     }
 
     /** The variant baked at {@code index}; empty when it baked no blocks or the definition asks for fewer. */
     public Optional<IrisObject> variant(int index) {
-        String key = variantKey(index);
-        return variants().stream().filter(variant -> key.equals(variant.getLoadKey())).findFirst();
+        return index < 0 || index >= variantCount ? Optional.empty() : pool.get(index).object();
     }
 
     /**
@@ -131,42 +135,38 @@ public abstract class ProceduralVariants {
      * share an object and it always fits; empty when it has no blocks or the recipe can not be grown to that height.
      */
     public Optional<IrisObject> roomVariant(int height, int index) {
-        RoomVariant wanted = new RoomVariant(RoomVariant.rounded(height), index);
-        return byRoom.computeIfAbsent(wanted, ignored -> new BakedVariants()).get(() -> bakeFor(wanted)).stream().findFirst();
+        return pooledFor(RoomVariant.rounded(height), index).object();
     }
 
-    /** Every object {@link #roomVariant} gives for these variants in rooms of the heights {@code allowed} accepts. */
-    List<IrisObject> roomVariants(IntPredicate allowed, IntStream indices) {
+    /** Everything {@link #roomVariant} gives for these variants in rooms of the heights {@code allowed} accepts, baked or not. */
+    List<PooledVariant> roomVariants(IntPredicate allowed, IntStream indices) {
         int[] heights = IntStream.rangeClosed(1, RoomVariant.LARGEST_HEIGHT).filter(allowed).map(RoomVariant::rounded).distinct().toArray();
-        return indices.boxed().flatMap(index -> Arrays.stream(heights).mapToObj(height -> roomVariant(height, index)))
-                .flatMap(Optional::stream).toList();
+        return indices.boxed().flatMap(index -> Arrays.stream(heights).mapToObj(height -> pooledFor(height, index))).toList();
     }
 
-    private KList<IrisObject> bakeFor(RoomVariant room) {
-        ProceduralInputs inputs = new ProceduralInputs(Map.of(ProceduralInputs.ROOM, (double) room.height()), null, OptionalDouble.empty());
-        try {
-            return new KList<>(variant(room.index(), inputs).stream().toList());
-        } catch (IllegalArgumentException | JsonParseException wrongHeight) {
-            IrisLogging.warnOnce(IrisData.onceKey(data, "procedural-room", path), key() + " can not be grown for a cave room "
-                    + room.height() + " blocks tall: " + wrongHeight.getMessage());
-            return new KList<>();
-        }
+    private PooledVariant pooledFor(int roundedHeight, int index) {
+        return byRoom.computeIfAbsent(new RoomVariant(roundedHeight, index), room -> new PooledVariant(this, room.index(),
+                new ProceduralInputs(Map.of(ProceduralInputs.ROOM, (double) room.height()), null, OptionalDouble.empty())));
     }
 
-    /** Bakes every variant; variant {@code i} is drawn from {@code seed + i * stride}. */
-    private List<IrisObject> bake(ObjectBuilder blocks, BakeProfile profile) {
-        List<IrisObject> all = new ArrayList<>();
-        for (int i = 0; i < variantCount; i++) {
-            IrisObject variant = bakeVariant(i, blocks, profile);
-            if (variant != null) all.add(variant);
+    /** A recipe need not suit every room, but one that can not be baked on its own is wrong. */
+    final void failed(ProceduralInputs inputs, RuntimeException failure) {
+        if (inputs.isEmpty()) {
+            throw failure;
         }
-        return all;
+        IrisLogging.warnOnce(IrisData.onceKey(data, "procedural-room", path), key() + " can not be grown for a cave room "
+                + inputs.params().get(ProceduralInputs.ROOM).intValue() + " blocks tall: " + failure.getMessage());
+    }
+
+    /** The most room {@code index} may take with these inputs; empty when it has no blocks. */
+    final Optional<VariantSize> largest(int index, ProceduralInputs inputs) {
+        return largest(index, inputs, variantRng(index));
     }
 
     /** Bake just the requested variant for an interactive preview, leaving the pool untouched. */
     public final Optional<IrisObject> previewVariant(int index) {
         if (index < 0 || index >= variantCount) throw new IllegalArgumentException("Invalid variant " + index);
-        return Optional.ofNullable(bakeVariant(index, newBuilder(), BakeProfile.NONE));
+        return variant(index, ProceduralInputs.NONE);
     }
 
     /** Variant {@code index} the way it comes out with these inputs, outside the pool; empty when it has no blocks. */
@@ -177,10 +177,6 @@ public abstract class ProceduralVariants {
     /** Bakes one object for a single spot, outside the pool; empty when it has no blocks. */
     public final Optional<IrisObject> bake(ProceduralInputs inputs, long spotSeed) {
         return Optional.ofNullable(bake(SPOT, key(), inputs, new RNG(spotSeed), newBuilder(), BakeProfile.NONE));
-    }
-
-    private IrisObject bakeVariant(int index, ObjectBuilder blocks, BakeProfile profile) {
-        return bake(index, variantKey(index), ProceduralInputs.NONE, variantRng(index), blocks, profile);
     }
 
     private IrisObject bake(int index, String name, ProceduralInputs inputs, RNG rng, ObjectBuilder blocks, BakeProfile profile) {

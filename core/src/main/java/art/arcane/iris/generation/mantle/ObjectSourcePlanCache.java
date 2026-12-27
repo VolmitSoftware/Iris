@@ -11,6 +11,7 @@ import com.github.benmanes.caffeine.cache.Caffeine;
 import com.github.benmanes.caffeine.cache.Policy;
 import art.arcane.volmlib.util.cache.CacheKey;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
@@ -23,6 +24,8 @@ import static art.arcane.iris.generation.cache.Cache.key;
 
 final class ObjectSourcePlanCache {
     static final ObjectSourcePlan BUSY = new ObjectSourcePlan(List.of());
+    /** The reach of a source chunk that places nothing. */
+    static final int NOWHERE = -1;
     private static final long ENTRY_BYTES = HeapBytes.object(HeapBytes.references(4L) + 2L * Integer.BYTES);
 
     private final ObjectContinuationBundle.Kind kind;
@@ -46,29 +49,35 @@ final class ObjectSourcePlanCache {
     }
 
     /**
-     * Writes what the source chunks within the radius place in one chunk, always in the same order. With collision rules
-     * a source sees the objects of the sources before it.
+     * Writes what the source chunks within the radius place in one chunk, always in the same order. A source that does not
+     * reach the chunk is left alone. With collision rules a source sees the objects of the sources before it.
      */
-    void write(MantleWriter writer, int chunkX, int chunkZ, int radius, boolean collisionRules, SourceObjects objects) {
-        ObjectDestinationTransaction transaction = new ObjectDestinationTransaction(writer, chunkX, chunkZ);
-        int sourceChunkRadius = MantleObjectComponent.sourceChunkRadius(radius);
-        int side = (sourceChunkRadius * 2) + 1;
-        ObjectSourcePlan[] plans = new ObjectSourcePlan[side * side];
-        int[] slot = new int[1];
-        MantleObjectComponent.replaySourceChunks(chunkX, chunkZ, radius, (sourceX, sourceZ) -> plans[slot[0]++] = tryAcquire(
-                sourceX, sourceZ, chunkX, chunkZ, sourceChunkRadius, () -> plan(writer, sourceX, sourceZ, radius, collisionRules, objects)));
-        slot[0] = 0;
+    void write(MantleWriter writer, int chunkX, int chunkZ, int radius, ChunksReached reaches, boolean collisionRules,
+               SourceObjects objects) {
+        List<Source> sources = new ArrayList<>();
         MantleObjectComponent.replaySourceChunks(chunkX, chunkZ, radius, (sourceX, sourceZ) -> {
-            ObjectSourcePlan plan = plans[slot[0]++];
+            int reach = reaches.by(sourceX, sourceZ);
+            if (Math.max(Math.abs(sourceX - chunkX), Math.abs(sourceZ - chunkZ)) <= reach) {
+                sources.add(new Source(sourceX, sourceZ, reach, () -> plan(writer, sourceX, sourceZ, radius, collisionRules, objects)));
+            }
+        });
+        ObjectSourcePlan[] plans = new ObjectSourcePlan[sources.size()];
+        for (int index = 0; index < plans.length; index++) {
+            Source source = sources.get(index);
+            plans[index] = tryAcquire(source.chunkX(), source.chunkZ(), chunkX, chunkZ, source.reach(), source.builder());
+        }
+        ObjectDestinationTransaction transaction = new ObjectDestinationTransaction(writer, chunkX, chunkZ);
+        for (int index = 0; index < plans.length; index++) {
+            Source source = sources.get(index);
+            ObjectSourcePlan plan = plans[index];
             if (plan == BUSY) {
-                plan = acquire(sourceX, sourceZ, chunkX, chunkZ, sourceChunkRadius,
-                        () -> plan(writer, sourceX, sourceZ, radius, collisionRules, objects));
+                plan = acquire(source.chunkX(), source.chunkZ(), chunkX, chunkZ, source.reach(), source.builder());
             }
             if (plan != null) {
                 transaction.apply(plan);
-                plan.persistContinuations(writer, kind, sourceX, sourceZ, chunkX, chunkZ);
+                plan.persistContinuations(writer, kind, source.chunkX(), source.chunkZ(), chunkX, chunkZ);
             }
-        });
+        }
         transaction.commit();
     }
 
@@ -91,17 +100,19 @@ final class ObjectSourcePlanCache {
      * Returns the plan whose mutations the destination still has to replay, or null when the source writes nothing
      * there. Each destination consumes a retained plan once; a plan whose destinations were all consumed keeps only
      * its destination index, so a repeated consumption rebuilds it instead of trusting released state. The entry is
-     * dropped once every destination within the source chunk radius has asked for it.
+     * dropped once every destination within the reach has asked for it.
+     *
+     * @param reach how many chunks away the objects of the source may get
      */
     ObjectSourcePlan acquire(int sourceChunkX, int sourceChunkZ, int destinationChunkX, int destinationChunkZ,
-                             int sourceChunkRadius, Supplier<ObjectSourcePlan> builder) {
+                             int reach, Supplier<ObjectSourcePlan> builder) {
         Objects.requireNonNull(builder, "Source plan builder");
         lookups.increment();
         State current = state;
         long source = CacheKey.mix(key(sourceChunkX, sourceChunkZ));
         Entry entry = current.plans.getIfPresent(source);
         if (entry == null) {
-            entry = load(current, source, sourceChunkRadius, builder);
+            entry = load(current, source, reach, builder);
         } else {
             meter.hit();
         }
@@ -116,7 +127,7 @@ final class ObjectSourcePlanCache {
     }
 
     ObjectSourcePlan tryAcquire(int sourceChunkX, int sourceChunkZ, int destinationChunkX, int destinationChunkZ,
-                                int sourceChunkRadius, Supplier<ObjectSourcePlan> builder) {
+                                int reach, Supplier<ObjectSourcePlan> builder) {
         State current = state;
         long source = CacheKey.mix(key(sourceChunkX, sourceChunkZ));
         if (current.plans.getIfPresent(source) == null) {
@@ -125,7 +136,7 @@ final class ObjectSourcePlanCache {
                 return BUSY;
             }
         }
-        return acquire(sourceChunkX, sourceChunkZ, destinationChunkX, destinationChunkZ, sourceChunkRadius, builder);
+        return acquire(sourceChunkX, sourceChunkZ, destinationChunkX, destinationChunkZ, reach, builder);
     }
 
     private ObjectSourcePlan claim(State current, long source, Entry entry, int destinationChunkX, int destinationChunkZ,
@@ -160,7 +171,7 @@ final class ObjectSourcePlanCache {
         return claim.plan();
     }
 
-    private Entry load(State current, long source, int sourceChunkRadius, Supplier<ObjectSourcePlan> builder) {
+    private Entry load(State current, long source, int reach, Supplier<ObjectSourcePlan> builder) {
         Pending created = new Pending(Thread.currentThread());
         Pending pending = current.pending.putIfAbsent(source, created);
         if (pending != null) {
@@ -170,7 +181,7 @@ final class ObjectSourcePlanCache {
         try {
             Entry entry = current.plans.getIfPresent(source);
             if (entry == null) {
-                entry = new Entry(build(builder), new Visitors(sourceChunkRadius));
+                entry = new Entry(build(builder), new Visitors(reach));
                 if (entry.weight() <= current.limit()) {
                     current.plans.put(source, entry);
                 }
@@ -216,9 +227,19 @@ final class ObjectSourcePlanCache {
     }
 
     @FunctionalInterface
+    interface ChunksReached {
+        /** How many chunks away the objects of a source chunk may get, {@link #NOWHERE} when it places none. */
+        int by(int sourceChunkX, int sourceChunkZ);
+    }
+
+    @FunctionalInterface
     interface SourceObjects {
         /** Places the objects of one source chunk. */
         void place(ObjectPassPlacer placer, int sourceChunkX, int sourceChunkZ);
+    }
+
+    /** @param reach how many chunks away its objects may get */
+    private record Source(int chunkX, int chunkZ, int reach, Supplier<ObjectSourcePlan> builder) {
     }
 
     record Stats(long lookups, long builds, long waits, long replays, long drained, long retired, long retained,
@@ -231,7 +252,9 @@ final class ObjectSourcePlanCache {
         private final ConcurrentHashMap<Long, Pending> pending = new ConcurrentHashMap<>();
 
         private State(long limitBytes) {
+            // Every chunk stores plans here, and waking a pool thread for each store costs more than evicting in place.
             plans = Caffeine.newBuilder()
+                    .executor(Runnable::run)
                     .maximumWeight(limitBytes)
                     .weigher((Long key, Entry entry) -> entry.weight())
                     .build();
@@ -309,7 +332,7 @@ final class ObjectSourcePlanCache {
 
         private Visitors(int radius) {
             if (radius < 0) {
-                throw new IllegalArgumentException("Source chunk radius must not be negative");
+                throw new IllegalArgumentException("The reach of a source must not be negative");
             }
             this.radius = radius;
             this.side = 2 * radius + 1;

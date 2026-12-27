@@ -7,6 +7,6 @@ public enum NativeStructureSuppression {
     @Description("Leaves native generation enabled alongside this Iris structure placement.")
     NONE,
 
-    @Description("Suppresses the structure's vanillaSource when used by a validated dimension-level replacement placement.")
+    @Description("Suppresses the structures in the structure's standsInFor when used by a validated dimension-level replacement placement.")
     REPLACE_SOURCE
 }

@@ -18,8 +18,7 @@ public enum HydrologyFeatureType {
     DAM(8),
     SEA_INLET(9),
     CAVE_POOL(10),
-    GROTTO(11),
-    SINKING_RIVER(12);
+    GROTTO(11);
 
     private static final List<String> KEYS = keyList();
     private static final PersistedCodes<HydrologyFeatureType> CODES =

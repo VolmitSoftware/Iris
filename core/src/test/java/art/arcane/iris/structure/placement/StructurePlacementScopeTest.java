@@ -8,6 +8,9 @@ import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.InferredType;
 import art.arcane.iris.generation.terrain.IrisRegion;
+import art.arcane.iris.structure.layout.EngineLayoutTerrain;
+import art.arcane.iris.structure.layout.LayoutTerrain;
+import art.arcane.iris.structure.layout.NaturalGround;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.stream.ProceduralStream;
 import art.arcane.volmlib.util.stream.interpolation.Interpolated;
@@ -16,6 +19,7 @@ import org.junit.Test;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -164,6 +168,93 @@ public class StructurePlacementScopeTest {
         when(complex.getBaseBiomeStream()).thenReturn(land);
         assertTrue("before a river washed the desert away", StructurePlacementScope.suitsWithoutRivers(engine, "hamlet/desert", 1, 0));
         assertFalse(StructurePlacementScope.suitsWithoutRivers(engine, "hamlet/savanna", 1, 0));
+    }
+
+    @Test
+    public void aShoreOrSeaSuitsWhatOnlyItPlaces() {
+        Engine engine = coast();
+
+        assertTrue(StructurePlacementScope.suits(engine, "cache", BEACH, 0));
+        assertTrue(StructurePlacementScope.suits(engine, "sea-fortress", SEA, 0));
+        assertFalse(StructurePlacementScope.suits(engine, "cache", LAND, 0));
+        assertFalse(StructurePlacementScope.suits(engine, "cache", SEA, 0));
+        assertFalse(StructurePlacementScope.suits(engine, "sea-fortress", LAND, 0));
+        assertFalse(StructurePlacementScope.suits(engine, "sea-fortress", BEACH, 0));
+    }
+
+    @Test
+    public void aShoreOrSeaTakesNothingFromItsRegionThatTheLandBehindReplaces() {
+        Engine engine = coast();
+
+        for (int x : new int[]{BEACH, SEA}) {
+            assertTrue(StructurePlacementScope.suits(engine, "hamlet/desert", x, 0));
+            assertFalse(StructurePlacementScope.suits(engine, "hamlet/savanna", x, 0));
+            assertTrue(StructurePlacementScope.suitsWithoutRivers(engine, "hamlet/desert", x, 0));
+            assertFalse(StructurePlacementScope.suitsWithoutRivers(engine, "hamlet/savanna", x, 0));
+        }
+    }
+
+    @Test
+    public void beforeRiversAnyShoreOrSeaThatTheColumnMayHaveWillDo() {
+        Engine engine = coast();
+
+        for (int x : new int[]{LAND, BEACH, SEA}) {
+            assertTrue(StructurePlacementScope.suitsWithoutRivers(engine, "cache", x, 0));
+            assertTrue(StructurePlacementScope.suitsWithoutRivers(engine, "sea-fortress", x, 0));
+        }
+        verify(engine.getComplex(), never()).getTrueBiomeStream();
+    }
+
+    @Test
+    public void onlyWhatAShorePlacesReachesPastIt() {
+        Engine engine = coast();
+        LayoutTerrain beforeRivers = new NaturalGround(engine, "cache");
+        LayoutTerrain withRivers = EngineLayoutTerrain.outlined(engine, "cache");
+
+        for (int x : new int[]{LAND, BEACH, SEA}) {
+            assertTrue(beforeRivers.suitsEdge(x, 0));
+            assertTrue(withRivers.suitsEdge(x, 0));
+            assertEquals(x == BEACH, withRivers.suits(x, 0));
+            assertEquals(x == SEA, EngineLayoutTerrain.outlined(engine, "sea-fortress").suitsEdge(x, 0));
+            assertFalse(EngineLayoutTerrain.outlined(engine, "hamlet/savanna").suitsEdge(x, 0));
+            assertTrue(EngineLayoutTerrain.outlined(engine, "hamlet/desert").suitsEdge(x, 0));
+        }
+    }
+
+    private static final int STRIP = 100;
+    private static final int LAND = 0;
+    private static final int BEACH = STRIP;
+    private static final int SEA = 2 * STRIP;
+
+    /** A desert, its beach and the sea, side by side. The base biome is the desert up to the water, since only the height of the ground makes a beach. */
+    private static Engine coast() {
+        IrisBiome desert = new IrisBiome().setInferredType(InferredType.LAND);
+        desert.getStructures().add(shared("hamlet/desert"));
+        IrisBiome beach = new IrisBiome().setInferredType(InferredType.SHORE);
+        beach.getStructures().add(new IrisStructurePlacement().setPlacementId("caches").setStructures(new KList<>("cache")));
+        IrisBiome sea = new IrisBiome().setInferredType(InferredType.SEA);
+        sea.getStructures().add(new IrisStructurePlacement().setPlacementId("sea-fortresses").setStructures(new KList<>("sea-fortress")));
+        IrisRegion hot = new IrisRegion();
+        hot.getStructures().add(shared("hamlet/savanna"));
+        Engine engine = mock(Engine.class, RETURNS_DEEP_STUBS);
+        IrisComplex complex = engine.getComplex();
+        IrisDimension dimension = mock(IrisDimension.class);
+        when(engine.getDimension()).thenReturn(dimension);
+        when(engine.getAllBiomes()).thenReturn(new KList<>(desert, beach, sea));
+        when(dimension.getStructures()).thenReturn(new KList<>());
+        when(dimension.getAllRegions(engine)).thenReturn(new KList<>(hot));
+        IrisBiome[] surface = {desert, beach, sea};
+        IrisBiome[] base = {desert, desert, sea};
+        ProceduralStream<IrisBiome> trueBiomes = ProceduralStream.of((x, z) -> surface[x.intValue() / STRIP], Interpolated.of(biome -> 0D, value -> null));
+        ProceduralStream<IrisBiome> baseBiomes = ProceduralStream.of((x, z) -> base[x.intValue() / STRIP], Interpolated.of(biome -> 0D, value -> null));
+        ProceduralStream<IrisBiome> land = ProceduralStream.of((x, z) -> desert, Interpolated.of(biome -> 0D, value -> null));
+        ProceduralStream<IrisRegion> regions = ProceduralStream.of((x, z) -> hot, Interpolated.of(region -> 0D, value -> null));
+        when(complex.getTrueBiomeStream()).thenReturn(trueBiomes);
+        when(complex.getBaseBiomeStream()).thenReturn(baseBiomes);
+        when(complex.getLandBiomeStream()).thenReturn(land);
+        when(complex.getRegionStream()).thenReturn(regions);
+        when(complex.possibleTrueBiomes(anyInt(), anyInt())).thenReturn(new KList<>(desert, beach, sea));
+        return engine;
     }
 
     private static IrisStructurePlacement shared(String structure) {

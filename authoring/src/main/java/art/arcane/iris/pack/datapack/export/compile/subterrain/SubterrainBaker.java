@@ -214,7 +214,7 @@ public final class SubterrainBaker {
                 case AIR -> CAVE_AIR;
                 case WATER -> WATER;
                 case LAVA -> LAVA;
-                case SOLID -> vanilla(painted(x, y, z, cell, surfaces, random), SubterrainRasterizer.state(cell), resource);
+                case SOLID -> vanilla(painted(x, y, z, cell, surfaces, random), planner.state(cell), resource);
                 case OUTSIDE -> throw new IllegalStateException("Outside cells carry no block");
             };
             TemplateBlock block = new TemplateBlock(localX, localY, localZ, state, null);

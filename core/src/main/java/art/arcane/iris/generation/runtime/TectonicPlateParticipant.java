@@ -90,6 +90,11 @@ public final class TectonicPlateParticipant implements MemoryBudget.Participant 
     }
 
     @Override
+    public boolean writesWhatItDrops() {
+        return true;
+    }
+
+    @Override
     public synchronized void startWindow() {
         lastWindowStart = windowStart;
         windowStart = clock.getAsLong();

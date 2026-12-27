@@ -21,12 +21,12 @@ package art.arcane.iris.generation.mantle;
 import art.arcane.iris.generation.block.VectorMap;
 import art.arcane.iris.generation.geometry.IrisBlockVector;
 import art.arcane.iris.generation.noise.IrisGeneratorStyle;
+import art.arcane.iris.generation.procedural.VariantSize;
 import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.iris.structure.object.IrisObjectPlacement;
 import art.arcane.iris.structure.object.IrisObjectRotation;
 import art.arcane.iris.structure.object.IrisObjectTranslate;
 import art.arcane.iris.structure.object.IrisObjectVacuum;
-import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.math.Vector3i;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
@@ -67,6 +67,11 @@ public record PlacementReach(int horizontal, int readMargin) {
 
     public int input() {
         return saturate((long) horizontal + readMargin);
+    }
+
+    /** How many chunks away from its own an object gets that stands on the worst column of its chunk. */
+    public int chunks() {
+        return Math.ceilDiv(horizontal, 16);
     }
 
     public PlacementReach union(PlacementReach other) {
@@ -246,12 +251,22 @@ public record PlacementReach(int horizontal, int readMargin) {
         public static Extent of(IrisObject object) {
             Objects.requireNonNull(object, "object");
             Vector3i center = object.getCenter();
-            int[] keys = keyBounds(object.getBlocks());
+            VectorMap.Box blocks = object.getBlocks().box();
             return new Extent(
-                    Span.of(object.getW(), center.getBlockX(), keys[0], keys[3]),
-                    Span.of(object.getH(), center.getBlockY(), keys[1], keys[4]),
-                    Span.of(object.getD(), center.getBlockZ(), keys[2], keys[5]),
+                    Span.of(object.getW(), center.getBlockX(), blocks.minX(), blocks.maxX()),
+                    Span.of(object.getH(), center.getBlockY(), blocks.minY(), blocks.maxY()),
+                    Span.of(object.getD(), center.getBlockZ(), blocks.minZ(), blocks.maxZ()),
                     object.getDetails() != null && object.getDetails().shaped());
+        }
+
+        /** The extent of a baked variant, or of the room it is never larger than. */
+        static Extent of(VariantSize size, boolean shaped) {
+            return new Extent(centered(size.width()), Span.of(size.height(), size.height() / 2, size.lowest(), size.highest()),
+                    centered(size.depth()), shaped);
+        }
+
+        private static Span centered(int size) {
+            return Span.of(size, size / 2, -(size / 2), size - 1 - size / 2);
         }
 
         public Extent scaled(double scale) {
@@ -259,22 +274,6 @@ public record PlacementReach(int horizontal, int readMargin) {
                 return this;
             }
             return new Extent(x.scaled(scale), y.scaled(scale), z.scaled(scale), shaped);
-        }
-
-        private static int[] keyBounds(VectorMap<NativeBlockState> blocks) {
-            int[] bounds = {Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE,
-                    Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE};
-            VectorMap<NativeBlockState>.Cursor cursor = blocks.cursor();
-            while (cursor.next()) {
-                IrisBlockVector key = cursor.key();
-                bounds[0] = Math.min(bounds[0], key.getBlockX());
-                bounds[1] = Math.min(bounds[1], key.getBlockY());
-                bounds[2] = Math.min(bounds[2], key.getBlockZ());
-                bounds[3] = Math.max(bounds[3], key.getBlockX());
-                bounds[4] = Math.max(bounds[4], key.getBlockY());
-                bounds[5] = Math.max(bounds[5], key.getBlockZ());
-            }
-            return bounds;
         }
     }
 

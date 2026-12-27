@@ -1554,8 +1554,7 @@ public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
                         "Generation semantics must be captured inside this route's runtime scope."
                 );
             }
-            Optional<ChunkGenerationSemantics> recorded = router.history.semantics(chunkX(), chunkZ());
-            if (recorded.isPresent() && recorded.get().sealed()
+            if (router.history.hasSealedSemantics(chunkX(), chunkZ())
                     || router.history.resolveActivation(chunkX(), chunkZ()).activationId() != stage.activation().activationId()) {
                 return false;
             }

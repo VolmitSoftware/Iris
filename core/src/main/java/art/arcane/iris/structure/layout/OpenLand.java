@@ -19,7 +19,6 @@
 package art.arcane.iris.structure.layout;
 
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
-import it.unimi.dsi.fastutil.longs.Long2BooleanOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongCollection;
 import org.jetbrains.annotations.Nullable;
 
@@ -32,16 +31,32 @@ final class OpenLand implements LayoutTerrain {
     /** How far below it the gorge lies at least, in blocks and for every block between them. */
     private static final int DEPTH = 12;
     private static final double STEEP = 0.8D;
+    /** How many cells beyond the reach are remembered as well. */
+    private static final int MARGIN = 4;
+    private static final byte NO = 1;
+    private static final byte YES = 2;
     private static final int[][] ACROSS = {{1, 0}, {0, 1}, {1, 1}, {1, -1}};
 
     private final LayoutTerrain land;
     private final LayoutBounds reach;
-    private final Long2BooleanOpenHashMap sunken = new Long2BooleanOpenHashMap();
+    private final int west;
+    private final int north;
+    private final int width;
+    private final int depth;
+    /** Whether every cell lies in a gorge, and whether it lies in one or right beside one; 0 until somebody asks. */
+    private final byte[] sunken;
+    private final byte[] rims;
 
     /** @param reach the columns that may be looked at */
     OpenLand(LayoutTerrain land, LayoutBounds reach) {
         this.land = land;
         this.reach = reach;
+        this.west = Math.floorDiv(reach.minX(), CELL) - MARGIN;
+        this.north = Math.floorDiv(reach.minZ(), CELL) - MARGIN;
+        this.width = Math.floorDiv(reach.maxX(), CELL) + MARGIN - west + 1;
+        this.depth = Math.floorDiv(reach.maxZ(), CELL) + MARGIN - north + 1;
+        this.sunken = new byte[width * depth];
+        this.rims = new byte[width * depth];
     }
 
     @Override
@@ -54,11 +69,30 @@ final class OpenLand implements LayoutTerrain {
         return land.suits(columns) ? LayoutRefusal.TOO_STEEP : land.objection(columns);
     }
 
+    private interface Cell {
+        boolean is(int cellX, int cellZ);
+    }
+
+    private boolean remembered(byte[] known, int cellX, int cellZ, Cell question) {
+        if (cellX < west || cellZ < north || cellX >= west + width || cellZ >= north + depth) {
+            return question.is(cellX, cellZ);
+        }
+        int index = (cellX - west) * depth + cellZ - north;
+        if (known[index] == 0) {
+            known[index] = question.is(cellX, cellZ) ? YES : NO;
+        }
+        return known[index] == YES;
+    }
+
     /** Whether a cell lies in a gorge or right beside one. */
     private boolean isRim(int cellX, int cellZ) {
+        return remembered(rims, cellX, cellZ, this::isBesideSunken);
+    }
+
+    private boolean isBesideSunken(int cellX, int cellZ) {
         for (int aside = -1; aside <= 1; aside++) {
             for (int along = -1; along <= 1; along++) {
-                if (isSunken(cellX + aside, cellZ + along)) {
+                if (remembered(sunken, cellX + aside, cellZ + along, this::isSunken)) {
                     return true;
                 }
             }
@@ -67,21 +101,17 @@ final class OpenLand implements LayoutTerrain {
     }
 
     private boolean isSunken(int cellX, int cellZ) {
-        long key = GroundWorks.key(cellX, cellZ);
-        if (sunken.containsKey(key)) {
-            return sunken.get(key);
-        }
         int ground = height(cellX, cellZ);
-        boolean isSunken = false;
         for (int[] across : ACROSS) {
-            isSunken |= rises(cellX, cellZ, across[0], across[1], ground) && rises(cellX, cellZ, -across[0], -across[1], ground);
+            if (rises(cellX, cellZ, across[0], across[1], ground) && rises(cellX, cellZ, -across[0], -across[1], ground)) {
+                return true;
+            }
         }
-        sunken.put(key, isSunken);
-        return isSunken;
+        return false;
     }
 
     private boolean rises(int cellX, int cellZ, int stepX, int stepZ, int ground) {
-        double length = CELL * Math.hypot(stepX, stepZ);
+        double length = CELL * Distance.of(stepX, stepZ);
         for (int step = 1; step <= REACH; step++) {
             if (height(cellX + step * stepX, cellZ + step * stepZ) - ground >= Math.max(DEPTH, STEEP * step * length)) {
                 return true;

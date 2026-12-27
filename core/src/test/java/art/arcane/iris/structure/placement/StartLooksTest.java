@@ -7,6 +7,7 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.CountDownLatch;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -14,21 +15,52 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 
 public class StartLooksTest {
-    private final List<Integer> looked = new ArrayList<>();
+    private final List<Integer> looked = Collections.synchronizedList(new ArrayList<>());
     private volatile int nearest = Integer.MAX_VALUE;
 
     @Test
-    public void startsThatSeemToStandAreLookedAtInOrder() {
+    public void everyStartThatSeemsToStandIsLookedAtOnceTheFirstIsRefused() {
         search(Set.of(), Set.of(1, 2, 3, 4, 5, 6), 1, 2, 3, 4, 5, 6);
 
-        assertEquals(List.of(1, 2, 3, 4, 5, 6), looked);
+        assertEquals("the first alone, as it mostly ends the search", Integer.valueOf(1), looked.getFirst());
+        assertEquals(List.of(1, 2, 3, 4, 5, 6), looked.stream().sorted().toList());
+    }
+
+    @Test(timeout = 60_000)
+    public void looksAreTakenSideBySideOnceAStartIsRefused() {
+        CountDownLatch third = new CountDownLatch(1);
+        List<Integer> seen = Collections.synchronizedList(new ArrayList<>());
+        StartLooks looks = new StartLooks(chunk -> true, chunk -> true, chunk -> {
+            if (chunk[0] == 2) {
+                await(third);
+            }
+            seen.add(chunk[0]);
+            if (chunk[0] == 3) {
+                third.countDown();
+            }
+            return false;
+        });
+        for (int start = 1; start <= 6; start++) {
+            looks.add(new int[]{start, 0});
+        }
+        looks.finish();
+
+        assertEquals(List.of(1, 3, 2), seen.subList(0, 3));
+    }
+
+    private static void await(CountDownLatch latch) {
+        try {
+            latch.await();
+        } catch (InterruptedException stopped) {
+            throw new IllegalStateException(stopped);
+        }
     }
 
     @Test
     public void aStartThatIsRuledOutIsNotLookedAtWhenAnotherStands() {
         search(Set.of(5), Set.of(3, 5), 1, 2, 3, 4, 5, 6);
 
-        assertEquals(List.of(3, 5), looked);
+        assertEquals(List.of(3, 5), looked.stream().sorted().toList());
         assertEquals(5, nearest);
     }
 
@@ -49,7 +81,7 @@ public class StartLooksTest {
 
     @Test
     public void moreGuessesAreMadeAheadWithEveryStartThatIsRefused() {
-        List<Integer> guessedBeforeTheLook = new ArrayList<>();
+        List<Integer> guessedBeforeTheLook = Collections.synchronizedList(new ArrayList<>());
         Set<Integer> guessed = Collections.synchronizedSet(new HashSet<>());
         StartLooks looks = new StartLooks(chunk -> true, chunk -> {
             guessed.add(chunk[0]);

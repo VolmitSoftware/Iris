@@ -103,6 +103,15 @@ public class DungeonRoomsTest {
     }
 
     @Test
+    public void aMapLeadsToTheLastRoom() {
+        for (Dug dug : DUNGEONS) {
+            DungeonRoom end = dug.map().rooms().stream().filter(DungeonRoom::isEnd).findFirst().orElseThrow();
+            assertTrue(dug.name(), end.walls().contains(dug.plan().goal().getX(), dug.plan().goal().getZ()));
+            assertEquals(dug.name(), end.floor() + 1, dug.plan().goal().getY());
+        }
+    }
+
+    @Test
     public void nothingHangsInTheAir() {
         assertNone(DungeonSamples::floating);
     }

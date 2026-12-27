@@ -201,9 +201,11 @@ public class StudioSVC implements IrisService {
             VolmitSender sender,
             IrisDimension dimension,
             File dimensionRoot,
-            long worldSeed
+            long worldSeed,
+            boolean studio
     ) {
-        return publishGenerationHistory(sender, dimension, dimensionRoot, worldSeed, false);
+        return publishGenerationHistory(sender, dimension, dimensionRoot, worldSeed,
+                studio ? PublicationKind.STUDIO_WORLD : PublicationKind.LASTING_WORLD);
     }
 
     public IrisDimension replaceIntoWorld(
@@ -212,7 +214,8 @@ public class StudioSVC implements IrisService {
             File dimensionRoot,
             long worldSeed
     ) {
-        GenerationPublication publication = publishGenerationHistory(sender, dimension, dimensionRoot, worldSeed, true);
+        GenerationPublication publication = publishGenerationHistory(sender, dimension, dimensionRoot, worldSeed,
+                PublicationKind.UPDATE);
         return publication == null ? null : publication.dimension();
     }
 
@@ -233,7 +236,7 @@ public class StudioSVC implements IrisService {
             IrisDimension dimension,
             File dimensionRoot,
             long worldSeed,
-            boolean stageUpdate
+            PublicationKind kind
     ) {
         if (J.isPrimaryThread()) {
             sender.sendMessage(IrisLanguage.text(
@@ -249,17 +252,11 @@ public class StudioSVC implements IrisService {
                     .toPath()
                     .toAbsolutePath()
                     .normalize();
-            if (!stageUpdate && !Files.exists(root, LinkOption.NOFOLLOW_LINKS)) {
-                Path parent = Objects.requireNonNull(root.getParent(), "dimensionRoot parent");
-                Files.createDirectories(parent);
-                Files.createDirectory(root);
-            }
             GenerationHistory history;
-            long previousActivationId = 0L;
             boolean restartRequired = false;
-            if (stageUpdate) {
+            if (kind == PublicationKind.UPDATE) {
                 history = GenerationHistory.open(root, worldSeed);
-                previousActivationId = history.activeActivation().activationId();
+                long previousActivationId = history.activeActivation().activationId();
                 GenerationActivation activation = history.stageUpdate(
                         source,
                         candidate.packFingerprint(),
@@ -269,20 +266,40 @@ public class StudioSVC implements IrisService {
                 );
                 restartRequired = activation.activationId() != previousActivationId;
             } else {
-                history = GenerationHistory.create(
-                        root,
-                        source,
-                        candidate.packFingerprint(),
-                        worldSeed,
-                        candidate.dimensionContract(),
-                        candidate.registryContract()
-                );
+                Files.createDirectories(Objects.requireNonNull(root.getParent(), "dimensionRoot parent"));
+                if (kind == PublicationKind.STUDIO_WORLD) {
+                    history = GenerationHistory.createUnpublished(new GenerationHistory.FreshCreation(
+                            root,
+                            source,
+                            candidate.packFingerprint(),
+                            worldSeed,
+                            candidate.dimensionContract(),
+                            candidate.registryContract()
+                    ));
+                } else {
+                    if (!Files.exists(root, LinkOption.NOFOLLOW_LINKS)) {
+                        Files.createDirectory(root);
+                    }
+                    history = GenerationHistory.create(
+                            root,
+                            source,
+                            candidate.packFingerprint(),
+                            worldSeed,
+                            candidate.dimensionContract(),
+                            candidate.registryContract()
+                    );
+                }
             }
-            Path installedPack = stageUpdate && history.pendingActivation().isPresent()
-                    ? history.packRoot(history.pendingActivation().orElseThrow().activationId())
-                    : history.activePackRoot();
-            IrisDimension installed = loadInstalledDimension(installedPack, source, dimensionKey);
-            if (stageUpdate) {
+            // The history has just checked this copy, so its fingerprint is known.
+            GenerationActivation installedActivation = history.pendingActivation().orElseGet(history::activeActivation);
+            GenerationEpoch installedEpoch = history.manifest().epoch(installedActivation.epochId()).orElseThrow();
+            IrisDimension installed = loadInstalledDimension(
+                    history.paths().packRoot(installedEpoch.epochId()),
+                    source,
+                    installedEpoch.packFingerprint(),
+                    dimensionKey
+            );
+            if (kind == PublicationKind.UPDATE) {
                 sender.sendMessage(IrisLanguage.text(
                         restartRequired
                                 ? BukkitRuntimeMessages.COMMAND_PACK_UPDATE_WORLD_STAGED
@@ -342,9 +359,13 @@ public class StudioSVC implements IrisService {
         }
     }
 
-    static IrisDimension loadInstalledDimension(Path packRoot, Path validatedSource, String dimensionKey) throws IOException {
-        String copiedFingerprint = PackFingerprints.computePackTreeFingerprint(packRoot.toFile());
-        PackValidationResult validation = validatePublishedPack(packRoot, validatedSource, copiedFingerprint);
+    static IrisDimension loadInstalledDimension(
+            Path packRoot,
+            Path validatedSource,
+            String packFingerprint,
+            String dimensionKey
+    ) throws IOException {
+        PackValidationResult validation = validatePublishedPack(packRoot, validatedSource, packFingerprint);
         if (!validation.isLoadable()) {
             throw new BrokenPackException(packRoot.toString(), validation.getBlockingErrors());
         }
@@ -1458,6 +1479,12 @@ public class StudioSVC implements IrisService {
     @FunctionalInterface
     private interface PackMutation {
         void run(PackDownloader.DownloadCancellation cancellation) throws Exception;
+    }
+
+    private enum PublicationKind {
+        LASTING_WORLD,
+        STUDIO_WORLD,
+        UPDATE
     }
 
     private enum CreationOutcome {

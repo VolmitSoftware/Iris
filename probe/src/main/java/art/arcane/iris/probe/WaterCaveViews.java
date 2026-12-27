@@ -2,7 +2,6 @@ package art.arcane.iris.probe;
 
 import art.arcane.iris.generation.hydrology.underground.WaterCave;
 import art.arcane.iris.generation.hydrology.underground.WaterCaveShape;
-import art.arcane.iris.generation.hydrology.water.Reach;
 
 import javax.imageio.ImageIO;
 import java.awt.Color;
@@ -24,15 +23,12 @@ final class WaterCaveViews {
 
     private final BlockVolume volume;
     private final WaterCave cave;
-    private final Reach river;
     private final float[] xs;
     private final float[] zs;
 
-    /** @param river the river that runs into the cave, or null */
-    WaterCaveViews(BlockVolume volume, WaterCave cave, Reach river) {
+    WaterCaveViews(BlockVolume volume, WaterCave cave) {
         this.volume = volume;
         this.cave = cave;
-        this.river = river;
         this.xs = cave.main().xs();
         this.zs = cave.main().zs();
     }
@@ -60,7 +56,7 @@ final class WaterCaveViews {
         ImageIO.write(sheet, "png", file);
     }
 
-    /** Ground from above with the cave drawn over it, brighter where its water stands higher. */
+    /** Ground from above with the cave drawn over it. */
     private BufferedImage map() {
         int[] bounds = cave.bounds();
         int margin = 24;
@@ -68,18 +64,15 @@ final class WaterCaveViews {
         int depth = bounds[3] - bounds[1] + 1 + 2 * margin;
         int scale = Math.max(1, Math.min(3, 720 / Math.max(width, depth)));
         WaterCaveShape shape = new WaterCaveShape(cave);
-        int high = cave.mouthLevel();
-        int low = cave.main().level()[cave.main().last()];
+        int level = cave.level();
         BufferedImage image = new BufferedImage(width * scale, depth * scale, BufferedImage.TYPE_INT_RGB);
         for (int pz = 0; pz < depth; pz++) {
             for (int px = 0; px < width; px++) {
                 int x = bounds[0] - margin + px;
                 int z = bounds[1] - margin + pz;
-                int rgb = ground(x, z, high);
-                int head = shape.near(x, z) ? shape.head(x, z) : WaterCaveShape.NO_WATER;
-                if (head != WaterCaveShape.NO_WATER && shape.inside(x, head, z)) {
-                    double share = high == low ? 1D : (double) (head - low) / (high - low);
-                    rgb = blend(rgb, blend(0x20209a, 0x50e8ff, share), 0.75D);
+                int rgb = ground(x, z, level);
+                if (shape.near(x, z) && shape.inside(x, level, z)) {
+                    rgb = blend(rgb, 0x50e8ff, 0.75D);
                 } else if (tunnel(shape, x, z)) {
                     rgb = blend(rgb, 0xffb040, 0.7D);
                 }
@@ -118,22 +111,16 @@ final class WaterCaveViews {
         return 0x202024;
     }
 
-    /** The cut along the river, the main passage and the dry way on. */
+    /** The cut along the main passage and the dry way on. */
     private BufferedImage along() {
         List<int[]> line = new ArrayList<>();
-        if (river != null) {
-            int points = river.xs().length;
-            trace(river.xs(), river.zs(), Math.max(0, points - 30), points - 1, line);
-            trace(xs, zs, cave.main().mouth(), xs.length - 1, line);
-        } else {
-            trace(xs, zs, Math.max(0, cave.main().mouth() - 8), xs.length - 1, line);
-        }
+        trace(xs, zs, Math.max(0, cave.main().mouth() - 8), xs.length - 1, line);
         if (cave.tunnel() != null) {
             trace(cave.tunnel().xs(), cave.tunnel().zs(), 0, cave.tunnel().xs().length - 1, line);
         }
         WaterCaveShape shape = new WaterCaveShape(cave);
         int bottom = Math.max(0, shape.minY() - 10);
-        int top = Math.min(volume.height(), Math.max(shape.maxY(), cave.mouthLevel()) + 40);
+        int top = Math.min(volume.height(), Math.max(shape.maxY(), cave.level()) + 40);
         int scale = line.size() > 500 ? 2 : 3;
         BufferedImage image = new BufferedImage(line.size() * scale, (top - bottom) * scale, BufferedImage.TYPE_INT_RGB);
         for (int index = 0; index < line.size(); index++) {
@@ -169,13 +156,12 @@ final class WaterCaveViews {
             double dx = xs[point + 1] - xs[point];
             double dz = zs[point + 1] - zs[point];
             double length = Math.max(1e-3D, Math.hypot(dx, dz));
-            int level = cave.main().level()[point];
             for (int offset = -HALF; offset <= HALF; offset++) {
                 int x = (int) Math.floor(xs[point] - offset * dz / length);
                 int z = (int) Math.floor(zs[point] + offset * dx / length);
                 for (int y = -below; y < above; y++) {
                     fill(image, panel % columns * (panelWidth + 4) + (offset + HALF) * scale, panel / columns * (panelHeight + 4) + (above - 1 - y) * scale, scale,
-                            pixel(volume.at(x, level + y, z)));
+                            pixel(volume.at(x, cave.level() + y, z)));
                 }
             }
         }
@@ -189,35 +175,18 @@ final class WaterCaveViews {
         int aim = Math.min(last, mouth + 3);
         double backX = xs[aim] - xs[0];
         double backZ = zs[aim] - zs[0];
-        if (river != null) {
-            int before = Math.max(0, river.xs().length - 12);
-            backX = xs[aim] - river.xs()[before];
-            backZ = zs[aim] - river.zs()[before];
-        }
         double length = Math.max(1D, Math.hypot(backX, backZ));
-        looks.add(look(xs[aim] - backX / length * 26D, cave.mouthLevel() + 5D, zs[aim] - backZ / length * 26D, xs[aim], zs[aim], true));
+        looks.add(look(xs[aim] - backX / length * 26D, cave.level() + 5D, zs[aim] - backZ / length * 26D, xs[aim], zs[aim], true));
         looks.add(inside(mouth + (last - mouth) / 3, 5));
-        int fall = tallestFall();
-        looks.add(fall < 0 ? inside(mouth + 2 * (last - mouth) / 3, 5) : inside(Math.min(last, fall + 4), -4));
+        looks.add(inside(mouth + 2 * (last - mouth) / 3, 5));
         looks.add(inside(last - 1, -6));
         return looks;
-    }
-
-    private int tallestFall() {
-        int[] level = cave.main().level();
-        int tallest = -1;
-        for (int point = 0; point + 1 < level.length; point++) {
-            if (level[point] - level[point + 1] > 2 && (tallest < 0 || level[point] - level[point + 1] > level[tallest] - level[tallest + 1])) {
-                tallest = point;
-            }
-        }
-        return tallest;
     }
 
     private BufferedImage inside(int at, int ahead) {
         int aim = Math.clamp(at + ahead, 0, xs.length - 1);
         double floor = cave.main().centre()[at] - cave.main().floor()[at];
-        int eye = (int) Math.max(cave.main().level()[at] + 2, Math.ceil(floor) + 2);
+        int eye = (int) Math.max(cave.level() + 2, Math.ceil(floor) + 2);
         for (int radius = 0; radius <= 12; radius++) {
             for (int dz = -radius; dz <= radius; dz++) {
                 for (int dx = -radius; dx <= radius; dx++) {

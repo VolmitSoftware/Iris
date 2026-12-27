@@ -19,6 +19,7 @@
 package art.arcane.iris.world.pregen;
 
 import art.arcane.iris.generation.concurrent.MultiBurst;
+import art.arcane.iris.generation.runtime.GenerationMeter;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.spi.protocol.IrisMessage;
@@ -229,6 +230,7 @@ public class IrisPregenerator {
         try {
             init();
             totalChunks.set(task.chunkCount());
+            GenerationMeter.read();
             long startedAt = M.ms();
             startTime.set(startedAt);
             rateTracker.reset(startedAt, generated.get());
@@ -268,6 +270,10 @@ public class IrisPregenerator {
             logSuccessfulCompletion(p);
         } else {
             logIncompleteCompletion(p);
+        }
+        String shares = GenerationMeter.read().shares();
+        if (!shares.isEmpty()) {
+            IrisLogging.info("Pregen CPU time: " + shares);
         }
         if (benchmarking != null) {
             benchmarking.finishedBenchmark(snapshotChunksPerSecondHistory(), rates.overall());

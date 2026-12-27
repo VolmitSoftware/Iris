@@ -1,6 +1,7 @@
 package art.arcane.iris.platform.bukkit.nms.v26_4_R1;
 
 import art.arcane.volmlib.nativelib.terrain.NativeChunkRequest;
+import art.arcane.volmlib.nativelib.terrain.NativeSavedChunkRequest;
 import art.arcane.volmlib.nativelib.v26_4_R1.terrain.NativeTerrainAccessImpl;
 import ca.spottedleaf.concurrentutil.util.Priority;
 import ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkHolderManager;
@@ -36,11 +37,13 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 public class NmsChunkRequestTest {
@@ -131,6 +134,50 @@ public class NmsChunkRequestTest {
         load.getValue().run();
 
         assertTrue(request.chunk().isCompletedExceptionally());
+    }
+
+    @Test
+    public void aSavedChunkIsNeverMadeAndHeldFromItsArrivalUntilTheEnd() {
+        NativeSavedChunkRequest request = binding.requestSavedChunk(world, 3, -4);
+        verifyNoInteractions(manager);
+        LevelChunk loaded = mock(LevelChunk.class);
+        when(loaded.getPos()).thenReturn(new ChunkPos(3, -4));
+
+        savedLoad().accept(loaded);
+
+        assertEquals(3, request.chunk().join().getX());
+        ArgumentCaptor<Object> id = ArgumentCaptor.forClass(Object.class);
+        verify(manager).addTicketAtLevel(any(TicketType.class), eq(3), eq(-4), eq(ChunkHolderManager.FULL_LOADED_TICKET_LEVEL), id.capture());
+        verify(manager, never()).removeTicketAtLevel(any(TicketType.class), anyInt(), anyInt(), anyInt(), any());
+
+        request.close();
+        request.close();
+        verify(manager, times(1)).removeTicketAtLevel(any(TicketType.class), eq(3), eq(-4),
+                eq(ChunkHolderManager.FULL_LOADED_TICKET_LEVEL), eq(id.getValue()));
+    }
+
+    @Test
+    public void aSavedChunkThatIsMissingOrComesTooLateIsNotHeld() {
+        NativeSavedChunkRequest missing = binding.requestSavedChunk(world, 3, -4);
+        savedLoad().accept(null);
+        assertNull(missing.chunk().join());
+        missing.close();
+
+        NativeSavedChunkRequest late = binding.requestSavedChunk(world, 3, -4);
+        late.close();
+        LevelChunk loaded = mock(LevelChunk.class);
+        when(loaded.getPos()).thenReturn(new ChunkPos(3, -4));
+        savedLoad().accept(loaded);
+
+        verifyNoInteractions(manager);
+    }
+
+    /** Gives the answer to the last question for a chunk that must not be generated. */
+    @SuppressWarnings("unchecked")
+    private Consumer<ChunkAccess> savedLoad() {
+        ArgumentCaptor<Consumer<ChunkAccess>> answer = ArgumentCaptor.forClass(Consumer.class);
+        verify(scheduler, atLeastOnce()).scheduleChunkLoad(eq(3), eq(-4), eq(false), same(ChunkStatus.FULL), eq(true), any(Priority.class), answer.capture());
+        return answer.getValue();
     }
 
     @SuppressWarnings("unchecked")

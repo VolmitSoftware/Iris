@@ -180,6 +180,7 @@
 #   {status}  目前預覽狀態文字。
 #   {structure}  正在定位的結構名稱或識別碼。
 #   {structureKey}  要求結構的註冊或套件識別碼。
+#   {structures}  無法重新放置的結構數量。
 #   {summary}  已完成操作的格式化結果摘要。
 #   {suppressed}  被 Iris 放置取代的原生結構數。
 #   {surface}  建議傳送指令中使用的地表 Y 座標。
@@ -1197,18 +1198,20 @@ ready_progress = "§6Studio §a就緒§7  100%"
 "stage.prepare_world_pack" = "正在準備世界包"
 "stage.install_datapacks" = "正在安裝資料包"
 "stage.create_world" = "正在建立世界"
-"stage.apply_world_rules" = "正在套用世界規則"
 "stage.prepare_generator" = "正在準備生成器"
 "stage.teleport_player" = "正在傳送"
 "stage.finalize_open" = "正在完成"
-"stage.cleanup" = "正在清理"
+
+[iris.runtime.entry]
+plan_structures = "正在規劃結構"
+generate_chunks = "正在生成 {done} / {total} 個區塊"
 
 [iris.runtime.world_create]
 teleport_failed = "§e世界已建立，但自動傳送失敗。請嘗試 /iris teleport world={world}"
-"lifecycle.action" = "{bar}§7 §e{percent}%§7 | §f{stage}{detail}§8 {elapsed}"
-"lifecycle.action.failed" = "{bar}§7 §c失敗§7 | §f{stage}{detail}§8 {elapsed}"
+"lifecycle.action" = "{bar}§7 §e{percent}%§7 | §f{stage}§8 {elapsed}"
+"lifecycle.action.failed" = "{bar}§7 §c失敗§7 | §f{stage}§8 {elapsed}"
 "lifecycle.action.ready" = "{bar}§7 §a100%§7 | §a世界已就緒§8 {elapsed}"
-"lifecycle.console" = "§6世界 §b{world} {bar} §e{percent}%§7 {stage}{detail}§8 ({elapsed})"
+"lifecycle.console" = "§6世界 §b{world} {bar} §e{percent}%§7 {stage}§8 ({elapsed})"
 "lifecycle.console.failed" = "§6世界 §b{world}§7 | §c建立失敗§8，耗時 {elapsed}"
 "lifecycle.console.ready" = "§6世界 §b{world}§7 | §a已就緒§8，耗時 {elapsed}"
 "stage.initializing" = "正在初始化"
@@ -1217,7 +1220,7 @@ teleport_failed = "§e世界已建立，但自動傳送失敗。請嘗試 /iris 
 "stage.prepare_world_pack" = "正在準備世界包"
 "stage.install_datapacks" = "正在安裝資料包"
 "stage.prepare_generator" = "正在準備生成器"
-"stage.create_world" = "正在生成出生點"
+"stage.create_world" = "正在建立世界"
 "stage.register_world" = "正在註冊世界"
 "stage.teleport_player" = "正在進入世界"
 "stage.pregenerate" = "正在預先生成"
@@ -1249,6 +1252,7 @@ progress = "§e替換 {world}：{stage}（已耗時 {elapsed} 秒）"
 "regen.failed" = "重新生成失敗"
 "regen.radius" = "區塊半徑須為 0–64"
 "regen.counts" = "已重新生成 {applied}/{total}，略過 {skipped}"
+"regen.structures" = "，未放置的結構：{structures}"
 "title.delete" = "刪除"
 "title.golden_hash" = "GoldenHash"
 "stage.preparing" = "正在準備"

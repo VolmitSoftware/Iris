@@ -529,25 +529,9 @@ public final class LandStructures264Test {
         NativeLandStage<IrisDimension> stage = stage(land);
         // The flattest one: on a steep mountain the houses lie over streets.
         StructureStart village = start(stage, normal.get("minecraft:villages").stream().min(Comparator.comparingInt(start -> start.getBoundingBox().getYSpan())).orElseThrow());
-        BoundingBox box = village.getBoundingBox();
-        Map<Long, ProtoChunk> chunks = new HashMap<>();
-        for (int x = (box.minX() >> 4) - 3; x <= (box.maxX() >> 4) + 3; x++) {
-            for (int z = (box.minZ() >> 4) - 3; z <= (box.maxZ() >> 4) + 3; z++) {
-                chunks.put(ChunkPos.pack(x, z), bare(land, x, z));
-            }
-        }
-        LandFeatureWorld world = new LandFeatureWorld(new LandFeatureWorld.Options(registries(), type, generator, SEED, () -> 63 + OFFSET, templates), chunks);
-        List<NativeStructureTerrainIntegrator.TerrainTarget> targets = isFitted && stage.structures().place(village).isBent(village)
-                ? List.of(new NativeStructureTerrainIntegrator.TerrainTarget("village", village, StructureTerrainSettings.SOURCE)) : List.of();
-        IntBinaryOperator ground = (x, z) -> LandMover.move(land.chunk(land.lands().getFirst(), x >> 4, z >> 4), bend, x & 15, z & 15).ground() - 1 + OFFSET;
-        for (int x = box.minX() >> 4; x <= box.maxX() >> 4; x++) {
-            for (int z = box.minZ() >> 4; z <= box.maxZ() >> 4; z++) {
-                ChunkPos chunk = new ChunkPos(x, z);
-                BoundingBox area = new BoundingBox(chunk.getMinBlockX(), type.minY() + 1, chunk.getMinBlockZ(), chunk.getMaxBlockX(), type.minY() + type.height() - 1, chunk.getMaxBlockZ());
-                WorldGenRegion region = world.region(x, z);
-                NativeStructureSurfaceFitter.prepareSurfaceStructures(region, area, targets, ground, NativeStructureSurfaceFitter.SeaSurface.NONE, StructureWater.DRY, (blockX, blockZ, surfaceY, submerged) -> SOIL);
-                NativeStructurePostProcessor.prepareTerrain(region, area, targets, null, StructureWater.DRY);
-            }
+        LandFeatureWorld world = bareWorld(land, village.getBoundingBox());
+        if (isFitted && stage.structures().place(village).isBent(village)) {
+            fitGround(world, land, bend, village);
         }
         // A street follows the ground by itself, and a house over a street has the street below it.
         Set<Long> streets = new HashSet<>();
@@ -571,6 +555,93 @@ public final class LandStructures264Test {
         }
         lowest.keySet().removeAll(streets);
         return (int) lowest.values().stream().filter(cell -> world.block(cell.x(), cell.y() - 1, cell.z()).isAir()).count();
+    }
+
+    /** The land around a structure without the structure. */
+    private static LandFeatureWorld bareWorld(GameLand land, BoundingBox box) {
+        Map<Long, ProtoChunk> chunks = new HashMap<>();
+        for (int x = (box.minX() >> 4) - 3; x <= (box.maxX() >> 4) + 3; x++) {
+            for (int z = (box.minZ() >> 4) - 3; z <= (box.maxZ() >> 4) + 3; z++) {
+                chunks.put(ChunkPos.pack(x, z), bare(land, x, z));
+            }
+        }
+        return new LandFeatureWorld(new LandFeatureWorld.Options(registries(), type, generator, SEED, () -> 63 + OFFSET, templates), chunks);
+    }
+
+    /** Does to the ground of a structure what a chunk does before its pieces are placed, in every chunk it can reach. */
+    private static void fitGround(LandFeatureWorld world, GameLand land, LandBend bend, StructureStart start) {
+        List<NativeStructureTerrainIntegrator.TerrainTarget> targets = List.of(new NativeStructureTerrainIntegrator.TerrainTarget("structure", start, StructureTerrainSettings.SOURCE));
+        IntBinaryOperator ground = (x, z) -> LandMover.move(land.chunk(land.lands().getFirst(), x >> 4, z >> 4), bend, x & 15, z & 15).ground() - 1 + OFFSET;
+        BoundingBox box = start.getBoundingBox();
+        for (int x = (box.minX() >> 4) - 1; x <= (box.maxX() >> 4) + 1; x++) {
+            for (int z = (box.minZ() >> 4) - 1; z <= (box.maxZ() >> 4) + 1; z++) {
+                ChunkPos chunk = new ChunkPos(x, z);
+                BoundingBox area = new BoundingBox(chunk.getMinBlockX(), type.minY() + 1, chunk.getMinBlockZ(), chunk.getMaxBlockX(), type.minY() + type.height() - 1, chunk.getMaxBlockZ());
+                WorldGenRegion region = world.region(x, z);
+                NativeStructureSurfaceFitter.prepareSurfaceStructures(region, area, targets, ground, NativeStructureSurfaceFitter.SeaSurface.NONE, StructureWater.DRY, (blockX, blockZ, surfaceY, submerged) -> SOIL);
+                NativeStructurePostProcessor.prepareTerrain(region, area, targets, null, StructureWater.DRY);
+            }
+        }
+    }
+
+    /** The ground follows the blocks of the tents. The box around a camp is mostly land that nothing stands on. */
+    @Test
+    public void aCampOnHillsMovesTheGroundRightAroundItsPiecesAlone() {
+        LandBend hills = (x, z) -> (int) Math.round(12 + 7 * Math.sin(x / 13D) + 6 * Math.cos(z / 11D));
+        GameLand land = land(EVERYWHERE, hills);
+        NativeLandStage<IrisDimension> stage = stage(land);
+        List<StructureStart> camps = normal.get("minecraft:abandoned_camp");
+        assertFalse(camps.isEmpty());
+        for (StructureStart normally : camps) {
+            StructureStart camp = start(stage, normally);
+            LandFeatureWorld natural = bareWorld(land, camp.getBoundingBox());
+            LandFeatureWorld fitted = bareWorld(land, camp.getBoundingBox());
+            fitGround(fitted, land, hills, camp);
+            Set<Long> built = columns(fitted, camp);
+            BoundingBox box = camp.getBoundingBox();
+            int moved = 0;
+            int furthest = 0;
+            int highest = 0;
+            for (int x = box.minX() - 16; x <= box.maxX() + 16; x++) {
+                for (int z = box.minZ() - 16; z <= box.maxZ() + 16; z++) {
+                    int change = Math.abs(top(natural, x, z) - top(fitted, x, z));
+                    if (change > 0) {
+                        moved++;
+                        highest = Math.max(highest, change);
+                        furthest = Math.max(furthest, distance(built, x, z));
+                    }
+                }
+            }
+            System.out.println(name(camp) + ": " + camp.getPieces().size() + " pieces on " + built.size() + " columns in " + box.getXSpan() + "x" + box.getZSpan() + ", ground moved in "
+                    + moved + " columns, up to " + highest + " blocks and " + furthest + " columns from a piece");
+            assertTrue(name(camp) + " moves ground " + furthest + " columns away", furthest <= 12);
+            assertTrue(name(camp) + " moves ground by " + highest, highest <= 6);
+        }
+    }
+
+    /** The columns the pieces of a start put a block in. */
+    private static Set<Long> columns(LandFeatureWorld world, StructureStart start) {
+        Set<Long> columns = new HashSet<>();
+        for (StructurePiece piece : start.getPieces()) {
+            PoolElementStructurePiece pool = (PoolElementStructurePiece) piece;
+            WorldGenRegion region = world.region(pool.getPosition().getX() >> 4, pool.getPosition().getZ() >> 4);
+            NativeStructureTemplateOccupancy.lowestCells(NativeStructureTemplateOccupancy.resolve(region, pool, pool.getPosition(), pool.getBoundingBox(), () -> templates,
+                    position -> true, amount -> {
+                    }).cells()).values().forEach(cell -> columns.add(BlockPos.asLong(cell.x(), 0, cell.z())));
+        }
+        return columns;
+    }
+
+    private static int top(LandFeatureWorld world, int x, int z) {
+        int y = type.minY() + type.height() - 1;
+        while (y > type.minY() && world.block(x, y, z).isAir()) {
+            y--;
+        }
+        return y;
+    }
+
+    private static int distance(Set<Long> columns, int x, int z) {
+        return columns.stream().mapToInt(column -> Math.max(Math.abs(BlockPos.getX(column) - x), Math.abs(BlockPos.getZ(column) - z))).min().orElseThrow();
     }
 
     /** The land of a chunk after the bend, as stone and water. */

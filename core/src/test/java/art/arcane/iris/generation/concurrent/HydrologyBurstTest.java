@@ -13,6 +13,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
@@ -59,6 +60,39 @@ public class HydrologyBurstTest {
             MultiBurst.close(pool);
         }
         assertTrue(pool.isTerminated());
+    }
+
+    @Test(timeout = 15000)
+    public void chunksThatFillTheCoresLeaveThePlanningPoolItsWorkers() throws Exception {
+        MultiBurst generation = new MultiBurst.GenerationBurst("Generation Help Test", () -> 2);
+        MultiBurst planning = new MultiBurst.HydrologyBurst();
+        int cores = Runtime.getRuntime().availableProcessors();
+        CountDownLatch full = new CountDownLatch(cores);
+        CountDownLatch release = new CountDownLatch(1);
+        List<Thread> chunks = new ArrayList<>();
+        try {
+            assertTrue(generation.canHelp());
+            for (int core = 0; core < cores; core++) {
+                Thread chunk = new Thread(() -> {
+                    try (GenerationCores.Scope here = GenerationCores.ofMachine().generating()) {
+                        full.countDown();
+                        await(release);
+                    }
+                });
+                chunk.start();
+                chunks.add(chunk);
+            }
+            assertTrue(full.await(5, TimeUnit.SECONDS));
+            assertFalse(generation.canHelp());
+            assertTrue(planning.canHelp());
+        } finally {
+            release.countDown();
+            for (Thread chunk : chunks) {
+                chunk.join();
+            }
+            generation.close();
+            planning.close();
+        }
     }
 
     @Test

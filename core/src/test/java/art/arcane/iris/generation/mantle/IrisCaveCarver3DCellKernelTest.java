@@ -50,8 +50,7 @@ public class IrisCaveCarver3DCellKernelTest {
     private static final int CHUNK_SPAN = 4;
     private static final int WATER_LEVEL = 62;
     private static final List<WaterCave> WATER = List.of(
-            TestWaterCaves.cave(5L, 0.6f, TestWaterCaves.straight(-44, 12.5f, 30, WATER_LEVEL, WATER_LEVEL, WATER_LEVEL, WATER_LEVEL,
-                    WATER_LEVEL, WATER_LEVEL, WATER_LEVEL, WATER_LEVEL, WATER_LEVEL, WATER_LEVEL - 16)),
+            TestWaterCaves.cave(5L, 0.6f, TestWaterCaves.straight(-44, 12.5f, 30, WATER_LEVEL)),
             TestWaterCaves.cave(6L, 0f, TestWaterCaves.straight(-4, 34f, 6, WATER_LEVEL + 20)));
 
     @Test

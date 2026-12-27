@@ -16,9 +16,10 @@ import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
-import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.function.ToIntFunction;
 
@@ -31,6 +32,9 @@ final class StructureStartReach {
     private static final int AREA_BITS = 4;
     private static final int AREA_MASK = (1 << AREA_BITS) - 1;
     private static final long MAXIMUM_AREAS = 16_384L;
+
+    private static final Comparator<StructureStart> ORDER = Comparator.comparingInt(StructureStart::chunkX).thenComparingInt(StructureStart::chunkZ)
+            .thenComparingInt(start -> start.key().ordinal());
 
     private final Engine engine;
     private final int revision;
@@ -67,31 +71,32 @@ final class StructureStartReach {
         return revision;
     }
 
-    /** The starts that touch the chunk, and the chunk's own when it touches anything. */
-    List<DistantInvocation> touching(int chunkX, int chunkZ) {
+    /** The structures that may have a block in the chunk, always in the same order. */
+    List<StructureStart> building(int chunkX, int chunkZ) {
         planTogether(chunkX, chunkZ);
-        List<DistantInvocation> found = new ArrayList<>();
+        List<StructureStart> found = new ArrayList<>();
         forEachStart(chunkX, chunkZ, start -> {
-            boolean own = start.chunkX == chunkX && start.chunkZ == chunkZ;
-            ChunkArea widest = widest(start);
-            ChunkArea exact = widest == null || !own && !widest.contains(chunkX, chunkZ) ? null : exact(start);
-            if (exact != null && (own || exact.contains(chunkX, chunkZ))) {
-                found.add(new DistantInvocation(start.chunkX, start.chunkZ, exact));
+            if (!mayTouch(start, chunkX, chunkZ)) {
+                return;
+            }
+            List<Site> sites = start.sites;
+            // Without a final answer the structure decides itself what it has in the chunk.
+            for (Site site : sites == null ? sites(start) : sites) {
+                if (sites == null || site.footprint.blocks().contains(chunkX, chunkZ)) {
+                    found.add(site.start);
+                }
             }
         });
+        found.sort(ORDER);
         return found;
     }
 
-    boolean isTouched(int chunkX, int chunkZ) {
-        return isAwaited(chunkX, chunkZ, (startX, startZ) -> false);
-    }
-
-    /** The lowest world height a start that touches the chunk builds at: {@link Integer#MAX_VALUE} without one, {@link Integer#MIN_VALUE} when unknown. */
+    /** The lowest world height a start that may touch the chunk builds at: {@link Integer#MAX_VALUE} without one, {@link Integer#MIN_VALUE} when unknown. */
     int lowestTouching(int chunkX, int chunkZ) {
         planTogether(chunkX, chunkZ);
         int[] lowest = {Integer.MAX_VALUE};
         forEachStart(chunkX, chunkZ, start -> {
-            if (touches(start, chunkX, chunkZ)) {
+            if (mayTouch(start, chunkX, chunkZ)) {
                 lowest[0] = Math.min(lowest[0], lowestY(start));
             }
         });
@@ -99,52 +104,23 @@ final class StructureStartReach {
     }
 
     private static int lowestY(Start start) {
-        List<Footprint> footprints = start.footprints;
-        return footprints == null ? Integer.MIN_VALUE : footprints.stream().mapToInt(Footprint::lowestY).min().orElse(Integer.MAX_VALUE);
-    }
-
-    /** Whether a start that touches the chunk is not built yet. */
-    boolean isAwaited(int chunkX, int chunkZ, StartTest built) {
-        boolean[] awaited = new boolean[1];
-        forEachStart(chunkX, chunkZ, start -> awaited[0] = awaited[0]
-                || !built.test(start.chunkX, start.chunkZ) && touches(start, chunkX, chunkZ));
-        return awaited[0];
+        List<Site> sites = start.sites;
+        return sites == null ? Integer.MIN_VALUE : sites.stream().mapToInt(site -> site.footprint.lowestY()).min().orElse(Integer.MAX_VALUE);
     }
 
     /** Finds out what every start touches that could reach one of the chunks, before they ask. */
     void plan(ChunkArea chunks, Consumer<Runnable> unknown) {
         forEachStart(chunks, start -> {
-            if (start.footprints == null || start.exact == null && !start.footprints.isEmpty()) {
-                unknown.accept(() -> {
-                    ChunkArea widest = widest(start);
-                    if (widest != null && widest.overlaps(chunks)) {
-                        exact(start);
-                    }
-                });
+            if (start.sites == null) {
+                unknown.accept(() -> start.lookAt(() -> widest(start)));
             }
         });
     }
 
-    /** What each start that touches one of the chunks touches in all, as far as it is known. */
-    List<ChunkArea> reaching(ChunkArea chunks) {
-        List<ChunkArea> found = new ArrayList<>();
-        forEachStart(chunks, start -> {
-            ChunkArea exact = start.exact;
-            if (exact != null && exact.overlaps(chunks)) {
-                found.add(exact);
-            }
-        });
-        return found;
-    }
-
-    /** Finds out what the starts near the chunk touch. That takes a second or more for a town, and nothing waits for the others. */
+    /** Finds out what the starts near the chunk touch. That takes long for a town, and nothing waits for the others. */
     private void planTogether(int chunkX, int chunkZ) {
         List<Runnable> unknown = new ArrayList<>();
-        forEachStart(chunkX, chunkZ, start -> {
-            if (start.footprints == null) {
-                unknown.add(() -> touches(start, chunkX, chunkZ));
-            }
-        });
+        plan(ChunkArea.around(chunkX, chunkZ, 0), unknown::add);
         WorkAhead.find(engine, unknown);
     }
 
@@ -185,55 +161,43 @@ final class StructureStartReach {
         return starts;
     }
 
-    private boolean touches(Start start, int chunkX, int chunkZ) {
+    private boolean mayTouch(Start start, int chunkX, int chunkZ) {
         ChunkArea widest = widest(start);
-        ChunkArea exact = widest == null || !widest.contains(chunkX, chunkZ) ? null : exact(start);
-        return exact != null && exact.contains(chunkX, chunkZ);
+        return widest != null && widest.contains(chunkX, chunkZ);
     }
 
     /** The most the start may touch, null when it touches nothing. */
     private ChunkArea widest(Start start) {
-        if (start.footprints == null) {
-            List<Footprint> footprints = settled(start, () -> footprints(start));
-            if (footprints == null) {
-                return start.possible;
+        if (start.sites == null) {
+            boolean own = start.beginLook();
+            try {
+                List<Site> sites = settled(start, () -> sites(start));
+                if (sites == null) {
+                    return start.possible;
+                }
+                start.sites = sites;
+            } finally {
+                if (own) {
+                    start.endLook();
+                }
             }
-            start.footprints = footprints;
         }
-        return union(start.footprints, Footprint::widest);
+        return start.sites.stream().map(site -> site.footprint.widest()).reduce(ChunkArea::union).orElse(null);
     }
 
-    /** Null only when the start turned out to touch nothing since its widest area was asked for. */
-    private ChunkArea exact(Start start) {
-        if (start.exact == null) {
-            List<Footprint> footprints = start.footprints;
-            if (footprints == null) {
-                return start.possible;
-            }
-            ChunkArea exact = settled(start, () -> union(footprints, Footprint::exact));
-            if (exact == null) {
-                return union(footprints, Footprint::widest);
-            }
-            start.exact = exact;
-        }
-        return start.exact;
-    }
-
-    private List<Footprint> footprints(Start start) {
-        List<Footprint> found = new ArrayList<>();
+    private List<Site> sites(Start start) {
+        List<Site> found = new ArrayList<>();
+        int ordinal = 0;
         for (IrisStructurePlacement placement : StructurePlacementScope.startsAt(engine, start.chunkX, start.chunkZ,
                 candidate -> chunks(candidate) > 0)) {
+            StructureStart own = StructureStart.of(start.chunkX, start.chunkZ, ordinal++, placement);
             Footprint footprint = footprints.of(placement, start.chunkX, start.chunkZ,
                     ChunkArea.around(start.chunkX, start.chunkZ, chunks(placement)));
             if (footprint != null) {
-                found.add(footprint);
+                found.add(new Site(own, footprint));
             }
         }
         return List.copyOf(found);
-    }
-
-    private static ChunkArea union(List<Footprint> footprints, Function<Footprint, ChunkArea> area) {
-        return footprints.stream().map(area).reduce(ChunkArea::union).orElse(null);
     }
 
     /**
@@ -243,7 +207,7 @@ final class StructureStartReach {
     private static <T> T settled(Start start, Supplier<T> answer) {
         long revision = ProvisionalSampling.revision();
         int reach = start.possible.maxX() - start.chunkX;
-        try (GenerationMeter.Section ignored = GenerationMeter.plan(start.chunkX, start.chunkZ, reach)) {
+        try (GenerationMeter.Section ignored = GenerationMeter.plan(GenerationMeter.Stage.STRUCTURE_PLANS, start.chunkX, start.chunkZ, reach)) {
             T value = answer.get();
             return ProvisionalSampling.revision() == revision ? value : null;
         } catch (ProvisionalAnswerException notFinal) {
@@ -265,12 +229,15 @@ final class StructureStartReach {
         Footprint of(IrisStructurePlacement placement, int chunkX, int chunkZ, ChunkArea possible);
     }
 
-    /** The chunks a structure reads, writes or clears something in. */
+    @FunctionalInterface
     interface Footprint {
-        /** At least all of them, known without another look at the terrain. */
+        /** At least all chunks a structure reads, writes or clears something in, known without another look at the terrain. */
         ChunkArea widest();
 
-        ChunkArea exact();
+        /** The chunks the structure itself has blocks in. They all lie in the widest area. */
+        default ChunkArea blocks() {
+            return widest();
+        }
 
         /** The lowest world height it builds at, {@link Integer#MIN_VALUE} when only its blocks tell. */
         default int lowestY() {
@@ -278,36 +245,45 @@ final class StructureStartReach {
         }
 
         static Footprint of(ChunkArea area) {
-            return new Footprint() {
-                @Override
-                public ChunkArea widest() {
-                    return area;
-                }
-
-                @Override
-                public ChunkArea exact() {
-                    return area;
-                }
-            };
+            return () -> area;
         }
     }
 
-    @FunctionalInterface
-    interface StartTest {
-        boolean test(int chunkX, int chunkZ);
+    /** What one placement starts in a chunk. */
+    private record Site(StructureStart start, Footprint footprint) {
     }
 
     private static final class Start {
         private final int chunkX;
         private final int chunkZ;
         private final ChunkArea possible;
-        private volatile List<Footprint> footprints;
-        private volatile ChunkArea exact;
+        private volatile List<Site> sites;
+        private final AtomicBoolean looking = new AtomicBoolean();
 
         private Start(int chunkX, int chunkZ, int possibleChunks) {
             this.chunkX = chunkX;
             this.chunkZ = chunkZ;
             this.possible = ChunkArea.around(chunkX, chunkZ, possibleChunks);
+        }
+
+        /** Asks the question unless another thread is at the start, which leaves this one free for the next start. */
+        private void lookAt(Runnable question) {
+            if (beginLook()) {
+                try {
+                    question.run();
+                } finally {
+                    endLook();
+                }
+            }
+        }
+
+        /** False when another look at the start has not ended yet. */
+        private boolean beginLook() {
+            return looking.compareAndSet(false, true);
+        }
+
+        private void endLook() {
+            looking.set(false);
         }
     }
 }

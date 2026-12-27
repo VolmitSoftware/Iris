@@ -180,6 +180,7 @@
 #   {status}  현재 미리보기 상태 텍스트.
 #   {structure}  위치를 찾는 구조물의 이름 또는 식별자.
 #   {structureKey}  요청한 구조물의 레지스트리 또는 팩 식별자.
+#   {structures}  다시 배치하지 못한 구조물 수.
 #   {summary}  완료한 작업의 서식 지정 결과 요약.
 #   {suppressed}  Iris 배치로 대체된 네이티브 구조물 수.
 #   {surface}  제안된 순간 이동 명령어에 쓰이는 지표 Y 좌표.
@@ -1197,18 +1198,20 @@ ready_progress = "§6Studio §a준비 완료§7 100%"
 "stage.prepare_world_pack" = "월드 팩 준비 중"
 "stage.install_datapacks" = "데이터 팩 설치 중"
 "stage.create_world" = "월드 생성 중"
-"stage.apply_world_rules" = "월드 규칙 적용 중"
 "stage.prepare_generator" = "생성기 준비 중"
 "stage.teleport_player" = "순간이동 중"
 "stage.finalize_open" = "마무리 중"
-"stage.cleanup" = "정리 중"
+
+[iris.runtime.entry]
+plan_structures = "구조물 계획 중"
+generate_chunks = "청크 {done} / {total}개 생성 중"
 
 [iris.runtime.world_create]
 teleport_failed = "§e월드를 만들었지만 자동 순간이동에 실패했습니다. /iris teleport world={world}을(를) 사용해 보세요"
-"lifecycle.action" = "{bar}§7 §e{percent}%§7 | §f{stage}{detail}§8 {elapsed}"
-"lifecycle.action.failed" = "{bar}§7 §c실패§7 | §f{stage}{detail}§8 {elapsed}"
+"lifecycle.action" = "{bar}§7 §e{percent}%§7 | §f{stage}§8 {elapsed}"
+"lifecycle.action.failed" = "{bar}§7 §c실패§7 | §f{stage}§8 {elapsed}"
 "lifecycle.action.ready" = "{bar}§7 §a100%§7 | §a월드 준비 완료§8 {elapsed}"
-"lifecycle.console" = "§6월드 §b{world} {bar} §e{percent}%§7 {stage}{detail}§8 ({elapsed})"
+"lifecycle.console" = "§6월드 §b{world} {bar} §e{percent}%§7 {stage}§8 ({elapsed})"
 "lifecycle.console.failed" = "§6월드 §b{world}§7 | §c생성 실패§8 ({elapsed} 경과)"
 "lifecycle.console.ready" = "§6월드 §b{world}§7 | §a준비 완료§8 ({elapsed} 소요)"
 "stage.initializing" = "초기화 중"
@@ -1217,7 +1220,7 @@ teleport_failed = "§e월드를 만들었지만 자동 순간이동에 실패했
 "stage.prepare_world_pack" = "월드 팩 준비 중"
 "stage.install_datapacks" = "데이터 팩 설치 중"
 "stage.prepare_generator" = "생성기 준비 중"
-"stage.create_world" = "스폰 생성 중"
+"stage.create_world" = "월드 생성 중"
 "stage.register_world" = "월드 등록 중"
 "stage.teleport_player" = "월드에 들어가는 중"
 "stage.pregenerate" = "사전 생성 중"
@@ -1249,6 +1252,7 @@ progress = "§e{world} 교체: {stage} ({elapsed}초 경과)"
 "regen.failed" = "재생성 실패"
 "regen.radius" = "반경은 0~64 청크여야 합니다"
 "regen.counts" = "{applied}/{total} 재생성, {skipped} 건너뜀"
+"regen.structures" = ", 배치되지 않은 구조물: {structures}"
 "title.delete" = "삭제"
 "title.golden_hash" = "GoldenHash"
 "stage.preparing" = "준비 중"

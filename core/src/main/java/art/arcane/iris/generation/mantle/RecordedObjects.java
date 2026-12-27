@@ -82,7 +82,7 @@ public final class RecordedObjects {
 
     private void touch(MantleChunk<Matter> chunk, int x, int y, int z) {
         String owner = StructurePlacementMarker.withoutLoot(chunk.get(x, y - minHeight, z, String.class));
-        if (owner != null && (touched.containsKey(owner) || TouchedObjects.isObjectMarker(owner))) {
+        if (owner != null && (touched.containsKey(owner) || StructurePlacementMarker.isObject(owner))) {
             touched.computeIfAbsent(owner, ignored -> new Recorded()).touched.add(new Cell(x, y, z, chunk.get(x, y - minHeight, z, TreeBlockMaterial.class)));
         }
     }

@@ -5,7 +5,6 @@ import art.arcane.iris.generation.decoration.tree.TreeBlockMaterial;
 import art.arcane.iris.generation.hydrology.cave.HydrologyCaveCell;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.testsupport.PlatformBinding;
-import art.arcane.iris.world.storage.matter.CoveredObjects;
 import art.arcane.iris.world.storage.matter.PreObjectMatterCell;
 import art.arcane.iris.world.storage.matter.TileWrapper;
 import art.arcane.volmlib.util.mantle.flag.MantleFlag;
@@ -125,15 +124,6 @@ public class EngineMantleCleanupTest {
         assertTrue(fixture.engineMantle().forceCleanupChunk(7, -4));
 
         verify(fixture.chunk()).deleteSlices(PreObjectMatterCell.class);
-    }
-
-    @Test
-    public void coveredObjectsAreReclaimed() {
-        CleanupFixture fixture = cleanupFixture();
-
-        assertTrue(fixture.engineMantle().forceCleanupChunk(7, -4));
-
-        verify(fixture.chunk()).deleteSlices(CoveredObjects.class);
     }
 
     @Test

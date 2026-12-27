@@ -2,6 +2,8 @@ package art.arcane.iris.structure.object;
 
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.generation.mantle.CaveRoom;
+import art.arcane.iris.generation.procedural.PooledVariant;
+import art.arcane.iris.generation.procedural.VariantSize;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.testsupport.CompatTestPlatform;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
@@ -17,6 +19,7 @@ import org.junit.rules.TemporaryFolder;
 import java.io.File;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 import static org.junit.Assert.assertEquals;
@@ -109,9 +112,9 @@ public class ScatteredRecipeTest {
 
     @Test
     public void everyObjectARoomMayGiveCountsForTheReach() {
-        List<IrisObject> rooms = data.roomVariants(PILLAR, height -> height >= 10 && height <= 20);
-        assertEquals(20, rooms.stream().mapToInt(IrisObject::getH).max().orElseThrow());
-        assertEquals(10, rooms.stream().mapToInt(IrisObject::getH).min().orElseThrow());
+        List<VariantSize> rooms = sizes(data.roomVariants(PILLAR, height -> height >= 10 && height <= 20));
+        assertEquals(20, rooms.stream().mapToInt(VariantSize::height).max().orElseThrow());
+        assertEquals(10, rooms.stream().mapToInt(VariantSize::height).min().orElseThrow());
         assertTrue(data.roomVariants(BOULDER, height -> true).isEmpty());
     }
 
@@ -121,7 +124,7 @@ public class ScatteredRecipeTest {
         assertNull(placement.getScatteredObject(data, new RNG(1), new CaveRoom(20, 219)));
         assertNotNull(placement.getScatteredObject(data, new RNG(1), new CaveRoom(20, 24)));
 
-        List<IrisObject> rooms = data.roomVariants(TOWER, height -> height == 5 || height >= 200);
+        List<VariantSize> rooms = sizes(data.roomVariants(TOWER, height -> height == 5 || height >= 200));
         assertEquals("both variants of the room that works", 2, rooms.size());
     }
 
@@ -129,6 +132,10 @@ public class ScatteredRecipeTest {
     public void aPlacementWithoutObjectsGivesNone() {
         assertNull(new IrisObjectPlacement().getScatteredObject(data, new RNG(1), null));
         assertNotNull(placing(BOULDER).getScatteredObject(data, new RNG(1), null));
+    }
+
+    private static List<VariantSize> sizes(List<PooledVariant> variants) {
+        return variants.stream().map(PooledVariant::size).flatMap(Optional::stream).toList();
     }
 
     private static IrisObjectPlacement placing(String... keys) {

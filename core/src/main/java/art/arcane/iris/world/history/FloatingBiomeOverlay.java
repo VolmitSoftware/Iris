@@ -7,6 +7,7 @@ public final class FloatingBiomeOverlay {
     private final int height;
     private final int quartHeight;
     private final Identity[] volume;
+    private final boolean[] volumeColumns = new boolean[16];
     private final Surface[] surfaces = new Surface[256];
 
     public FloatingBiomeOverlay(int height) {
@@ -23,6 +24,7 @@ public final class FloatingBiomeOverlay {
         Objects.requireNonNull(identity, "identity");
         if ((localX & 3) == 0 && (localZ & 3) == 0 && (y & 3) == 0) {
             volume[index(localX, y, localZ)] = identity;
+            volumeColumns[quartColumn(localX, localZ)] = true;
         }
         int column = localX * 16 + localZ;
         Surface previous = surfaces[column];
@@ -34,6 +36,12 @@ public final class FloatingBiomeOverlay {
     public Identity volumeAt(int localX, int y, int localZ) {
         requirePosition(localX, y, localZ);
         return volume[index(localX, y, localZ)];
+    }
+
+    /** Whether {@link #volumeAt} has an answer at any height of this column. */
+    public boolean hasVolumeAt(int localX, int localZ) {
+        requirePosition(localX, 0, localZ);
+        return volumeColumns[quartColumn(localX, localZ)];
     }
 
     public void retainHighestSurfaces(IntBinaryOperator highestSolid) {
@@ -67,12 +75,17 @@ public final class FloatingBiomeOverlay {
     public FloatingBiomeOverlay copy() {
         FloatingBiomeOverlay copy = new FloatingBiomeOverlay(height);
         System.arraycopy(volume, 0, copy.volume, 0, volume.length);
+        System.arraycopy(volumeColumns, 0, copy.volumeColumns, 0, volumeColumns.length);
         System.arraycopy(surfaces, 0, copy.surfaces, 0, surfaces.length);
         return copy;
     }
 
     private int index(int localX, int y, int localZ) {
-        return ((localX >> 2) * 4 + (localZ >> 2)) * quartHeight + (y >> 2);
+        return quartColumn(localX, localZ) * quartHeight + (y >> 2);
+    }
+
+    private static int quartColumn(int localX, int localZ) {
+        return (localX >> 2) * 4 + (localZ >> 2);
     }
 
     private void requirePosition(int localX, int y, int localZ) {

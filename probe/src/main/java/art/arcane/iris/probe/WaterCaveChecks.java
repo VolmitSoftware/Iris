@@ -1,6 +1,5 @@
 package art.arcane.iris.probe;
 
-import art.arcane.iris.generation.hydrology.cave.HydrologyCaveCell;
 import art.arcane.iris.generation.hydrology.underground.WaterCave;
 import art.arcane.iris.generation.hydrology.underground.WaterCaveShape;
 
@@ -19,7 +18,7 @@ final class WaterCaveChecks {
     private static final int MOST_FLOWED = 200_000;
     private static final int MOST_WALKED = 60_000;
     private static final int COVERED = 68;
-    /** Share of the still water that may lie in small pockets of the walls or behind a lip, which nobody can see. */
+    /** Share of the water that may lie in small pockets of the walls, which nobody can see. */
     private static final double SEALED_IN_ROCK = 0.01D;
 
     private final BlockVolume volume;
@@ -29,54 +28,43 @@ final class WaterCaveChecks {
     private final Map<String, Integer> notOpen = new TreeMap<>();
     private final List<String> flows = new ArrayList<>();
     private final Set<Long> still = new HashSet<>();
-    private final Set<Long> falling = new HashSet<>();
     /** Still water of rivers, pools and the sea right beside or above an open block of the cave. */
     private final Set<Long> waiting = new HashSet<>();
     private final int stillKind;
-    private final int fallingKind;
     private long wet;
     private long dry;
     private long sky;
-    private final Set<Long> moved = new HashSet<>();
-    private long escaped;
-    private long stilled;
+    private final Set<Long> escaped = new HashSet<>();
 
     WaterCaveChecks(BlockVolume volume, WaterCave cave, boolean lavaSea) {
         this.volume = volume;
         this.cave = cave;
         this.shape = new WaterCaveShape(cave);
-        boolean lava = cave.fluid().equals(HydrologyCaveCell.SEA_FLUID) ? lavaSea : cave.fluid().contains("lava");
-        this.stillKind = lava ? BlockVolume.LAVA : BlockVolume.WATER;
-        this.fallingKind = lava ? BlockVolume.FALLING_LAVA : BlockVolume.FALLING;
+        this.stillKind = lavaSea ? BlockVolume.LAVA : BlockVolume.WATER;
         compare();
     }
 
     /**
-     * @param splashed open blocks of the cave the falls would run over once they move
-     * @param escaped  open blocks outside the cave, or beside its still water, that water would run into
-     * @param stilled  moving water the game would turn into still water, which then spreads its level over the run below
-     * @param cutOff   still water without a way through water to the mouth
-     * @param sky      columns past the covered length with nothing over them
-     * @param boat     share of the main passage a boat can reach from the mouth
-     * @param walked   floor blocks a player can walk to from the landing, water excluded
-     * @param away     how far from the landing that leads
-     * @param tunnel   none, whole, or where on the dry way on the walk ends short of the caves
+     * @param escaped open blocks that water would run into
+     * @param cutOff  water without a way through water to the mouth
+     * @param sky     columns past the covered length with nothing over them
+     * @param boat    share of the main passage a boat can reach from the mouth
+     * @param walked  floor blocks a player can walk to from the landing, water excluded
+     * @param away    how far from the landing that leads
+     * @param tunnel  none, whole, or where on the dry way on the walk ends short of the caves
      */
-    record Result(long wet, long dry, long falling, int notWater, int notOpen, long splashed, long escaped, long stilled, long cutOff, long sky, double boat, int walked, int away,
-                  String tunnel, String details) {
+    record Result(long wet, long dry, int notWater, int notOpen, long escaped, long cutOff, long sky, double boat, int walked, int away, String tunnel, String details) {
         long failures() {
-            return escaped + stilled + (cutOff > SEALED_IN_ROCK * wet ? cutOff : 0L);
+            return escaped + (cutOff > SEALED_IN_ROCK * wet ? cutOff : 0L);
         }
     }
 
     Result result() {
         flow();
-        settle(falling);
-        settle(moved);
         long cut = cutOff();
         double boat = boat();
         Walk walk = walk();
-        return new Result(wet, dry, falling.size(), sum(notWater), sum(notOpen), moved.size() - escaped, escaped, stilled, cut, sky, boat, walk.blocks().size(), walk.away(), tunnel(walk),
+        return new Result(wet, dry, sum(notWater), sum(notOpen), escaped.size(), cut, sky, boat, walk.blocks().size(), walk.away(), tunnel(walk),
                 "notWater " + notWater + " notOpen " + notOpen + " flows " + flows);
     }
 
@@ -106,7 +94,6 @@ final class WaterCaveChecks {
     }
 
     private void column(WaterCaveShape near, int x, int z, int[] range, boolean covered) {
-        int head = near.head(x, z);
         int top = -1;
         for (int y = Math.max(1, range[0]); y <= Math.min(volume.height() - 1, range[1]); y++) {
             if (!near.inside(x, y, z)) {
@@ -114,11 +101,11 @@ final class WaterCaveChecks {
             }
             top = y;
             int kind = volume.kind(x, y, z);
-            if (y <= head) {
+            if (y <= cave.level()) {
                 wet++;
                 if (kind == stillKind) {
                     still.add(cell(x, y, z));
-                } else if (kind != BlockVolume.SOLID || !carriesLip(x, y, z)) {
+                } else {
                     notWater.merge(volume.name(x, y, z), 1, Integer::sum);
                 }
                 continue;
@@ -129,10 +116,7 @@ final class WaterCaveChecks {
                 for (int[] side : SIDES) {
                     besideStill(x + side[0], y, z + side[1]);
                 }
-            }
-            if (kind == fallingKind) {
-                falling.add(cell(x, y, z));
-            } else if (kind != BlockVolume.OPEN && kind != BlockVolume.THIN) {
+            } else if (kind != BlockVolume.THIN) {
                 notOpen.merge(volume.name(x, y, z), 1, Integer::sum);
             }
         }
@@ -151,18 +135,8 @@ final class WaterCaveChecks {
         }
     }
 
-    private boolean carriesLip(int x, int y, int z) {
-        for (int[] side : SIDES) {
-            if (shape.head(x + side[0], z + side[1]) < y && shape.inside(x + side[0], y, z + side[1])) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     private boolean fluid(int x, int y, int z) {
-        int kind = volume.kind(x, y, z);
-        return kind == stillKind || kind == fallingKind;
+        return volume.kind(x, y, z) == stillKind;
     }
 
     private Set<Long> lateColumns() {
@@ -194,65 +168,33 @@ final class WaterCaveChecks {
                 }
             }
         }
-        for (long cell : falling) {
-            amounts.put(cell, 8);
-            frontier.add(cell);
-        }
-        while (!frontier.isEmpty() && moved.size() < MOST_FLOWED) {
+        while (!frontier.isEmpty() && escaped.size() < MOST_FLOWED) {
             long cell = frontier.poll();
             int amount = amounts.get(cell);
             int x = x(cell);
             int y = y(cell);
             int z = z(cell);
             if (volume.open(x, y - 1, z) && !amounts.containsKey(cell(x, y - 1, z))) {
-                run(amounts, frontier, x, y - 1, z, 8, amount == 9);
+                run(amounts, frontier, x, y - 1, z, 8);
                 continue;
             }
             boolean hole = volume.open(x, y - 1, z) || fluid(x, y - 1, z);
             if (amount == 9 || !hole && amount > 1) {
                 for (int[] side : SIDES) {
                     if (volume.open(x + side[0], y, z + side[1]) && amounts.getOrDefault(cell(x + side[0], y, z + side[1]), 0) < Math.min(8, amount) - 1) {
-                        run(amounts, frontier, x + side[0], y, z + side[1], Math.min(8, amount) - 1, amount == 9);
+                        run(amounts, frontier, x + side[0], y, z + side[1], Math.min(8, amount) - 1);
                     }
                 }
             }
         }
     }
 
-    /** Moving water between two still blocks turns still over rock or still water. */
-    private void settle(Set<Long> moving) {
-        if (stillKind != BlockVolume.WATER) {
-            return;
-        }
-        for (long cell : moving) {
-            int x = x(cell);
-            int y = y(cell);
-            int z = z(cell);
-            if (!volume.solid(x, y - 1, z) && !volume.still(x, y - 1, z)) {
-                continue;
-            }
-            int beside = 0;
-            for (int[] side : SIDES) {
-                beside += volume.still(x + side[0], y, z + side[1]) ? 1 : 0;
-            }
-            if (beside >= 2) {
-                stilled++;
-                if (flows.size() < 8) {
-                    flows.add("stills " + x + "," + y + "," + z);
-                }
-            }
-        }
-    }
-
-    private void run(Map<Long, Integer> amounts, ArrayDeque<Long> frontier, int x, int y, int z, int amount, boolean fromStill) {
+    private void run(Map<Long, Integer> amounts, ArrayDeque<Long> frontier, int x, int y, int z, int amount) {
         long cell = cell(x, y, z);
         amounts.put(cell, amount);
         frontier.add(cell);
-        if (moved.add(cell) && (fromStill || !shape.inside(x, y, z))) {
-            escaped++;
-            if (flows.size() < 8) {
-                flows.add((fromStill ? "still " : "fall ") + x + "," + y + "," + z + (shape.inside(x, y, z) ? " head " + shape.head(x, z) : " outside"));
-            }
+        if (escaped.add(cell) && flows.size() < 8) {
+            flows.add(x + "," + y + "," + z + (shape.inside(x, y, z) ? "" : " outside"));
         }
     }
 
@@ -260,7 +202,7 @@ final class WaterCaveChecks {
         WaterCave.Arm main = cave.main();
         int startX = (int) Math.floor(main.xs()[main.mouth()]);
         int startZ = (int) Math.floor(main.zs()[main.mouth()]);
-        int startY = cave.mouthLevel();
+        int startY = cave.level();
         ArrayDeque<Long> frontier = new ArrayDeque<>();
         Set<Long> reached = new HashSet<>();
         for (int dz = -2; dz <= 2; dz++) {
@@ -277,7 +219,7 @@ final class WaterCaveChecks {
                 int y = y(cell) + step[1];
                 int z = z(cell) + step[2];
                 long next = cell(x, y, z);
-                if ((still.contains(next) || falling.contains(next) || moved.contains(next)) && reached.add(next)) {
+                if (still.contains(next) && reached.add(next)) {
                     frontier.add(next);
                 }
             }
@@ -288,7 +230,7 @@ final class WaterCaveChecks {
     /** Pushes a square of two by two blocks from the mouth along the water. */
     private double boat() {
         WaterCave.Arm main = cave.main();
-        int level = cave.mouthLevel();
+        int level = cave.level();
         int startX = (int) Math.floor(main.xs()[main.mouth()]);
         int startZ = (int) Math.floor(main.zs()[main.mouth()]);
         ArrayDeque<int[]> frontier = new ArrayDeque<>();
@@ -314,7 +256,7 @@ final class WaterCaveChecks {
         int wanted = 0;
         int farthest = 0;
         for (int point = main.mouth(); point <= main.last(); point++) {
-            if (main.level()[point] != level || main.centre()[point] - main.floor()[point] >= main.level()[point] - 1f) {
+            if (main.centre()[point] - main.floor()[point] >= level - 1f) {
                 break;
             }
             wanted++;

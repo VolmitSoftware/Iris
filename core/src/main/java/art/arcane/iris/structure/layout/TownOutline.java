@@ -167,7 +167,7 @@ record TownOutline(List<WallCorner> corners, List<Crossing> crossings) {
             for (int cell = 0; cell < inside.length; cell++) {
                 int x = west + cell / depth * CELL;
                 int z = north + cell % depth * CELL;
-                inside[cell] = built.stream().anyMatch(plot -> distance(plot, x, z) <= margin);
+                inside[cell] = toBuilt(x, z) <= margin;
             }
             inside = closed(inside, DENT / CELL);
             dry(terrain, shore(margin));
@@ -226,7 +226,7 @@ record TownOutline(List<WallCorner> corners, List<Crossing> crossings) {
                         wet += terrain.isWater(x + aside * CELL, z + along * CELL) ? 1 : 0;
                     }
                 }
-                double away = built.stream().mapToDouble(plot -> distance(plot, x, z)).min().orElse(margin);
+                double away = toBuilt(x, z);
                 float uneven = wet > 0 ? 0 : UNEVEN * (highest - lowest) / drop + STEEP * Math.max(0, highest - lowest - drop);
                 prices[cell] = 1 + (away >= margin ? 0 : away >= CLOSEST * margin ? CLOSE : STRANGE) + uneven
                         + (strange[cell] ? STRANGE : !shores[cell] ? 0 : wet == (2 * SPREAD + 1) * (2 * SPREAD + 1) ? WATER : BANK);
@@ -240,7 +240,7 @@ record TownOutline(List<WallCorner> corners, List<Crossing> crossings) {
         /** Whether a wall there would stand close to a plot, or on a slope or by water it is not meant to cross. */
         private boolean bars(int x, int z) {
             int cell = index(Math.floorDiv(x - west, CELL), Math.floorDiv(z - north, CELL));
-            return cell >= 0 && prices[cell] > 1 + BARRED && !crossed[cell] || built.stream().anyMatch(plot -> distance(plot, x, z) < CLOSEST * margin);
+            return cell >= 0 && prices[cell] > 1 + BARRED && !crossed[cell] || toBuilt(x, z) < CLOSEST * margin;
         }
 
         /** Takes in the water between the land around the square and other land the town lies on. */
@@ -278,8 +278,17 @@ record TownOutline(List<WallCorner> corners, List<Crossing> crossings) {
             }
         }
 
+        /** How far the nearest plot is. */
+        private double toBuilt(int x, int z) {
+            double nearest = Double.MAX_VALUE;
+            for (LayoutBounds plot : built) {
+                nearest = Math.min(nearest, distance(plot, x, z));
+            }
+            return nearest;
+        }
+
         private static double distance(LayoutBounds plot, int x, int z) {
-            return Math.hypot(Math.max(0, Math.max(plot.minX() - x, x - plot.maxX())), Math.max(0, Math.max(plot.minZ() - z, z - plot.maxZ())));
+            return Distance.of(Math.max(0, Math.max(plot.minX() - x, x - plot.maxX())), Math.max(0, Math.max(plot.minZ() - z, z - plot.maxZ())));
         }
 
         private int index(int cellX, int cellZ) {
@@ -494,7 +503,7 @@ record TownOutline(List<WallCorner> corners, List<Crossing> crossings) {
         }
 
         private static double distance(WallCorner from, WallCorner to) {
-            return Math.hypot(to.x() - from.x(), to.z() - from.z());
+            return Distance.of(to.x() - from.x(), to.z() - from.z());
         }
 
         private static double away(WallCorner corner, WallCorner from, WallCorner to) {

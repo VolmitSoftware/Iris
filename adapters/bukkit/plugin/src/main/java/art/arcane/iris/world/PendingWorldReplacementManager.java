@@ -185,7 +185,8 @@ public final class PendingWorldReplacementManager implements Listener {
                             requiredSender,
                             requiredDimension,
                             paths.stage().toFile(),
-                            effectiveSeed
+                            effectiveSeed,
+                            false
                     );
                     if (publication == null) {
                         throw new IOException("Iris could not stage the dimension pack.");

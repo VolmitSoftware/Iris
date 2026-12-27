@@ -53,6 +53,20 @@ final class ParamReference {
         }
     }
 
+    /** Whether the value is a single param multiplied by and added to numbers. */
+    static boolean isPlain(Object json) {
+        return json instanceof Map<?, ?> object && object.containsKey(PARAM)
+                && (!object.containsKey(TIMES) || object.get(TIMES) instanceof Number) && (!object.containsKey(PLUS) || object.get(PLUS) instanceof Number);
+    }
+
+    static double numberOf(String param, Map<String, Double> params) {
+        Double value = params.get(param);
+        if (value == null) {
+            throw new IllegalArgumentException("Unknown param " + param);
+        }
+        return value;
+    }
+
     /** {@code json} with every param it names replaced by its number. */
     static Object fill(Object json, Map<String, Double> params) {
         if (json instanceof List<?> list) {
@@ -77,10 +91,7 @@ final class ParamReference {
                 throw new IllegalArgumentException("A param takes times and plus, not " + key);
             }
         }
-        Double value = params.get(String.valueOf(reference.get(PARAM)));
-        if (value == null) {
-            throw new IllegalArgumentException("Unknown param " + reference.get(PARAM));
-        }
+        double value = numberOf(String.valueOf(reference.get(PARAM)), params);
         Object times = reference.containsKey(TIMES) ? fill(reference.get(TIMES), params) : ProceduralValue.DEFAULT_TIMES;
         Object plus = reference.containsKey(PLUS) ? fill(reference.get(PLUS), params) : ProceduralValue.DEFAULT_PLUS;
         if (plus instanceof Number added) {

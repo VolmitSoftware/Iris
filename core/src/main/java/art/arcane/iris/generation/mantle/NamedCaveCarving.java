@@ -18,11 +18,15 @@ import art.arcane.volmlib.util.matter.MatterCavern;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -96,6 +100,8 @@ final class NamedCaveCarving {
             int side = 16 + 2 * terrain.margin;
             List<List<IrisCave>> field = new ArrayList<>(side * side);
             IrisBiome[] hosts = new IrisBiome[256];
+            Hosts key = null;
+            List<IrisCave> caves = null;
             for (int index = 0; index < side * side; index++) {
                 int dx = index / side - terrain.margin, dz = index % side - terrain.margin;
                 IrisBiome underground = terrain.underground[index];
@@ -105,9 +111,13 @@ final class NamedCaveCarving {
                     if (resolved != null) underground = resolved;
                 }
                 if (dx >= 0 && dz >= 0 && dx < 16 && dz < 16) hosts[dx * 16 + dz] = underground;
-                Hosts key = new Hosts(terrain.regions[index], terrain.biomes[index], underground);
-                field.add(combinations.computeIfAbsent(key, h -> select(engine.getDimension(), h.region, h.surface, h.underground)));
+                if (key == null || !key.are(terrain.regions[index], terrain.biomes[index], underground)) {
+                    key = new Hosts(terrain.regions[index], terrain.biomes[index], underground);
+                    caves = combinations.computeIfAbsent(key, h -> select(engine.getDimension(), h.region, h.surface, h.underground));
+                }
+                field.add(caves);
             }
+            Set<String> everywhere = listedEverywhere(field);
             for (int c = 0; c < 256; c++) {
                 int index = ((c >> 4) + terrain.margin) * side + (c & 15) + terrain.margin;
                 var ordered = field.get(index);
@@ -116,7 +126,8 @@ final class NamedCaveCarving {
                     IrisCave cave = ordered.get(rank);
                     if (rank == ranks.size()) ranks.add(new LinkedHashMap<>());
                     Mask mask = ranks.get(rank).computeIfAbsent(cave.getLoadKey(), k -> new Mask(cave, new double[256]));
-                    mask.weights[c] = edgeWeight(field, index, terrain.margin, cave) * (terrain.landRoom == null ? 1D : terrain.landRoom[c]);
+                    double weight = everywhere.contains(cave.getLoadKey()) ? 1D : edgeWeight(field, index, terrain.margin, cave);
+                    mask.weights[c] = weight * (terrain.landRoom == null ? 1D : terrain.landRoom[c]);
                     if (underground != null) {
                         for (var local : underground.getCaveBindings().shapes()) {
                             if (local == cave) mask.cover[c] = underground.getCaveMinDepthBelowSurface();
@@ -145,6 +156,24 @@ final class NamedCaveCarving {
             }
         }
         pillars.values().forEach(standing -> standing.restore(sink));
+    }
+
+    /** Keys of the caves that every column lists. Those have no edge in this chunk to taper towards. */
+    static Set<String> listedEverywhere(List<List<IrisCave>> field) {
+        Set<String> shared = keysOf(field.getFirst());
+        Set<List<IrisCave>> seen = Collections.newSetFromMap(new IdentityHashMap<>());
+        List<IrisCave> last = field.getFirst();
+        for (List<IrisCave> caves : field) {
+            if (caves != last && seen.add(caves)) shared.retainAll(keysOf(caves));
+            last = caves;
+        }
+        return shared;
+    }
+
+    private static Set<String> keysOf(List<IrisCave> caves) {
+        Set<String> keys = new HashSet<>();
+        for (IrisCave cave : caves) keys.add(cave.getLoadKey());
+        return keys;
     }
 
     static double edgeWeight(List<List<IrisCave>> field, int index, int margin, IrisCave cave) {
@@ -176,7 +205,11 @@ final class NamedCaveCarving {
             return 31 * (31 * System.identityHashCode(region) + System.identityHashCode(surface)) + System.identityHashCode(underground);
         }
         @Override public boolean equals(Object other) {
-            return other instanceof Hosts h && region == h.region && surface == h.surface && underground == h.underground;
+            return other instanceof Hosts h && h.are(region, surface, underground);
+        }
+
+        private boolean are(IrisRegion region, IrisBiome surface, IrisBiome underground) {
+            return this.region == region && this.surface == surface && this.underground == underground;
         }
     }
 

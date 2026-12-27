@@ -23,10 +23,12 @@ import art.arcane.iris.generation.procedural.built.BlockForms;
 import art.arcane.iris.generation.procedural.built.BuildBlock;
 import art.arcane.iris.generation.procedural.built.BuildRole;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongIterator;
 
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 /** Turns the canvas into block data: each block takes its role's material, or the first of its rules that applies. */
 final class MaterialPainter {
@@ -34,7 +36,7 @@ final class MaterialPainter {
     private static final int[][] SIDES = {{1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1}};
 
     private final PartCanvas canvas;
-    private final Map<Integer, ProceduralMaterial> materialByRole = new HashMap<>();
+    private final Int2ObjectOpenHashMap<ProceduralMaterial> materialByRole = new Int2ObjectOpenHashMap<>();
     private final ProceduralMaterial fallback;
     private final ObjectBuilder blocks;
     private final long paletteSeed;
@@ -53,29 +55,32 @@ final class MaterialPainter {
         }
         int lowest = Integer.MAX_VALUE;
         int highest = Integer.MIN_VALUE;
-        for (long key : canvas.cells().keySet()) {
-            lowest = Math.min(lowest, PartCanvas.y(key));
-            highest = Math.max(highest, PartCanvas.y(key));
+        for (LongIterator keys = canvas.cells().keySet().iterator(); keys.hasNext(); ) {
+            int y = PartCanvas.y(keys.nextLong());
+            lowest = Math.min(lowest, y);
+            highest = Math.max(highest, y);
         }
         this.lowestY = lowest;
         this.heightSpan = Math.max(1, highest - lowest);
     }
 
     /** The block of every claimed position, leaving out those a rule turned to air. */
-    Map<Long, NativeBlockState> paint() {
-        Map<Long, NativeBlockState> painted = new HashMap<>();
-        for (Map.Entry<Long, PartCanvas.Cell> entry : canvas.cells().entrySet()) {
-            NativeBlockState state = blockFor(entry.getKey(), entry.getValue());
+    Long2ObjectOpenHashMap<NativeBlockState> paint() {
+        Long2ObjectOpenHashMap<NativeBlockState> painted = new Long2ObjectOpenHashMap<>(canvas.cells().size());
+        for (Long2ObjectMap.Entry<PartCanvas.Cell> entry : canvas.cells().long2ObjectEntrySet()) {
+            long key = entry.getLongKey();
+            NativeBlockState state = blockFor(key, entry.getValue());
             if (state != null && !blocks.isAir(state)) {
-                painted.put(entry.getKey(), state);
+                painted.put(key, state);
             }
         }
         return painted;
     }
 
     private NativeBlockState blockFor(long key, PartCanvas.Cell cell) {
-        if (canvas.kept(key) != null) {
-            return canvas.kept(key);
+        NativeBlockState kept = canvas.kept(key);
+        if (kept != null) {
+            return kept;
         }
         BuildBlock built = canvas.built(key);
         ProceduralMaterial material = materialByRole.get(cell.role());

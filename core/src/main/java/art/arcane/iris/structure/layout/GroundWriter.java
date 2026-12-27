@@ -63,15 +63,36 @@ public final class GroundWriter {
 
     /** @param seed seeds the palettes' noise; the same for every site of a world keeps their noise cached */
     public static void write(IrisData data, GroundWorks works, LayoutTerrain terrain, GroundSpace space, long seed) {
+        LayoutBounds bounds = works.bounds();
+        if (bounds != null) {
+            write(data, works, terrain, space, seed, bounds);
+        }
+    }
+
+    /** Writes only the columns inside the bounds. No column looks at a block of another, so a site may be written in parts. */
+    public static void write(IrisData data, GroundWorks works, LayoutTerrain terrain, GroundSpace space, long seed, LayoutBounds part) {
         GroundWriter writer = new GroundWriter(data, works, terrain, space, seed);
-        works.forEach((key, column) -> writer.shape(GroundWorks.x(key), GroundWorks.z(key), column));
-        works.forEach((key, column) -> {
-            if (column.fence() != null) {
-                writer.fence(GroundWorks.x(key), GroundWorks.z(key), column);
+        for (int x = part.minX(); x <= part.maxX(); x++) {
+            for (int z = part.minZ(); z <= part.maxZ(); z++) {
+                writer.write(x, z);
             }
-        });
-        works.forEachRaised((key, runs) -> runs.forEach(run -> writer.raise(GroundWorks.x(key), GroundWorks.z(key), run)));
-        works.forEachKept((x, y, z) -> space.finish(x, y, z, GroundFinish.KEPT));
+        }
+    }
+
+    private void write(int x, int z) {
+        GroundColumn column = works.at(x, z);
+        if (column != null) {
+            shape(x, z, column);
+            if (column.fence() != null) {
+                fence(x, z, column);
+            }
+        }
+        for (GroundRun run : works.raised(x, z)) {
+            raise(x, z, run);
+        }
+        if (works.isKept(x, z)) {
+            space.finish(x, works.keptY(), z, GroundFinish.KEPT);
+        }
     }
 
     private void shape(int x, int z, GroundColumn column) {

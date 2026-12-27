@@ -5,6 +5,8 @@ import art.arcane.iris.generation.context.ChunkContext;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.GenerationClosedException;
 import art.arcane.iris.generation.runtime.IrisComplex;
+import art.arcane.iris.generation.runtime.SeedManager;
+import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.spi.IrisPlatforms;
@@ -16,7 +18,7 @@ import art.arcane.iris.structure.placement.IrisStructure;
 import art.arcane.iris.structure.placement.IrisStructureLocator;
 import art.arcane.iris.structure.placement.IrisStructurePlacement;
 import art.arcane.iris.structure.placement.PlacedStructurePiece;
-import art.arcane.iris.structure.placement.StructurePlacementScope;
+import art.arcane.iris.structure.placement.StructureDistribution;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.math.RNG;
@@ -48,6 +50,7 @@ public class IrisStructureReplacementFailureTest {
 
     private final List<String> warnings = new ArrayList<>();
     private IrisSettings previousSettings;
+    private EngineMantle engineMantle;
     private IrisStructureComponent component;
     private Engine engine;
     private MantleWriter writer;
@@ -66,7 +69,7 @@ public class IrisStructureReplacementFailureTest {
             return null;
         }).when(platform).log(any(LogLevel.class), any(String.class));
         IrisPlatforms.bind(platform);
-        EngineMantle engineMantle = mock(EngineMantle.class);
+        engineMantle = mock(EngineMantle.class);
         engine = mock(Engine.class);
         IrisComplex complex = mock(IrisComplex.class);
         when(complex.allowsNewGenerationChunk(anyInt(), anyInt())).thenReturn(true);
@@ -94,8 +97,8 @@ public class IrisStructureReplacementFailureTest {
         when(rejected.place(anyInt(), anyInt(), anyInt(), any(), any(), any(), any(), any(), any())).thenReturn(-1);
         IrisStructure structure = structure("test:rejected-city");
 
-        assertEquals(3, component.placePieces(writer, replacement(), structure, pieces(rejected, 3), new RNG(1L)));
-        assertEquals(3, component.placePieces(writer, replacement(), structure, pieces(rejected, 3), new RNG(2L)));
+        assertEquals(3, failures(replacement(), structure, pieces(rejected, 3)));
+        assertEquals(3, failures(replacement(), structure, pieces(rejected, 3)));
 
         assertEquals(warnings.toString(), 1, warnings.size());
         assertTrue(warnings.getFirst(), warnings.getFirst().contains("test:rejected-city"));
@@ -106,8 +109,8 @@ public class IrisStructureReplacementFailureTest {
         IrisObject rejected = object("objects/rejected");
         when(rejected.place(anyInt(), anyInt(), anyInt(), any(), any(), any(), any(), any(), any())).thenReturn(-1);
 
-        assertEquals(1, component.placePieces(writer, new IrisStructurePlacement(), structure("test:quiet-city"),
-                pieces(rejected, 1), new RNG(1L)));
+        assertEquals(1, failures(new IrisStructurePlacement(), structure("test:quiet-city"),
+                pieces(rejected, 1)));
 
         assertEquals(List.of(), warnings);
     }
@@ -125,7 +128,7 @@ public class IrisStructureReplacementFailureTest {
         pieces.addAll(pieces(alsoBroken, 1));
         pieces.addAll(pieces(sound, 1));
 
-        assertEquals(2, component.placePieces(writer, replacement(), structure("test:broken-city"), pieces, new RNG(1L)));
+        assertEquals(2, failures(replacement(), structure("test:broken-city"), pieces));
 
         assertEquals(warnings.toString(), 1, warnings.size());
         verify(sound, times(1)).place(anyInt(), anyInt(), anyInt(), any(), any(), any(), any(), any(), any());
@@ -137,20 +140,16 @@ public class IrisStructureReplacementFailureTest {
         GenerationClosedException closed = new GenerationClosedException("router closed");
         when(broken.place(anyInt(), anyInt(), anyInt(), any(), any(), any(), any(), any(), any())).thenThrow(closed);
 
-        assertSame(closed, assertThrows(GenerationClosedException.class, () -> component.placePieces(writer, replacement(),
-                structure("test:closed-city"), pieces(broken, 1), new RNG(1L))));
+        assertSame(closed, assertThrows(GenerationClosedException.class, () -> failures(replacement(),
+                structure("test:closed-city"), pieces(broken, 1))));
     }
 
     @Test
     public void aThrowingReplacementLeavesTheChunkGeneratingWithOneWarning() {
-        IrisStructurePlacement placement = replacement();
-        placement.getStructures().add("test:failing-city");
-        try (MockedStatic<StructurePlacementScope> scope = mockStatic(StructurePlacementScope.class);
-             MockedStatic<IrisStructureLocator> locator = mockStatic(IrisStructureLocator.class)) {
-            scope.when(() -> StructurePlacementScope.startsAt(any(), anyInt(), anyInt(), any()))
-                    .thenReturn(new KList<>(placement));
-            locator.when(() -> IrisStructureLocator.resolvePlacement(any(), any(), anyInt(), anyInt()))
-                    .thenThrow(new IllegalStateException("no viable graph"));
+        everywhere("test:failing-city");
+        try (MockedStatic<IrisStructureLocator> locator = mockStatic(IrisStructureLocator.class)) {
+            locator.when(() -> IrisStructureLocator.siteGround(any(), any(), anyInt(), anyInt())).thenThrow(new IllegalStateException("no viable graph"));
+            locator.when(() -> IrisStructureLocator.resolvePlacement(any(), any(), anyInt(), anyInt())).thenThrow(new IllegalStateException("no viable graph"));
 
             component.generateLayer(writer, 4, -3, context);
             component.generateLayer(writer, 5, -3, context);
@@ -161,18 +160,34 @@ public class IrisStructureReplacementFailureTest {
 
     @Test
     public void anEngineFailureFromAReplacementEscapes() {
-        IrisStructurePlacement placement = replacement();
-        placement.getStructures().add("test:closed-city");
+        everywhere("test:closed-city");
         GenerationClosedException closed = new GenerationClosedException("router closed");
-        try (MockedStatic<StructurePlacementScope> scope = mockStatic(StructurePlacementScope.class);
-             MockedStatic<IrisStructureLocator> locator = mockStatic(IrisStructureLocator.class)) {
-            scope.when(() -> StructurePlacementScope.startsAt(any(), anyInt(), anyInt(), any()))
-                    .thenReturn(new KList<>(placement));
+        try (MockedStatic<IrisStructureLocator> locator = mockStatic(IrisStructureLocator.class)) {
+            locator.when(() -> IrisStructureLocator.siteGround(any(), any(), anyInt(), anyInt())).thenThrow(new IllegalStateException("no viable graph"));
             locator.when(() -> IrisStructureLocator.resolvePlacement(any(), any(), anyInt(), anyInt())).thenThrow(closed);
 
             assertSame(closed, assertThrows(GenerationClosedException.class,
                     () -> component.generateLayer(writer, 4, -3, context)));
         }
+    }
+
+    /** The structure starts in every chunk. */
+    private void everywhere(String key) {
+        IrisStructurePlacement placement = replacement().setDistribution(StructureDistribution.DENSITY).setDensity(1D);
+        placement.setStructures(new KList<>(key));
+        IrisDimension dimension = new IrisDimension();
+        dimension.setStructures(new KList<>(placement));
+        when(engine.getDimension()).thenReturn(dimension);
+        when(engine.getAllBiomes()).thenReturn(new KList<>());
+        SeedManager seeds = mock(SeedManager.class);
+        when(engine.getSeedManager()).thenReturn(seeds);
+        IrisStructure structure = structure(key);
+        structure.setMaxSizeChunks(1);
+        when(engineMantle.getData().load(IrisStructure.class, key, false)).thenReturn(structure);
+    }
+
+    private int failures(IrisStructurePlacement placement, IrisStructure structure, KList<PlacedStructurePiece> pieces) {
+        return StructureWork.Pieces.record(engineMantle, placement, structure, pieces, new RNG(1L)).failed();
     }
 
     private static IrisStructurePlacement replacement() {

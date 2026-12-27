@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.LongSupplier;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 /**
  * The CPU time of generation by stage, and by the chunk whose work it was no matter which chunk asked for it. It only
@@ -38,8 +39,8 @@ public final class GenerationMeter {
     }
 
     /** Starts work that every chunk close enough to the given one shares. */
-    public static Section plan(int chunkX, int chunkZ, int reachChunks) {
-        return ENABLED ? PROCESS.openPlan(chunkX, chunkZ, reachChunks) : null;
+    public static Section plan(Stage stage, int chunkX, int chunkZ, int reachChunks) {
+        return ENABLED ? PROCESS.openPlan(stage, chunkX, chunkZ, reachChunks) : null;
     }
 
     /** Starts work that belongs to no chunk of its own. */
@@ -70,9 +71,9 @@ public final class GenerationMeter {
         return own;
     }
 
-    Section openPlan(int chunkX, int chunkZ, int reachChunks) {
+    Section openPlan(Stage stage, int chunkX, int chunkZ, int reachChunks) {
         Track own = track.get();
-        own.plan(new Chunk(chunkX, chunkZ), reachChunks);
+        own.plan(new Plan(stage, new Chunk(chunkX, chunkZ)), reachChunks);
         return own;
     }
 
@@ -113,7 +114,7 @@ public final class GenerationMeter {
     Reading take() {
         Map<Chunk, long[]> chunks = new HashMap<>();
         Map<Part, Cost> parts = new HashMap<>();
-        Map<Chunk, Integer> plans = new HashMap<>();
+        Map<Plan, Integer> plans = new HashMap<>();
         for (Track each : tracks) {
             each.drain(chunks, parts, plans);
         }
@@ -143,6 +144,7 @@ public final class GenerationMeter {
         FLOATING_OBJECTS("Objects"),
         STRUCTURES("Structures"),
         STRUCTURE_PLANS("Structures"),
+        STRUCTURE_PIECES("Structures"),
         DECORATORS("Decorators"),
         PLACEMENT("Placement"),
         LOADING("Loading"),
@@ -167,6 +169,10 @@ public final class GenerationMeter {
     public record Chunk(int x, int z) {
     }
 
+    /** Work for the chunk that many around it share. */
+    public record Plan(Stage stage, Chunk chunk) {
+    }
+
     /** An object or structure of a pack. */
     public record Part(Stage stage, String name) {
     }
@@ -179,9 +185,9 @@ public final class GenerationMeter {
 
     /**
      * @param chunks the nanoseconds of every chunk, in the order of the stages, and -1 for a stage that did not run
-     * @param plans  how many chunks around each planned one shared its {@link Stage#STRUCTURE_PLANS}
+     * @param plans  how many chunks around each planned one shared it
      */
-    public record Reading(Map<Chunk, long[]> chunks, Map<Part, Cost> parts, Map<Chunk, Integer> plans) {
+    public record Reading(Map<Chunk, long[]> chunks, Map<Part, Cost> parts, Map<Plan, Integer> plans) {
         public boolean ran(int chunkX, int chunkZ, Stage stage) {
             long[] stages = chunks.get(new Chunk(chunkX, chunkZ));
             return stages != null && stages[stage.ordinal()] >= 0L;
@@ -191,6 +197,28 @@ public final class GenerationMeter {
             long[] stages = chunks.get(new Chunk(chunkX, chunkZ));
             return stages == null ? 0L : Math.max(0L, stages[stage.ordinal()]);
         }
+
+        /** Every kind of work with its share of all the time in percent, the largest first; empty when nothing was counted. */
+        public String shares() {
+            Map<String, Long> spent = new HashMap<>();
+            for (long[] stages : chunks.values()) {
+                for (Stage stage : STAGES) {
+                    spent.merge(stage.title(), Math.max(0L, stages[stage.ordinal()]), Long::sum);
+                }
+            }
+            // The time of every other part is in its chunk already.
+            parts.forEach((part, cost) -> {
+                if (part.stage() == Stage.LOADING || part.stage() == Stage.WATER_PLANS) {
+                    spent.merge(part.stage().title(), cost.nanos(), Long::sum);
+                }
+            });
+            double total = Math.max(1L, spent.values().stream().mapToLong(Long::longValue).sum());
+            return spent.entrySet().stream()
+                    .filter(entry -> entry.getValue() > 0L)
+                    .sorted(Map.Entry.<String, Long>comparingByValue().reversed().thenComparing(Map.Entry.comparingByKey()))
+                    .map(entry -> entry.getKey() + " " + Math.round(entry.getValue() * 100D / total) + "%")
+                    .collect(Collectors.joining(", "));
+        }
     }
 
     /** The open sections of one thread. Only a reading comes from another one. */
@@ -198,7 +226,7 @@ public final class GenerationMeter {
         private final LongSupplier clock;
         private Map<Chunk, long[]> chunks = new HashMap<>();
         private Map<Part, Cost> parts = new HashMap<>();
-        private Map<Chunk, Integer> plans = new HashMap<>();
+        private Map<Plan, Integer> plans = new HashMap<>();
         private Stage[] stages = new Stage[16];
         private Chunk[] places = new Chunk[16];
         private Part[] names = new Part[16];
@@ -215,9 +243,9 @@ public final class GenerationMeter {
             return depth == 0 ? null : places[depth - 1];
         }
 
-        private synchronized void plan(Chunk chunk, int reachChunks) {
-            plans.merge(chunk, reachChunks, Math::max);
-            push(Stage.STRUCTURE_PLANS, chunk, null, 1);
+        private synchronized void plan(Plan plan, int reachChunks) {
+            plans.merge(plan, reachChunks, Math::max);
+            push(plan.stage(), plan.chunk(), null, 1);
         }
 
         private synchronized void push(Stage stage, Chunk chunk, Part part, int count) {
@@ -271,10 +299,10 @@ public final class GenerationMeter {
             spent[stage.ordinal()] = Math.max(0L, spent[stage.ordinal()]) + nanos;
         }
 
-        private synchronized void drain(Map<Chunk, long[]> allChunks, Map<Part, Cost> allParts, Map<Chunk, Integer> allPlans) {
+        private synchronized void drain(Map<Chunk, long[]> allChunks, Map<Part, Cost> allParts, Map<Plan, Integer> allPlans) {
             chunks.forEach((chunk, nanos) -> allChunks.merge(chunk, nanos, Track::sum));
             parts.forEach((part, cost) -> allParts.merge(part, cost, Cost::plus));
-            plans.forEach((chunk, reach) -> allPlans.merge(chunk, reach, Math::max));
+            plans.forEach((plan, reach) -> allPlans.merge(plan, reach, Math::max));
             chunks = new HashMap<>();
             parts = new HashMap<>();
             plans = new HashMap<>();

@@ -408,6 +408,7 @@ final class WallTrace {
                 distances[along][across] = Math.hypot(along, across);
             }
         }
+        int[] along = alongRows(taken, reach);
         for (int x = area.minX(); x <= area.maxX(); x++) {
             for (int z = area.minZ(); z <= area.maxZ(); z++) {
                 double out = nearest.out(x, z);
@@ -415,11 +416,9 @@ final class WallTrace {
                     continue;
                 }
                 double away = Double.MAX_VALUE;
-                for (int besideX = Math.max(area.minX(), x - reach); besideX <= Math.min(area.maxX(), x + reach); besideX++) {
-                    for (int besideZ = Math.max(area.minZ(), z - reach); besideZ <= Math.min(area.maxZ(), z + reach); besideZ++) {
-                        if (taken[index(besideX, besideZ)] != FREE) {
-                            away = Math.min(away, distances[Math.abs(besideX - x)][Math.abs(besideZ - z)]);
-                        }
+                for (int beside = Math.max(area.minX(), x - reach); beside <= Math.min(area.maxX(), x + reach); beside++) {
+                    if (along[index(beside, z)] <= reach) {
+                        away = Math.min(away, distances[Math.abs(beside - x)][along[index(beside, z)]]);
                     }
                 }
                 if (away > BERM + 0.5D && away <= reach + 0.5D) {
@@ -428,6 +427,19 @@ final class WallTrace {
                 }
             }
         }
+    }
+
+    /** How far every column is from the nearest taken one with the same x, or more than {@code reach}. */
+    private int[] alongRows(byte[] taken, int reach) {
+        int[] along = new int[taken.length];
+        int depth = area.depth();
+        for (int index = 0; index < taken.length; index++) {
+            along[index] = taken[index] != FREE ? 0 : index % depth == 0 ? reach + 1 : Math.min(reach + 1, along[index - 1] + 1);
+        }
+        for (int index = taken.length - 1; index >= 0; index--) {
+            along[index] = index % depth == depth - 1 ? along[index] : Math.min(along[index], along[index + 1] + 1);
+        }
+        return along;
     }
 
     private int index(int x, int z) {

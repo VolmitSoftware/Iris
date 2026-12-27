@@ -35,8 +35,7 @@ final class ObjectSourcePlan {
     private static final int CANOPY_BIT = 1 << 9;
     private static final int ENTERS_WATER_BIT = 1 << 10;
     private static final int FORCED_BIT = 1 << 11;
-    private static final int COVERED_BIT = 1 << 12;
-    private static final int Y_SHIFT = 13;
+    private static final int Y_SHIFT = 12;
     private static final int MAXIMUM_Y = (1 << (31 - Y_SHIFT)) - 1;
 
     private final long[] destinations;
@@ -94,7 +93,6 @@ final class ObjectSourcePlan {
                 throw new IllegalArgumentException("Object mutation height is outside the plan range: " + y);
             }
             cells[position] = (y << Y_SHIFT) | (log.custom(logged) ? CUSTOM_BIT : 0) | (log.canopy(logged) ? CANOPY_BIT : 0)
-                    | (log.covered(logged) ? COVERED_BIT : 0)
                     | waterBits(log.waterRule(logged)) | ((log.z(logged) & 15) << 4) | (log.x(logged) & 15);
             valueIndexes[position] = table.indexOf(log.value(logged));
         }
@@ -246,10 +244,6 @@ final class ObjectSourcePlan {
         return (cell & CANOPY_BIT) != 0;
     }
 
-    static boolean isCovered(int cell) {
-        return (cell & COVERED_BIT) != 0;
-    }
-
     static ObjectWaterRule waterRule(int cell) {
         if ((cell & FORCED_BIT) != 0) {
             return ObjectWaterRule.FORCED;
@@ -329,9 +323,7 @@ final class ObjectSourcePlan {
     private List<ObjectDestinationTransaction.Mutation> decode(int chunkX, int chunkZ, int start, int length) {
         List<ObjectDestinationTransaction.Mutation> decoded = new ArrayList<>(length);
         for (int index = start; index < start + length; index++) {
-            if (!isCovered(cells[index])) {
-                decoded.add(mutationAt(chunkX, chunkZ, index));
-            }
+            decoded.add(mutationAt(chunkX, chunkZ, index));
         }
         return List.copyOf(decoded);
     }
@@ -405,18 +397,30 @@ final class ObjectSourcePlan {
         return value == null ? 0L : 48L + 2L * value.length();
     }
 
-    private static final class ValueTable {
+    static final class ValueTable {
         private final ArrayList<Object> values = new ArrayList<>();
         private final Object2IntOpenHashMap<Object> equalValues = new Object2IntOpenHashMap<>();
         private final Reference2IntOpenHashMap<Object> identityValues = new Reference2IntOpenHashMap<>();
         private long payloadBytes;
 
-        private ValueTable() {
+        ValueTable() {
             equalValues.defaultReturnValue(-1);
             identityValues.defaultReturnValue(-1);
         }
 
-        private int indexOf(Object value) {
+        Object get(int index) {
+            return values.get(index);
+        }
+
+        int size() {
+            return values.size();
+        }
+
+        long payloadBytes() {
+            return payloadBytes;
+        }
+
+        int indexOf(Object value) {
             boolean byValue = value instanceof String || value instanceof TreeBlockMaterial;
             int index = byValue ? equalValues.getInt(value) : identityValues.getInt(value);
             if (index >= 0) {
@@ -424,7 +428,7 @@ final class ObjectSourcePlan {
             }
             index = values.size();
             values.add(value);
-            payloadBytes += payloadBytes(value);
+            payloadBytes += ObjectSourcePlan.payloadBytes(value);
             if (byValue) {
                 equalValues.put(value, index);
             } else {

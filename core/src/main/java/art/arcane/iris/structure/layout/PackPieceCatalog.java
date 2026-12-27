@@ -18,6 +18,7 @@
 
 package art.arcane.iris.structure.layout;
 
+import art.arcane.iris.generation.block.VectorMap;
 import art.arcane.iris.generation.geometry.IrisBlockVector;
 import art.arcane.iris.generation.procedural.ProceduralInputs;
 import art.arcane.iris.generation.procedural.ProceduralObjectCatalog;
@@ -92,6 +93,21 @@ public final class PackPieceCatalog implements PieceCatalog {
         return known;
     }
 
+    @Override
+    public PieceOutline outline(PlannedPiece piece) {
+        IrisObject object = PieceBaker.object(data, piece);
+        if (object == null) {
+            return PieceOutline.NONE;
+        }
+        PieceOutline outline = PieceOutline.of(PieceBaker.place(object, piece), piece.plot());
+        PieceDoor door = PieceDoor.front(doors(piece.key()), 1 - piece.y());
+        if (door != null) {
+            PieceDoor way = door.turned(piece.front()).movedOut(1);
+            outline.levelBefore(piece.x() + way.middleX(), piece.z() + way.middleZ(), way.side().stepX(), way.side().stepZ(), piece.plot());
+        }
+        return outline;
+    }
+
     private List<PieceDoor> listed(String key) {
         PieceSize size = ProceduralObjectCatalog.isProceduralKey(key) ? null : size(key);
         IrisObjectDoors list = size == null || data.getDoorsLoader() == null ? null : data.getDoorsLoader().load(key, false);
@@ -135,11 +151,12 @@ public final class PackPieceCatalog implements PieceCatalog {
         for (IrisObject variant : variants) {
             ObjectDetails details = variant.getDetails();
             IrisBlockVector origin = PieceBaker.origin(variant);
-            for (IrisBlockVector block : variant.getBlocks().keys()) {
-                sideways = Math.max(sideways, Math.abs(block.getBlockX() - origin.getBlockX()));
-                endways = Math.max(endways, Math.abs(block.getBlockZ() - origin.getBlockZ()));
-                highest = Math.max(highest, block.getBlockY() - origin.getBlockY());
-                lowest = Math.min(lowest, block.getBlockY() - origin.getBlockY());
+            if (!variant.getBlocks().isEmpty()) {
+                VectorMap.Box blocks = variant.getBlocks().box();
+                sideways = Math.max(sideways, Math.max(origin.getBlockX() - blocks.minX(), blocks.maxX() - origin.getBlockX()));
+                endways = Math.max(endways, Math.max(origin.getBlockZ() - blocks.minZ(), blocks.maxZ() - origin.getBlockZ()));
+                highest = Math.max(highest, blocks.maxY() - origin.getBlockY());
+                lowest = Math.min(lowest, blocks.minY() - origin.getBlockY());
                 any = true;
             }
             if (details != null) {

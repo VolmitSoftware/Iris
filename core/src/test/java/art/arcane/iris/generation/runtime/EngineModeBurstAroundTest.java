@@ -144,12 +144,18 @@ public class EngineModeBurstAroundTest {
     }
 
     @Test
-    public void aParallelFailureSurfacesAfterTheInlineStageFinished() {
+    public void aParallelFailureSurfacesOnceTheInlineStageFinished() {
         EngineMode mode = mode();
         ChunkContext context = mock(ChunkContext.class);
-        List<String> completed = new CopyOnWriteArrayList<>();
-        EngineStage inline = (x, z, blocks, biomes, multicore, ctx) -> completed.add("inline");
+        AtomicInteger running = new AtomicInteger();
+        CountDownLatch failingStarted = new CountDownLatch(1);
+        EngineStage inline = (x, z, blocks, biomes, multicore, ctx) -> {
+            running.incrementAndGet();
+            await(failingStarted);
+            running.decrementAndGet();
+        };
         EngineStage failing = (x, z, blocks, biomes, multicore, ctx) -> {
+            failingStarted.countDown();
             throw new IllegalStateException("boom");
         };
 
@@ -157,6 +163,6 @@ public class EngineModeBurstAroundTest {
                 () -> mode.burstAround(inline, failing).generate(0, 0, null, null, true, context));
 
         assertEquals("boom", failure.getMessage());
-        assertEquals(List.of("inline"), completed);
+        assertEquals(0, running.get());
     }
 }

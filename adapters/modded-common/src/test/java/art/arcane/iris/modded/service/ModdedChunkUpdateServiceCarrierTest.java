@@ -44,6 +44,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -124,6 +125,7 @@ public class ModdedChunkUpdateServiceCarrierTest {
         when(serverLevel.getBlockState(any(BlockPos.class))).thenReturn(Blocks.STONE.defaultBlockState());
         NativeWorld level = mock(NativeWorld.class);
         when(level.name()).thenReturn("example:carriers");
+        when(level.isChunkLoaded(anyInt(), anyInt())).thenReturn(true);
         when(level.minHeight()).thenReturn(-64);
         when(level.maxHeight()).thenReturn(320);
         when(level.nativeHandle()).thenReturn(serverLevel);

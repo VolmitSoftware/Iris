@@ -58,9 +58,12 @@ import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.Arrays;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -396,6 +399,7 @@ public class ResourceLoader<T extends IrisRegistrant> implements MeteredCache {
     }
 
     public KList<T> loadAll(String[] s) {
+        loadTogether(Arrays.asList(s));
         KList<T> m = new KList<>();
 
         for (String i : s) {
@@ -407,6 +411,21 @@ public class ResourceLoader<T extends IrisRegistrant> implements MeteredCache {
         }
 
         return m;
+    }
+
+    /** Reads the files that are not read yet side by side, for a caller that then asks for them one after the other. */
+    public void loadTogether(Collection<String> keys) {
+        List<String> missing = keys.stream().distinct().filter(key -> key != null && !loadCache.contains(key)).toList();
+        if (missing.size() < 2) {
+            return;
+        }
+        missing.parallelStream().forEach(key -> {
+            try {
+                load(key);
+            } catch (RuntimeException ignored) {
+                // The file fails again where it is asked for.
+            }
+        });
     }
 
     public T load(String name) {

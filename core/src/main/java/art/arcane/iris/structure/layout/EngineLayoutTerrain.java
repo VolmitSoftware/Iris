@@ -18,6 +18,7 @@
 
 package art.arcane.iris.structure.layout;
 
+import art.arcane.iris.generation.cache.HeapBytes;
 import art.arcane.iris.generation.hydrology.underground.WaterCaveRasterizer;
 import art.arcane.iris.generation.stream.ProvisionalAnswerException;
 import art.arcane.iris.generation.mantle.CaveForecast;
@@ -29,24 +30,32 @@ import art.arcane.iris.generation.stream.ProvisionalSampling;
 import art.arcane.iris.generation.subterrain.SubterrainCell;
 import art.arcane.iris.generation.subterrain.SubterrainRasterizer;
 import art.arcane.iris.structure.placement.StructurePlacementScope;
-import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongCollection;
 
+import java.util.Arrays;
 import java.util.function.Predicate;
 
 /** The terrain an engine will generate. Each column is sampled once, so use one per plan; not safe to share between threads. */
 public final class EngineLayoutTerrain implements LayoutTerrain {
     /** Planned cave rooms and flooded caves are wider than this, so some of the blocks tell. */
     private static final int ROOM_STEP = 3;
+    private static final int CHUNK_COLUMNS = 256;
+    /** Ground lower than any world, so no column has it. */
+    private static final long UNKNOWN = Long.MIN_VALUE;
 
     private final Engine engine;
     /** Null under an outline of the water, which leaves the caves out. */
     private final CaveForecast caves;
     private final SuitedLand suited;
     private final int minHeight;
-    private final Long2LongOpenHashMap columns = new Long2LongOpenHashMap();
-    private final Long2ObjectOpenHashMap<WaterCaveRasterizer.Blocked> waterCaves = new Long2ObjectOpenHashMap<>();
+    /** The columns of every chunk by x and then z, {@link #UNKNOWN} where nobody has asked. */
+    private final Long2ObjectOpenHashMap<long[]> columns = new Long2ObjectOpenHashMap<>();
+    /** The chunk that was asked about last, which most questions stay in. */
+    private long lastChunk;
+    private long[] last;
+    /** By chunk. */
+    private final Long2ObjectOpenHashMap<CaveRooms> rooms = new Long2ObjectOpenHashMap<>();
 
     public EngineLayoutTerrain(Engine engine) {
         this(engine, new CaveForecast(engine), null);
@@ -59,7 +68,8 @@ public final class EngineLayoutTerrain implements LayoutTerrain {
     public EngineLayoutTerrain(Engine engine, CaveForecast caves, String structure) {
         this.engine = engine;
         this.caves = caves;
-        this.suited = structure == null ? null : new SuitedLand((x, z) -> StructurePlacementScope.suits(engine, structure, x, z));
+        this.suited = structure == null ? null : new SuitedLand((x, z) -> StructurePlacementScope.suits(engine, structure, x, z),
+                (x, z) -> StructurePlacementScope.reachesPastShore(engine, structure, x, z));
         this.minHeight = engine.getMinHeight();
     }
 
@@ -97,6 +107,11 @@ public final class EngineLayoutTerrain implements LayoutTerrain {
     @Override
     public boolean suits(int x, int z) {
         return suited == null || suited.at(x, z);
+    }
+
+    @Override
+    public boolean suitsEdge(int x, int z) {
+        return suited == null || suited.atEdge(x, z);
     }
 
     @Override
@@ -138,15 +153,17 @@ public final class EngineLayoutTerrain implements LayoutTerrain {
     }
 
     private boolean isTaken(LayoutBounds columns, int minY, int maxY, Predicate<SubterrainCell> takes) {
+        if (!hasRooms(columns)) {
+            return false;
+        }
         for (int x = columns.minX(); x < columns.maxX() + ROOM_STEP; x += ROOM_STEP) {
             for (int z = columns.minZ(); z < columns.maxZ() + ROOM_STEP; z += ROOM_STEP) {
                 int blockX = Math.min(x, columns.maxX());
                 int blockZ = Math.min(z, columns.maxZ());
-                WaterCaveRasterizer.Blocked water = waterCaves(blockX >> 4, blockZ >> 4);
-                boolean planned = !engine.subterrainAbsentInChunk(blockX >> 4, blockZ >> 4);
-                for (int y = minY; y < maxY + ROOM_STEP; y += ROOM_STEP) {
+                CaveRooms caves = rooms(blockX >> 4, blockZ >> 4);
+                for (int y = minY; y < maxY + ROOM_STEP && caves != CaveRooms.NONE; y += ROOM_STEP) {
                     int height = Math.min(y, maxY) - minHeight;
-                    if (water.at(blockX, height, blockZ) || planned && takes.test(engine.getSubterrainCell(blockX, height, blockZ))) {
+                    if (caves.water.at(blockX, height, blockZ) || caves.planned && takes.test(engine.getSubterrainCell(blockX, height, blockZ))) {
                         return true;
                     }
                 }
@@ -155,27 +172,60 @@ public final class EngineLayoutTerrain implements LayoutTerrain {
         return false;
     }
 
-    private WaterCaveRasterizer.Blocked waterCaves(int chunkX, int chunkZ) {
-        long key = GroundWorks.key(chunkX, chunkZ);
-        WaterCaveRasterizer.Blocked blocked = waterCaves.get(key);
-        if (blocked == null) {
-            IrisComplex complex = engine.getComplex();
-            boolean known = caves != null && complex != null && !complex.isPlatformMainThread();
-            if (!known) {
-                ProvisionalSampling.mark();
+    private boolean hasRooms(LayoutBounds columns) {
+        for (int chunkX = columns.minX() >> 4; chunkX <= columns.maxX() >> 4; chunkX++) {
+            for (int chunkZ = columns.minZ() >> 4; chunkZ <= columns.maxZ() >> 4; chunkZ++) {
+                if (rooms(chunkX, chunkZ) != CaveRooms.NONE) {
+                    return true;
+                }
             }
-            blocked = known ? MantleHydrologyComponent.waterCaveBlocks(complex, chunkX, chunkZ, minHeight) : (x, y, z) -> false;
-            waterCaves.put(key, blocked);
         }
-        return blocked;
+        return false;
+    }
+
+    private CaveRooms rooms(int chunkX, int chunkZ) {
+        long key = GroundWorks.key(chunkX, chunkZ);
+        CaveRooms known = rooms.get(key);
+        if (known == null) {
+            WaterCaveRasterizer.Blocked water = waterCaves(chunkX, chunkZ);
+            boolean planned = !engine.subterrainAbsentInChunk(chunkX, chunkZ);
+            known = planned || water != WaterCaveRasterizer.Blocked.NOWHERE ? new CaveRooms(water, planned) : CaveRooms.NONE;
+            rooms.put(key, known);
+        }
+        return known;
+    }
+
+    private WaterCaveRasterizer.Blocked waterCaves(int chunkX, int chunkZ) {
+        IrisComplex complex = engine.getComplex();
+        if (caves == null || complex == null || complex.isPlatformMainThread()) {
+            ProvisionalSampling.mark();
+            return WaterCaveRasterizer.Blocked.NOWHERE;
+        }
+        return MantleHydrologyComponent.waterCaveBlocks(complex, chunkX, chunkZ, minHeight);
     }
 
     /** The ground in the upper half, the water surface in the lower. */
     private long column(int x, int z) {
-        long key = GroundWorks.key(x, z);
-        if (columns.containsKey(key)) {
-            return columns.get(key);
+        long chunk = GroundWorks.key(x >> 4, z >> 4);
+        if (last == null || chunk != lastChunk) {
+            last = columns.computeIfAbsent(chunk, ignored -> unknownColumns());
+            lastChunk = chunk;
         }
+        long[] known = last;
+        int index = (x & 15) << 4 | z & 15;
+        if (known[index] == UNKNOWN) {
+            known[index] = sampled(x, z);
+        }
+        return known[index];
+    }
+
+    private static long[] unknownColumns() {
+        long[] unknown = new long[CHUNK_COLUMNS];
+        Arrays.fill(unknown, UNKNOWN);
+        return unknown;
+    }
+
+    private long sampled(int x, int z) {
         IrisComplex complex = engine.getComplex();
         long revision = ProvisionalSampling.revision();
         int ground = Engine.hostHeight(engine, x, z, true);
@@ -184,9 +234,12 @@ public final class EngineLayoutTerrain implements LayoutTerrain {
             throw new ProvisionalAnswerException("The ground at " + x + "," + z
                     + " read a provisional answer; layouts are only planned on final terrain.");
         }
-        long column = (long) (ground + minHeight) << 32 | (head > ground ? head + minHeight : DRY) & 0xFFFFFFFFL;
-        columns.put(key, column);
-        return column;
+        return (long) (ground + minHeight) << 32 | (head > ground ? head + minHeight : DRY) & 0xFFFFFFFFL;
+    }
+
+    /** About how much memory the sampled columns take. */
+    public long heapBytes() {
+        return columns.size() * HeapBytes.longs(CHUNK_COLUMNS);
     }
 
     private int waterHead(IrisComplex complex, int x, int z) {
@@ -195,5 +248,10 @@ public final class EngineLayoutTerrain implements LayoutTerrain {
             return mantle.getFluidHeight(x, z);
         }
         return complex == null ? engine.getDimension().getFluidHeight() : (int) Math.round(complex.getWaterHeadStream().getDouble(x, z));
+    }
+
+    /** @param planned whether the pack may have a cave room in the chunk */
+    private record CaveRooms(WaterCaveRasterizer.Blocked water, boolean planned) {
+        private static final CaveRooms NONE = new CaveRooms(WaterCaveRasterizer.Blocked.NOWHERE, false);
     }
 }

@@ -5,18 +5,18 @@ import art.arcane.iris.world.storage.Durability;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
-import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
 
 import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
-import java.io.RandomAccessFile;
 import java.nio.channels.FileChannel;
 import java.nio.ByteBuffer;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -38,16 +38,10 @@ import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.AdditionalAnswers.delegatesTo;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.withSettings;
 
 public class SavedBiomeStoreWriteTest {
     @Rule
@@ -72,25 +66,17 @@ public class SavedBiomeStoreWriteTest {
     }
 
     @Test
-    public void relaxedDurabilityPreservesRecordsWithoutForcingEachAppend() throws Exception {
+    public void relaxedDurabilityPreservesRecordsWithoutForcingThem() throws Exception {
         String previousMode = System.getProperty(Durability.MODE_PROPERTY);
         Path root = temporaryFolder.newFolder().toPath();
         SavedBiomeStore store = SavedBiomeStore.open(root);
         store.claimAndPersist(chunk(0, 3L));
-        try {
+        store.sync();
+        AtomicInteger forces = new AtomicInteger();
+        try (MockedStatic<FileChannel> ignored = regionChannels(root, countingForces(forces))) {
             System.setProperty(Durability.MODE_PROPERTY, "relaxed");
-            try (RandomAccessFile actual = new RandomAccessFile(regionPath(root).toFile(), "rw")) {
-                FileChannel channel = mock(FileChannel.class, delegatesTo(actual.getChannel()));
-                try (MockedConstruction<RandomAccessFile> ignored = mockConstruction(RandomAccessFile.class,
-                        withSettings().defaultAnswer(delegatesTo(actual)),
-                        (file, context) -> doReturn(channel).when(file).getChannel())) {
-                    assertTrue(store.claimAndPersist(chunk(1, 3L)));
-                    verify(channel, never()).force(true);
-                    verify(channel).write(any(ByteBuffer[].class), anyInt(), anyInt());
-                }
-            }
-            assertEquals(chunk(0, 3L), SavedBiomeStore.open(root).get(0, 0).orElseThrow());
-            assertEquals(chunk(1, 3L), SavedBiomeStore.open(root).get(1, 0).orElseThrow());
+            assertTrue(store.claimAndPersist(chunk(1, 3L)));
+            store.sync();
         } finally {
             if (previousMode == null) {
                 System.clearProperty(Durability.MODE_PROPERTY);
@@ -98,6 +84,9 @@ public class SavedBiomeStoreWriteTest {
                 System.setProperty(Durability.MODE_PROPERTY, previousMode);
             }
         }
+        assertEquals(0, forces.get());
+        assertEquals(chunk(0, 3L), SavedBiomeStore.open(root).get(0, 0).orElseThrow());
+        assertEquals(chunk(1, 3L), SavedBiomeStore.open(root).get(1, 0).orElseThrow());
     }
 
     @Test
@@ -129,30 +118,21 @@ public class SavedBiomeStoreWriteTest {
         Path root = temporaryFolder.newFolder().toPath();
         SavedBiomeStore store = SavedBiomeStore.open(root);
         store.claimAndPersist(chunk(0, 3L));
+        store.sync();
         CountDownLatch writing = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1);
+        AtomicInteger writes = new AtomicInteger();
         ExecutorService workers = Executors.newSingleThreadExecutor();
         try {
             Future<Boolean> claimed = workers.submit(() -> {
-                try (RandomAccessFile actual = new RandomAccessFile(regionPath(root).toFile(), "rw")) {
-                    FileChannel channel = mock(FileChannel.class, delegatesTo(actual.getChannel()));
-                    doAnswer(invocation -> {
-                        writing.countDown();
-                        await(release);
-                        return actual.getChannel().write((ByteBuffer[]) invocation.getArgument(0),
-                                (int) invocation.getArgument(1), (int) invocation.getArgument(2));
-                    }).when(channel).write(any(ByteBuffer[].class), anyInt(), anyInt());
-                    try (MockedConstruction<RandomAccessFile> files = mockConstruction(RandomAccessFile.class,
-                            withSettings().defaultAnswer(delegatesTo(actual)),
-                            (file, context) -> doReturn(channel).when(file).getChannel())) {
-                        boolean result = store.claimAndPersist(chunk(1, 3L));
-                        assertEquals(1, files.constructed().size());
-                        verify(channel).write(any(ByteBuffer[].class), anyInt(), anyInt());
-                        verify(channel, never()).force(true);
-                        verify(files.constructed().getFirst(), never()).write(any(byte[].class));
-                        verify(files.constructed().getFirst(), never()).writeInt(anyInt());
-                        return result;
-                    }
+                try (MockedStatic<FileChannel> ignored = regionChannels(root, (source, intercepted) ->
+                        doAnswer(invocation -> {
+                            writes.incrementAndGet();
+                            writing.countDown();
+                            await(release);
+                            return source.write((ByteBuffer) invocation.getArgument(0));
+                        }).when(intercepted).write(any(ByteBuffer.class)))) {
+                    return store.claimAndPersist(chunk(1, 3L));
                 }
             });
             assertTrue(writing.await(5, TimeUnit.SECONDS));
@@ -160,6 +140,7 @@ public class SavedBiomeStoreWriteTest {
             assertFalse(claimed.isDone());
             release.countDown();
             assertTrue(claimed.get(5, TimeUnit.SECONDS));
+            assertEquals(1, writes.get());
             assertEquals(chunk(1, 3L), store.cached(1, 0).orElseThrow());
             assertEquals(chunk(1, 3L), SavedBiomeStore.open(root).get(1, 0).orElseThrow());
         } finally {
@@ -169,18 +150,102 @@ public class SavedBiomeStoreWriteTest {
     }
 
     @Test
+    public void claimsOfOneRegionShareOneOpenFileUntilTheSyncClosesIt() throws Exception {
+        Path root = temporaryFolder.newFolder().toPath();
+        SavedBiomeStore store = SavedBiomeStore.open(root);
+        AtomicInteger opened = new AtomicInteger();
+        AtomicInteger closed = new AtomicInteger();
+        try (MockedStatic<FileChannel> ignored = regionChannels(root, (source, intercepted) -> {
+            opened.incrementAndGet();
+            doAnswer(invocation -> {
+                closed.incrementAndGet();
+                source.close();
+                return null;
+            }).when(intercepted).close();
+        })) {
+            for (int x = 0; x < 32; x++) {
+                assertTrue(store.claimAndPersist(chunk(x, 3L)));
+            }
+            assertEquals(1, opened.get());
+            assertEquals(0, closed.get());
+            store.sync();
+            assertEquals(1, closed.get());
+        }
+    }
+
+    @Test
+    public void unpublishedWorldsForceNothingButStillCloseTheirFiles() throws Exception {
+        Path root = temporaryFolder.newFolder().toPath();
+        SavedBiomeStore store = SavedBiomeStore.open(root, true);
+        store.claimAndPersist(chunk(0, 3L));
+        store.sync();
+        AtomicInteger forces = new AtomicInteger();
+        AtomicInteger closed = new AtomicInteger();
+        try (MockedStatic<FileChannel> ignored = regionChannels(root, (source, intercepted) -> {
+            countingForces(forces).apply(source, intercepted);
+            doAnswer(invocation -> {
+                closed.incrementAndGet();
+                source.close();
+                return null;
+            }).when(intercepted).close();
+        })) {
+            assertTrue(store.claimAndPersist(chunk(1, 3L)));
+            store.sync();
+        }
+        assertEquals(0, forces.get());
+        assertEquals(1, closed.get());
+    }
+
+    @Test
+    public void everyRecordFromBeforeACrashIsReadOrCleanlyMissing() throws Exception {
+        Path world = temporaryFolder.newFolder().toPath();
+        SavedBiomeStore store = SavedBiomeStore.open(world);
+        for (int x = 0; x < 3; x++) {
+            store.claimAndPersist(chunk(x, 3L));
+        }
+        byte[] complete = Files.readAllBytes(regionPath(world));
+        int[] ends = {20, 20 + (complete.length - 20) / 3, 20 + (complete.length - 20) / 3 * 2, complete.length};
+        for (int length = ends[0]; length <= complete.length; length++) {
+            Path crashed = temporaryFolder.newFolder().toPath();
+            Files.createDirectories(regionPath(crashed).getParent());
+            Files.write(regionPath(crashed), Arrays.copyOf(complete, length));
+            SavedBiomeStore reopened = SavedBiomeStore.open(crashed);
+            for (int x = 0; x < 3; x++) {
+                assertEquals(length >= ends[x + 1] ? Optional.of(chunk(x, 3L)) : Optional.empty(), reopened.get(x, 0));
+            }
+            for (int x = 0; x < 3; x++) {
+                assertEquals(length < ends[x + 1], reopened.claimAndPersist(chunk(x, 3L)));
+            }
+            reopened.sync();
+            assertArrayEquals(complete, Files.readAllBytes(regionPath(crashed)));
+        }
+    }
+
+    @Test
+    public void unexpectedFailureRejectsFurtherAccess() throws Exception {
+        Path root = temporaryFolder.newFolder().toPath();
+        SavedBiomeStore store = SavedBiomeStore.open(root);
+        store.claimAndPersist(chunk(0, 3L));
+        store.sync();
+        IllegalStateException failure = new IllegalStateException("Unexpected channel failure");
+        try (MockedStatic<FileChannel> ignored = regionChannels(root, (source, intercepted) ->
+                doAnswer(invocation -> {
+                    throw failure;
+                }).when(intercepted).write(any(ByteBuffer.class)))) {
+            assertSame(failure, assertThrows(IllegalStateException.class, () -> store.claimAndPersist(chunk(1, 3L))));
+        }
+        assertSame(failure, assertThrows(IOException.class, () -> store.claimAndPersist(chunk(2, 3L))).getCause().getCause());
+        assertSame(failure, assertThrows(IOException.class, () -> store.get(5, 0)).getCause().getCause());
+    }
+
+    @Test
     public void syncForcesAppendedRegionsOnce() throws Exception {
         Path root = temporaryFolder.newFolder().toPath();
         SavedBiomeStore store = SavedBiomeStore.open(root);
         store.claimAndPersist(chunk(0, 3L));
         store.sync();
         AtomicInteger forces = new AtomicInteger();
-        try (MockedStatic<FileChannel> ignored = regionChannels(root, (source, intercepted) ->
-                doAnswer(invocation -> {
-                    forces.incrementAndGet();
-                    source.force(true);
-                    return null;
-                }).when(intercepted).force(true))) {
+        try (MockedStatic<FileChannel> ignored = regionChannels(root, countingForces(forces))) {
             assertTrue(store.claimAndPersist(chunk(1, 3L)));
             assertTrue(store.claimAndPersist(chunk(2, 3L)));
             assertEquals(0, forces.get());
@@ -196,12 +261,12 @@ public class SavedBiomeStoreWriteTest {
     public void failedSyncRejectsFurtherClaimsButKeepsWrittenRecords() throws Exception {
         Path root = temporaryFolder.newFolder().toPath();
         SavedBiomeStore store = SavedBiomeStore.open(root);
-        store.claimAndPersist(chunk(0, 3L));
         IOException failure = new IOException("Deferred saved biome force failed");
         try (MockedStatic<FileChannel> ignored = regionChannels(root, (source, intercepted) ->
                 doAnswer(invocation -> {
                     throw failure;
                 }).when(intercepted).force(true))) {
+            store.claimAndPersist(chunk(0, 3L));
             assertSame(failure, assertThrows(IOException.class, store::sync));
         }
         assertSame(failure, assertThrows(IOException.class, () -> store.claimAndPersist(chunk(1, 3L))).getCause());
@@ -217,39 +282,40 @@ public class SavedBiomeStoreWriteTest {
             Path root = temporaryFolder.newFolder().toPath();
             SavedBiomeStore store = SavedBiomeStore.open(root);
             store.claimAndPersist(chunk(0, 3L));
+            store.sync();
             byte[] original = Files.readAllBytes(regionPath(root));
             IOException failure = new IOException("Saved biome write failed");
             IOException rollback = new IOException("Saved biome rollback force failed");
-            try (RandomAccessFile actual = new RandomAccessFile(regionPath(root).toFile(), "rw")) {
-                FileChannel channel = mock(FileChannel.class, delegatesTo(actual.getChannel()));
+            IOException reported;
+            try (MockedStatic<FileChannel> ignored = regionChannels(root, (source, intercepted) -> {
                 doAnswer(invocation -> {
+                    ByteBuffer record = invocation.getArgument(0);
+                    source.write(record.slice(0, 7));
                     throw failure;
-                }).when(channel).write(any(ByteBuffer[].class), anyInt(), anyInt());
+                }).when(intercepted).write(any(ByteBuffer.class));
                 doAnswer(invocation -> {
                     if (failRollback) {
                         throw rollback;
                     }
-                    actual.getChannel().force(true);
+                    source.force(true);
                     return null;
-                }).when(channel).force(true);
-                try (MockedConstruction<RandomAccessFile> ignored = mockConstruction(RandomAccessFile.class,
-                        withSettings().defaultAnswer(delegatesTo(actual)),
-                        (file, context) -> doReturn(channel).when(file).getChannel())) {
-                    assertSame(failure, assertThrows(IOException.class, () -> store.claimAndPersist(chunk(1, 3L))));
-                }
-            }
-            assertEquals(failRollback ? 1 : 0, failure.getSuppressed().length);
-            if (failRollback) {
-                assertSame(rollback, failure.getSuppressed()[0]);
+                }).when(intercepted).force(true);
+            })) {
+                reported = assertThrows(IOException.class, () -> store.claimAndPersist(chunk(1, 3L)));
             }
             assertArrayEquals(original, Files.readAllBytes(regionPath(root)));
-            assertTrue(store.get(1, 0).isEmpty());
+            assertTrue(store.cached(1, 0).isEmpty());
             assertTrue(SavedBiomeStore.open(root).get(1, 0).isEmpty());
             if (failRollback) {
-                assertSame(failure, assertThrows(IOException.class,
+                assertSame(failure, reported.getCause());
+                assertArrayEquals(new Throwable[]{rollback}, failure.getSuppressed());
+                assertSame(reported, assertThrows(IOException.class,
                         () -> store.claimAndPersist(chunk(1, 3L))).getCause());
                 assertTrue(SavedBiomeStore.open(root).claimAndPersist(chunk(1, 3L)));
             } else {
+                assertSame(failure, reported);
+                assertThrows(IOException.class, () -> store.claimAndPersist(chunk(1, 3L)));
+                store.sync();
                 assertTrue(store.claimAndPersist(chunk(1, 3L)));
             }
         }
@@ -329,6 +395,14 @@ public class SavedBiomeStoreWriteTest {
             mutation.apply(source, intercepted);
             return intercepted;
         });
+    }
+
+    private static ChannelMutation countingForces(AtomicInteger forces) {
+        return (source, intercepted) -> doAnswer(invocation -> {
+            forces.incrementAndGet();
+            source.force(true);
+            return null;
+        }).when(intercepted).force(true);
     }
 
     @FunctionalInterface

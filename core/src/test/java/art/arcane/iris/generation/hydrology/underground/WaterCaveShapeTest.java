@@ -188,18 +188,6 @@ public class WaterCaveShapeTest {
     }
 
     @Test
-    public void levelGrottosHoldTheSeaInEveryColumn() {
-        WaterCaveShape shape = new WaterCaveShape(TestWaterCaves.forked(6L, 0.6f));
-        for (int x = 0; x < 190; x += 3) {
-            for (int z = -40; z < 70; z += 3) {
-                if (shape.near(x, z)) {
-                    assertEquals(SEA, shape.head(x, z));
-                }
-            }
-        }
-    }
-
-    @Test
     public void forkedPassagesAreOneSpace() {
         WaterCave cave = TestWaterCaves.forked(6L, 0.6f);
         WaterCaveShape whole = new WaterCaveShape(cave);
@@ -211,32 +199,25 @@ public class WaterCaveShapeTest {
     }
 
     @Test
-    public void waterOfASinkingRiverOnlyFalls() {
-        WaterCave cave = TestWaterCaves.sinking(8L, 0.6f, 9);
-        WaterCaveShape shape = new WaterCaveShape(cave);
-        WaterCaveShape scoped = shape.scoped(90, -12, 125, 12);
-        int[] level = cave.main().level();
-        int before = level[0];
-        for (int x = 2; x < 154; x++) {
-            int z = Math.round((float) (6D * Math.sin(x / 24D)));
-            int head = shape.head(x, z);
-            assertTrue("column " + x + " rises from " + before + " to " + head, head <= before + 1);
-            assertTrue(head <= level[0] && head >= level[level.length - 1]);
-            before = Math.min(before, head);
-        }
-        assertEquals(level[level.length - 1], before);
-        for (int x = 90; x <= 125; x++) {
-            for (int z = -12; z <= 12; z++) {
-                if (shape.near(x, z)) {
-                    assertEquals(x + "," + z, shape.head(x, z), scoped.head(x, z));
+    public void aColumnAnswersLikeItsBlocksInAnyOrder() {
+        WaterCaveShape shape = new WaterCaveShape(TestWaterCaves.winding(4L, 0.8f));
+        int open = 0;
+        for (int x = -10; x < 200; x += 5) {
+            for (int z = -30; z < 40; z += 3) {
+                WaterCaveShape.Column column = shape.column(x, z);
+                for (int step = 0; step < 90; step++) {
+                    int y = shape.minY() + step * 37 % 90;
+                    assertEquals(x + "," + y + "," + z, shape.inside(x, y, z), column.inside(y));
+                    open += column.inside(y) ? 1 : 0;
                 }
             }
         }
+        assertTrue("open " + open, open > 500);
     }
 
     @Test
     public void rangeHoldsEveryOpenBlock() {
-        for (WaterCave cave : List.of(TestWaterCaves.forked(3L, 1f), TestWaterCaves.sinking(4L, 1f, 12))) {
+        for (WaterCave cave : List.of(TestWaterCaves.forked(3L, 1f), TestWaterCaves.winding(4L, 0f))) {
             WaterCaveShape shape = new WaterCaveShape(cave);
             for (int x = -10; x < 200; x += 2) {
                 for (int z = -40; z < 80; z += 2) {

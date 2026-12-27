@@ -22,6 +22,7 @@ import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.localization.RuntimeProgressMessages;
 import art.arcane.iris.localization.ProgressBar;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
+import art.arcane.iris.world.runtime.EntryTerrain;
 import art.arcane.iris.world.task.J;
 import art.arcane.volmlib.util.format.Form;
 import art.arcane.volmlib.util.localization.MessageArgument;
@@ -31,6 +32,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Supplier;
 
 final class WorldCreationProgressReporter {
     private static final long CONSOLE_UPDATE_INTERVAL_MILLIS = 1500L;
@@ -38,8 +40,7 @@ final class WorldCreationProgressReporter {
     private final VolmitSender sender;
     private final String worldName;
     private final long startedAtMillis;
-    private final AtomicReference<String> stage;
-    private final AtomicReference<String> detail;
+    private final AtomicReference<Supplier<String>> stage;
     private final AtomicReference<Double> progress;
     private final AtomicBoolean complete;
     private final AtomicBoolean failed;
@@ -52,8 +53,7 @@ final class WorldCreationProgressReporter {
         this.sender = sender;
         this.worldName = worldName;
         this.startedAtMillis = System.currentTimeMillis();
-        this.stage = new AtomicReference<>("resolve_dimension");
-        this.detail = new AtomicReference<>("");
+        this.stage = new AtomicReference<>(() -> stageText("resolve_dimension"));
         this.progress = new AtomicReference<>(0.01D);
         this.complete = new AtomicBoolean(false);
         this.failed = new AtomicBoolean(false);
@@ -70,21 +70,18 @@ final class WorldCreationProgressReporter {
     }
 
     void update(double progress, String stage) {
-        update(progress, stage, "");
+        this.progress.set(clampProgress(progress));
+        this.stage.set(() -> stageText(stage));
     }
 
-    void update(double progress, String stage, String detail) {
+    void update(double progress, EntryTerrain.Progress entry) {
         this.progress.set(clampProgress(progress));
-        if (stage != null && !stage.isBlank()) {
-            this.stage.set(stage);
-        }
-        this.detail.set(detail == null ? "" : detail);
+        this.stage.set(entry::text);
     }
 
     void succeed() {
         progress.set(1.0D);
-        stage.set("complete");
-        detail.set("");
+        stage.set(() -> stageText("complete"));
         complete.set(true);
         requestTerminalRender();
     }
@@ -99,8 +96,7 @@ final class WorldCreationProgressReporter {
         double currentProgress = complete.get() && !failed.get()
                 ? 1.0D
                 : Math.min(0.99D, clampProgress(progress.get()));
-        String currentStage = IrisLanguage.text(stageKey(stage.get()));
-        String currentDetail = detail.get();
+        String currentStage = stage.get().get();
         int percent = (int) Math.round(currentProgress * 100.0D);
         long elapsed = System.currentTimeMillis() - startedAtMillis;
 
@@ -109,7 +105,7 @@ final class WorldCreationProgressReporter {
             if (!terminalRendered.compareAndSet(false, true)) {
                 return;
             }
-            renderTerminal(currentProgress, currentStage, currentDetail, elapsed);
+            renderTerminal(currentProgress, currentStage, elapsed);
             return;
         }
 
@@ -119,7 +115,6 @@ final class WorldCreationProgressReporter {
                     MessageArgument.trusted("bar", buildPlayerBar(currentProgress)),
                     MessageArgument.trusted("percent", percent),
                     MessageArgument.trusted("stage", currentStage),
-                    MessageArgument.trusted("detail", currentDetail),
                     MessageArgument.trusted("elapsed", Form.duration(elapsed, 0))
             )));
             return;
@@ -133,7 +128,6 @@ final class WorldCreationProgressReporter {
                     MessageArgument.trusted("bar", buildConsoleBar(currentProgress)),
                     MessageArgument.trusted("percent", percent),
                     MessageArgument.trusted("stage", currentStage),
-                    MessageArgument.trusted("detail", currentDetail),
                     MessageArgument.trusted("elapsed", Form.duration(elapsed, 0))
             ));
             nextConsoleUpdate.set(now + CONSOLE_UPDATE_INTERVAL_MILLIS);
@@ -143,7 +137,6 @@ final class WorldCreationProgressReporter {
     private void renderTerminal(
             double currentProgress,
             String currentStage,
-            String currentDetail,
             long elapsed
     ) {
         if (sender.isPlayer() && sender.player() != null) {
@@ -151,7 +144,6 @@ final class WorldCreationProgressReporter {
                     failed.get(),
                     currentProgress,
                     currentStage,
-                    currentDetail,
                     elapsed
             )));
             return;
@@ -216,7 +208,6 @@ final class WorldCreationProgressReporter {
             boolean failed,
             double progress,
             String stage,
-            String detail,
             long elapsed
     ) {
         if (failed) {
@@ -224,7 +215,6 @@ final class WorldCreationProgressReporter {
                     RuntimeProgressMessages.WORLD_CREATE_LIFECYCLE_ACTION_FAILED,
                     MessageArgument.trusted("bar", buildPlayerBar(progress)),
                     MessageArgument.trusted("stage", stage),
-                    MessageArgument.trusted("detail", detail),
                     MessageArgument.trusted("elapsed", Form.duration(elapsed, 1))
             );
         }
@@ -233,6 +223,10 @@ final class WorldCreationProgressReporter {
                 MessageArgument.trusted("bar", buildPlayerBar(progress)),
                 MessageArgument.trusted("elapsed", Form.duration(elapsed, 1))
         );
+    }
+
+    private static String stageText(String stage) {
+        return IrisLanguage.text(stageKey(stage));
     }
 
     static TextKey stageKey(String stage) {

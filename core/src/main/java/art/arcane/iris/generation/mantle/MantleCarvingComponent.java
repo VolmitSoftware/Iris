@@ -257,7 +257,9 @@ public class MantleCarvingComponent extends IrisMantleComponent {
         var terrain = new NamedCaveCarving.Terrain(scratch.chunkSurfaceHeights, scratch.surfaceFluidBoundaries, caps,
                 valleyCeilings, ceiling, BLEND_RADIUS, scratch.fieldRegions, scratch.fieldSurfaceBiomes, scratch.fieldCaveBiomes, corridor,
                 scratch.landRoom);
-        carving.carve(x, z, terrain, new MantleCaveCellSink(writer.acquireChunk(cx, cz), engine.getHeight()), state);
+        CaveCellBuffer cells = new CaveCellBuffer(writer.acquireChunk(cx, cz), engine.getHeight());
+        carving.carve(x, z, terrain, cells, state);
+        cells.flush();
     }
 
     private void rasterizeSubterrain(MantleWriter writer, int chunkX, int chunkZ, IrisComplex complex, int[] caveCeilings) {
@@ -283,7 +285,7 @@ public class MantleCarvingComponent extends IrisMantleComponent {
                 writer.setData(x, y, z, SubterrainRasterizer.cavern(cell));
             }
             if (cell.solid()) {
-                writer.setData(x, y, z, SubterrainRasterizer.state(cell));
+                writer.setData(x, y, z, planner.state(cell));
             } else {
                 writer.clearData(x, y, z, NativeBlockState.class);
             }
@@ -379,7 +381,8 @@ public class MantleCarvingComponent extends IrisMantleComponent {
         List<IrisCaveProfile> profileOrder = blendScratch.profileOrder;
         IrisCaveProfile[] kernelProfiles = blendScratch.kernelProfiles;
         double[] kernelProfileWeights = blendScratch.kernelProfileWeights;
-        boolean blend = band == null || getDimension().isVaryCaveWalls();
+        // One profile all over weighs 1 in every column, whether its neighbours are counted or not.
+        boolean blend = (band == null || getDimension().isVaryCaveWalls()) && !isOneProfile(profileField);
         columnProfileWeights.clear();
         profileOrder.clear();
 
@@ -534,6 +537,15 @@ public class MantleCarvingComponent extends IrisMantleComponent {
                 );
             }
         }
+    }
+
+    private static boolean isOneProfile(IrisCaveProfile[] profiles) {
+        for (IrisCaveProfile profile : profiles) {
+            if (profile != profiles[0]) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private int findProfileIndex(IrisCaveProfile[] profiles, int size, IrisCaveProfile profile) {

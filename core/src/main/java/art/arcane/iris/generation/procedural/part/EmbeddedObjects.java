@@ -35,6 +35,7 @@ import art.arcane.iris.structure.object.ObjectDetails;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.math.RNG;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -59,7 +60,7 @@ public final class EmbeddedObjects {
     private final String path;
     private final ProceduralObject definition;
     private final IrisData data;
-    private final Map<PartObject, KList<String>> placeable = new ConcurrentHashMap<>();
+    private final Map<List<String>, KList<String>> placeable = new ConcurrentHashMap<>();
     private volatile boolean sound;
 
     EmbeddedObjects(String path, ProceduralObject definition, IrisData data) {
@@ -151,7 +152,7 @@ public final class EmbeddedObjects {
 
     /** The objects of the part this server has the blocks for. */
     private KList<String> placeable(PartObject part) {
-        return placeable.computeIfAbsent(part, pool -> IrisObjectCompat.survivors(pool.place(), new KList<>(), data,
+        return placeable.computeIfAbsent(part.place(), place -> IrisObjectCompat.survivors(place, new KList<>(), data,
                 ProceduralObjectCatalog.KEY_PREFIX + path, new KList<>()));
     }
 
@@ -209,7 +210,7 @@ public final class EmbeddedObjects {
         private final PartFill fill;
         private final int[] origin;
         private final int[] target;
-        private final Set<Long> placed = new HashSet<>();
+        private final LongOpenHashSet placed = new LongOpenHashSet();
 
         Copy(IrisObject object, int quarters, PartSpot spot, PartFill fill) {
             this.object = object;

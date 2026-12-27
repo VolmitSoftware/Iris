@@ -21,7 +21,7 @@ package art.arcane.iris.structure.layout;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 
 /** The blocks ground works are written to. Heights are world y. */
-public interface GroundSpace {
+public interface GroundSpace extends CaveSpace {
     /** The terrain block here before the works, as the biome painted it; null where a cave or the sky is. */
     NativeBlockState terrain(int x, int y, int z);
 
@@ -29,12 +29,6 @@ public interface GroundSpace {
     default NativeBlockState uncarved(int x, int y, int z) {
         return terrain(x, y, z);
     }
-
-    /** Whether a cave opened the terrain here. */
-    boolean isOpen(int x, int y, int z);
-
-    /** Whether water or lava stands in the cave here. */
-    boolean isFlooded(int x, int y, int z);
 
     void put(int x, int y, int z, NativeBlockState block);
 

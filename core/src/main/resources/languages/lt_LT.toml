@@ -182,6 +182,7 @@
 #   {status}  Dabartinis peržiūros būsenos tekstas.
 #   {structure}  Ieškomos struktūros pavadinimas arba identifikatorius.
 #   {structureKey}  Prašomos struktūros registro arba pack identifikatorius.
+#   {structures}  Struktūrų, kurių nepavyko pastatyti iš naujo, skaičius.
 #   {summary}  Suformatuoti užbaigtos operacijos rezultatai.
 #   {suppressed}  Vietinių struktūrų, pakeistų Iris išdėstymais, skaičius.
 #   {surface}  Siūlomoje teleportacijos komandoje naudojama paviršiaus Y koordinatė.
@@ -1199,18 +1200,20 @@ ready_progress = "§6Studio §aPARUOŠTA§7 100%"
 "stage.prepare_world_pack" = "Ruošiamas pasaulio paketas"
 "stage.install_datapacks" = "Diegiami datapack"
 "stage.create_world" = "Kuriamas pasaulis"
-"stage.apply_world_rules" = "Taikomos pasaulio taisyklės"
 "stage.prepare_generator" = "Ruošiamas generatorius"
 "stage.teleport_player" = "Teleportuojama"
 "stage.finalize_open" = "Užbaigiama"
-"stage.cleanup" = "Valoma"
+
+[iris.runtime.entry]
+plan_structures = "Planuojamos struktūros"
+generate_chunks = "Generuojama {done} / {total} chunkų"
 
 [iris.runtime.world_create]
 teleport_failed = "§ePasaulis sukurtas, bet automatinis teleportavimas nepavyko. Pabandykite /iris teleport world={world}"
-"lifecycle.action" = "{bar}§7 §e{percent}%§7 | §f{stage}{detail}§8 {elapsed}"
-"lifecycle.action.failed" = "{bar}§7 §cNEPAVYKO§7 | §f{stage}{detail}§8 {elapsed}"
+"lifecycle.action" = "{bar}§7 §e{percent}%§7 | §f{stage}§8 {elapsed}"
+"lifecycle.action.failed" = "{bar}§7 §cNEPAVYKO§7 | §f{stage}§8 {elapsed}"
 "lifecycle.action.ready" = "{bar}§7 §a100%§7 | §aPasaulis paruoštas§8 {elapsed}"
-"lifecycle.console" = "§6Pasaulis §b{world} {bar} §e{percent}%§7 {stage}{detail}§8 ({elapsed})"
+"lifecycle.console" = "§6Pasaulis §b{world} {bar} §e{percent}%§7 {stage}§8 ({elapsed})"
 "lifecycle.console.failed" = "§6Pasaulis §b{world}§7 | §ckūrimas nepavyko§8 po {elapsed}"
 "lifecycle.console.ready" = "§6Pasaulis §b{world}§7 | §aparuoštas§8 per {elapsed}"
 "stage.initializing" = "Inicijuojama"
@@ -1219,7 +1222,7 @@ teleport_failed = "§ePasaulis sukurtas, bet automatinis teleportavimas nepavyko
 "stage.prepare_world_pack" = "Ruošiamas pasaulio paketas"
 "stage.install_datapacks" = "Diegiami datapack"
 "stage.prepare_generator" = "Ruošiamas generatorius"
-"stage.create_world" = "Generuojama atsiradimo vieta"
+"stage.create_world" = "Kuriamas pasaulis"
 "stage.register_world" = "Registruojamas pasaulis"
 "stage.teleport_player" = "Įeinama į pasaulį"
 "stage.pregenerate" = "Iš anksto generuojama"
@@ -1251,6 +1254,7 @@ progress = "§e{world} pakeitimas: {stage} (praėjo {elapsed}s)"
 "regen.failed" = "Atkurti nepavyko"
 "regen.radius" = "Spindulys turi būti 0–64"
 "regen.counts" = "Atkurta {applied}/{total}, praleista {skipped}"
+"regen.structures" = ", nepastatytos struktūros: {structures}"
 "title.delete" = "Trinti"
 "title.golden_hash" = "GoldenHash"
 "stage.preparing" = "Ruošiama"

@@ -163,6 +163,18 @@ public class HeightLatticeTest {
     }
 
     @Test
+    public void aTileInUseOutlivesTilesReadOnce() {
+        CountingSource source = new CountingSource();
+        HeightLattice lattice = bounded(source, 4, true, 4);
+        assertFill(lattice, 4, true, 0, 0, 1, 1);
+        for (int tile = 1; tile < 40; tile++) {
+            assertFill(lattice, 4, true, tile * 32, 0, 1, 1);
+            assertFill(lattice, 4, true, 0, 0, 1, 1);
+        }
+        assertEquals(40, source.samples());
+    }
+
+    @Test
     public void failedSamplesAreNotCachedAndWaitersRetry() throws Exception {
         assertWaiterRetriesAfterOwnerFailure(new IllegalStateException("Synthetic sample failure"));
     }

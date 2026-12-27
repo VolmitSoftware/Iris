@@ -20,6 +20,7 @@ package art.arcane.iris.pack.loading;
 
 import art.arcane.iris.generation.cave.CaveHost;
 import art.arcane.iris.generation.cave.IrisCave;
+import art.arcane.iris.generation.procedural.PooledVariant;
 import art.arcane.iris.generation.procedural.ProceduralObjectCatalog;
 import art.arcane.iris.world.history.GenerationPackRepository;
 import art.arcane.iris.pack.AtomicDirectoryPublisher;
@@ -33,7 +34,6 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonNull;
-import com.google.gson.JsonParser;
 import com.google.gson.TypeAdapter;
 import com.google.gson.TypeAdapterFactory;
 import com.google.gson.reflect.TypeToken;
@@ -93,7 +93,6 @@ import lombok.Setter;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.File;
-import java.io.FileReader;
 import java.io.IOException;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
@@ -153,6 +152,8 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
     private ResourceLoader<IrisCave> caveLoader;
     private ResourceLoader<ProceduralObject> proceduralObjectLoader;
     private KMap<String, KList<String>> possibleSnippets;
+    @Getter(AccessLevel.NONE)
+    private final transient SnippetFiles snippetFiles;
     private Gson gson;
     private Gson snippetLoader;
     private GsonBuilder builder;
@@ -198,6 +199,7 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
 
     private IrisData(File dataFolder, boolean datapackCompiler) {
         this.dataFolder = dataFolder;
+        this.snippetFiles = new SnippetFiles(dataFolder);
         this.id = RNG.r.imax();
         this.datapackCompiler = datapackCompiler;
         if (datapackCompiler) {
@@ -527,9 +529,14 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
         return single == null ? List.of() : List.of(single);
     }
 
-    /** Every object {@link #loadObject(String, int, RNG)} may grow in cave rooms of the heights {@code allowed} accepts. */
-    public List<IrisObject> roomVariants(String key, IntPredicate allowed) {
-        return getObjectLoader() instanceof ObjectResourceLoader objects ? objects.procedural().placeableInRooms(key, allowed) : List.of();
+    /** The variants of {@link #objectVariants(String)}, baked or not; none for a saved object. */
+    public List<PooledVariant> pooledVariants(String key) {
+        return getObjectLoader() instanceof ObjectResourceLoader objects ? objects.procedural().pooled(key) : List.of();
+    }
+
+    /** Everything {@link #loadObject(String, int, RNG)} may grow in cave rooms of the heights {@code allowed} accepts, baked or not. */
+    public List<PooledVariant> roomVariants(String key, IntPredicate allowed) {
+        return getObjectLoader() instanceof ObjectResourceLoader objects ? objects.procedural().pooledInRooms(key, allowed) : List.of();
     }
 
     public void cleanupEngine() {
@@ -763,6 +770,7 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
         compatReport.clear();
         closed = false;
         possibleSnippets = new KMap<>();
+        snippetFiles.forget();
         builder = new GsonBuilder()
                 .addDeserializationExclusionStrategy(this)
                 .addSerializationExclusionStrategy(this)
@@ -803,6 +811,7 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
     private void hotloadedDatapackCompiler() {
         closed = false;
         possibleSnippets = new KMap<>();
+        snippetFiles.forget();
         builder = new GsonBuilder()
                 .addDeserializationExclusionStrategy(this)
                 .addSerializationExclusionStrategy(this)
@@ -837,6 +846,7 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
         for (ResourceLoader<?> i : loaders.values()) {
             i.clearCache();
         }
+        snippetFiles.forget();
     }
 
     /**
@@ -866,6 +876,7 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
             i.clearList();
         }
         possibleSnippets.clear();
+        snippetFiles.forget();
     }
 
     public boolean hasBlockDropRules(String material) {
@@ -949,15 +960,15 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
             return null;
         }
 
+        TypeAdapter<T> adapter = gson.getDelegateAdapter(this, typeToken);
         return new TypeAdapter<>() {
             @Override
             public void write(JsonWriter jsonWriter, T t) throws IOException {
-                gson.getDelegateAdapter(IrisData.this, typeToken).write(jsonWriter, t);
+                adapter.write(jsonWriter, t);
             }
 
             @Override
             public T read(JsonReader reader) throws IOException {
-                TypeAdapter<T> adapter = gson.getDelegateAdapter(IrisData.this, typeToken);
                 String path = reader.getPath();
 
                 if (reader.peek() == JsonToken.STRING) {
@@ -1112,16 +1123,14 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
             return null;
         }
 
-        SnippetFolder.Lookup lookup = new SnippetFolder(snippetType).find(getDataFolder(), reference);
+        SnippetFolder.Lookup lookup = snippetFiles.find(snippetType, reference);
         if (!lookup.found()) {
             IrisLogging.error("Couldn't find snippet " + lookup.key() + " in " + path);
             return null;
         }
 
-        try (JsonReader snippetReader = new JsonReader(new FileReader(lookup.file()))) {
-            // Minecraft 1.21.1 ships Gson 2.10.1, which predates Strictness.
-            snippetReader.setLenient(true);
-            return JsonParser.parseReader(snippetReader);
+        try {
+            return snippetFiles.read(lookup.file());
         } catch (Throwable e) {
             IrisLogging.error("Couldn't read snippet " + lookup.key() + " in " + path + " (" + e.getMessage() + ")");
             return null;

@@ -20,17 +20,13 @@ final class RockCover {
     private final int bedDepth;
     private final float[] beds;
 
-    /** @param ownRiver id of a river that runs into the cave and does not count as cover, or 0 */
-    RockCover(DemGrid ground, List<Reach> reaches, List<Pond> ponds, long ownRiver) {
+    RockCover(DemGrid ground, List<Reach> reaches, List<Pond> ponds) {
         this.ground = ground;
         this.bedWidth = (ground.width() - 1) * ground.cell() / BED_CELL + 1;
         this.bedDepth = (ground.depth() - 1) * ground.cell() / BED_CELL + 1;
         this.beds = new float[bedWidth * bedDepth];
         Arrays.fill(beds, Float.POSITIVE_INFINITY);
         for (Reach reach : reaches) {
-            if (ownRiver != 0L && reach.id() == ownRiver) {
-                continue;
-            }
             for (int point = 0; point < reach.xs().length; point += 2) {
                 bed(reach.xs()[point], reach.zs()[point], reach.halfWidth()[point] + BANK, reach.grade()[point] - reach.depth()[point]);
             }

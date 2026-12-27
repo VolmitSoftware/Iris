@@ -77,8 +77,8 @@ public class IrisProject {
             Consumer<World> onDone,
             long requestedAtNanos
     ) {
-        AtomicReference<String> stage = new AtomicReference<>("Queued");
-        AtomicReference<Double> progress = new AtomicReference<>(0.01D);
+        AtomicReference<StudioOpenCoordinator.StudioOpenProgress> progress = new AtomicReference<>(
+                new StudioOpenCoordinator.StudioOpenProgress(0.01D, "queued", null));
         AtomicBoolean complete = new AtomicBoolean(false);
         AtomicBoolean failed = new AtomicBoolean(false);
         CompletableFuture<StudioOpenCoordinator.StudioOpenResult> future = StudioOpenCoordinator.get().open(
@@ -87,21 +87,12 @@ public class IrisProject {
                         sender,
                         seed,
                         openKind,
-                        update -> {
-                            // Cleanup runs on failure too. Keep the last working stage for the terminal report.
-                            if ("cleanup".equals(update.stage())) {
-                                return;
-                            }
-                            if (update.stage() != null && !update.stage().isBlank()) {
-                                stage.set(update.stage());
-                            }
-                            progress.set(Math.max(0D, Math.min(0.99D, update.progress())));
-                        },
+                        progress::set,
                         onDone,
                         requestedAtNanos
                 )
         );
-        StudioOpenProgressReporter.startStudioOpenReporter(sender, stage, progress, complete, failed);
+        StudioOpenProgressReporter.startStudioOpenReporter(sender, progress, complete, failed);
         future.whenComplete((result, throwable) -> {
             try {
                 if (throwable != null) {

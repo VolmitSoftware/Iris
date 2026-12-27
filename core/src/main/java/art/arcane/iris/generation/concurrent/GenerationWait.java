@@ -3,12 +3,11 @@ package art.arcane.iris.generation.concurrent;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ForkJoinPool;
-import java.util.concurrent.ForkJoinTask;
 
 /**
  * CompletableFuture.get/join can run another queued chunk on the waiting worker.
  * That chunk may need the very raster or structure the outer chunk is building.
- * Let the pool compensate without re-entering generation on this thread.
+ * Let the pool compensate without re-entering generation on this thread, and let helpers use its core.
  */
 public final class GenerationWait implements ForkJoinPool.ManagedBlocker {
     private final CountDownLatch ready = new CountDownLatch(1);
@@ -18,13 +17,13 @@ public final class GenerationWait implements ForkJoinPool.ManagedBlocker {
     }
 
     public static void beforeGet(CompletableFuture<?> future) throws InterruptedException {
-        if (!future.isDone() && ForkJoinTask.inForkJoinPool()) {
+        if (!future.isDone()) {
             ForkJoinPool.managedBlock(new GenerationWait(future));
         }
     }
 
     public static void beforeJoin(CompletableFuture<?> future) {
-        if (future.isDone() || !ForkJoinTask.inForkJoinPool()) {
+        if (future.isDone()) {
             return;
         }
         GenerationWait wait = new GenerationWait(future);
@@ -46,7 +45,7 @@ public final class GenerationWait implements ForkJoinPool.ManagedBlocker {
 
     @Override
     public boolean block() throws InterruptedException {
-        ready.await();
+        GenerationCores.ofMachine().await(ready);
         return true;
     }
 

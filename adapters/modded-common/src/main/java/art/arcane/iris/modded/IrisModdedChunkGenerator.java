@@ -93,7 +93,9 @@ import art.arcane.volmlib.nativelib.terrain.NativeBiome;
 import art.arcane.iris.generation.context.IrisContext;
 import art.arcane.volmlib.util.hunk.Hunk;
 
-import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeBiomeResolver;
+import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeRegenerationRegion;
+import art.arcane.volmlib.nativelib.minecraft26_2.terrain.NativeFeatureReplay;
+import art.arcane.volmlib.nativelib.minecraft26_2.terrain.NativeReplacedGround;
 import art.arcane.iris.modded.service.ModdedChunkUpdateService;
 
 import java.io.File;
@@ -110,6 +112,7 @@ import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.IntConsumer;
+import java.util.function.Supplier;
 
 public final class IrisModdedChunkGenerator implements NativeGeneratorOwner, NativeModdedGeneratorPolicy<Engine, NativeStructureStartPlan, NativeStructureOwnershipRecord> {
     // Vanilla-shaped fallback for an unbound generator (matches IrisDimension defaults). getMinY,
@@ -843,9 +846,34 @@ public final class IrisModdedChunkGenerator implements NativeGeneratorOwner, Nat
         service.updateRegeneratedChunk(engine(), boundLevel(), mantle, chunkX, chunkZ);
     }
 
-    public NativeBiomeResolver regenBiomeResolver() {
-        engine();
-        return nativeGenerator.biomeResolver();
+    /** Fills the new chunk of a regeneration and places its structures and features. The open runtime made the blocks. */
+    public void fillRegeneratedChunk(NativeRegenerationRegion region, ModdedBlockBuffer blocks,
+                                     NativeFeatureReplay.Surroundings surroundings) {
+        regenerating(() -> {
+            nativeGenerator.fillReplacement(region, regeneratedTerrain(blocks), new RegeneratedStructurePolicy(this), surroundings);
+            nativeGenerator.placeReplacedFeatures(region, surroundings);
+        });
+    }
+
+    /** The ground of a chunk near a regenerated one. */
+    public NativeReplacedGround regeneratedGround(NativeWorld level, int chunkX, int chunkZ, Supplier<ModdedBlockBuffer> blocks) {
+        return nativeGenerator.replacedGround(level, chunkX, chunkZ, () -> regeneratedTerrain(blocks.get()));
+    }
+
+    private Terrain regeneratedTerrain(ModdedBlockBuffer blocks) {
+        Engine current = engine();
+        return new Terrain(current.getMinHeight(), current.getHeight(), blocks);
+    }
+
+    /** Runs work of a regeneration in the runtime scope that is open. */
+    public void regenerating(Runnable work) {
+        IrisEngine current = (IrisEngine) engine();
+        // The regeneration already holds the session, so the lease below continues it even while a transition waits.
+        try (NativeGenerationScope admitted = context(current, current.getGenerationSessionId());
+             NativeGenerationLease lease = lease(current, "modded_regenerate");
+             NativeGenerationScope placement = context(current, lease.sessionId())) {
+            work.run();
+        }
     }
 
     public int getGenDepth() {

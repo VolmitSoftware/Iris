@@ -28,6 +28,10 @@ final class StemShape implements PartShape {
     private static final double SAMPLE_SPACING_BLOCKS = 0.25;
     private static final double THIN_RADIUS_BLOCKS = 0.5;
     private static final double SWAY_FREQUENCY = 0.35;
+    /** How far before and after its center a slice takes blocks. */
+    private static final double SLAB = SAMPLE_SPACING_BLOCKS * 0.5 + 0.5;
+    /** Slices closer to level than this are searched from end to end along z, since nothing useful bounds them there. */
+    private static final double LEAST_SLOPE = 1e-3;
 
     private final double length;
     private final double[][] centers;
@@ -129,7 +133,6 @@ final class StemShape implements PartShape {
         double radius = Math.max(THIN_RADIUS_BLOCKS, radii[index]);
         double[] across = Vectors.across(heading, new double[]{1, 0, 0});
         double[] beside = Vectors.cross(heading, across);
-        double slab = SAMPLE_SPACING_BLOCKS * 0.5 + 0.5;
         boolean first = index == 0;
         boolean last = index == centers.length - 1;
         int squareWidth = Math.max(1, (int) Math.round(radius * 2));
@@ -137,15 +140,43 @@ final class StemShape implements PartShape {
         int reach = reach(radius, roughness);
         if (reach < 0 || reach > PackLimits.MAX_PROCEDURAL_REACH) throw new IllegalArgumentException("Stem radius too large");
         fill.canvas().sample(sliceSamples(reach));
+        double even = section == PartSection.SQUARE ? squareWidth / 2.0 : radius;
+        double farthest = roughness > 0 ? even + 0.5 * roughness * (radius + 1) : even;
+        if (fill.measures()) {
+            double[] low = new double[3];
+            double[] high = new double[3];
+            for (int side = 0; side < low.length; side++) {
+                double middle = center[side] + squareShift * (across[side] + beside[side]);
+                double start = (first ? -0.5 : -SLAB) * heading[side];
+                double end = (last ? 0.5 : SLAB) * heading[side];
+                double out = farthest * Sections.support(section, across[side], beside[side]);
+                int block = round(center[side]);
+                low[side] = Math.min(block, Math.max(block - reach, middle + Math.min(start, end) - out));
+                high[side] = Math.max(block, Math.min(block + reach, middle + Math.max(start, end) + out));
+            }
+            fill.reach(low[0], low[1], low[2], high[0], high[1], high[2]);
+            return;
+        }
         int cx = round(center[0]);
         int cy = round(center[1]);
         int cz = round(center[2]);
         for (int x = cx - reach; x <= cx + reach; x++) {
             for (int y = cy - reach; y <= cy + reach; y++) {
-                for (int z = cz - reach; z <= cz + reach; z++) {
+                double level = (x - center[0]) * heading[0] + (y - center[1]) * heading[1];
+                int fromZ = cz - reach;
+                int toZ = cz + reach;
+                if (Math.abs(heading[2]) > LEAST_SLOPE) {
+                    double enters = (-SLAB - level) / heading[2];
+                    double leaves = (SLAB - level) / heading[2];
+                    fromZ = Math.max(fromZ, (int) Math.floor(center[2] + Math.min(enters, leaves)));
+                    toZ = Math.min(toZ, (int) Math.ceil(center[2] + Math.max(enters, leaves)));
+                } else if (Math.abs(level) > SLAB + LEAST_SLOPE * (reach + 1)) {
+                    continue;
+                }
+                for (int z = fromZ; z <= toZ; z++) {
                     double dx = x - center[0], dy = y - center[1], dz = z - center[2];
                     double axial = dx * heading[0] + dy * heading[1] + dz * heading[2];
-                    if (Math.abs(axial) > slab || (first && axial < -0.5) || (last && axial > 0.5)) {
+                    if (Math.abs(axial) > SLAB || (first && axial < -0.5) || (last && axial > 0.5)) {
                         continue;
                     }
                     dx -= heading[0] * axial;
@@ -153,12 +184,15 @@ final class StemShape implements PartShape {
                     dz -= heading[2] * axial;
                     double u = dx * across[0] + dy * across[1] + dz * across[2] - squareShift;
                     double w = dx * beside[0] + dy * beside[1] + dz * beside[2] - squareShift;
-                    double limit = section == PartSection.SQUARE ? squareWidth / 2.0 : radius;
                     double edge = Sections.norm(section, u, w);
+                    boolean core = x == cx && y == cy && z == cz;
+                    if (!core && edge > farthest) {
+                        continue;
+                    }
+                    double limit = even;
                     if (roughness > 0) {
                         limit += (PartNoise.hash(x, y, z, fill.seed() + 9001L) - 0.5) * roughness * (radius + 1);
                     }
-                    boolean core = x == cx && y == cy && z == cz;
                     if (!core && edge > limit) {
                         continue;
                     }

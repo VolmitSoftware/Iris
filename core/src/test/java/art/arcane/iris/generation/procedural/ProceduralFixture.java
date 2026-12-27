@@ -60,8 +60,8 @@ final class ProceduralFixture {
     /** Reads the pack in a folder instead. */
     static ProceduralFixture bind(Path pack, GameLikeBlocks blocks) {
         blocks.bind();
-        IrisData data = mock(IrisData.class, withSettings().stubOnly().defaultAnswer(CALLS_REAL_METHODS));
-        doReturn(pack.toFile()).when(data).getDataFolder();
+        IrisData data = mock(IrisData.class, withSettings().stubOnly()
+                .spiedInstance(IrisData.openRuntime(pack.toFile())).defaultAnswer(CALLS_REAL_METHODS));
         doReturn(mock(ResourceLoader.class)).when(data).getBlockLoader();
         doReturn(null).when(data).getEngine();
         Gson gson = new GsonBuilder().registerTypeAdapterFactory(data).create();

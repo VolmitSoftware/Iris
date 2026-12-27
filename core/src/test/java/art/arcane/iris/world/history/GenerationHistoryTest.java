@@ -57,11 +57,11 @@ public class GenerationHistoryTest extends GenerationHistorySupport {
         })) {
             GenerationHistory history = GenerationHistory.create(
                     world, pack, expected, 42L, contract(), GenerationRegistryContract.empty());
-            assertEquals(2, hashes.get());
+            assertEquals(1, hashes.get());
             assertEquals(history.paths().packRoot(history.activeEpoch().epochId()), history.activePackRoot());
-            assertEquals(3, hashes.get());
+            assertEquals(2, hashes.get());
             GenerationHistory.open(world);
-            assertEquals(4, hashes.get());
+            assertEquals(3, hashes.get());
         }
     }
 

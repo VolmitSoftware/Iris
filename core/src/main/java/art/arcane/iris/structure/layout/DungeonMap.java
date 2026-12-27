@@ -58,6 +58,19 @@ final class DungeonMap {
         return reach.contains(box.columns()) && taken.stream().allMatch(space -> space.box.equals(except) || !space.box.intersects(box, 1));
     }
 
+    LayoutBounds reach() {
+        return reach;
+    }
+
+    /** How many spaces are taken. More are added at the end, none ever goes away. */
+    int spaces() {
+        return taken.size();
+    }
+
+    LayoutBox space(int index) {
+        return taken.get(index).box;
+    }
+
     void add(DungeonRoom room) {
         rooms.add(room);
         taken.add(new Taken(room.box(), room));

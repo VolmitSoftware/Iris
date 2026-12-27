@@ -1,30 +1,23 @@
 package art.arcane.iris.generation.hydrology.underground;
 
 import art.arcane.iris.generation.cache.HeapBytes;
-import art.arcane.iris.generation.hydrology.PersistedCodes;
 import art.arcane.iris.generation.hydrology.grid.ClosedGround;
-import art.arcane.iris.generation.hydrology.query.HydrologyFeatureType;
 
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 
 /**
- * A cave with water of its own. A grotto stands at sea level throughout; the water of a sinking river only ever falls on its way down.
- * Heights count from the bottom of the world.
+ * A cave the sea runs into. Heights count from the bottom of the world.
  *
- * @param riverId the river that runs into the cave, or 0 for the sea
- * @param fluid   the fluid profile of the water
- * @param biome   the cave biome that paints the cave, or empty for the biomes around it
- * @param arms    the passages; the first one holds the mouth
- * @param tunnel  the dry way on into other caves, or null
- * @param plugs   sorted cells that stay rock
+ * @param level  height of the water, the same throughout the cave
+ * @param biome  the cave biome that paints the cave, or empty for the biomes around it
+ * @param arms   the passages; the first one holds the mouth
+ * @param tunnel the dry way on into other caves, or null
+ * @param plugs  sorted cells that stay rock
  */
-public record WaterCave(long id, Kind kind, long riverId, String fluid, String biome, float roughness, List<Arm> arms, List<Hole> holes,
-                        Tunnel tunnel, long[] plugs) {
+public record WaterCave(long id, int level, String biome, float roughness, List<Arm> arms, List<Hole> holes, Tunnel tunnel, long[] plugs) {
     public WaterCave {
-        Objects.requireNonNull(kind, "kind");
-        Objects.requireNonNull(fluid, "fluid");
         Objects.requireNonNull(biome, "biome");
         arms = List.copyOf(arms);
         holes = List.copyOf(holes);
@@ -33,47 +26,19 @@ public record WaterCave(long id, Kind kind, long riverId, String fluid, String b
         }
     }
 
-    public enum Kind {
-        GROTTO(0, HydrologyFeatureType.GROTTO),
-        SINKING_RIVER(1, HydrologyFeatureType.SINKING_RIVER);
-
-        private static final PersistedCodes<Kind> CODES = PersistedCodes.of(Kind.class, Kind::code);
-
-        private final int code;
-        private final HydrologyFeatureType feature;
-
-        Kind(int code, HydrologyFeatureType feature) {
-            this.code = code;
-            this.feature = feature;
-        }
-
-        public HydrologyFeatureType feature() {
-            return feature;
-        }
-
-        public int code() {
-            return code;
-        }
-
-        public static Kind fromCode(int code) {
-            return CODES.decode(code);
-        }
-    }
-
     /**
      * One winding passage, described at stations along its middle.
      *
-     * @param mouth  the station where the passage reaches the shore or leaves its river
-     * @param level  height of the water
+     * @param mouth  the station where the passage reaches the shore
      * @param centre height at which the passage is widest; the water height, or more where the floor climbs out of the water
      * @param roof   blocks from the centre up to the roof
      * @param floor  blocks from the centre down to the floor
      */
-    public record Arm(int mouth, float[] xs, float[] zs, int[] level, float[] centre, float[] halfWidth, float[] roof, float[] floor) {
+    public record Arm(int mouth, float[] xs, float[] zs, float[] centre, float[] halfWidth, float[] roof, float[] floor) {
         public Arm {
             int points = xs.length;
-            if (points < 2 || zs.length != points || level.length != points || centre.length != points || halfWidth.length != points
-                    || roof.length != points || floor.length != points) {
+            if (points < 2 || zs.length != points || centre.length != points || halfWidth.length != points || roof.length != points
+                    || floor.length != points) {
                 throw new IllegalArgumentException("A water cave passage needs at least 2 stations with equal profile lengths, got " + points);
             }
             if (mouth < 0 || mouth >= points) {
@@ -83,9 +48,6 @@ public record WaterCave(long id, Kind kind, long riverId, String fluid, String b
                 if (halfWidth[point] <= 0f || roof[point] <= 0f || floor[point] <= 0f) {
                     throw new IllegalArgumentException("Water cave passage has an empty profile at station " + point);
                 }
-                if (point > 0 && level[point] > level[point - 1]) {
-                    throw new IllegalArgumentException("Water rises from " + level[point - 1] + " to " + level[point] + " at station " + point);
-                }
             }
         }
 
@@ -94,15 +56,15 @@ public record WaterCave(long id, Kind kind, long riverId, String fluid, String b
         }
 
         long retainedBytes() {
-            return HeapBytes.object(HeapBytes.references(7L) + Integer.BYTES) + HeapBytes.of(xs) + HeapBytes.of(zs) + HeapBytes.of(level)
-                    + HeapBytes.of(centre) + HeapBytes.of(halfWidth) + HeapBytes.of(roof) + HeapBytes.of(floor);
+            return HeapBytes.object(HeapBytes.references(6L) + Integer.BYTES) + HeapBytes.of(xs) + HeapBytes.of(zs) + HeapBytes.of(centre)
+                    + HeapBytes.of(halfWidth) + HeapBytes.of(roof) + HeapBytes.of(floor);
         }
 
         @Override
         public boolean equals(Object object) {
             return object instanceof Arm other && mouth == other.mouth && Arrays.equals(xs, other.xs) && Arrays.equals(zs, other.zs)
-                    && Arrays.equals(level, other.level) && Arrays.equals(centre, other.centre) && Arrays.equals(halfWidth, other.halfWidth)
-                    && Arrays.equals(roof, other.roof) && Arrays.equals(floor, other.floor);
+                    && Arrays.equals(centre, other.centre) && Arrays.equals(halfWidth, other.halfWidth) && Arrays.equals(roof, other.roof)
+                    && Arrays.equals(floor, other.floor);
         }
 
         @Override
@@ -141,9 +103,9 @@ public record WaterCave(long id, Kind kind, long riverId, String fluid, String b
 
     @Override
     public boolean equals(Object object) {
-        return object instanceof WaterCave other && id == other.id && kind == other.kind && riverId == other.riverId && fluid.equals(other.fluid)
-                && biome.equals(other.biome) && Float.compare(roughness, other.roughness) == 0 && arms.equals(other.arms)
-                && holes.equals(other.holes) && Objects.equals(tunnel, other.tunnel) && Arrays.equals(plugs, other.plugs);
+        return object instanceof WaterCave other && id == other.id && level == other.level && biome.equals(other.biome)
+                && Float.compare(roughness, other.roughness) == 0 && arms.equals(other.arms) && holes.equals(other.holes)
+                && Objects.equals(tunnel, other.tunnel) && Arrays.equals(plugs, other.plugs);
     }
 
     @Override
@@ -152,15 +114,15 @@ public record WaterCave(long id, Kind kind, long riverId, String fluid, String b
     }
 
     public WaterCave plugged(long[] cells) {
-        return new WaterCave(id, kind, riverId, fluid, biome, roughness, arms, holes, tunnel, cells);
+        return new WaterCave(id, level, biome, roughness, arms, holes, tunnel, cells);
     }
 
     public WaterCave leadingOn(Tunnel way) {
-        return new WaterCave(id, kind, riverId, fluid, biome, roughness, arms, holes, way, plugs);
+        return new WaterCave(id, level, biome, roughness, arms, holes, way, plugs);
     }
 
     public long retainedBytes() {
-        long bytes = HeapBytes.object(HeapBytes.references(7L) + 2L * Long.BYTES + Float.BYTES) + HeapBytes.list(arms.size())
+        long bytes = HeapBytes.object(HeapBytes.references(5L) + Long.BYTES + Integer.BYTES + Float.BYTES) + HeapBytes.list(arms.size())
                 + HeapBytes.list(holes.size()) + holes.size() * HeapBytes.object(3L * Float.BYTES + Integer.BYTES) + HeapBytes.of(plugs)
                 + (tunnel == null ? 0L : tunnel.retainedBytes());
         for (Arm arm : arms) {
@@ -187,11 +149,6 @@ public record WaterCave(long id, Kind kind, long riverId, String fluid, String b
 
     public int mouthZ() {
         return (int) Math.floor(main().zs()[main().mouth()]);
-    }
-
-    /** Height of the water at the mouth. */
-    public int mouthLevel() {
-        return main().level()[main().mouth()];
     }
 
     boolean enters(ClosedGround ground) {

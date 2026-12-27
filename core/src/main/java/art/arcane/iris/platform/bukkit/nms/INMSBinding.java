@@ -21,6 +21,7 @@ package art.arcane.iris.platform.bukkit.nms;
 import art.arcane.volmlib.nativelib.terrain.ServerShutdownBoundary;
 
 import art.arcane.volmlib.nativelib.terrain.NativeChunkRequest;
+import art.arcane.volmlib.nativelib.terrain.NativeSavedChunkRequest;
 import art.arcane.volmlib.nativelib.terrain.NativeSectionVolume;
 
 import art.arcane.volmlib.nativelib.terrain.BukkitTerrainBuffer;
@@ -58,6 +59,7 @@ import org.bukkit.inventory.ItemStack;
 
 import java.awt.Color;
 import java.util.List;
+import java.util.function.Supplier;
 
 public interface INMSBinding extends NativeTerrainAccess {
     default CompletableFuture<Void> flushSavedTerrainCapture(World world) {
@@ -210,6 +212,11 @@ public interface INMSBinding extends NativeTerrainAccess {
         };
     }
 
+    @Override
+    default NativeSavedChunkRequest requestSavedChunk(World world, int x, int z) {
+        throw new UnsupportedOperationException("The active NMS binding cannot hold saved chunks.");
+    }
+
     default boolean pollChunkTask(World world) {
         return false;
     }
@@ -221,6 +228,32 @@ public interface INMSBinding extends NativeTerrainAccess {
     }
 
     default void markUnsaved(Chunk chunk) {
+    }
+
+    @Override
+    default void resetBlockEntities(Chunk chunk) {
+    }
+
+    @Override
+    default Runnable rememberBiomes(Chunk chunk) {
+        return () -> { };
+    }
+
+    @Override
+    default CompletableFuture<ReferencedStructures> referencedStructures(Chunk chunk) {
+        return CompletableFuture.completedFuture(new ReferencedStructures() {
+        });
+    }
+
+    @Override
+    default ReplacedGround replacedGround(World world, int chunkX, int chunkZ, Supplier<BukkitTerrainBuffer> terrain) {
+        return new ReplacedGround() {
+        };
+    }
+
+    @Override
+    default PlacedContent placeContent(ReferencedStructures structures, ReplacedSurroundings surroundings) {
+        return PlacedContent.NONE;
     }
 
     ItemStack applyCustomNbt(ItemStack itemStack, KMap<String, Object> customNbt) throws IllegalArgumentException;
@@ -240,10 +273,6 @@ public interface INMSBinding extends NativeTerrainAccess {
     Entity spawnEntity(Location location, EntityType type, CreatureSpawnEvent.SpawnReason reason);
 
     Color getBiomeColor(Location location, BiomeColor type);
-
-    default int getSpawnChunkCount(World world) {
-        return 441;
-    }
 
     boolean missingDimensionTypes(String... keys);
 

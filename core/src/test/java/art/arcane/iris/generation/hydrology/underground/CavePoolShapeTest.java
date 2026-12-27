@@ -181,6 +181,24 @@ public class CavePoolShapeTest {
     }
 
     @Test
+    public void aCutPoolAsksOnceForTheFluidOfABlock() {
+        TestCave cave = lakeBed();
+        int floor = 60;
+        while (cave.voxel(8, floor, 8) != CaveVoxel.SOLID) {
+            floor--;
+        }
+        Map<Long, Integer> asked = new HashMap<>();
+        List<CavePool> flight = new CavePoolCutter(cave, policies(lake()).at(biome, null).pools(), (terrain, x, y, z) -> {
+            asked.merge(CavePos.pack(x, y, z), 1, Integer::sum);
+            return "water";
+        }, "water", 8, 8, 14, SEED).cut(null, floor);
+
+        assertFalse(flight.isEmpty());
+        assertTrue(asked.size() > 200);
+        assertEquals(Set.of(1), new TreeSet<>(asked.values()));
+    }
+
+    @Test
     public void aCutPoolNeverOpensToTheSky() {
         TestCave cave = new TestCave((x, z) -> 50, (x, z) -> shaft(x, z) ? TestCave.SURFACE : 64);
         CavePolicies policies = policies(lake().setDensity(4D));

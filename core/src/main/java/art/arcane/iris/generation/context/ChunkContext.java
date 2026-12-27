@@ -20,7 +20,9 @@ import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.nativelib.terrain.NativeBiome;
 import art.arcane.volmlib.util.hunk.Hunk;
 import art.arcane.iris.generation.concurrent.MultiBurst;
+import art.arcane.volmlib.util.parallel.BurstExecutorSupport;
 
+import java.util.List;
 import java.util.function.BooleanSupplier;
 
 public class ChunkContext {
@@ -144,10 +146,7 @@ public class ChunkContext {
     }
 
     private void prefillAsync(PrefillPlan prefillPlan) {
-        MultiBurst.Claim surface = MultiBurst.burst.claim(() -> prefillSurface(prefillPlan));
-        MultiBurst.Claim palettes = MultiBurst.burst.claim(() -> prefillPalettes(prefillPlan));
-        palettes.join();
-        surface.join();
+        BurstExecutorSupport.runAll(MultiBurst.burst, List.of(() -> prefillSurface(prefillPlan), () -> prefillPalettes(prefillPlan)));
     }
 
     public void setTerrainBiomeOutput(Hunk<NativeBiome> terrainBiomes) {

@@ -16,9 +16,9 @@ import org.junit.Test;
 
 import java.util.Arrays;
 import java.util.HashSet;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.UnaryOperator;
 
 import static org.junit.Assert.assertEquals;
@@ -234,7 +234,7 @@ public class MatterGeneratorCarvePassRadiusTest {
         private final int inputRadius;
         private final boolean lazyInputGeneration;
         private final int accessProbeOffset;
-        private final Set<String> visited = new LinkedHashSet<>();
+        private final Set<String> visited = ConcurrentHashMap.newKeySet();
         private boolean accessSucceeded;
         private UnaryOperator<ChunkArea> busy = UnaryOperator.identity();
 

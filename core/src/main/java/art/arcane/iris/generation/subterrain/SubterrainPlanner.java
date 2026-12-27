@@ -1,5 +1,10 @@
 package art.arcane.iris.generation.subterrain;
 
+import art.arcane.iris.generation.block.B;
+import art.arcane.iris.generation.decoration.IrisProceduralBlocks;
+import art.arcane.iris.generation.runtime.ThreadSlots;
+import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -7,6 +12,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicReferenceArray;
 import java.util.function.Predicate;
 
@@ -42,6 +48,8 @@ public final class SubterrainPlanner {
     public static final int MIN_GALLERY_HEIGHT = 16;
     private static final int PLAN_CACHE_SLOTS = 4096;
     private static final int TILE_CACHE_SLOTS = 1024;
+    /** A chunk and the four beside it, of which those across from each other share a place. */
+    private static final int RECENT_SAMPLERS = 4;
     private static final Comparator<SubterrainPlan> PLAN_ORDER =
             Comparator.comparingInt(SubterrainPlan::priority).reversed().thenComparing(SubterrainPlan::id);
 
@@ -51,8 +59,11 @@ public final class SubterrainPlanner {
     private final int maxYExclusive;
     private final AtomicReferenceArray<CachedPlan> planCache = new AtomicReferenceArray<>(PLAN_CACHE_SLOTS);
     private final AtomicReferenceArray<CandidateTile> tileCache = new AtomicReferenceArray<>(TILE_CACHE_SLOTS);
+    private final ThreadSlots<ChunkSampler[]> recentSamplers = new ThreadSlots<>(() -> new ChunkSampler[RECENT_SAMPLERS]);
     private final Predicate<SubterrainBounds> allowedBounds;
     private final RegionResolver regionResolver;
+    /** The few materials that rooms are built of. The platform reads each of them from text. */
+    private final ConcurrentHashMap<String, NativeBlockState> states = new ConcurrentHashMap<>();
 
     public SubterrainPlanner(Options options) {
         this(options, bounds -> true);
@@ -111,6 +122,13 @@ public final class SubterrainPlanner {
         return definitions.isEmpty();
     }
 
+    /** The dry block that a room puts into this cell. */
+    public NativeBlockState state(SubterrainCell cell) {
+        NativeBlockState state = states.get(cell.material());
+        return state != null ? state : states.computeIfAbsent(cell.material(),
+                material -> IrisProceduralBlocks.normalizeWaterlogging(B.getState(material), null, false));
+    }
+
     public List<SubterrainPlan> plansForBounds(int minX, int minZ, int maxX, int maxZ) {
         return plansForBounds(minX, minZ, maxX, maxZ, (id, family, biome) -> true);
     }
@@ -166,8 +184,16 @@ public final class SubterrainPlanner {
         return sample(candidates(Math.floorDiv(x, 16), Math.floorDiv(z, 16)), x, y, z);
     }
 
+    /** The rooms of a chunk. The carving, painting and decorating of one chunk ask for the same blocks, so a thread gets its last sampler again. */
     public ChunkSampler chunkSampler(int chunkX, int chunkZ) {
-        return new ChunkSampler(this, chunkX, chunkZ, isEmpty() ? List.of() : candidates(chunkX, chunkZ));
+        ChunkSampler[] recent = recentSamplers.get();
+        int slot = (chunkX & 1) << 1 | chunkZ & 1;
+        ChunkSampler sampler = recent[slot];
+        if (sampler == null || sampler.chunkX != chunkX || sampler.chunkZ != chunkZ) {
+            sampler = new ChunkSampler(this, chunkX, chunkZ, isEmpty() ? List.of() : candidates(chunkX, chunkZ));
+            recent[slot] = sampler;
+        }
+        return sampler;
     }
 
     public SubterrainCell sample(List<SubterrainPlan> candidates, int x, int y, int z) {
@@ -185,7 +211,8 @@ public final class SubterrainPlanner {
         return selected;
     }
 
-    private List<SubterrainPlan> candidates(int chunkX, int chunkZ) {
+    /** The rooms in a chunk or one block beside it, in the order in which they take blocks from each other. */
+    public List<SubterrainPlan> candidates(int chunkX, int chunkZ) {
         int slot = (int) mix(((long) chunkX << 32) ^ (chunkZ & 0xffffffffL)) & (TILE_CACHE_SLOTS - 1);
         CandidateTile tile = tileCache.getAcquire(slot);
         if (tile != null && tile.chunkX() == chunkX && tile.chunkZ() == chunkZ) {
@@ -309,6 +336,8 @@ public final class SubterrainPlanner {
         private final List<SubterrainPlan> plans;
         private final int[] columnMinY;
         private final int[] columnMaxY;
+        /** Per column its blocks from the lowest up, as far as they were asked for. */
+        private final SubterrainCell[][] known;
 
         private ChunkSampler(SubterrainPlanner planner, int chunkX, int chunkZ, List<SubterrainPlan> plans) {
             this.planner = planner;
@@ -318,8 +347,10 @@ public final class SubterrainPlanner {
             if (plans.isEmpty()) {
                 columnMinY = null;
                 columnMaxY = null;
+                known = null;
                 return;
             }
+            known = new SubterrainCell[256][];
             columnMinY = new int[256];
             columnMaxY = new int[256];
             Arrays.fill(columnMinY, Integer.MAX_VALUE);
@@ -346,6 +377,15 @@ public final class SubterrainPlanner {
             return plans.isEmpty();
         }
 
+        /** The lowest block of a column that a room can take up, which lies above {@link #maxY} in a column without one. */
+        public int minY(int localX, int localZ) {
+            return plans.isEmpty() ? Integer.MAX_VALUE : columnMinY[(localX << 4) | localZ];
+        }
+
+        public int maxY(int localX, int localZ) {
+            return plans.isEmpty() ? Integer.MIN_VALUE : columnMaxY[(localX << 4) | localZ];
+        }
+
         public SubterrainCell sample(int x, int y, int z) {
             if ((x >> 4) != chunkX || (z >> 4) != chunkZ) {
                 return planner.sample(x, y, z);
@@ -368,10 +408,21 @@ public final class SubterrainPlanner {
 
         private SubterrainCell sampleColumn(int x, int y, int z) {
             int column = ((x & 15) << 4) | (z & 15);
-            if (y < columnMinY[column] || y > columnMaxY[column]) {
+            int lowest = columnMinY[column];
+            if (y < lowest || y > columnMaxY[column]) {
                 return SubterrainCell.OUTSIDE;
             }
-            return planner.sample(plans, x, y, z);
+            SubterrainCell[] cells = known[column];
+            if (cells == null) {
+                cells = new SubterrainCell[columnMaxY[column] - lowest + 1];
+                known[column] = cells;
+            }
+            SubterrainCell cell = cells[y - lowest];
+            if (cell == null) {
+                cell = planner.sample(plans, x, y, z);
+                cells[y - lowest] = cell;
+            }
+            return cell;
         }
     }
 

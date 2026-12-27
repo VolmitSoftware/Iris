@@ -69,6 +69,22 @@ public class HeapHeadroomMonitorTest {
     }
 
     @Test
+    public void aFullCollectionOnRequestOrForClassMetadataDoesNotMeanTheHeapRanOut() {
+        HeapHeadroomMonitor monitor = g1Monitor(0L);
+        for (String cause : List.of("System.gc()", "Heap Inspection Initiated GC", "Heap Dump Initiated GC", "Diagnostic Command",
+                "Metadata GC Clear Soft References")) {
+            HeapHeadroomMonitor.Collection asked = fullCollection(monitor, cause);
+            assertTrue(cause, asked.full());
+            assertFalse(cause, asked.heapExhausted());
+        }
+
+        assertTrue(fullCollection(monitor, "G1 Compaction Pause").heapExhausted());
+        assertTrue(fullCollection(monitor, "G1 Humongous Allocation").heapExhausted());
+        assertTrue(fullCollection(monitor, null).heapExhausted());
+        assertFalse(concurrent(monitor, 800L).heapExhausted());
+    }
+
+    @Test
     public void pressureRisesFromTheSetpointToTheWholeHeap() {
         HeapHeadroomMonitor monitor = g1Monitor(0L);
         long setpointMib = monitor.setpointBytes() / MIB;
@@ -227,6 +243,10 @@ public class HeapHeadroomMonitorTest {
         monitor.record("G1 Old Generation", "G1 Compaction Pause", usage(900L, 30L, 2_000L, 0L), usage(0L, 0L, 1_200L, 0L), MAX, 0L);
 
         assertEquals(40L * MIB, monitor.survivedBytes());
+    }
+
+    private static HeapHeadroomMonitor.Collection fullCollection(HeapHeadroomMonitor monitor, String cause) {
+        return monitor.record("G1 Old Generation", cause, usage(100L, 0L, 3_000L, 0L), usage(0L, 0L, 800L, 0L), MAX, 0L);
     }
 
     private static HeapHeadroomMonitor.Collection young(HeapHeadroomMonitor monitor, long oldBeforeMib, long oldAfterMib) {

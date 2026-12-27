@@ -573,7 +573,7 @@ public final class MouthProbe {
                     totals.merge("P", 1, Integer::sum);
                 }
                 for (WaterCave cave : entry.getValue().caves()) {
-                    writer.println("C\t" + window + "\t" + cave.id() + "\t" + cave.kind() + "\t" + cave.hashCode() + "\t" + Arrays.hashCode(cave.plugs()));
+                    writer.println("C\t" + window + "\t" + cave.id() + "\t" + cave.hashCode() + "\t" + Arrays.hashCode(cave.plugs()));
                     totals.merge("C", 1, Integer::sum);
                 }
             }

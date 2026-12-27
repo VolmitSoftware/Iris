@@ -27,38 +27,54 @@ import art.arcane.iris.modded.ModdedIrisLog;
 import art.arcane.iris.modded.regeneration.RegenerationSnapshot;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.world.history.RegenerationPass;
-import art.arcane.iris.world.pregen.PregenSavedChunkStatus;
 import art.arcane.iris.world.runtime.RegenerationProgress;
 import art.arcane.iris.world.runtime.RegenerationService;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeChunkRegeneration;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeCommandSource;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeProtocolPlayer;
+import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeRegenerationRegion;
+import art.arcane.volmlib.nativelib.minecraft26_2.terrain.NativeFeatureReplay;
+import art.arcane.volmlib.nativelib.minecraft26_2.terrain.NativeReplacedGround;
+import art.arcane.volmlib.nativelib.minecraft26_2.terrain.NativeSavedChunk;
 import art.arcane.volmlib.nativelib.terrain.NativeWorld;
 import art.arcane.volmlib.util.hunk.Hunk;
 
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
 
-final class ModdedRegen implements RegenerationPass.Platform<ModdedBlockBuffer> {
+final class ModdedRegen implements RegenerationPass.Platform<ModdedRegen.Replacement, NativeReplacedGround> {
     private final NativeCommandSource source;
     private final NativeWorld level;
     private final IrisModdedChunkGenerator generator;
     private final IrisEngine engine;
-    private final PregenSavedChunkStatus saved;
+    private final NativeChunkRegeneration regeneration;
     private long lastReport;
+
+    /** The region is missing in a chunk that only shows its ground. */
+    static final class Replacement {
+        private final ModdedBlockBuffer blocks;
+        private final NativeRegenerationRegion region;
+
+        private Replacement(ModdedBlockBuffer blocks, NativeRegenerationRegion region) {
+            this.blocks = blocks;
+            this.region = region;
+        }
+    }
 
     private ModdedRegen(NativeCommandSource source, NativeWorld level, IrisModdedChunkGenerator generator, IrisEngine engine) {
         this.source = source;
         this.level = level;
         this.generator = generator;
         this.engine = engine;
-        saved = PregenSavedChunkStatus.fromWorld(engine.getWorld().worldFolder().toPath());
+        regeneration = new NativeChunkRegeneration(level);
     }
 
     static int start(NativeCommandSource source, NativeWorld level, IrisModdedChunkGenerator generator,
                      IrisEngine engine, NativeProtocolPlayer player, int radius) {
         var job = new ModdedRegen(source, level, generator, engine);
         if (!RegenerationService.start(engine.getWorld().identity(), player.blockX() >> 4, player.blockZ() >> 4,
-                radius, () -> new RegenerationPass<>(engine, job), job::report)) {
+                radius, area -> new RegenerationPass<>(engine, job, area), job::report)) {
             IrisModdedCommands.fail(source, RegenerationProgress.busy(level.name()));
             return 0;
         }
@@ -79,15 +95,60 @@ final class ModdedRegen implements RegenerationPass.Platform<ModdedBlockBuffer> 
     }
 
     @Override
-    public boolean exists(int x, int z) throws Exception {
-        return saved.isFull(x, z) || RegenerationService.onOwner(source::execute, () -> level.isChunkLoaded(x, z));
+    public RegenerationPass.Held hold(int x, int z) {
+        NativeSavedChunk chunk = regeneration.hold(x, z);
+        return new RegenerationPass.Held() {
+            @Override
+            public CompletableFuture<Boolean> loaded() {
+                return chunk.loaded();
+            }
+
+            @Override
+            public CompletableFuture<?> light() {
+                return chunk.light();
+            }
+
+            @Override
+            public void close() {
+                chunk.close();
+            }
+        };
     }
 
     @Override
-    public RegenerationPass.Buffer<ModdedBlockBuffer> buffer(int x, int z) {
+    public RegenerationPass.Buffer<Replacement> buffer(int x, int z) throws Exception {
+        return buffer(regeneration.open(x, z).get(60, TimeUnit.SECONDS));
+    }
+
+    @Override
+    public RegenerationPass.Buffer<Replacement> buffer() {
+        return buffer(null);
+    }
+
+    @Override
+    public NativeReplacedGround ground(int x, int z, Supplier<Replacement> terrain) {
+        return generator.regeneratedGround(level, x, z, () -> terrain.get().blocks);
+    }
+
+    private RegenerationPass.Buffer<Replacement> buffer(NativeRegenerationRegion region) {
         int height = engine.getHeight();
-        var blocks = new ModdedBlockBuffer(height, IrisPlatforms.get().registries().air());
-        return new RegenerationPass.Buffer<>(blocks, blocks, Hunk.newArrayHunk(16, height, 16));
+        ModdedBlockBuffer blocks = new ModdedBlockBuffer(height, IrisPlatforms.get().registries().air());
+        return new RegenerationPass.Buffer<>(new Replacement(blocks, region), blocks, Hunk.newArrayHunk(16, height, 16));
+    }
+
+    @Override
+    public void content(int x, int z, Replacement replacement, RegenerationPass.Surroundings<NativeReplacedGround> surroundings) {
+        generator.fillRegeneratedChunk(replacement.region, replacement.blocks, new NativeFeatureReplay.Surroundings() {
+            @Override
+            public NativeReplacedGround ground(int x, int z) {
+                return surroundings.at(x, z);
+            }
+
+            @Override
+            public void within(int x, int z, Runnable work) {
+                surroundings.within(x, z, () -> generator.regenerating(work));
+            }
+        });
     }
 
     @Override
@@ -96,23 +157,15 @@ final class ModdedRegen implements RegenerationPass.Platform<ModdedBlockBuffer> 
     }
 
     @Override
-    public boolean apply(int x, int z, ModdedBlockBuffer blocks, RegenerationPass.Receipt receipt, Runnable install,
-                         IrisEngine.GenerationRuntimeBinding scratch) {
-        if (!level.isChunkLoaded(x, z) && !saved.isFull(x, z)) return false;
+    public void apply(int x, int z, Replacement replacement, RegenerationPass.Receipt receipt, Runnable install,
+                      IrisEngine.GenerationRuntimeBinding scratch) {
         var snapshot = new RegenerationSnapshot(level, x, z);
-        var live = engine.getActiveGenerationRuntimeBinding();
-        try (var scope = engine.openGenerationRuntimeScope(scratch)) {
-            new NativeChunkRegeneration(level).apply(new NativeChunkRegeneration.Replacement(x, z,
-                    engine.getMinHeight(), engine.getHeight(), blocks::rawOrNull, generator.regenBiomeResolver()), () -> {
-                try (var active = engine.openGenerationRuntimeScope(live)) {
-                    install.run();
-                    generator.updateRegeneratedChunk(engine.getMantle().getMantle(), x, z);
-                }
-            });
+        try {
+            regeneration.apply(replacement.region, install,
+                    () -> generator.updateRegeneratedChunk(engine.getMantle().getMantle(), x, z));
             if (receipt != null) {
                 snapshot.persist(receipt.activation(), receipt.bytes());
             }
-            return true;
         } catch (Throwable failure) {
             snapshot.restore();
             throw failure;

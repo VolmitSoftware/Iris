@@ -152,6 +152,23 @@ final class CarveColumnMask {
         }
     }
 
+    /** Adds up to 64 blocks at once, {@code firstY} at the lowest bit of {@code rows}. */
+    void add(int firstY, long rows) {
+        if (rows == 0L) {
+            return;
+        }
+        int lastWord = (firstY + Long.SIZE - 1 - Long.numberOfLeadingZeros(rows)) >> 6;
+        if (lastWord >= words.length) {
+            words = Arrays.copyOf(words, Math.max(words.length << 1, lastWord + 1));
+        }
+        int firstWord = firstY >> 6;
+        words[firstWord] |= rows << firstY;
+        if (lastWord > firstWord) {
+            words[lastWord] |= rows >>> -firstY;
+        }
+        maxWord = Math.max(maxWord, lastWord);
+    }
+
     int nextSetBit(int fromBit) {
         if (maxWord < 0) {
             return -1;

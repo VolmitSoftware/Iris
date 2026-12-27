@@ -10,7 +10,6 @@ import art.arcane.iris.generation.hydrology.raster.ChunkRasterizer;
 import art.arcane.iris.generation.hydrology.raster.ChunkWaterRaster;
 import art.arcane.iris.generation.hydrology.raster.NaturalHeights;
 import art.arcane.iris.generation.hydrology.raster.ReachIndex;
-import art.arcane.iris.generation.hydrology.water.Reach;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 
 import java.util.ArrayList;
@@ -62,10 +61,7 @@ final class OutlinedWater {
     }
 
     private IndexedWindow indexed(WindowKey key) {
-        // Only the window's own rivers are cut where they sink into the ground.
-        Map<Long, Reach> own = new HashMap<>();
-        window.owned().reaches().forEach(reach -> own.put(reach.id(), reach));
-        List<Reach> reaches = window.allReaches().stream().map(reach -> own.getOrDefault(reach.id(), reach)).toList();
-        return new IndexedWindow(new WindowPlan(key, reaches, window.allPonds()), ReachIndex.build(key, reaches, window.allPonds()));
+        return new IndexedWindow(new WindowPlan(key, window.allReaches(), window.allPonds()),
+                ReachIndex.build(key, window.allReaches(), window.allPonds()));
     }
 }

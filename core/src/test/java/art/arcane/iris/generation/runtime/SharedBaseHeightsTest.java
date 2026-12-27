@@ -1,6 +1,15 @@
 package art.arcane.iris.generation.runtime;
 
+import art.arcane.iris.generation.memory.ChunksInFlight;
 import org.junit.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
@@ -107,6 +116,59 @@ public class SharedBaseHeightsTest {
         assertTrue(cache.weightBytes() > 0L);
         assertTrue(cache.weightBytes() <= grown / 4L);
         assertTrue(cache.capacity() < capacity);
+    }
+
+    @Test
+    public void writersNeverWaitForAFullTable() throws Exception {
+        SharedBaseHeights cache = new SharedBaseHeights();
+        try (ExecutorService other = Executors.newSingleThreadExecutor()) {
+            synchronized (cache) {
+                other.submit(() -> {
+                    for (int x = 0; x < 100; x++) {
+                        cache.put(x, 0, x);
+                    }
+                }).get(10L, TimeUnit.SECONDS);
+            }
+        }
+    }
+
+    @Test
+    public void aTableThatGrowsUnderManyThreadsNeverMixesColumnsUp() throws Exception {
+        SharedBaseHeights cache = new SharedBaseHeights();
+        cache.limit(1L << 20);
+        try (ExecutorService threads = Executors.newFixedThreadPool(4)) {
+            List<Future<?>> running = new ArrayList<>();
+            for (int thread = 0; thread < 4; thread++) {
+                running.add(threads.submit(() -> {
+                    ThreadLocalRandom random = ThreadLocalRandom.current();
+                    for (int write = 0; write < 50_000; write++) {
+                        int x = random.nextInt(-200, 200);
+                        int z = random.nextInt(-200, 200);
+                        double known = cache.get(x, z);
+                        assertTrue(Double.isNaN(known) || known == x * 1_000D + z);
+                        cache.put(x, z, x * 1_000D + z);
+                    }
+                }));
+            }
+            for (Future<?> each : running) {
+                each.get(30L, TimeUnit.SECONDS);
+            }
+        }
+
+        assertTrue(cache.capacity() > 1_024);
+        assertTrue(cache.weightBytes() <= 1L << 20);
+    }
+
+    @Test
+    public void theNeededBytesHoldTheColumnsOfTheChunksInFlight() {
+        SharedBaseHeights cache = new SharedBaseHeights();
+        cache.limit(cache.neededBytes());
+        for (int column = 0; column < 1 << 21; column++) {
+            cache.put(column, column >> 4, column);
+        }
+
+        assertTrue(cache.capacity() >= ChunksInFlight.COUNT * 256);
+        assertTrue(cache.capacity() < ChunksInFlight.COUNT * 1_024);
     }
 
     @Test

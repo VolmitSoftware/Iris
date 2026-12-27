@@ -189,175 +189,19 @@ public final class ModdedStudioCommands {
         String dimensionId = player == null ? studioConsoleDimensionId() : studioDimensionId(player);
         NativeModdedServer server = source.server();
         IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STUDIO_COMMANDS_OPENING_STUDIO_SEED, MessageArgument.untrusted("pack", pack), MessageArgument.untrusted("seed", seed)));
-        CompletableFuture<Void> transition = TRANSITIONS.submit(
-                owner,
-                () -> openTransition(source, server, owner, dimensionId, pack, seed));
+        ModdedStudioOpening.Request request = new ModdedStudioOpening.Request(source, server, owner, dimensionId, pack, seed);
+        CompletableFuture<Void> transition = TRANSITIONS.submit(owner, () -> openTransition(request));
         reportOpenFailure(source, server, dimensionId, pack, transition);
         return 1;
     }
 
-    private static CompletableFuture<Void> openTransition(
-            NativeCommandSource source,
-            NativeModdedServer server,
-            UUID owner,
-            String dimensionId,
-            String pack,
-            long seed
-    ) {
-        CompletableFuture<Void> transition = new CompletableFuture<>();
+    private static CompletableFuture<Void> openTransition(ModdedStudioOpening.Request request) {
         ModdedScheduler scheduler = ModdedEngineBootstrap.schedulerOrNull();
         if (scheduler == null) {
-            transition.completeExceptionally(new IllegalStateException(
+            return CompletableFuture.failedFuture(new IllegalStateException(
                     "Iris modded scheduler is unavailable for Studio open."));
-            return transition;
         }
-        scheduler.asyncIfRunning(() -> prepareStudioOpen(
-                        source,
-                        server,
-                        owner,
-                        dimensionId,
-                        pack,
-                        seed,
-                        transition),
-                () -> transition.completeExceptionally(new IllegalStateException(
-                        "Iris modded scheduler rejected Studio open.")));
-        return transition;
-    }
-
-    private static void prepareStudioOpen(
-            NativeCommandSource source,
-            NativeModdedServer server,
-            UUID owner,
-            String dimensionId,
-            String pack,
-            long seed,
-            CompletableFuture<Void> transition
-    ) {
-        try {
-            File packFolder = new File(ModdedPackCommands.packsRoot(), pack);
-            if (!new File(packFolder, "dimensions/" + pack + ".json").isFile()) {
-                throw new IllegalStateException("Required Studio pack '" + pack
-                        + "' is not installed with dimensions/" + pack + ".json.");
-            }
-            IrisData data = IrisData.get(packFolder);
-            IrisDimension dimension = data.getDimensionLoader().load(pack);
-            if (dimension == null) {
-                throw new IllegalStateException("Studio pack '" + pack
-                        + "' has no dimensions/" + pack + ".json definition.");
-            }
-            server.execute(() -> executeStudioOpen(
-                    source,
-                    server,
-                    owner,
-                    dimensionId,
-                    pack,
-                    seed,
-                    transition));
-        } catch (Throwable failure) {
-            transition.completeExceptionally(failure);
-        }
-    }
-
-    private static void executeStudioOpen(
-            NativeCommandSource source,
-            NativeModdedServer server,
-            UUID owner,
-            String dimensionId,
-            String pack,
-            long seed,
-            CompletableFuture<Void> transition
-    ) {
-        ModdedDimensionManager.Handle handle = null;
-        try {
-            replaceExistingStudio(server, owner, dimensionId);
-            handle = ModdedDimensionManager.createTransientStudio(server, dimensionId, pack, pack, seed);
-            STUDIOS.put(owner, dimensionId);
-            if (owner.equals(CONSOLE_OWNER)) {
-                completeConsoleOpen(source, dimensionId, pack, seed, handle);
-                transition.complete(null);
-                return;
-            }
-            NativeProtocolPlayer player = server.player(owner);
-            if (player == null) {
-                throw new IllegalStateException("Studio owner disconnected before teleport.");
-            }
-            NativeWorld studio = handle.level();
-            Engine engine = IrisModdedCommands.engineFor(studio);
-            if (engine == null) {
-                throw new IllegalStateException("Studio engine is unavailable for " + dimensionId + ".");
-            }
-            int surfaceY = engine.getMinHeight() + engine.getHeight(8, 8, false) + 2;
-            CompletableFuture<Boolean> teleport = NativeWorldTeleport.teleport(player,
-                    new NativeWorldTeleport.Destination(server, studio, 8.5D, surfaceY, 8.5D, 0L));
-            teleport.whenComplete((success, failure) -> server.execute(() -> {
-                if (transition.isDone()) {
-                    return;
-                }
-                if (failure != null) {
-                    transition.completeExceptionally(failure);
-                    return;
-                }
-                if (!Boolean.TRUE.equals(success)) {
-                    transition.completeExceptionally(new IllegalStateException(
-                            "Studio native teleport did not complete successfully."));
-                    return;
-                }
-                IrisModdedCommands.ok(source, IrisLanguage.plain(
-                        ModdedCommandMessages.MODDED_STUDIO_COMMANDS_STUDIO_OPEN_NOW_RUNS_SEED_USE_IRIS_STUDIO_CLOSE_WHEN,
-                        MessageArgument.untrusted("dimensionId", dimensionId),
-                        MessageArgument.untrusted("pack", pack),
-                        MessageArgument.untrusted("seed", seed)));
-                transition.complete(null);
-            }));
-        } catch (Throwable failure) {
-            transition.completeExceptionally(failure);
-            if (handle != null && transition.isCompletedExceptionally()) {
-                cleanupFailedOpen(server, owner, dimensionId, failure);
-            }
-        }
-    }
-
-    private static void replaceExistingStudio(NativeModdedServer server, UUID owner, String dimensionId) {
-        if (ModdedDimensionManager.level(server, dimensionId) != null
-                || ModdedDimensionManager.handle(dimensionId) != null) {
-            ModdedDimensionManager.remove(server, dimensionId, true);
-        }
-        STUDIOS.remove(owner, dimensionId);
-    }
-
-    private static void cleanupFailedOpen(
-            NativeModdedServer server,
-            UUID owner,
-            String dimensionId,
-            Throwable failure
-    ) {
-        try {
-            ModdedDimensionManager.remove(server, dimensionId, true);
-            STUDIOS.remove(owner, dimensionId);
-        } catch (Throwable cleanupFailure) {
-            failure.addSuppressed(cleanupFailure);
-            ModdedIrisLog.error("Iris failed to clean up Studio '{}' after open failure",
-                    dimensionId, cleanupFailure);
-        }
-    }
-
-    private static void completeConsoleOpen(
-            NativeCommandSource source,
-            String dimensionId,
-            String pack,
-            long seed,
-            ModdedDimensionManager.Handle handle
-    ) {
-        NativeWorld studio = handle.level();
-        Engine engine = IrisModdedCommands.engineFor(studio);
-        int surface = engine == null
-                ? studio.minHeight() + 1
-                : engine.getMinHeight() + engine.getHeight(8, 8, false) + 2;
-        surface = Math.max(studio.minHeight() + 1, Math.min(studio.maxHeight() - 2, surface));
-        IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STUDIO_COMMANDS_CONSOLE_STUDIO_OPEN_NOW_RUNS_SEED_TRANSIENT_NOT_WRITTEN_IRIS, MessageArgument.untrusted("dimensionId", dimensionId), MessageArgument.untrusted("pack", pack), MessageArgument.untrusted("seed", seed)));
-        IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STUDIO_COMMANDS_ENTER_IT_WITH_EXECUTE_RUN_TP_S_8_5_8, MessageArgument.untrusted("dimensionId", dimensionId), MessageArgument.untrusted("surface", surface)));
-        IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STUDIO_COMMANDS_PREGEN_IT_WITH_IRIS_PREGEN_START_RADIUS, MessageArgument.untrusted("dimensionId", dimensionId)));
-        IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.MODDED_STUDIO_COMMANDS_REMOVE_IT_WITH_IRIS_STUDIO_CLOSE));
+        return new ModdedStudioOpening(request, scheduler, STUDIOS).open();
     }
 
     private static void reportOpenFailure(

@@ -100,24 +100,22 @@ public class CavePreviewTest {
         engine.getDimension().setCaveProfile(noise.noise());
         var combined = CavePreview.sample(engine, -1, -28, 4, CavePreview.COMBINED, 0);
         assertFalse(combined.hasDensity());
-        WaterCave river = TestWaterCaves.cave(5L, 0f, TestWaterCaves.straight(-60, 4F, 30,
-                50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 36));
+        WaterCave grotto = TestWaterCaves.cave(5L, 0f, TestWaterCaves.straight(-60, 4F, 30, 50));
         HydrologyRuntime hydrology = mock(HydrologyRuntime.class);
-        when(hydrology.waterCaves(anyInt(), anyInt(), anyInt())).thenReturn(List.of(river));
+        when(hydrology.waterCaves(anyInt(), anyInt(), anyInt())).thenReturn(List.of(grotto));
         when(hydrology.raster(anyInt(), anyInt())).thenReturn(ChunkWaterRaster.EMPTY);
         doReturn(hydrology).when(complex).getHydrologyRuntime();
         NativeBlockState water = mock(NativeBlockState.class);
         when(water.key()).thenReturn("minecraft:water");
-        when(water.withProperty(anyString(), anyString())).thenReturn(water);
         when(complex.resolveWaterFluid(anyString(), anyInt(), anyInt())).thenReturn(water);
         assertEquals(CaveCell.ROCK, CavePreview.sample(engine, -1, -28, 4, CavePreview.COMBINED, 0).cell(3, 46, 32));
         engine.getDimension().setHydrology(new IrisHydrology().setEnabled(true));
         CavePreview flooded = CavePreview.sample(engine, -1, -28, 4, CavePreview.COMBINED, 0);
         assertEquals(CaveCell.WATER, flooded.cell(3, 46, 32));
         assertEquals(CaveCell.OPEN, flooded.cell(3, 48, 32));
-        assertEquals(CaveCell.WATER, flooded.cell(60, 32, 32));
-        assertEquals(CaveCell.OPEN, flooded.cell(60, 36, 32));
-        assertEquals("A fall joins the two levels", 1, connectedWaters(flooded));
+        assertEquals(CaveCell.WATER, flooded.cell(60, 46, 32));
+        assertEquals(CaveCell.OPEN, flooded.cell(60, 48, 32));
+        assertEquals("the water is one body", 1, connectedWaters(flooded));
         verify(mantle, never()).useChunk(anyInt(),anyInt());
     }
 

@@ -44,6 +44,7 @@ import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
@@ -118,6 +119,20 @@ public class ProceduralObjectCatalogTest {
     }
 
     @Test
+    public void aRecipeThatChangesWhileItIsReadIsNotKept() throws Exception {
+        ProceduralObject outdated = fixture.definition(RED_CAP);
+        doAnswer(call -> {
+            catalog.invalidate();
+            return outdated;
+        }).doReturn(fixture.definition(RED_CAP)).when(definitions).load(RED_CAP, false);
+
+        catalog.object(RED_CAP_KEY);
+        catalog.object(RED_CAP_KEY);
+
+        verify(definitions, times(2)).load(RED_CAP, false);
+    }
+
+    @Test
     public void aPinnedVariantStaysTheSameDrawUnderItsHostsTheme() {
         String hut = "huts/hut";
         doReturn(new com.google.gson.Gson().fromJson("""
@@ -141,8 +156,8 @@ public class ProceduralObjectCatalogTest {
         IllegalArgumentException first = assertThrows(IllegalArgumentException.class, () -> broken.variant(new RNG(1)));
         assertEquals("Stem radius too large", first.getMessage());
         assertEquals("Stem radius too large", assertThrows(IllegalArgumentException.class, () -> broken.variant(0)).getMessage());
-        assertThrows(IllegalArgumentException.class, broken::variants);
-        assertEquals(1, broken.bakes);
+        assertThrows(IllegalArgumentException.class, () -> broken.variant(0));
+        assertEquals("the variant that was picked and the first", Set.of(0, new RNG(1).i(2)).size(), broken.bakes);
 
         String post = "posts/post";
         String recipe = "{\"variants\":1,\"materials\":[{\"role\":\"rock\"}],\"parts\":[{\"stem\":{\"radius\":%s}}]}";
@@ -170,6 +185,11 @@ public class ProceduralObjectCatalogTest {
         }
 
         @Override
+        protected Optional<VariantSize> largest(int index, ProceduralInputs inputs, RNG rng) {
+            return Optional.empty();
+        }
+
+        @Override
         public boolean takes(String param) {
             return false;
         }
@@ -177,6 +197,14 @@ public class ProceduralObjectCatalogTest {
         @Override
         public boolean isTree() {
             return false;
+        }
+    }
+
+    @Test
+    public void aVariantBakedAloneIsTheSameAsInItsPool() throws Exception {
+        List<IrisObject> together = fixture.resolved(RED_CAP).variants();
+        for (int index = RED_CAP_VARIANTS - 1; index >= 0; index--) {
+            assertEquals(BakedBlocks.of(together.get(index)), BakedBlocks.of(fixture.resolved(RED_CAP).variant(index).orElseThrow()));
         }
     }
 
@@ -206,15 +234,15 @@ public class ProceduralObjectCatalogTest {
                  "parts":[{"stem":{"length":{"param":"room"}}}]}""", ProceduralObject.class)).when(definitions).load(pillar, false);
         String key = ProceduralObjectCatalog.KEY_PREFIX + pillar;
         Set<IrisObject> known = Collections.newSetFromMap(new IdentityHashMap<>());
-        known.addAll(catalog.placeableInRooms(key, height -> height >= 10 && height <= 40));
+        catalog.pooledInRooms(key, height -> height >= 10 && height <= 40).forEach(variant -> known.add(variant.object().orElseThrow()));
         for (int height = 10; height <= 40; height++) {
             assertTrue("height " + height, known.contains(catalog.objectForRoom(key, height, new RNG(height)).orElseThrow()));
         }
         assertEquals(40, known.stream().mapToInt(IrisObject::getH).max().orElseThrow());
-        assertEquals(10, catalog.placeableInRooms(key + "#1", height -> height == 10).getFirst().getH());
-        assertEquals(1, catalog.placeableInRooms(key + "#1", height -> height == 10).size());
-        assertTrue(catalog.placeableInRooms(key + "#2", height -> true).isEmpty());
-        assertTrue(catalog.placeableInRooms(RED_CAP_KEY, height -> true).isEmpty());
+        assertEquals(10, catalog.pooledInRooms(key + "#1", height -> height == 10).getFirst().size().orElseThrow().height());
+        assertEquals(1, catalog.pooledInRooms(key + "#1", height -> height == 10).size());
+        assertTrue(catalog.pooledInRooms(key + "#2", height -> true).isEmpty());
+        assertTrue(catalog.pooledInRooms(RED_CAP_KEY, height -> true).isEmpty());
     }
 
     @Test

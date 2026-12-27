@@ -25,9 +25,13 @@ import java.util.function.LongSupplier;
  * the second faster window in a row and halves it on each reversal. One step back takes at most half the limit, because
  * a window under a tiny limit takes too long to correct it. A raise that measurably lifts the collector's pause time over
  * its own target steps back the same way, but not below the worker threads: fewer chunks than that leave cores idle and
- * only save collector time by generating less. Pause time that rises under an unchanged limit has another cause. A full
- * collection halves the limit once until the chunks admitted before it have completed, then doubles again while windows
- * get measurably faster, up to the limit the collection cut.
+ * only save collector time by generating less. Pause time that rises under an unchanged limit has another cause.
+ *
+ * <p>A full collection that ran out of heap halves the limit once until the chunks admitted before it have completed. From
+ * then on every collection that leaves the live set under the setpoint doubles the limit again, up to where it was cut,
+ * without waiting for a window: garbage from starting the server and caches that had to shrink cause such collections
+ * too. When another one comes before the pause of the last is back within the collector's target share, the limit stays
+ * down until it is, so even a limit the heap cannot hold costs little more pause time than that share.
  */
 public final class PregenConcurrencyController implements HeapHeadroomMonitor.Listener {
     private static final long CUT_LOG_INTERVAL_MS = TimeUnit.SECONDS.toMillis(30L);
@@ -47,6 +51,10 @@ public final class PregenConcurrencyController implements HeapHeadroomMonitor.Li
     private final AtomicInteger highestLimit = new AtomicInteger();
     private volatile int limit;
     private long cutSettlesAt = Long.MIN_VALUE;
+    private long pausePaidOffAtMs = Long.MIN_VALUE;
+    private long recoversAtMs;
+    private int recoversTo;
+    private boolean recoversSlowStart;
     private boolean slowStart = true;
     private int recoveryCeiling = Integer.MAX_VALUE;
     private int step = 1;
@@ -144,15 +152,36 @@ public final class PregenConcurrencyController implements HeapHeadroomMonitor.Li
             before = limit;
             long now = clock.getAsLong();
             long completed = completedChunks.get();
-            if (collection.full()) {
+            boolean recovered = false;
+            if (collection.heapExhausted()) {
+                boolean repeated = now < pausePaidOffAtMs;
+                pausePaidOffAtMs = now + (long) Math.ceil(collection.pauseMillis() / gcTimeShare);
+                recoversAtMs = repeated ? pausePaidOffAtMs : now;
                 if (completed < cutSettlesAt) {
                     return;
                 }
                 after = Math.max(1, before / 2);
+                if (before >= recoversTo) {
+                    recoversTo = before;
+                    recoversSlowStart = slowStart;
+                }
                 cutSettlesAt = completed + before;
                 slowStart = true;
                 recoveryCeiling = before;
                 improvedInARow = 0;
+                lastRate = Double.NaN;
+            } else if (collection.full()) {
+                return;
+            } else if (before < recoversTo && completed >= cutSettlesAt && now >= recoversAtMs
+                    && collection.cycleLiveBytes() <= collection.setpointBytes()) {
+                recovered = true;
+                after = (int) Math.min(recoversTo, (long) before * 2L);
+                if (after == recoversTo) {
+                    recoversTo = 0;
+                    slowStart = recoversSlowStart;
+                    recoveryCeiling = Integer.MAX_VALUE;
+                    improvedInARow = 0;
+                }
                 lastRate = Double.NaN;
             } else if (!windowOpen) {
                 if (completed >= settlesAt) {
@@ -182,8 +211,12 @@ public final class PregenConcurrencyController implements HeapHeadroomMonitor.Li
                 }
                 after = nextLimit(before, (double) chunks / elapsed, intervalRates.standardError(),
                         (double) windowPauseMs / elapsed, intervalPauseShares.standardError());
+                if (after < before || after >= recoversTo) {
+                    recoversTo = 0;
+                }
             }
-            raised = after > before;
+            // A recovered limit was measured before its cut, so more pause time under it is not the raise's doing.
+            raised = after > before && !recovered;
             limit = after;
             windowOpen = false;
             settlesAt = completed + Math.max(before, after);
@@ -195,7 +228,7 @@ public final class PregenConcurrencyController implements HeapHeadroomMonitor.Li
         if (after > before) {
             increases.incrementAndGet();
             highestLimit.accumulateAndGet(after, Math::max);
-        } else if (collection.full()) {
+        } else if (collection.heapExhausted()) {
             cuts.incrementAndGet();
             logCut(before, after, collection);
         } else {
@@ -272,7 +305,8 @@ public final class PregenConcurrencyController implements HeapHeadroomMonitor.Li
             return;
         }
         IrisLogging.info("Pregen full collection: in-flight chunks " + before + " -> " + after
-                + " (live " + (collection.liveBytes() >> 20) + " MiB of " + (collection.maxBytes() >> 20) + " MiB).");
+                + " (" + collection.cause() + ", live " + (collection.liveBytes() >> 20) + " MiB of " + (collection.maxBytes() >> 20)
+                + " MiB).");
     }
 
     private static final class Spread {

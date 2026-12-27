@@ -7,10 +7,21 @@ public final class CellHash {
     }
 
     public static long mix(long seed, long salt, int x, int z) {
-        long mixed = avalanche(seed ^ GOLDEN);
-        mixed = avalanche(mixed ^ avalanche(salt + GOLDEN));
-        mixed = avalanche(mixed ^ avalanche(x + GOLDEN));
-        return avalanche(mixed ^ avalanche(z + GOLDEN));
+        return cell(column(layer(seed, salt), x), z);
+    }
+
+    /** The part of {@link #mix} that all cells with one seed and salt share. */
+    static long layer(long seed, long salt) {
+        return avalanche(avalanche(seed ^ GOLDEN) ^ avalanche(salt + GOLDEN));
+    }
+
+    /** The part of {@link #mix} that all cells of a layer with one x share. */
+    static long column(long layer, int x) {
+        return avalanche(layer ^ avalanche(x + GOLDEN));
+    }
+
+    static long cell(long column, int z) {
+        return avalanche(column ^ avalanche(z + GOLDEN));
     }
 
     public static double unit(long hash) {

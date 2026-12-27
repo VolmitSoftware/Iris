@@ -115,6 +115,17 @@ public class VectorMapDeterminismTest {
         assertTrue(participant.weightBytes() > 0L);
     }
 
+    @Test
+    public void theBoxHoldsEveryBlockOnBothSidesOfAChunkBorder() {
+        VectorMap<Integer> map = new VectorMap<>();
+        assertTrue(map.box().minY() > map.box().maxY());
+        map.put(new IrisBlockVector(-7, 1024, 3), 1);
+        assertEquals(new VectorMap.Box(-7, 1024, 3, -7, 1024, 3), map.box());
+        map.put(new IrisBlockVector(5, -1025, 1030), 2);
+        map.put(new IrisBlockVector(-1, 1023, -2048), 3);
+        assertEquals(new VectorMap.Box(-7, -1025, -2048, 5, 1024, 1030), map.box());
+    }
+
     private static <T> List<String> walk(VectorMap<T> map) {
         List<String> output = new ArrayList<>();
         VectorMap<T>.Cursor cursor = map.cursor();

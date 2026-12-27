@@ -1,5 +1,6 @@
 package art.arcane.iris.generation.runtime;
 
+import art.arcane.iris.generation.cache.Cache;
 import art.arcane.iris.world.lifecycle.VanishedWorldStorage;
 import com.google.gson.Gson;
 import org.junit.Rule;
@@ -9,6 +10,7 @@ import org.junit.rules.TemporaryFolder;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.util.Set;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -90,11 +92,14 @@ public class IrisEngineDataPersistenceTest {
         File output = new File(folder, "dimension.json");
         IrisEngineData first = new IrisEngineData();
         first.getStatistics().setTotalHotloads(10);
+        first.getMapped().add(Cache.key(-3, 4));
 
         EngineDataStore.writeEngineDataAtomically(output, first);
 
         IrisEngineData firstRead = new Gson().fromJson(Files.readString(output.toPath()), IrisEngineData.class);
         assertEquals(10, firstRead.getStatistics().getTotalHotloads());
+        assertEquals(Set.of(Cache.key(-3, 4)), firstRead.getMapped());
+        assertTrue("data saved before maps were kept", new Gson().fromJson("{}", IrisEngineData.class).getMapped().isEmpty());
 
         IrisEngineData replacement = new IrisEngineData();
         replacement.getStatistics().setTotalHotloads(20);

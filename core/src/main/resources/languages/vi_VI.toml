@@ -180,6 +180,7 @@
 #   {status}  Văn bản trạng thái xem trước hiện tại.
 #   {structure}  Tên hoặc mã cấu trúc đang tìm vị trí.
 #   {structureKey}  Mã đăng ký hoặc mã trong gói của cấu trúc yêu cầu.
+#   {structures}  Số cấu trúc không đặt lại được.
 #   {summary}  Kết quả đã định dạng của thao tác hoàn tất.
 #   {suppressed}  Số cấu trúc gốc được thay bằng cấu trúc do Iris đặt.
 #   {surface}  Tọa độ Y mặt đất dùng trong lệnh dịch chuyển gợi ý.
@@ -1197,18 +1198,20 @@ ready_progress = "§6Studio §aSẴN SÀNG§7 100%"
 "stage.prepare_world_pack" = "Đang chuẩn bị gói thế giới"
 "stage.install_datapacks" = "Đang cài datapack"
 "stage.create_world" = "Đang tạo thế giới"
-"stage.apply_world_rules" = "Đang áp dụng quy tắc thế giới"
 "stage.prepare_generator" = "Đang chuẩn bị trình tạo"
 "stage.teleport_player" = "Đang dịch chuyển"
 "stage.finalize_open" = "Đang hoàn tất"
-"stage.cleanup" = "Đang dọn dẹp"
+
+[iris.runtime.entry]
+plan_structures = "Đang lên kế hoạch cấu trúc"
+generate_chunks = "Đang tạo {done} / {total} chunk"
 
 [iris.runtime.world_create]
 teleport_failed = "§eThế giới đã được tạo, nhưng dịch chuyển tự động thất bại. Hãy thử /iris teleport world={world}"
-"lifecycle.action" = "{bar}§7 §e{percent}%§7 | §f{stage}{detail}§8 {elapsed}"
-"lifecycle.action.failed" = "{bar}§7 §cTHẤT BẠI§7 | §f{stage}{detail}§8 {elapsed}"
+"lifecycle.action" = "{bar}§7 §e{percent}%§7 | §f{stage}§8 {elapsed}"
+"lifecycle.action.failed" = "{bar}§7 §cTHẤT BẠI§7 | §f{stage}§8 {elapsed}"
 "lifecycle.action.ready" = "{bar}§7 §a100%§7 | §aThế giới đã sẵn sàng§8 {elapsed}"
-"lifecycle.console" = "§6Thế giới §b{world} {bar} §e{percent}%§7 {stage}{detail}§8 ({elapsed})"
+"lifecycle.console" = "§6Thế giới §b{world} {bar} §e{percent}%§7 {stage}§8 ({elapsed})"
 "lifecycle.console.failed" = "§6Thế giới §b{world}§7 | §ctạo thất bại§8 sau {elapsed}"
 "lifecycle.console.ready" = "§6Thế giới §b{world}§7 | §asẵn sàng§8 trong {elapsed}"
 "stage.initializing" = "Đang khởi tạo"
@@ -1217,7 +1220,7 @@ teleport_failed = "§eThế giới đã được tạo, nhưng dịch chuyển t
 "stage.prepare_world_pack" = "Đang chuẩn bị gói thế giới"
 "stage.install_datapacks" = "Đang cài datapack"
 "stage.prepare_generator" = "Đang chuẩn bị trình tạo"
-"stage.create_world" = "Đang tạo điểm spawn"
+"stage.create_world" = "Đang tạo thế giới"
 "stage.register_world" = "Đang đăng ký thế giới"
 "stage.teleport_player" = "Đang vào thế giới"
 "stage.pregenerate" = "Đang tiền tạo"
@@ -1249,6 +1252,7 @@ progress = "§eThay thế {world}: {stage} (đã qua {elapsed} giây)"
 "regen.failed" = "Tái tạo thất bại"
 "regen.radius" = "Bán kính từ 0 đến 64 chunk"
 "regen.counts" = "Đã tái tạo {applied}/{total}, bỏ qua {skipped}"
+"regen.structures" = ", cấu trúc không đặt được: {structures}"
 "title.delete" = "Xoá"
 "title.golden_hash" = "GoldenHash"
 "stage.preparing" = "Đang chuẩn bị"

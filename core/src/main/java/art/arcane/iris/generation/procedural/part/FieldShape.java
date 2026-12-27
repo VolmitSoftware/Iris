@@ -21,6 +21,8 @@ package art.arcane.iris.generation.procedural.part;
 import art.arcane.iris.pack.PackLimits;
 import art.arcane.volmlib.util.math.RNG;
 
+import java.util.function.LongConsumer;
+
 /**
  * A solid cut from noise: an envelope around an upright middle line, worn by layers, noise, flat cuts and holes, with
  * everything that would float left out.
@@ -28,7 +30,8 @@ import art.arcane.volmlib.util.math.RNG;
 final class FieldShape implements PartShape {
     private final PartSpot base;
     private final FieldForm form;
-    private final double[] summit;
+    /** Null while nobody asked for it, which only happens where the blocks were not wanted. */
+    private double[] summit;
 
     private FieldShape(PartSpot base, FieldForm form, double[] summit) {
         this.base = base;
@@ -43,8 +46,30 @@ final class FieldShape implements PartShape {
         if (reach > PackLimits.MAX_PROCEDURAL_REACH) {
             throw new IllegalArgumentException("Field radius too large");
         }
-        FieldGrid grid = new FieldGrid(reach, form.layers());
-        fill.canvas().sample(grid.volume());
+        fill.canvas().sample(FieldGrid.volume(reach, form.layers()));
+        int baseX = (int) Math.round(spot.origin()[0]);
+        int baseY = (int) Math.round(spot.origin()[1]);
+        int baseZ = (int) Math.round(spot.origin()[2]);
+        if (fill.measures()) {
+            double[] sides = form.sides();
+            int end = baseY + form.direction() * (form.layers() - 1);
+            fill.reach(baseX + Math.max(-reach, sides[0]), Math.min(baseY, end), baseZ + Math.max(-reach, sides[2]),
+                    baseX + Math.min(reach, sides[1]), Math.max(baseY, end), baseZ + Math.min(reach, sides[3]));
+            return new FieldShape(spot, form, null);
+        }
+        FieldGrid grid = solid(form, fill.canvas()::sample);
+        grid.forEachSolid((x, y, z) -> {
+            double along = (y + 0.5) / form.layers();
+            double[] middle = form.middle(along);
+            int blockY = baseY + form.direction() * y;
+            fill.place(baseX + x, blockY, baseZ + z, form.edge(x, y, z), along, PartCanvas.Axis.Y,
+                    new double[]{spot.origin()[0] + middle[0], blockY, spot.origin()[2] + middle[2]});
+        });
+        return new FieldShape(spot, form, summit(form, grid, spot));
+    }
+
+    private static FieldGrid solid(FieldForm form, LongConsumer sampled) {
+        FieldGrid grid = new FieldGrid(form.reach(), form.layers());
         grid.solidify((x, y, z) -> form.isSolid(x, y, z));
         if (form.shell() > 0) {
             grid.hollow((int) Math.max(1, Math.round(form.shell())));
@@ -53,25 +78,17 @@ final class FieldShape implements PartShape {
             grid.carve(form::isCracked);
         }
         if (form.holes() > 0) {
-            FieldPockets.carve(grid, form.holeSize(), form.holes(), form.shell(), form.pocketSeed(), fill.canvas()::sample);
+            FieldPockets.carve(grid, form.holeSize(), form.holes(), form.shell(), form.pocketSeed(), sampled);
         }
         grid.settle();
         grid.dropLoose();
+        return grid;
+    }
 
-        int baseX = (int) Math.round(spot.origin()[0]);
-        int baseY = (int) Math.round(spot.origin()[1]);
-        int baseZ = (int) Math.round(spot.origin()[2]);
-        grid.forEachSolid((x, y, z) -> {
-            double along = (y + 0.5) / form.layers();
-            double[] middle = form.middle(along);
-            int blockY = baseY + form.direction() * y;
-            fill.place(baseX + x, blockY, baseZ + z, form.edge(x, y, z), along, PartCanvas.Axis.Y,
-                    new double[]{spot.origin()[0] + middle[0], blockY, spot.origin()[2] + middle[2]});
-        });
+    private static double[] summit(FieldForm form, FieldGrid grid, PartSpot spot) {
         int[] top = grid.summit();
-        double[] summit = top == null ? spot.origin().clone()
-                : new double[]{baseX + top[0], baseY + form.direction() * top[1], baseZ + top[2]};
-        return new FieldShape(spot, form, summit);
+        return top == null ? spot.origin().clone() : new double[]{Math.round(spot.origin()[0]) + top[0],
+                Math.round(spot.origin()[1]) + form.direction() * top[1], Math.round(spot.origin()[2]) + top[2]};
     }
 
     /** {@code t} of the way up the middle line; the highest block at the top. */
@@ -79,6 +96,9 @@ final class FieldShape implements PartShape {
     public PartSpot spotAt(double t) {
         double[] heading = {0, form.direction(), 0};
         if (t >= 1) {
+            if (summit == null) {
+                summit = summit(form, solid(form, sampled -> { }), base);
+            }
             return new PartSpot(summit.clone(), heading, 1, length(), base.outward());
         }
         double[] middle = form.middle(t);

@@ -45,7 +45,7 @@ import static org.junit.Assert.assertTrue;
 public class SitePlannerTest {
     private static final int RADIUS = 48;
     private static final SamplePieces PIECES = new SamplePieces().with("stone", 3, 2, 5).with("tent", 7, 5, 4)
-            .with("altar", 5, 5, 3).with("hall", 9, 15, 5).with("grave", 1, 3, 2);
+            .with("altar", 5, 5, 3).with("hall", 9, 15, 5).with("grave", 1, 3, 2).with("ship", 25, 25, 5).with("huts", PieceOutlineTest.farHuts());
 
     @Test
     public void theSameSeedPlansTheSameSite() {
@@ -107,6 +107,143 @@ public class SitePlannerTest {
                 }
             }
         }
+    }
+
+    /** The land that is moved ends where the slopes around the huts do, not where the box around both huts does. */
+    @Test
+    public void theLandBetweenTwoFarHutsOfOneObjectStays() {
+        int stand = 0;
+        for (long seed = 0; seed < 30; seed++) {
+            SampleLand land = SampleLand.hills(seed);
+            LayoutPlan plan = plan(site(SitePattern.SCATTER).setCenter(new KList<>(piece("huts"))).setClearance(0), land, seed);
+            if (plan == null) {
+                continue;
+            }
+            stand++;
+            PlannedPiece huts = plan.pieces().getFirst();
+            LongOpenHashSet standing = new LongOpenHashSet();
+            PieceBaker.place(PieceOutlineTest.farHuts(), huts).forEachBlock((x, y, z) -> {
+                if (y == huts.y()) {
+                    standing.add(GroundWorks.key(x, z));
+                    assertEquals(huts.y() - 1, plan.ground().at(x, z).y());
+                } else if (y == huts.y() + 8) {
+                    assertTrue("land in the beam", height(plan, land, x, z) < y);
+                }
+            });
+            int moved = 0;
+            for (int x = huts.plot().minX() - 9; x <= huts.plot().maxX() + 9; x++) {
+                for (int z = huts.plot().minZ() - 9; z <= huts.plot().maxZ() + 9; z++) {
+                    int y = height(plan, land, x, z);
+                    assertTrue("a step at " + x + "," + z, Math.abs(y - height(plan, land, x + 1, z)) <= 3 && Math.abs(y - height(plan, land, x, z + 1)) <= 3);
+                    if (y != land.ground(x, z)) {
+                        moved++;
+                        int column = x;
+                        int row = z;
+                        assertTrue("moved land far from a hut", standing.longStream().anyMatch(hut -> Math.abs(GroundWorks.x(hut) - column) <= 14 && Math.abs(GroundWorks.z(hut) - row) <= 14));
+                    }
+                }
+            }
+            assertTrue("moved " + moved + " columns", moved < 61 * 61 / 2);
+        }
+        assertTrue("sites " + stand, stand > 20);
+    }
+
+    @Test
+    public void gentleLandStaysAlmostAsItIs() {
+        SampleLand land = SampleLand.slope(0.05);
+        for (long seed = 0; seed < 10; seed++) {
+            LayoutPlan plan = plan(site(SitePattern.SCATTER).setCenter(new KList<>(piece("huts"))).setClearance(0), land, seed);
+
+            int[] moved = {0};
+            plan.ground().forEach((key, column) -> moved[0] += column.y() == land.ground(GroundWorks.x(key), GroundWorks.z(key)) ? 0 : 1);
+
+            assertTrue("moved " + moved[0], moved[0] <= 4 * 81);
+        }
+    }
+
+    @Test
+    public void whatObjectsLookLikeDoesNotDecideWhetherASiteStands() {
+        int stand = 0;
+        for (SitePattern pattern : SitePattern.values()) {
+            for (double steep = 0.1; steep < 0.9; steep += 0.1) {
+                SampleLand land = SampleLand.slope(steep);
+                IrisSiteLayout layout = site(pattern, "huts", "stone").setCenter(new KList<>(piece("huts"))).setCount(ProceduralValue.constant(4));
+                for (long seed = 0; seed < 5; seed++) {
+                    LayoutPlan told = layout.plan(new LayoutContext(null, 0, 1, 0, 3 * RADIUS, seed, false, ProceduralInputs.NONE, land, new PieceSizes(PIECES)));
+                    LayoutPlan plan = layout.plan(new LayoutContext(null, 0, 1, 0, 3 * RADIUS, seed, false, ProceduralInputs.NONE, land, PIECES));
+                    assertEquals(pattern + " at " + steep, columns(told), columns(plan));
+                    stand += plan == null ? 0 : 1;
+                }
+            }
+        }
+        assertTrue("sites " + stand, stand > 10);
+    }
+
+    private static List<LayoutBounds> columns(LayoutPlan plan) {
+        return plan == null ? null : plan.pieces().stream().map(PlannedPiece::plot).toList();
+    }
+
+    @Test
+    public void theLandSlopesUpToAnObjectOnASiteThatFollowsIt() {
+        IrisSiteLayout layout = site(SitePattern.SCATTER, "ship").setCount(ProceduralValue.constant(1)).setRadius(ProceduralValue.constant(28));
+        SampleLand land = SampleLand.slope(0.25);
+        int stand = 0;
+        for (long seed = 0; seed < 20; seed++) {
+            LayoutPlan plan = plan(layout, land, seed);
+            for (PlannedPiece piece : plan == null ? List.<PlannedPiece>of() : plan.pieces()) {
+                stand++;
+                LayoutBounds plot = piece.plot();
+                for (int x = plot.minX() - 9; x <= plot.maxX() + 8; x++) {
+                    int step = height(plan, land, x + 1, piece.z()) - height(plan, land, x, piece.z());
+                    assertTrue("a step of " + step + " at " + x + " beside " + plot, step >= 0 && step <= 2);
+                }
+            }
+        }
+        assertTrue("objects " + stand, stand > 10);
+    }
+
+    @Test
+    public void aCliffBesideASiteStays() {
+        IrisSiteLayout layout = site(SitePattern.SCATTER, "tent", "stone").setCenter(new KList<>(piece("altar"))).setRadius(ProceduralValue.constant(16));
+        int beside = 0;
+        for (int edge = 4; edge < 16; edge++) {
+            int from = edge;
+            SampleLand land = new SampleLand((x, z) -> x > from ? 10 : 70, SampleLand.flat().waterLevel());
+            for (long seed = 0; seed < 5; seed++) {
+                LayoutPlan plan = plan(layout, land, seed);
+                if (plan == null) {
+                    continue;
+                }
+                beside += plan.pieces().stream().anyMatch(piece -> from - piece.plot().maxX() < 4) ? 1 : 0;
+                plan.ground().forEach((key, column) -> assertEquals("beside an edge at " + from, land.ground(GroundWorks.x(key), GroundWorks.z(key)), column.y()));
+            }
+        }
+        assertTrue("sites at the edge " + beside, beside > 10);
+    }
+
+    /** Most of an object may stand at one end of it. The other end still gets no wall, and an even hillside is no cliff. */
+    @Test
+    public void aLongObjectAcrossAHillsideHasNoWallAroundIt() {
+        int furthest = 0;
+        for (double steep : new double[]{0.3, 0.35, 0.4}) {
+            SampleLand land = SampleLand.slope(steep);
+            LayoutPlan plan = plan(site(SitePattern.SCATTER).setCenter(new KList<>(piece("huts"))).setClearance(0), land, 1);
+            PlannedPiece huts = plan.pieces().getFirst();
+            LayoutBounds around = huts.plot().grown(LayoutDraft.SOFTEN_REACH);
+            for (int x = around.minX() - 1; x <= around.maxX(); x++) {
+                for (int z = around.minZ(); z <= around.maxZ(); z++) {
+                    furthest = Math.max(furthest, Math.abs(height(plan, land, x, z) - land.ground(x, z)));
+                    int step = Math.abs(height(plan, land, x + 1, z) - height(plan, land, x, z));
+                    assertTrue("a wall of " + step + " at " + x + "," + z + " beside " + huts.plot() + " on " + steep, step <= 3);
+                }
+            }
+        }
+        assertTrue("moved " + furthest, furthest > 10);
+    }
+
+    private static int height(LayoutPlan plan, SampleLand land, int x, int z) {
+        GroundColumn column = plan.ground().at(x, z);
+        return column == null ? land.ground(x, z) : column.y();
     }
 
     @Test

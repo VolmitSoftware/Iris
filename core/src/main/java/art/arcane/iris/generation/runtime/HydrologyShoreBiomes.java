@@ -7,6 +7,8 @@ import art.arcane.iris.generation.terrain.InferredType;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.pack.loading.IrisData;
+import art.arcane.volmlib.util.collection.KList;
+import art.arcane.volmlib.util.collection.KSet;
 
 import java.util.Collection;
 import java.util.IdentityHashMap;
@@ -47,6 +49,36 @@ final class HydrologyShoreBiomes {
             }
         }
         return false;
+    }
+
+    /** Every biome that any policy lists for its shores. */
+    static KList<IrisBiome> listed(IrisDimension dimension, Collection<IrisRegion> regions, Collection<IrisBiome> biomes, IrisData data) {
+        KSet<String> keys = new KSet<>();
+        addListed(keys, dimension.getHydrologyPolicy());
+        for (IrisRegion region : regions) {
+            addListed(keys, region == null ? null : region.getHydrologyPolicy());
+        }
+        for (IrisBiome biome : biomes) {
+            addListed(keys, biome == null ? null : biome.getHydrologyPolicy());
+        }
+        KList<IrisBiome> listed = new KList<>();
+        for (String key : keys) {
+            IrisBiome loaded = data.getBiomeLoader().load(key);
+            if (loaded != null) {
+                listed.add(loaded);
+            }
+        }
+        return listed;
+    }
+
+    private static void addListed(KSet<String> keys, IrisHydrologyPolicy policy) {
+        if (lists(policy)) {
+            for (String key : policy.getShoreBiomes()) {
+                if (key != null && !key.isBlank()) {
+                    keys.add(key);
+                }
+            }
+        }
     }
 
     IrisBiome select(List<IrisBiome> lineage, IrisRegion region, int x, int z, int shoreDistance) {

@@ -41,6 +41,17 @@ import static org.junit.Assert.assertTrue;
 /** Dungeons with corridors of every style, width and height side by side, half of them in rock full of caves. */
 public class DungeonCorridorsTest {
     private static final long SEEDS = 120;
+    private static final long BIG = 24;
+    private static final String PLANS = """
+            77b29fe0 bf059710 364e8b0f 1e04dffb 7210c5f6 31186d29 b40457b8 a9632365 7b0eabaa 14881f5d fd13c354 97ebfe0f 7ec1a2c5 80c60bf5 434b5e0e 365c2d25
+            84ea3ce9 2b4181b3 e5507067 a178565b 7b5f233c 6de0f44d 9e73f52c e67a291a e913af3d 2eb68938 2b9411c7 80a01710 73416d84 f0eaf253 98566074 d2e3d4f6
+            2a8c0fa3 15f403a8 b4158166 f7d8e696 e9262ce0 d1fc513b a3cb4251 4f763466 f4ec2477 1b2a0d96 7aee9343 52a2f250 3d40efb5 28f7c8cf 057251e0 3e4808a5
+            0c693208 aa205a94 bc31afbe 6948272f 5b88a7e1 fe505d77 20ada519 7bc4004c cccbf2aa 56d425c0 1c3c1c31 8f1d92d7 738b87ae 4ffbadcd 02d19eee 1b5f81c8
+            cea65b9e b5c95454 71968059 5808794a 7087ef1c d6475c2d fd185003 86bbfafb c0c5067d ecb9a32f 61e2e5cc 5347df1f 68d4f5f5 9d6b9794 508faba9 ee7e1acf
+            7d90be8c 096ef031 2d2bee1d 1b52e65e 7dd49c94 700d60fa d71862a3 70882007 9a262feb 7533ed61 dff75efb 696ca78a 619ccb87 b020c25a 1fbf0256 90c106c7
+            22bb614e cbc60162 b5aea26b 019fbaed b75b3a47 b89b2aee 4c16cb93 79b902f7 46bddacb 45d28063 6900ea8e 22e893ac e3570fca a4051c3f c6061e67 8b987eba
+            4ccd304e 6c467244 af71ef20 84fd36f7 51270ece ba0dacd2 3f39e7cf fc45985b 98d6cff5 1569ac64 1486f1f8 3217f704 8c1eaa27 7acb422b cabcbd45 d29f249e
+            d6375187 3110228e cf56e8a7 f23c7e28 7275bc4d 1eb9d727 fdbfd5ec bcf3a7a6 0d09d428 a9ca5f6d 5fa8fb43 97cb074c b64826e9 none bef82cbd 753df6fd""";
     private static final List<Dug> DUNGEONS = new ArrayList<>();
 
     @BeforeClass
@@ -71,6 +82,10 @@ public class DungeonCorridorsTest {
     }
 
     private static String random(long seed) {
+        return random(seed, "[7,12]", "0.5");
+    }
+
+    private static String random(long seed, String count, String loops) {
         RNG rng = new RNG(seed * 5_477L + 3);
         List<String> corridors = new ArrayList<>();
         for (DungeonCorridorStyle style : DungeonCorridorStyle.values()) {
@@ -81,7 +96,7 @@ public class DungeonCorridorsTest {
             corridors.add("{\"style\":\"" + style + "\",\"weight\":" + (1 + rng.nextInt(4)) + ",\"width\":[" + width + "," + (width + rng.nextInt(3)) + "],\"height\":[" + height + "," + (height + 2)
                     + "],\"supports\":" + rng.nextInt(6) + ",\"doors\":" + rng.nextDouble() + ",\"rails\":" + rng.nextDouble() + ",\"wander\":" + (rng.nextBoolean() ? rng.nextDouble() : 0) + fluid + "}");
         }
-        return "{\"count\":[7,12],\"levels\":[1,2],\"loops\":0.5,\"spacing\":[6," + (10 + rng.nextInt(8)) + "],\"depth\":[20,26],\"cover\":" + DungeonSamples.COVER + ",\"lights\":1,"
+        return "{\"count\":" + count + ",\"levels\":[1,2],\"loops\":" + loops + ",\"spacing\":[6," + (10 + rng.nextInt(8)) + "],\"depth\":[20,26],\"cover\":" + DungeonSamples.COVER + ",\"lights\":1,"
                 + "\"entrance\":{\"way\":\"" + (rng.nextBoolean() ? "STAIRS" : "SHAFT") + "\"},\"corridors\":[" + String.join(",", corridors) + "],"
                 + "\"chambers\":[{\"width\":[9,13],\"length\":[9,13],\"height\":[5,7]},{\"shape\":\"CAVERN\",\"width\":15,\"length\":15,\"height\":7}],"
                 + "\"endChamber\":{\"width\":13,\"length\":15,\"height\":7},\"contents\":[{\"area\":\"CORRIDORS\",\"furniture\":[" + FURNITURE + "," + LOOT + "]}]}";
@@ -95,6 +110,65 @@ public class DungeonCorridorsTest {
 
     private static List<DungeonLink> corridors(DungeonCorridorStyle style) {
         return DUNGEONS.stream().flatMap(dug -> dug.map().links().stream()).filter(link -> link.kind() != Kind.ENTRANCE && link.corridor().style() == style).toList();
+    }
+
+    /** Planning may get faster, but a seed keeps its rooms, its doors and every step of its corridors. */
+    @Test
+    public void aSeedKeepsItsDungeon() {
+        List<String> plans = new ArrayList<>(DUNGEONS.stream().map(dug -> digest(dug.map())).toList());
+        for (long seed = 0; seed < BIG; seed++) {
+            LayoutPlan plan = DungeonSamples.layout(random(seed, "40", "0.9")).plan(DungeonSamples.context(new HollowRock(SampleLand.foothills(seed), seed), seed, 0, 110));
+            plans.add(plan == null ? "none" : digest(((DungeonDrawing) plan.drawing()).map()));
+        }
+        assertEquals(List.of(PLANS.split("\\s")), plans);
+    }
+
+    private static String digest(DungeonMap map) {
+        StringBuilder all = new StringBuilder();
+        map.rooms().forEach(room -> all.append(room.box()).append(room.floor()).append(room.doors().keySet().stream().map(RoomDoor::toString).sorted().toList()));
+        map.links().forEach(link -> all.append(link.kind()).append(link.steps()).append(link.boxes()));
+        return String.format("%08x", all.toString().hashCode());
+    }
+
+    /** Land with caves in it that a corridor has to go around. */
+    private record HollowRock(SampleLand land, long seed) implements LayoutTerrain {
+        private static final int CELL = 40;
+
+        @Override
+        public int ground(int x, int z) {
+            return land.ground(x, z);
+        }
+
+        @Override
+        public int waterSurface(int x, int z) {
+            return land.waterSurface(x, z);
+        }
+
+        @Override
+        public int minY() {
+            return land.minY();
+        }
+
+        @Override
+        public int maxY() {
+            return land.maxY();
+        }
+
+        @Override
+        public boolean isTaken(LayoutBounds columns, int minY, int maxY) {
+            for (int x = Math.floorDiv(columns.minX(), CELL) - 1; x <= Math.floorDiv(columns.maxX(), CELL) + 1; x++) {
+                for (int z = Math.floorDiv(columns.minZ(), CELL) - 1; z <= Math.floorDiv(columns.maxZ(), CELL) + 1; z++) {
+                    RNG rng = new RNG(seed + x * 7_919L + z * 104_729L);
+                    int middleX = x * CELL + rng.nextInt(CELL);
+                    int middleZ = z * CELL + rng.nextInt(CELL);
+                    int reach = 4 + rng.nextInt(8);
+                    if (rng.nextInt(3) == 0 && columns.intersects(new LayoutBounds(middleX - reach, middleZ - reach, middleX + reach, middleZ + reach), 0)) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
     }
 
     @Test

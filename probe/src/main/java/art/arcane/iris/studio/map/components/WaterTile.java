@@ -76,7 +76,6 @@ public final class WaterTile {
             case DAM -> MapTileRenderer.rgb(150, 120, 84);
             case SEA_INLET -> MapTileRenderer.rgb(51, 174, 174);
             case GROTTO -> MapTileRenderer.rgb(150, 80, 200);
-            case SINKING_RIVER -> MapTileRenderer.rgb(214, 96, 168);
             case CAVE_POOL -> MapTileRenderer.rgb(102, 86, 196);
         };
     }

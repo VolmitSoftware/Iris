@@ -703,7 +703,7 @@ final class RasterComposer {
             sample.set(WaterHeads.standing(features.pond(pond).level(), settings.seaLevel()), features.pond(pond).id(), WaterRole.POND);
             return;
         }
-        features.segments().nearest(x, z, ReachSegments.Scope.CHANNEL, cursor);
+        features.segments().nearest(x, z, ReachSegments.Scope.WATERS, cursor);
         keepWetWaters();
         ReachCursor.Choice hit = cursor.channel;
         if (hit.reach == null) {

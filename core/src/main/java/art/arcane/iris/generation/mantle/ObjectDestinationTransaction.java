@@ -7,6 +7,8 @@ import art.arcane.iris.generation.decoration.tree.TreeBlockMaterial;
 import art.arcane.iris.generation.hydrology.cave.HydrologyCaveCell;
 import art.arcane.iris.generation.subterrain.SubterrainRasterizer;
 import art.arcane.iris.generation.block.TileData;
+import art.arcane.iris.structure.layout.EngineLayoutTerrain;
+import art.arcane.iris.structure.layout.LayoutTerrain;
 import art.arcane.iris.structure.object.ObjectWaterRule;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.math.BlockPosition;
@@ -16,10 +18,10 @@ import art.arcane.volmlib.util.matter.MatterCavern;
 import org.jetbrains.annotations.Nullable;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
-import it.unimi.dsi.fastutil.longs.Long2BooleanOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -36,9 +38,9 @@ final class ObjectDestinationTransaction implements ObjectPassPlacer {
     private final MutationLog log = new MutationLog();
     private final List<PlacementRange> placements = new ArrayList<>();
     private final Long2ObjectOpenHashMap<Int2ObjectOpenHashMap<OverlayCell>> overlay;
-    private final Long2BooleanOpenHashMap reachedChunks = new Long2BooleanOpenHashMap(4);
+    private final Long2ObjectOpenHashMap<List<StructureWork>> structures = new Long2ObjectOpenHashMap<>(4);
+    private LayoutTerrain structureTerrain;
     private BlockPosition canopyPosition;
-    private BlockPosition coveredPosition;
     private boolean subterrainKnown;
     private int subterrainX;
     private int subterrainY;
@@ -56,9 +58,7 @@ final class ObjectDestinationTransaction implements ObjectPassPlacer {
     }
 
     void commit() {
-        // Asked before the chunk is locked: planning a site may wait for a thread that waits for this chunk.
-        boolean keepsCovered = log.size() > 0 && keepsCovered(destinationChunkX << 4, destinationChunkZ << 4);
-        writer.withChunkFence(destinationChunkX, destinationChunkZ, () -> commitFenced(keepsCovered));
+        writer.withChunkFence(destinationChunkX, destinationChunkZ, this::commitFenced);
     }
 
     int mutationCheckpoint() {
@@ -86,8 +86,83 @@ final class ObjectDestinationTransaction implements ObjectPassPlacer {
 
     @Override
     public void recordObjectPlacement(int checkpoint) {
-        if (checkpoint >= 0 && checkpoint < log.size()) {
+        if (checkpoint < 0 || checkpoint >= log.size()) {
+            return;
+        }
+        if (isInTheWay(checkpoint)) {
+            takeBack(checkpoint);
+        } else {
             placements.add(new PlacementRange(checkpoint, log.size()));
+        }
+    }
+
+    /** A structure clears an object away as a whole, and so it does with a tree that one of its buildings meets. */
+    private boolean isInTheWay(int checkpoint) {
+        boolean met = false;
+        int chunkX = 0;
+        int chunkZ = 0;
+        List<StructureWork> here = null;
+        for (int index = checkpoint; index < log.size(); index++) {
+            if (!(log.value(index) instanceof String)) {
+                continue;
+            }
+            int x = log.x(index);
+            int y = log.y(index);
+            int z = log.z(index);
+            if (here == null || x >> 4 != chunkX || z >> 4 != chunkZ) {
+                chunkX = x >> 4;
+                chunkZ = z >> 4;
+                here = structures(chunkX, chunkZ);
+            }
+            for (StructureWork structure : here) {
+                if (structure.clears(structureTerrain, x, y, z)) {
+                    return true;
+                }
+                met |= structure.meets(x, y, z);
+            }
+        }
+        return met && isTree(checkpoint);
+    }
+
+    private List<StructureWork> structures(int chunkX, int chunkZ) {
+        long chunk = columnKey(chunkX, chunkZ);
+        List<StructureWork> known = structures.get(chunk);
+        if (known == null) {
+            known = writer.structures(chunkX, chunkZ);
+            structures.put(chunk, known);
+            if (structureTerrain == null && !known.isEmpty()) {
+                structureTerrain = new EngineLayoutTerrain(getEngine());
+            }
+        }
+        return known;
+    }
+
+    /** Whether any of its own blocks is a log, a leaf or a part of a giant mushroom or cactus. */
+    private boolean isTree(int checkpoint) {
+        for (int index = checkpoint; index < log.size(); index++) {
+            if (log.value(index) instanceof String
+                    && overlayCell(log.x(index), log.y(index), log.z(index)).block instanceof NativeBlockState state && B.isSolidPlant(state)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Leaves no trace of what was written since, so that the next object neither leans on it nor gives way to it. */
+    private void takeBack(int checkpoint) {
+        ReferenceOpenHashSet<OverlayCell> taken = new ReferenceOpenHashSet<>();
+        for (int index = checkpoint; index < log.size(); index++) {
+            OverlayCell cell = overlayCell(log.x(index), log.y(index), log.z(index));
+            if (taken.add(cell)) {
+                cell.clear();
+            }
+        }
+        log.truncate(checkpoint);
+        for (int index = 0; index < checkpoint; index++) {
+            OverlayCell cell = overlayCell(log.x(index), log.y(index), log.z(index));
+            if (taken.contains(cell)) {
+                cell.write(log.value(index), log.custom(index));
+            }
         }
     }
 
@@ -114,18 +189,11 @@ final class ObjectDestinationTransaction implements ObjectPassPlacer {
             boolean custom = ObjectSourcePlan.isCustom(cell);
             boolean canopy = ObjectSourcePlan.isCanopy(cell);
             ObjectWaterRule rule = ObjectSourcePlan.waterRule(cell);
-            if (ObjectSourcePlan.isCovered(cell)) {
-                cover(x, y, z, value, custom, rule);
-                continue;
-            }
             if (custom || value instanceof NativeBlockState) {
                 NativeBlockState existing = canopy ? get(x, y, z) : null;
                 skipCanopy = existing != null && existing.isSolid();
             }
             if (canopy && skipCanopy) {
-                if (keepsCovered(x, z)) {
-                    cover(x, y, z, value, custom, rule);
-                }
                 continue;
             }
             if (custom) {
@@ -136,9 +204,8 @@ final class ObjectDestinationTransaction implements ObjectPassPlacer {
         }
     }
 
-    private void commitFenced(boolean keepsCovered) {
+    private void commitFenced() {
         CommitJournal journal = new CommitJournal();
-        CoveredCells covered = new CoveredCells(writer, destinationChunkX, destinationChunkZ);
         try {
             for (int position = 0; position < log.size(); position++) {
                 int x = log.x(position);
@@ -149,15 +216,9 @@ final class ObjectDestinationTransaction implements ObjectPassPlacer {
                 int y = log.y(position);
                 Object value = log.value(position);
                 boolean custom = log.custom(position);
-                if (log.covered(position)) {
-                    covered.giveWay(x, y, z, value, custom);
-                    continue;
-                }
                 Class<?> type = log.type(position);
                 if (!journal.captured(x, y, z, type)) {
                     journal.capture(x, y, z, type, publishedOrCleared(x, y, z, type));
-                } else if (type == NativeBlockState.class && keepsCovered) {
-                    covered.replace(x, y, z);
                 }
                 if (type == NativeBlockState.class) {
                     captureCleared(journal, x, y, z, TileWrapper.class);
@@ -174,11 +235,7 @@ final class ObjectDestinationTransaction implements ObjectPassPlacer {
                 } else {
                     writer.setData(x, y, z, value);
                 }
-                if (value instanceof String marker) {
-                    covered.own(x, y, z, marker);
-                }
             }
-            covered.publish();
         } catch (Throwable failure) {
             journal.rollback(failure);
             if (failure instanceof RuntimeException runtimeException) {
@@ -224,20 +281,11 @@ final class ObjectDestinationTransaction implements ObjectPassPlacer {
         String placementKey = state.deferredPlacementKey();
         NativeBlockState baseState = state.placementBaseState();
         boolean custom = state.isCustom() && placementKey != null && baseState != null;
-        if (isAt(coveredPosition, x, y, z)) {
-            cover(x, y, z, state, custom, rule);
-            return;
-        }
         if (custom) {
             if (!canSetBlock(x, y, z) || hydrologyKeeps(x, y, z, baseState.isSolid(), rule)) {
                 return;
             }
-            Identifier identifier = Identifier.fromString(placementKey);
-            OverlayCell cell = writableCell(x, y, z);
-            cell.block = baseState;
-            cell.tile = CLEARED;
-            cell.treeMaterial = CLEARED;
-            cell.identifier = identifier;
+            writableCell(x, y, z).write(state, true);
             log.add(x, y, z, state, true, canopy, rule);
             return;
         }
@@ -258,44 +306,8 @@ final class ObjectDestinationTransaction implements ObjectPassPlacer {
         canopyPosition = null;
     }
 
-    @Override
-    public boolean beginCovered(BlockPosition position) {
-        OverlayCell cell = overlayCell(position.getX(), position.getY(), position.getZ());
-        if (cell == null || !(cell.string instanceof String) || !keepsCovered(position.getX(), position.getZ())) {
-            return false;
-        }
-        coveredPosition = position;
-        return true;
-    }
-
-    @Override
-    public void endCovered() {
-        coveredPosition = null;
-    }
-
-    private void cover(int x, int y, int z, Object value, boolean custom, ObjectWaterRule rule) {
-        if (value == null || y < 0 || y >= worldHeight || protectsSubterrain(x, y, z)) {
-            return;
-        }
-        if (value instanceof NativeBlockState state && (!canSetBlock(x, y, z)
-                || hydrologyKeeps(x, y, z, (custom ? state.placementBaseState() : state).isSolid(), rule))) {
-            return;
-        }
-        log.add(x, y, z, value, custom, false, true, rule);
-    }
-
-    /** Only a structure removes an object again. The block's own chunk decides, since a source plan serves every chunk around it. */
-    private boolean keepsCovered(int x, int z) {
-        return reachedChunks.computeIfAbsent(columnKey(x >> 4, z >> 4),
-                key -> writer.isTouchedByStructure(x >> 4, z >> 4));
-    }
-
     private boolean isCanopy(int x, int y, int z) {
-        return isAt(canopyPosition, x, y, z);
-    }
-
-    private static boolean isAt(BlockPosition position, int x, int y, int z) {
-        return position != null && position.getX() == x && position.getY() == y && position.getZ() == z;
+        return canopyPosition != null && canopyPosition.getX() == x && canopyPosition.getY() == y && canopyPosition.getZ() == z;
     }
 
     @Override
@@ -372,11 +384,7 @@ final class ObjectDestinationTransaction implements ObjectPassPlacer {
 
     @Override
     public <T> void setData(int x, int y, int z, T data) {
-        if (isAt(coveredPosition, x, y, z)) {
-            cover(x, y, z, data, false, waterRule);
-        } else {
-            setData(x, y, z, data, isCanopy(x, y, z), waterRule);
-        }
+        setData(x, y, z, data, isCanopy(x, y, z), waterRule);
     }
 
     private void setData(int x, int y, int z, Object data, boolean canopy, ObjectWaterRule rule) {
@@ -390,16 +398,7 @@ final class ObjectDestinationTransaction implements ObjectPassPlacer {
         if (data instanceof MatterCavern && (hasProtectedHydrology(x, y, z) || hydrologyKeeps(x, y, z, false, rule))) {
             return;
         }
-        Class<?> type = data instanceof NativeBlockState ? NativeBlockState.class : data.getClass();
-        OverlayCell cell = writableCell(x, y, z);
-        if (data instanceof NativeBlockState) {
-            cell.block = data;
-            cell.tile = CLEARED;
-            cell.treeMaterial = CLEARED;
-            cell.identifier = CLEARED;
-        } else {
-            cell.put(type, data);
-        }
+        writableCell(x, y, z).write(data, false);
         log.add(x, y, z, data, false, canopy, rule);
     }
 
@@ -593,6 +592,28 @@ final class ObjectDestinationTransaction implements ObjectPassPlacer {
                 return treeMaterial;
             }
             return other == null ? null : other.get(type);
+        }
+
+        private void write(Object value, boolean custom) {
+            if (value instanceof NativeBlockState state) {
+                block = custom ? state.placementBaseState() : state;
+                tile = CLEARED;
+                treeMaterial = CLEARED;
+                identifier = custom ? Identifier.fromString(state.deferredPlacementKey()) : CLEARED;
+            } else {
+                put(value.getClass(), value);
+            }
+        }
+
+        private void clear() {
+            block = null;
+            hydrology = null;
+            cavern = null;
+            identifier = null;
+            tile = null;
+            string = null;
+            treeMaterial = null;
+            other = null;
         }
 
         private void put(Class<?> type, Object value) {

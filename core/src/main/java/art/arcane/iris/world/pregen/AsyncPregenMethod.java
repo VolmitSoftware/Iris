@@ -105,11 +105,9 @@ public class AsyncPregenMethod implements PregeneratorMethod {
     private final PregenInFlightRequests inFlightRequests = new PregenInFlightRequests();
     private final AtomicReference<GenerationFailure> generationFailure = new AtomicReference<>();
     private final AtomicBoolean holdsWorkerBoost = new AtomicBoolean();
-    private final AtomicInteger retentionCuts = new AtomicInteger();
-    private final RetainedChunkBytes retainedChunkBytes = new RetainedChunkBytes();
-    private final HeapHeadroomMonitor.Listener retentionLimit = this::limitRetention;
     private volatile Engine metricsEngine;
     private volatile PregenChunkRetention retention;
+    private volatile RetainedChunkMemory retentionMemory;
 
     public AsyncPregenMethod(World world, int unusedThreads) {
         this(world, false);
@@ -229,7 +227,13 @@ public class AsyncPregenMethod implements PregeneratorMethod {
 
     @Override
     public void onRegionBounds(int minRegionX, int minRegionZ, int maxRegionX, int maxRegionZ) {
-        retention = createRetention(minRegionX, minRegionZ, maxRegionX, maxRegionZ);
+        PregenChunkRetention created = createRetention(minRegionX, minRegionZ, maxRegionX, maxRegionZ);
+        retention = created;
+        if (created != null) {
+            RetainedChunkMemory memory = new RetainedChunkMemory(created, MemoryBudget.get());
+            retentionMemory = memory;
+            memory.start();
+        }
         hydrology.bound(minRegionX, minRegionZ, maxRegionX, maxRegionZ);
     }
 
@@ -261,36 +265,6 @@ public class AsyncPregenMethod implements PregeneratorMethod {
         }
     }
 
-    /**
-     * Bounds retention by bytes: the chunks it holds now plus the headroom between the setpoint and the live set
-     * without the marking cycle's garbage, at the heap cost of one retained chunk. That cost is measured only until the
-     * first cut, while the retained count still follows the pregen rather than the heap.
-     */
-    private void limitRetention(HeapHeadroomMonitor.Collection collection) {
-        PregenChunkRetention active = retention;
-        if (active == null) {
-            return;
-        }
-        try {
-            int held = active.size();
-            if (retentionCuts.get() == 0) {
-                retainedChunkBytes.sample(held, collection.liveBytes() - MemoryBudget.get().retainedBytes());
-            }
-            double perChunk = retainedChunkBytes.perChunk();
-            if (Double.isNaN(perChunk)) {
-                return;
-            }
-            double available = held * perChunk + (double) (collection.setpointBytes() - collection.cycleLiveBytes());
-            int capacity = (int) Math.max(0D, Math.min(Integer.MAX_VALUE, available / perChunk));
-            active.limit(capacity);
-            if (capacity < held) {
-                retentionCuts.incrementAndGet();
-            }
-        } catch (Throwable e) {
-            IrisLogging.reportError(e);
-        }
-    }
-
     private void retainAround(int x, int z) {
         PregenChunkRetention active = retention;
         if (active == null) {
@@ -313,10 +287,10 @@ public class AsyncPregenMethod implements PregeneratorMethod {
     private void releaseRetention() {
         PregenChunkRetention active = retention;
         if (active != null) {
-            double perChunk = retainedChunkBytes.perChunk();
-            IrisLogging.info("Pregen chunk retention: peak " + active.peak() + " chunks, " + retentionCuts.get()
-                    + " cuts to the heap budget, " + (Double.isNaN(perChunk) ? "unmeasured" : (Math.round(perChunk / 1024D) + " KiB"))
-                    + " per retained chunk.");
+            RetainedChunkMemory memory = retentionMemory;
+            if (memory != null) {
+                IrisLogging.info("Pregen chunk retention: " + memory.summary() + ".");
+            }
             active.releaseAll();
         }
     }
@@ -715,7 +689,6 @@ public class AsyncPregenMethod implements PregeneratorMethod {
             }
         }
         concurrency.start();
-        HeapHeadroomMonitor.get().addListener(retentionLimit);
     }
 
     @Override
@@ -757,7 +730,10 @@ public class AsyncPregenMethod implements PregeneratorMethod {
     public void close() {
         closing.set(true);
         concurrency.stop();
-        HeapHeadroomMonitor.get().removeListener(retentionLimit);
+        RetainedChunkMemory memory = retentionMemory;
+        if (memory != null) {
+            memory.stop();
+        }
         hydrology.close();
         admission.wake();
 

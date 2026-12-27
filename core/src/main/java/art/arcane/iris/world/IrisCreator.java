@@ -20,6 +20,7 @@ package art.arcane.iris.world;
 
 import art.arcane.volmlib.nativelib.NativeAdapters;
 import art.arcane.volmlib.nativelib.server.NativeServerDiagnostics;
+import art.arcane.iris.world.runtime.EntryTerrain;
 import art.arcane.iris.world.runtime.WorldRuntimeControlService;
 import art.arcane.iris.world.history.GenerationHistory;
 import com.google.common.util.concurrent.AtomicDouble;
@@ -47,7 +48,6 @@ import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.volmlib.util.exceptions.IrisException;
 import art.arcane.iris.localization.C;
-import art.arcane.volmlib.util.format.Form;
 import art.arcane.volmlib.util.localization.MessageArgument;
 import art.arcane.volmlib.util.bukkit.WorldIdentity;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
@@ -80,8 +80,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 import java.util.function.Function;
-import java.util.function.IntSupplier;
 
 import static art.arcane.iris.platform.bootstrap.ServerProperties.WORLD_GENERATORS;
 
@@ -92,7 +92,6 @@ import static art.arcane.iris.platform.bootstrap.ServerProperties.WORLD_GENERATO
 @Accessors(fluent = true, chain = true)
 public class IrisCreator {
     private static final long WORLD_CREATE_TIMEOUT_SECONDS = 120L;
-    private static final long INITIAL_SPAWN_TIMEOUT_SECONDS = 600L;
     private static final long WORLD_ENTRY_TELEPORT_TIMEOUT_SECONDS = 60L;
     private static final long ROLLBACK_PHASE_TIMEOUT_SECONDS = 120L;
 
@@ -170,13 +169,12 @@ public class IrisCreator {
         LifecycleOperationCoordinator coordinator = LifecycleOperationCoordinator.get();
         LifecycleOperationCoordinator.Lease worldLease = null;
         try {
-            reportStudioProgress(0.02D, "resolve_dimension");
-            reportCreationProgress(creationReporter, 0.02D, "resolve_dimension");
+            reportProgress(creationReporter, 0.02D, "resolve_dimension");
             IrisDimension resolvedDimension = IrisToolbelt.getDimension(dimension());
             if (resolvedDimension == null) {
                 throw new IrisException("Dimension cannot be found for id " + dimension());
             }
-            reportCreationProgress(creationReporter, 0.06D, "validate_pack");
+            reportProgress(creationReporter, 0.06D, "validate_pack");
             ServerConfigurator.requireWorldCreationReady(datapackPreparation.forcesLoadedRuntime());
             PackValidationRegistry.requireLoadable(
                     resolvedDimension.getLoader().getDataFolder().getName());
@@ -185,7 +183,6 @@ public class IrisCreator {
                     LifecycleOperationCoordinator.OperationKind.WORLD_CREATE,
                     worldKey.toString());
             World world = createReserved(worldKey, resolvedDimension, creationReporter);
-            reportCreationProgress(creationReporter, 1.0D, "complete");
             if (creationReporter != null) {
                 creationReporter.succeed();
             }
@@ -242,9 +239,7 @@ public class IrisCreator {
         PlatformChunkGenerator stagedGenerator = null;
         boolean studioEntryTransferred = false;
         try {
-            reportStudioProgress(0.08D, "resolve_dimension");
-            reportStudioProgress(0.16D, "prepare_world_pack");
-            reportCreationProgress(creationReporter, 0.10D, "install_datapacks");
+            reportProgress(creationReporter, 0.10D, "install_datapacks");
             DatapackInstallResult datapackResult = prepareDatapacks(resolvedDimension);
             if (!datapackResult.succeeded()) {
                 throw new IrisException("Failed to compile datapacks for dimension \"" + dimension() + "\".");
@@ -256,7 +251,7 @@ public class IrisCreator {
                         + "Restart the server, then run the command again.");
             }
 
-            reportCreationProgress(creationReporter, 0.26D, "prepare_world_pack");
+            reportProgress(creationReporter, 0.26D, "prepare_world_pack");
             StudioSVC studioService = IrisServices.get(StudioSVC.class);
             long packPreparationStart = System.nanoTime();
             GenerationHistory publishedHistory = null;
@@ -265,7 +260,7 @@ public class IrisCreator {
                 installedDimension = studioService.installIntoTransientWorld(sender, resolvedDimension, dimensionRoot);
             } else {
                 StudioSVC.GenerationPublication publication = studioService.installIntoWorld(
-                        sender, resolvedDimension, dimensionRoot, seed);
+                        sender, resolvedDimension, dimensionRoot, seed, studio);
                 installedDimension = publication == null ? null : publication.dimension();
                 if (publication != null) {
                     publishedHistory = publication.history();
@@ -282,10 +277,8 @@ public class IrisCreator {
                         + ", regionizedRuntime=" + FoliaScheduler.isRegionizedRuntime(Bukkit.getServer()));
             }
 
-            reportStudioProgress(0.28D, "install_datapacks");
-            reportCreationProgress(creationReporter, 0.36D, "prepare_generator");
+            reportProgress(creationReporter, 0.36D, "prepare_generator");
             AtomicDouble pp = new AtomicDouble(0);
-            AtomicBoolean done = new AtomicBoolean(false);
             long generatorPrepareStart = System.nanoTime();
             IrisWorldCreator worldCreator = new IrisWorldCreator()
                     .dimension(installedDimension)
@@ -299,7 +292,6 @@ public class IrisCreator {
             }
             WorldCreator wc = worldCreator.create();
             reportStudioTiming("prepare_studio_generator", generatorPrepareStart);
-            reportStudioProgress(0.40D, "install_datapacks");
 
             PlatformChunkGenerator access = (PlatformChunkGenerator) wc.generator();
             if (access == null) {
@@ -309,10 +301,8 @@ public class IrisCreator {
             if (!benchmark) {
                 access.beginInitialEntry(sender != null && sender.isPlayer());
             }
-            AtomicInteger createProgressTask = startCreateProgressReporter(access, done, creationReporter);
 
-            reportStudioProgress(0.46D, "create_world");
-            reportCreationProgress(creationReporter, 0.44D, "create_world");
+            reportProgress(creationReporter, 0.44D, "create_world");
             long nmsStartNanos = System.nanoTime();
             try {
                 WorldLifecycleCaller callerKind = benchmark
@@ -329,11 +319,10 @@ public class IrisCreator {
                 if (!studio && !benchmark) {
                     World createdWorld = world;
                     J.sfut(() -> createdWorld.save()).get(WORLD_CREATE_TIMEOUT_SECONDS, TimeUnit.SECONDS);
-                    awaitInitialSpawnPreparation(access, name);
+                    awaitInitialSpawnPreparation(access, name, (EntryTerrain.Progress entry) -> creationReporter.update(
+                            0.50D + 0.34D * entry.fraction(), entry));
                 }
             } catch (Throwable e) {
-                done.set(true);
-                cancelRepeatingTask(createProgressTask);
                 if (e instanceof TimeoutException) {
                     ServerConfigurator.restart("World creation timed out for \"" + name + "\".");
                 }
@@ -349,12 +338,8 @@ public class IrisCreator {
                 reportStudioTiming("create_bukkit_world", nmsStartNanos);
             }
 
-            done.set(true);
-            cancelRepeatingTask(createProgressTask);
-            reportStudioProgress(0.86D, "create_world");
-            reportCreationProgress(creationReporter, 0.84D, "register_world");
-
             if (!studio && !benchmark) {
+                reportProgress(creationReporter, 0.84D, "register_world");
                 // The world generator entry and Multiverse must agree on the startup name, or Multiverse re-imports the
                 // world on the next boot and collides with its own config key.
                 String registrationName = IrisWorldStorage.configuredWorldName(
@@ -382,8 +367,7 @@ public class IrisCreator {
                     throw e;
                 }
             }
-            reportCreationProgress(creationReporter, 0.92D, "teleport_player");
-            awaitSenderTeleport(world);
+            awaitSenderTeleport(world, creationReporter);
             if (!studio) {
                 access.completeInitialEntry();
             }
@@ -414,7 +398,9 @@ public class IrisCreator {
                     IrisLogging.reportError(e);
                 }
             }
-            reportCreationProgress(creationReporter, 0.99D, "finalize");
+            if (!studio) {
+                reportProgress(creationReporter, 0.99D, "finalize");
+            }
             studioEntryTransferred = studio;
             return world;
         } catch (Throwable failure) {
@@ -493,12 +479,13 @@ public class IrisCreator {
         return result;
     }
 
-    private void awaitSenderTeleport(World world) {
+    private void awaitSenderTeleport(World world, WorldCreationProgressReporter creationReporter) {
         Player player = createTeleportTarget(sender, studio, benchmark);
         if (player == null) {
             return;
         }
 
+        reportProgress(creationReporter, 0.92D, "teleport_player");
         CompletableFuture<Boolean> teleportFuture;
         try {
             teleportFuture = teleportSenderToCreatedWorld(player, world, WorldRuntimeControlService.get());
@@ -555,27 +542,19 @@ public class IrisCreator {
         )));
     }
 
-    private void reportStudioProgress(double progress, String stage) {
+    private void reportProgress(WorldCreationProgressReporter creationReporter, double progress, String stage) {
+        if (creationReporter != null) {
+            creationReporter.update(progress, stage);
+        }
         BiConsumer<Double, String> consumer = studioProgressConsumer;
         if (consumer == null) {
             return;
         }
 
-        double clamped = Math.max(0D, Math.min(1D, progress));
         try {
-            consumer.accept(clamped, stage);
+            consumer.accept(progress, stage);
         } catch (Throwable e) {
             IrisLogging.reportError("Studio progress consumer failed for world \"" + name() + "\".", e);
-        }
-    }
-
-    private void reportCreationProgress(
-            WorldCreationProgressReporter reporter,
-            double progress,
-            String stage
-    ) {
-        if (reporter != null) {
-            reporter.update(progress, stage);
         }
     }
 
@@ -607,71 +586,17 @@ public class IrisCreator {
         return ServerConfigurator.installDataPacksIfChanged(true, studioTimingConsumer);
     }
 
-    private AtomicInteger startCreateProgressReporter(
-            PlatformChunkGenerator access,
-            AtomicBoolean done,
-            WorldCreationProgressReporter creationReporter
-    ) {
-        AtomicInteger taskId = new AtomicInteger(-1);
-        if (benchmark) {
-            return taskId;
-        }
-
-        IntSupplier generatedSupplier = () -> {
-            if (access.getEngine() == null) {
-                return 0;
-            }
-            return access.getEngine().getGenerated();
-        };
-        access.getSpawnChunks().whenComplete((required, throwable) -> {
-            if (throwable != null) {
-                IrisLogging.reportError("Failed to resolve spawn chunk target for world \"" + name() + "\".", throwable);
-                return;
-            }
-
-            if (done.get() || required == null || required <= 0) {
-                return;
-            }
-
-            int interval = studioProgressConsumer != null || creationReporter != null && sender.isPlayer() ? 1 : 20;
-            taskId.set(J.ar(() -> {
-                if (done.get()) {
-                    cancelRepeatingTask(taskId);
-                    return;
-                }
-
-                int generated = generatedSupplier.getAsInt();
-                if (generated >= required) {
-                    cancelRepeatingTask(taskId);
-                    return;
-                }
-
-                double progress = (double) generated / required;
-                if (studioProgressConsumer != null) {
-                    reportStudioProgress(0.40D + (0.42D * progress), "create_world");
-                }
-
-                if (creationReporter != null) {
-                    creationReporter.update(
-                            0.44D + (0.38D * progress),
-                            "create_world",
-                            C.DARK_GRAY + " (" + Form.f(generated) + "/" + Form.f(required) + " chunks)"
-                    );
-                }
-            }, interval));
-        });
-        return taskId;
-    }
-
     static void awaitInitialSpawnPreparation(
             PlatformChunkGenerator generator,
-            String worldName
+            String worldName,
+            Consumer<EntryTerrain.Progress> report
     ) throws InterruptedException, ExecutionException, TimeoutException {
         CompletableFuture<Void> initialSpawnReady = Objects.requireNonNull(
                 generator.getInitialSpawnReady(),
                 "Initial spawn preparation future");
         try {
-            initialSpawnReady.get(INITIAL_SPAWN_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+            EntryTerrain.await(initialSpawnReady, generator::getEntryTerrain, report,
+                    EntryTerrain.TIMEOUT_SECONDS, TimeUnit.SECONDS);
         } catch (TimeoutException failure) {
             throw new TimeoutException("Initial spawn preparation timed out for world \""
                     + worldName + "\".");

@@ -1,17 +1,13 @@
 package art.arcane.iris.generation.cache;
 
-import com.sun.management.HotSpotDiagnosticMXBean;
-
-import java.lang.management.ManagementFactory;
-
 /**
  * Shallow heap sizes of objects and arrays on the running VM, for caches that report their retained bytes.
  */
 public final class HeapBytes {
     private static final long ALIGNMENT = 8L;
-    public static final long REFERENCE = vmFlag("UseCompressedOops") ? Integer.BYTES : Long.BYTES;
-    public static final long OBJECT_HEADER = vmFlag("UseCompactObjectHeaders") ? 8L
-            : vmFlag("UseCompressedClassPointers") ? 12L : 16L;
+    public static final long REFERENCE = VmFlag.isOn("UseCompressedOops") ? Integer.BYTES : Long.BYTES;
+    public static final long OBJECT_HEADER = VmFlag.isOn("UseCompactObjectHeaders") ? 8L
+            : VmFlag.isOn("UseCompressedClassPointers") ? 12L : 16L;
     private static final long ARRAY_HEADER = align(OBJECT_HEADER + Integer.BYTES);
     public static final long BOXED_LONG = object(Long.BYTES);
 
@@ -88,14 +84,5 @@ public final class HeapBytes {
 
     private static long align(long bytes) {
         return (bytes + ALIGNMENT - 1L) & -ALIGNMENT;
-    }
-
-    private static boolean vmFlag(String name) {
-        try {
-            HotSpotDiagnosticMXBean diagnostics = ManagementFactory.getPlatformMXBean(HotSpotDiagnosticMXBean.class);
-            return diagnostics != null && Boolean.parseBoolean(diagnostics.getVMOption(name).getValue());
-        } catch (RuntimeException unknown) {
-            return false;
-        }
     }
 }

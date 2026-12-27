@@ -60,14 +60,12 @@ public class WorldCreationProgressReporterTest {
                 false,
                 1.0D,
                 "World ready",
-                "",
                 1_000L
         ));
         String failed = C.stripColor(WorldCreationProgressReporter.terminalPlayerMessage(
                 true,
                 0.98D,
                 "Entering world",
-                "",
                 1_000L
         ));
 

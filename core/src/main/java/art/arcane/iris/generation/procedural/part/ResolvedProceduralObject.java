@@ -22,10 +22,10 @@ import art.arcane.iris.generation.procedural.ObjectBuilder;
 import art.arcane.iris.generation.procedural.ProceduralInputs;
 import art.arcane.iris.generation.procedural.ProceduralShape;
 import art.arcane.iris.generation.procedural.ProceduralVariants;
+import art.arcane.iris.generation.procedural.VariantSize;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.volmlib.util.math.RNG;
-import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
 import java.util.Map;
@@ -39,7 +39,7 @@ public final class ResolvedProceduralObject extends ProceduralVariants {
     private final PartOutline outline;
     private final IrisData data;
     private final EmbeddedObjects embeds;
-    private volatile JsonElement written;
+    private final ParamFiller params;
     private volatile ThemeUse themeUse;
 
     public ResolvedProceduralObject(String path, ProceduralObject definition, IrisData data) {
@@ -48,6 +48,7 @@ public final class ResolvedProceduralObject extends ProceduralVariants {
         this.definition = definition;
         this.outline = PartOutline.of(definition);
         this.data = data;
+        this.params = new ParamFiller(definition);
         this.embeds = new EmbeddedObjects(path, definition, data);
     }
 
@@ -55,6 +56,12 @@ public final class ResolvedProceduralObject extends ProceduralVariants {
     protected ProceduralShape generate(int index, ProceduralInputs inputs, RNG rng, ObjectBuilder blocks, BakeProfile profile) {
         VariantRecipe recipe = recipeOf(index, inputs, rng);
         return ObjectBaker.bake(recipe, embeds.drawnWith(recipe.theme()), rng, blocks, profile);
+    }
+
+    @Override
+    protected Optional<VariantSize> largest(int index, ProceduralInputs inputs, RNG rng) {
+        VariantRecipe recipe = recipeOf(index, inputs, rng);
+        return SizeBound.of(recipe, embeds.drawnWith(recipe.theme()), rng);
     }
 
     /** The loose blocks of variant {@code index}, without those of parts that say they are not joined. */
@@ -79,17 +86,7 @@ public final class ResolvedProceduralObject extends ProceduralVariants {
     private VariantRecipe recipeOf(int index, ProceduralInputs inputs, RNG rng) {
         embeds.requireSound();
         VariantRolls rolls = index == SPOT ? VariantRolls.ofSpot(rng.getSeed()) : new VariantRolls(seed(), index, variantCount());
-        return VariantRecipe.draw(definition, outline, inputs, rolls, this::withParams);
-    }
-
-    private ProceduralObject withParams(Map<String, Double> params) {
-        JsonElement tree = written;
-        if (tree == null) {
-            tree = data.getGson().toJsonTree(definition);
-            written = tree;
-        }
-        JsonElement settings = tree;
-        return ProceduralValue.withParams(params, () -> data.getGson().fromJson(settings, ProceduralObject.class));
+        return VariantRecipe.draw(definition, outline, inputs, rolls, params::filled);
     }
 
     /** Whether the theme changes anything about this object, be it in a recipe placed inside it. */

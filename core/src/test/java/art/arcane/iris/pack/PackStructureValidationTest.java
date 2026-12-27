@@ -563,11 +563,11 @@ public class PackStructureValidationTest {
     }
 
     @Test
-    public void acceptsAnIrisStructureThatReplacesItsVanillaSource() throws Exception {
+    public void acceptsAnIrisStructureThatReplacesTheOnesItStandsInFor() throws Exception {
         File pack = temporaryFolder.newFolder("pack");
         write(pack, "dimensions/main.json", "{\"structures\":[{\"structures\":[\"city\"],"
                 + "\"nativeSuppression\":\"REPLACE_SOURCE\"}]}");
-        write(pack, "structures/city.json", "{\"vanillaSource\":\"minecraft:ancient_city\"}");
+        write(pack, "structures/city.json", "{\"standsInFor\":[\"minecraft:ancient_city\"]}");
 
         assertTrue(PackNativeStructureValidator.validateNativeStructureReplacements(pack).isEmpty());
     }
@@ -583,16 +583,16 @@ public class PackStructureValidationTest {
     }
 
     @Test
-    public void rejectsReplacementWithoutValidVanillaSource() throws Exception {
+    public void rejectsReplacementThatStandsInForNoValidStructure() throws Exception {
         File pack = temporaryFolder.newFolder("pack");
         write(pack, "dimensions/main.json", "{\"structures\":[{\"structures\":[\"city\"],"
                 + "\"nativeSuppression\":\"REPLACE_SOURCE\"}]}");
-        write(pack, "structures/city.json", "{\"vanillaSource\":\"\"}");
+        write(pack, "structures/city.json", "{\"standsInFor\":[\"\"]}");
 
         List<String> errors = PackNativeStructureValidator.validateNativeStructureReplacements(pack);
 
         assertTrue(errors.toString(), errors.stream().anyMatch(
-                message -> message.contains("vanillaSource is not a valid namespaced registry key")));
+                message -> message.contains("standsInFor names no valid namespaced registry key")));
     }
 
     @Test
@@ -600,7 +600,7 @@ public class PackStructureValidationTest {
         File pack = temporaryFolder.newFolder("pack");
         write(pack, "regions/main.json", "{\"structures\":[{\"structures\":[\"city\"],"
                 + "\"nativeSuppression\":\"REPLACE_SOURCE\"}]}");
-        write(pack, "structures/city.json", "{\"vanillaSource\":\"minecraft:ancient_city\"}");
+        write(pack, "structures/city.json", "{\"standsInFor\":[\"minecraft:ancient_city\"]}");
 
         List<String> errors = PackNativeStructureValidator.validateNativeStructureReplacements(pack);
 

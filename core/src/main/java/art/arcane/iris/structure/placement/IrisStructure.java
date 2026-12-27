@@ -70,9 +70,10 @@ public class IrisStructure extends IrisRegistrant {
     @Description("Loot tables applied to containers placed by this structure's pieces.")
     private KList<String> loot = new KList<>();
 
+    @ArrayType(type = String.class, min = 1)
     @RegistryListVanillaStructure
-    @Description("The vanilla or datapack structure this one stands in for. A dimension placement with nativeSuppression REPLACE_SOURCE turns that structure off.")
-    private String vanillaSource = "";
+    @Description("The vanilla or datapack structures this one stands in for. An eye of ender, an explorer map and /locate structure lead to it when they look for one of them. A dimension placement with nativeSuppression REPLACE_SOURCE also turns them off.")
+    private KList<String> standsInFor = new KList<>();
 
     public IrisObjectPlacement createLootPlacement(String objectKey) {
         IrisObjectPlacement placement = new IrisObjectPlacement();

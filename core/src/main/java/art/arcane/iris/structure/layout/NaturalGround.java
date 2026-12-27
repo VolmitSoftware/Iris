@@ -42,7 +42,8 @@ public final class NaturalGround implements LayoutTerrain {
     /** @param structure the key of the structure that is planned */
     public NaturalGround(Engine engine, String structure) {
         this.complex = engine.getComplex();
-        this.suited = new SuitedLand((x, z) -> StructurePlacementScope.suitsWithoutRivers(engine, structure, x, z));
+        this.suited = new SuitedLand((x, z) -> StructurePlacementScope.suitsWithoutRivers(engine, structure, x, z),
+                (x, z) -> StructurePlacementScope.reachesPastShore(engine, structure, x, z));
         this.minHeight = engine.getMinHeight();
         this.height = engine.getHeight();
         this.sea = minHeight + engine.getDimension().getFluidHeight();
@@ -83,5 +84,10 @@ public final class NaturalGround implements LayoutTerrain {
     @Override
     public boolean suits(int x, int z) {
         return suited.at(x, z);
+    }
+
+    @Override
+    public boolean suitsEdge(int x, int z) {
+        return suited.atEdge(x, z);
     }
 }

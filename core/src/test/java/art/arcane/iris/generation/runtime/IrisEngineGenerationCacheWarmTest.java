@@ -92,27 +92,17 @@ public class IrisEngineGenerationCacheWarmTest {
     }
 
     @Test
-    public void restoredRuntimeStillWarmsSynchronously() throws Exception {
-        Fixture fixture = fixture();
-        try (MockedStatic<J> scheduling = mockStatic(J.class);
-             MockedStatic<GenerationCacheWarmer> warmer = mockStatic(GenerationCacheWarmer.class)) {
-            fixture.engine().prepareGenerationCaches(IrisEngine.InitializationMode.RUNTIME, System.nanoTime());
-            assertTrue(fixture.ready().isDone());
-            scheduling.verifyNoInteractions();
-            warmer.verify(() -> GenerationCacheWarmer.warm(fixture.engine()));
-        }
-    }
-
-    @Test
-    public void aPreviewOpensOnceItsNoiseIsWarm() throws Exception {
-        Fixture fixture = fixture();
-        try (MockedStatic<J> scheduling = mockStatic(J.class);
-             MockedStatic<GenerationCacheWarmer> warmer = mockStatic(GenerationCacheWarmer.class)) {
-            fixture.engine().prepareGenerationCaches(IrisEngine.InitializationMode.PREVIEW, System.nanoTime());
-            assertTrue(fixture.ready().isDone());
-            scheduling.verifyNoInteractions();
-            warmer.verify(() -> GenerationCacheWarmer.warmNoise(fixture.engine()));
-            warmer.verifyNoMoreInteractions();
+    public void restoredRuntimeAndPreviewWarmSynchronously() throws Exception {
+        for (IrisEngine.InitializationMode mode : new IrisEngine.InitializationMode[]{
+                IrisEngine.InitializationMode.RUNTIME, IrisEngine.InitializationMode.PREVIEW}) {
+            Fixture fixture = fixture();
+            try (MockedStatic<J> scheduling = mockStatic(J.class);
+                 MockedStatic<GenerationCacheWarmer> warmer = mockStatic(GenerationCacheWarmer.class)) {
+                fixture.engine().prepareGenerationCaches(mode, System.nanoTime());
+                assertTrue(fixture.ready().isDone());
+                scheduling.verifyNoInteractions();
+                warmer.verify(() -> GenerationCacheWarmer.warm(fixture.engine()));
+            }
         }
     }
 

@@ -3,16 +3,15 @@ package art.arcane.iris.world.history;
 import art.arcane.iris.generation.terrain.InferredType;
 import art.arcane.iris.world.storage.Durability;
 import org.junit.Test;
-import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
 
 import java.io.IOException;
-import java.io.RandomAccessFile;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
 import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.util.List;
 
 import static org.junit.Assert.assertArrayEquals;
@@ -24,14 +23,11 @@ import static org.mockito.AdditionalAnswers.delegatesTo;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
-import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.withSettings;
 
 public final class GenerationUnpublishedHistoryTest extends GenerationHistorySupport {
     @Test
@@ -43,11 +39,32 @@ public final class GenerationUnpublishedHistoryTest extends GenerationHistorySup
         GenerationHistory history = GenerationHistory.createUnpublished(creation);
         assertThrows(FileAlreadyExistsException.class, () -> GenerationHistory.createUnpublished(creation));
         history.savedBiomes().claimAndPersist(biomes(0));
-        assertBiomeAppendForces(history.savedBiomes(), root, 1, 0);
+        assertBiomeAppendForces(history.savedBiomes(), 1, 0);
         GenerationHistory reopened = GenerationHistory.open(root);
         assertEquals(biomes(1), reopened.savedBiomes().get(1, 0).orElseThrow());
-        assertBiomeAppendForces(reopened.savedBiomes(), root, 2, 1);
+        assertBiomeAppendForces(reopened.savedBiomes(), 2, 1);
         assertEquals(biomes(2), GenerationHistory.open(root).savedBiomes().get(2, 0).orElseThrow());
+    }
+
+    @Test
+    public void unpublishedHistoryReadsEveryPackOnlyToCheckItsCopy() throws Exception {
+        Path root = temporaryFolder.getRoot().toPath().resolve("studio-hashes");
+        Path pack = createPack("studio-hashes-pack", "alpha");
+        String created = fingerprint(pack);
+        Path edited = createPack("studio-hashes-edited", "beta");
+        String updated = fingerprint(edited);
+        try (MockedStatic<GenerationPackFingerprint> hashes = mockStatic(GenerationPackFingerprint.class, CALLS_REAL_METHODS)) {
+            GenerationHistory history = GenerationHistory.createUnpublished(new GenerationHistory.FreshCreation(root, pack,
+                    created, 42L, contract(), GenerationRegistryContract.empty()));
+            history.activePackRoot();
+            history.packRoot(history.activeActivation().activationId());
+            history.prepareCurrentGenerator(32);
+            hashes.verify(() -> GenerationPackFingerprint.compute(any(Path.class), anyInt()), times(1));
+
+            GenerationActivation staged = history.stageUpdate(edited, updated, contract(), GenerationRegistryContract.empty(), 32);
+            assertEquals(updated, history.manifest().epoch(staged.epochId()).orElseThrow().packFingerprint());
+            hashes.verify(() -> GenerationPackFingerprint.compute(any(Path.class), anyInt()), times(2));
+        }
     }
 
     @Test
@@ -79,34 +96,27 @@ public final class GenerationUnpublishedHistoryTest extends GenerationHistorySup
         SavedBiomeStore store = SavedBiomeStore.open(root, true);
         store.claimAndPersist(biomes(0));
         Path region = region(root);
+        store.sync();
         byte[] before = Files.readAllBytes(region);
-        try (RandomAccessFile actual = new RandomAccessFile(region.toFile(), "rw")) {
-            FileChannel channel = mock(FileChannel.class, delegatesTo(actual.getChannel()));
-            doThrow(new IOException("Expected staged write failure")).when(channel).write(any(ByteBuffer[].class), anyInt(), anyInt());
-            try (MockedConstruction<RandomAccessFile> ignored = mockConstruction(RandomAccessFile.class,
-                    withSettings().defaultAnswer(delegatesTo(actual)),
-                    (file, context) -> doReturn(channel).when(file).getChannel())) {
-                assertThrows(IOException.class, () -> store.claimAndPersist(biomes(1)));
-            }
-            verify(channel, times(0)).force(true);
+        FileChannel channel = mock(FileChannel.class, delegatesTo(FileChannel.open(region, StandardOpenOption.WRITE)));
+        doThrow(new IOException("Expected staged write failure")).when(channel).write(any(ByteBuffer.class));
+        try (MockedStatic<FileChannel> ignored = mockStatic(FileChannel.class, invocation ->
+                region.equals(invocation.getArgument(0)) ? channel : invocation.callRealMethod())) {
+            assertThrows(IOException.class, () -> store.claimAndPersist(biomes(1)));
         }
+        verify(channel, times(0)).force(true);
+        store.sync();
         assertArrayEquals(before, Files.readAllBytes(region));
         assertTrue(store.get(1, 0).isEmpty());
         assertFalse(SavedBiomeStore.open(root).get(1, 0).isPresent());
         assertTrue(store.claimAndPersist(biomes(1)));
     }
 
-    private static void assertBiomeAppendForces(SavedBiomeStore store, Path root, int x, int syncForces) throws Exception {
-        try (MockedStatic<Durability> durability = mockStatic(Durability.class, CALLS_REAL_METHODS);
-             RandomAccessFile actual = new RandomAccessFile(region(root).toFile(), "rw")) {
+    private static void assertBiomeAppendForces(SavedBiomeStore store, int x, int syncForces) throws Exception {
+        try (MockedStatic<Durability> durability = mockStatic(Durability.class, CALLS_REAL_METHODS)) {
             durability.when(Durability::enabled).thenReturn(true);
-            FileChannel channel = mock(FileChannel.class, delegatesTo(actual.getChannel()));
-            try (MockedConstruction<RandomAccessFile> ignored = mockConstruction(RandomAccessFile.class,
-                    withSettings().defaultAnswer(delegatesTo(actual)),
-                    (file, context) -> doReturn(channel).when(file).getChannel())) {
-                assertTrue(store.claimAndPersist(biomes(x)));
-            }
-            verify(channel, times(0)).force(true);
+            assertTrue(store.claimAndPersist(biomes(x)));
+            durability.verify(() -> Durability.force(any(FileChannel.class)), times(0));
             store.sync();
             durability.verify(() -> Durability.force(any(FileChannel.class)), times(syncForces));
         }

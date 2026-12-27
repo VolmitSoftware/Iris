@@ -24,7 +24,7 @@ final class CutOffWater {
         int width = bounds[2] - bounds[0] + 1;
         int depth = bounds[3] - bounds[1] + 1;
         int bottom = whole.minY();
-        int layers = grotto.mouthLevel() - bottom + 1;
+        int layers = grotto.level() - bottom + 1;
         BitSet wet = new BitSet(width * depth * layers);
         for (int tileZ = 0; tileZ < depth; tileZ += TILE) {
             for (int tileX = 0; tileX < width; tileX += TILE) {
@@ -36,8 +36,12 @@ final class CutOffWater {
                 }
                 for (int z = tileZ; z <= maxZ; z++) {
                     for (int x = tileX; x <= maxX; x++) {
+                        if (!shape.near(bounds[0] + x, bounds[1] + z)) {
+                            continue;
+                        }
+                        WaterCaveShape.Column column = shape.column(bounds[0] + x, bounds[1] + z);
                         for (int layer = 0; layer < layers; layer++) {
-                            if (shape.inside(bounds[0] + x, bottom + layer, bounds[1] + z)) {
+                            if (column.inside(bottom + layer)) {
                                 wet.set((layer * depth + z) * width + x);
                             }
                         }

@@ -61,6 +61,9 @@ final class LooseRock {
     private final int originZ;
     private final Terrain terrain;
     private final Column[] columns = new Column[SPAN * SPAN];
+    /** The stretches of the column being read. */
+    private int[] low = new int[8];
+    private int[] high = new int[8];
     private int[] piece = new int[64];
     private int pieceSize;
 
@@ -226,8 +229,6 @@ final class LooseRock {
         if (top < 1) {
             return new Column(top, new int[1], new int[1]);
         }
-        int[] low = new int[8];
-        int[] high = new int[8];
         high[0] = Math.min(top, terrain.carvedFrom(x, 1, z) - 1);
         int runs = 1;
         for (int y = terrain.rockFrom(x, high[0] + 1, z); y <= top; y = terrain.rockFrom(x, high[runs - 1] + 1, z)) {

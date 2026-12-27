@@ -134,7 +134,7 @@ final class CompoundPlanner {
         CompoundFit best = null;
         for (int attempt = 0; attempt < TRIES && Math.sqrt(area) / 2 <= limit; attempt++) {
             CompoundFit tried = new CompoundFit(settings, context, contents, grounds, draft);
-            if (tried.arrange(area, wardArea) && (best == null || tried.missing() < best.missing())) {
+            if (tried.arrange(area, wardArea, best == null ? Integer.MAX_VALUE : best.missing())) {
                 best = tried;
             }
             if (best != null && best.missing() == 0) {
@@ -221,10 +221,10 @@ final class CompoundPlanner {
         }
         double fromCourt = Math.max(Math.abs(x - fit.court().x()), Math.abs(z - fit.court().z())) - fit.courtReach();
         double away = Math.max(0, fromCourt);
-        for (int besideX = -PAVED_EDGE; besideX <= PAVED_EDGE; besideX++) {
+        for (int besideX = -PAVED_EDGE; besideX <= PAVED_EDGE && away > 2; besideX++) {
             for (int besideZ = -PAVED_EDGE; besideZ <= PAVED_EDGE; besideZ++) {
                 if (yard.isWay(x + besideX, z + besideZ)) {
-                    away = Math.min(away, 2 + Math.hypot(besideX, besideZ));
+                    away = Math.min(away, 2 + Distance.of(besideX, besideZ));
                 }
             }
         }

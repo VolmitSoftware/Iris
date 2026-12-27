@@ -73,7 +73,6 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
-import java.util.function.ToIntFunction;
 
 @Data
 @EqualsAndHashCode(exclude = "engine")
@@ -89,7 +88,6 @@ public class IrisEngineMantle implements EngineMantle {
     private final KMap<Integer, KList<MantleComponent>> components;
     private final KMap<MantleFlag, MantleComponent> registeredComponents = new KMap<>();
     private final AtomicCache<List<MantlePass>> componentsCache = new AtomicCache<>();
-    private final AtomicCache<Integer> coverRadius = new AtomicCache<>();
     private final AtomicCache<Integer> structureQueryRadius = new AtomicCache<>();
     private final AtomicCache<Set<MantleFlag>> disabledFlags = new AtomicCache<>();
     private final MantleObjectComponent object;
@@ -150,15 +148,13 @@ public class IrisEngineMantle implements EngineMantle {
 
     @Override
     public int getCoverRadius() {
-        return coverRadius.aquire(() -> {
-            List<MantlePass> passes = passes(components, MantleComponent::getCommonOutputRadius);
-            return passes.isEmpty() ? 0 : passes.getFirst().keepChunkRadius();
-        });
+        if (components.isEmpty()) return 0;
+        return getComponents().getFirst().keepChunkRadius();
     }
 
     @Override
     public int getStructureQueryRadius() {
-        return structureQueryRadius.aquire(() -> MantlePass.structureQueryRadius(passes(components, MantleComponent::getCommonOutputRadius)));
+        return structureQueryRadius.aquire(() -> MantlePass.structureQueryRadius(getComponents()));
     }
 
     @Override
@@ -171,8 +167,7 @@ public class IrisEngineMantle implements EngineMantle {
                 int candidateZ = newRealZ + offsetZ;
                 if (!isCoverageResident(candidateX, candidateZ, radius)
                         || getMantle().hasLoadedFlag(candidateX, candidateZ, MantleFlag.CLEANED)
-                        || !isCovered(candidateX, candidateZ, missingChunk)
-                        || isAwaited(candidateX, candidateZ)) {
+                        || !isCovered(candidateX, candidateZ, missingChunk)) {
                     continue;
                 }
                 getMantle().withLoadedChunk(candidateX, candidateZ, chunk -> cleanupCoveredChunk(chunk, force));
@@ -182,14 +177,14 @@ public class IrisEngineMantle implements EngineMantle {
 
     @Override
     public List<MantlePass> getComponents() {
-        return componentsCache.aquire(() -> passes(components, MantleComponent::getOutputRadius));
+        return componentsCache.aquire(() -> passes(components));
     }
 
     /**
      * Content has to be finished where a later pass writes, terrain also where one reads. A chunk stays while any pass
      * can still read it: once cleaned it reads as air.
      */
-    static List<MantlePass> passes(Map<Integer, ? extends List<MantleComponent>> components, ToIntFunction<MantleComponent> outputRadius) {
+    static List<MantlePass> passes(Map<Integer, ? extends List<MantleComponent>> components) {
         List<List<MantleComponent>> passes = components.keySet()
                 .stream()
                 .sorted()
@@ -205,7 +200,7 @@ public class IrisEngineMantle implements EngineMantle {
             List<MantleComponent> pass = passes.get(i);
             int passBlockRadius = pass.stream()
                     .filter(MantleComponent::isEnabled)
-                    .mapToInt(outputRadius)
+                    .mapToInt(MantleComponent::getOutputRadius)
                     .max()
                     .orElse(0);
             int passInputRadius = pass.stream()
@@ -233,7 +228,6 @@ public class IrisEngineMantle implements EngineMantle {
         c.setEnabled(!getDisabledFlags().contains(c.getFlag()));
         components.computeIfAbsent(c.getPriority(), k -> new KList<>()).add(c);
         componentsCache.reset();
-        coverRadius.reset();
         structureQueryRadius.reset();
         return true;
     }
@@ -252,7 +246,6 @@ public class IrisEngineMantle implements EngineMantle {
             component.setEnabled(!getDisabledFlags().contains(component.getFlag()));
         }
         componentsCache.reset();
-        coverRadius.reset();
         structureQueryRadius.reset();
     }
 

@@ -88,6 +88,10 @@ public final class BoundaryColumnGeometry implements NativeBlockColumn {
         return runEnds[run];
     }
 
+    short runPaletteIndex(int run) {
+        return paletteIndices[run];
+    }
+
     Voxel runVoxel(int run) {
         return palette.get(paletteIndices[run]);
     }

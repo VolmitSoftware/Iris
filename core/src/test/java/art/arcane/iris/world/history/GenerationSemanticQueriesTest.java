@@ -16,6 +16,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
@@ -124,6 +125,35 @@ public final class GenerationSemanticQueriesTest {
             assertEquals(foundStructure(20, 73, 5),
                     GenerationSemanticQueries.nearestStructure(engine, "Structures/Tower+", 0, 0, 20));
         }
+    }
+
+    @Test
+    public void aGeneratedStructureIsFoundByTheOneItStandsInFor() {
+        IrisEngine engine = mock(IrisEngine.class);
+        GenerationHistory history = mock(GenerationHistory.class);
+        GenerationHistoryRuntimeRouter router = mock(GenerationHistoryRuntimeRouter.class);
+        when(engine.getGenerationHistoryRuntimeRouter()).thenReturn(Optional.of(router));
+        when(router.history()).thenReturn(history);
+        when(history.findRecorded(any())).thenAnswer(invocation -> {
+            GenerationSemanticIndex.Query query = invocation.getArgument(0);
+            return switch (query.key()) {
+                case "far-keep" -> Optional.of(recorded("far-keep", 200));
+                case "near-keep" -> Optional.of(recorded("near-keep", 100));
+                default -> Optional.empty();
+            };
+        });
+        try (MockedStatic<IrisStructureLocator> structures = mockStatic(IrisStructureLocator.class)) {
+            structures.when(() -> IrisStructureLocator.standInsFor(engine, List.of("minecraft:stronghold"))).thenReturn(Set.of("far-keep", "near-keep"));
+            structures.when(() -> IrisStructureLocator.locate(
+                    eq(engine), eq("minecraft:stronghold"), eq(0), eq(0), eq(20), any(), anyLong()))
+                    .thenReturn(new IrisStructureLocator.LocateResult(IrisStructureLocator.LocateStatus.NOT_FOUND, 0, 0, 0));
+            assertEquals(foundStructure(100, 73, 5), GenerationSemanticQueries.nearestStructure(engine, "minecraft:stronghold", 0, 0, 20));
+        }
+    }
+
+    private static GenerationSemanticIndex.Match recorded(String key, int x) {
+        return new GenerationSemanticIndex.Match(GenerationSemanticIndex.SemanticKind.STRUCTURE, key,
+                new GenerationSemanticIndex.ChunkReference(x >> 4, 0, 1L), Optional.of(new ChunkGenerationSemantics.BlockPosition(x, 73, 5)));
     }
 
     @Test

@@ -37,6 +37,8 @@ import art.arcane.iris.structure.nativegen.NativeStructurePlacementPlanner;
 import art.arcane.iris.structure.nativegen.NativeStructureStartPlan;
 
 import art.arcane.iris.pack.loading.IrisData;
+import art.arcane.iris.pack.validation.ContentGate;
+import art.arcane.iris.structure.placement.LayoutSiteIndex.RuntimeKey;
 import art.arcane.iris.structure.layout.LayoutBounds;
 import art.arcane.iris.structure.layout.LayoutPlan;
 import art.arcane.iris.structure.layout.LayoutSite;
@@ -52,21 +54,29 @@ import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.PriorityQueue;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
+import java.util.function.IntFunction;
+import java.util.function.IntUnaryOperator;
+import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
 /**
  * Finds where Iris structures and placed native structures generate. A structure key matches
- * an Iris structure load key, its {@code vanillaSource}, or a configured native registry key.
+ * an Iris structure load key, a key in its {@code standsInFor}, or a configured native registry key.
  *
  * A per-engine index of placed keys is cached so {@code /locate} and {@code /iris goto} skip
  * the grid scan entirely for keys that are not placed (keeping them as fast as vanilla).
@@ -79,13 +89,17 @@ import java.util.regex.Pattern;
  */
 public final class IrisStructureLocator {
     private static final int CANDIDATE_BUDGET = 4_096;
+    private static final int MAX_RADIUS_CHUNKS = 2_048;
     private static final Pattern NAMESPACED_RESOURCE_KEY = Pattern.compile("[a-z0-9_.-]+:[a-z0-9/._-]+");
 
-    /** Indexes of live engines; each engine invalidates its own entries when it closes. */
-    private static final Cache<Engine, PlacementIndex> INDEX_CACHE = Caffeine.newBuilder().build();
-    private static final Cache<Engine, LocatableIndex> LOCATABLE_INDEX_CACHE = Caffeine.newBuilder().build();
+    /** Indexes of live engines, one for each pack an engine runs; each engine invalidates its own entries when it closes. */
+    private static final Cache<RuntimeKey, PlacementIndex> INDEX_CACHE = Caffeine.newBuilder().build();
+    private static final Cache<RuntimeKey, LocatableIndex> LOCATABLE_INDEX_CACHE = Caffeine.newBuilder().build();
+    /** The search of an engine that nobody waits for any more. */
+    private static final Map<Engine, NearestStart> GOING_ON = new ConcurrentHashMap<>();
+    private static final long GOES_ON_SECONDS = 60L;
     private static final PlacementIndex EMPTY_INDEX = new PlacementIndex(
-            Collections.emptySet(), Collections.emptySet(), Collections.emptySet(), Collections.emptySet(),
+            Collections.emptySet(), Collections.emptySet(), Collections.emptyMap(), Collections.emptySet(),
             Collections.emptySet(), Collections.emptyList());
     private static final LocatableIndex EMPTY_LOCATABLE_INDEX = new LocatableIndex(
             Collections.emptySet(), Collections.emptySet(), Collections.emptySet(),
@@ -94,8 +108,8 @@ public final class IrisStructureLocator {
     private static final LocateResult SEARCH_LIMIT_RESULT =
             new LocateResult(LocateStatus.SEARCH_LIMIT_REACHED, 0, 0, 0);
     private static final Comparator<LocatedCandidate> NEAREST_FIRST = Comparator.comparingLong(LocatedCandidate::distanceSquared)
-            .thenComparingInt(candidate -> candidate.resolved().originX())
-            .thenComparingInt(candidate -> candidate.resolved().originZ());
+            .thenComparingInt(candidate -> candidate.resolved().known().getX())
+            .thenComparingInt(candidate -> candidate.resolved().known().getZ());
 
     private IrisStructureLocator() {
     }
@@ -115,7 +129,32 @@ public final class IrisStructureLocator {
         PlacementIndex placementIndex = index(engine);
         String normalizedKey = normalize(key);
         return placementIndex.normalizedLoadKeys.contains(normalizedKey)
-                || placementIndex.vanillaAliases.contains(normalizedKey);
+                || placementIndex.standIns.containsKey(normalizedKey);
+    }
+
+    /** The placed structures of the pack that stand in for one of the Minecraft structures, by load key. */
+    public static Set<String> standInsFor(Engine engine, Collection<String> keys) {
+        Map<String, Set<String>> standIns = index(engine).standIns;
+        Set<String> found = new LinkedHashSet<>();
+        for (String key : keys) {
+            found.addAll(standIns.getOrDefault(normalize(key), Set.of()));
+        }
+        return found;
+    }
+
+    /** What a structure may be called to be the one that is searched, in lower case. */
+    private static Set<String> names(Engine engine, String key) {
+        Set<String> names = normalized(standInsFor(engine, List.of(key)));
+        names.add(normalize(key));
+        return names;
+    }
+
+    private static Set<String> normalized(Collection<String> keys) {
+        Set<String> normalized = new HashSet<>();
+        for (String key : keys) {
+            normalized.add(normalize(key));
+        }
+        return normalized;
     }
 
     public static boolean hasLocatablePlacement(Engine engine, String key) {
@@ -162,8 +201,9 @@ public final class IrisStructureLocator {
         if (engine == null || key == null || key.isBlank()) {
             return false;
         }
+        Set<String> names = names(engine, key);
         for (IrisStructurePlacement placement : index(engine).placements) {
-            if (placement.hasIrisStructures() && matches(placement, key, engine.getData())) {
+            if (placement.hasIrisStructures() && matches(placement, names, engine.getData())) {
                 return true;
             }
         }
@@ -174,36 +214,45 @@ public final class IrisStructureLocator {
         if (engine == null || vanillaKey == null || vanillaKey.isEmpty()) {
             return false;
         }
-        return index(engine).suppressedVanillaSources.contains(normalize(vanillaKey));
+        return index(engine).suppressedSources.contains(normalize(vanillaKey));
     }
 
     public static void invalidate(Engine engine) {
         if (engine != null) {
-            INDEX_CACHE.invalidate(engine);
-            LOCATABLE_INDEX_CACHE.invalidate(engine);
+            INDEX_CACHE.asMap().keySet().removeIf(runtime -> runtime.engine() == engine);
+            LOCATABLE_INDEX_CACHE.asMap().keySet().removeIf(runtime -> runtime.engine() == engine);
             LayoutSiteIndex.invalidate(engine);
+            endLeftover(engine, GOING_ON.get(engine));
         }
+    }
+
+    static void forget(RuntimeKey runtime) {
+        INDEX_CACHE.invalidate(runtime);
+        LOCATABLE_INDEX_CACHE.invalidate(runtime);
     }
 
     public static boolean startsInChunk(Engine engine, String key, int cx, int cz) {
         if (!isPlaced(engine, key)) {
             return false;
         }
-        return resolveInChunk(engine, key, cx, cz) != null;
+        return resolveInChunk(engine, names(engine, key), cx, cz) != null;
     }
 
     /** False where {@link #startsInChunk} is false for certain, known without looking at the terrain. */
     static boolean mayStartInChunk(Engine engine, String key, int chunkX, int chunkZ) {
+        return isPlaced(engine, key) && mayStartInChunk(engine, names(engine, key), chunkX, chunkZ);
+    }
+
+    private static boolean mayStartInChunk(Engine engine, Set<String> names, int chunkX, int chunkZ) {
         IrisData data = engine.getData();
-        return isPlaced(engine, key)
-                && StructurePlacementScope.mayStartAt(engine, chunkX, chunkZ, placement -> matches(placement, key, data) && mayDraw(engine, placement, key, chunkX, chunkZ));
+        return StructurePlacementScope.mayStartAt(engine, chunkX, chunkZ, placement -> matches(placement, names, data) && mayDraw(engine, placement, names, chunkX, chunkZ));
     }
 
     /**
      * False when the placement draws another of its structures in the chunk. A start below ground draws its height first,
      * which takes a look at the world.
      */
-    private static boolean mayDraw(Engine engine, IrisStructurePlacement placement, String key, int chunkX, int chunkZ) {
+    private static boolean mayDraw(Engine engine, IrisStructurePlacement placement, Set<String> names, int chunkX, int chunkZ) {
         if (placement.hasNativeStructures() || placement.isUnderground()) {
             return true;
         }
@@ -211,45 +260,103 @@ public final class IrisStructureLocator {
         drawOrigin(rng, chunkX, chunkZ);
         String drawn = selectStructureKey(placement, rng);
         IrisStructure structure = drawn == null ? null : engine.getData().load(IrisStructure.class, drawn, false);
-        return structure == null || isNamed(drawn, structure, key);
+        return structure == null || isNamed(drawn, structure, names);
     }
 
     public static LocateResult locateInChunk(Engine engine, String key, int chunkX, int chunkZ) {
         if (!isPlaced(engine, key)) {
             return NOT_FOUND_RESULT;
         }
-        ResolvedStart resolved = resolveInChunk(engine, key, chunkX, chunkZ);
-        if (resolved == null) {
-            return NOT_FOUND_RESULT;
-        }
-        return new LocateResult(
-                LocateStatus.FOUND,
-                resolved.originX(),
-                resolved.baseY(),
-                resolved.originZ()
-        );
+        ResolvedStart resolved = resolveInChunk(engine, names(engine, key), chunkX, chunkZ);
+        return resolved == null ? NOT_FOUND_RESULT : found(resolved);
     }
 
     /** Finds the start nearest to a block. Once the time is up it answers with the nearest one it knows by then. */
     public static LocateResult locate(Engine engine, String key, int fromBlockX, int fromBlockZ,
                                       int maxRadiusChunks, CandidateFilter candidateFilter, long timeoutMillis) {
-        NearestStart nearest = new NearestStart(fromBlockX, fromBlockZ);
+        if (engine == null || key == null || key.isEmpty()) {
+            return NOT_FOUND_RESULT;
+        }
+        NearestStart nearest = new NearestStart(fromBlockX, fromBlockZ, Long.MAX_VALUE);
+        boolean searched = search(engine, () -> new Search(names(engine, key), spacing -> maxRadiusChunks, candidateFilter, chunks -> List.of()),
+                nearest, timeoutMillis);
+        LocatedCandidate found = nearest.stop();
+        return found != null ? found(found.resolved()) : searched ? NOT_FOUND_RESULT : SEARCH_LIMIT_RESULT;
+    }
+
+    /**
+     * Finds the start nearest to a block of a structure that stands in for one of the Minecraft structures; null when there
+     * is none. Once the time is up it answers with the nearest one it knows by then, and goes on looking for the next that asks.
+     *
+     * @param radius     counted like Minecraft counts it, in cells of the grid a placement starts its structures on
+     * @param nearerThan the squared distance in blocks a start has to beat
+     * @param older      knows the starts in the land of older packs
+     */
+    public static StandIn locateStandIn(Engine engine, Collection<String> keys, int fromBlockX, int fromBlockZ, int radius, long nearerThan,
+                                        CandidateFilter candidateFilter, OlderStarts older, long timeoutMillis) {
+        NearestStart nearest = new NearestStart(fromBlockX, fromBlockZ, nearerThan);
+        endLeftover(engine, GOING_ON.get(engine));
+        boolean searched = search(engine, () -> {
+            Set<String> structures = standInsFor(engine, keys);
+            return new Search(normalized(structures), spacing -> (int) Math.min(MAX_RADIUS_CHUNKS, (long) radius * spacing), candidateFilter,
+                    chunks -> older.nearest(structures, chunks));
+        }, nearest, timeoutMillis);
+        LocatedCandidate found = nearest.best;
+        if (!searched) {
+            goOn(engine, nearest);
+        }
+        return found == null ? null : standIn(normalized(keys), found.resolved());
+    }
+
+    /** Lets a search go on after its time was up, until another one begins: what it looks at is known to the next. */
+    private static void goOn(Engine engine, NearestStart nearest) {
+        endLeftover(engine, GOING_ON.put(engine, nearest));
+        CompletableFuture.delayedExecutor(GOES_ON_SECONDS, TimeUnit.SECONDS).execute(() -> endLeftover(engine, nearest));
+        if (engine.isClosed()) {
+            endLeftover(engine, nearest);
+        }
+    }
+
+    private static void endLeftover(Engine engine, NearestStart leftover) {
+        if (leftover != null) {
+            GOING_ON.remove(engine, leftover);
+            leftover.stop();
+        }
+    }
+
+    /** The structures it stands in for, spelled like the registry does; the pack check takes "stronghold" and capitals as well. */
+    private static List<String> originals(IrisStructure structure) {
+        return structure.getStandsInFor().stream().map(ContentGate::normalizeState)
+                .filter(key -> key != null && NAMESPACED_RESOURCE_KEY.matcher(key).matches()).toList();
+    }
+
+    private static StandIn standIn(Set<String> asked, ResolvedStart start) {
+        for (String original : originals(start.structure())) {
+            if (asked.contains(original)) {
+                return new StandIn(original, start.chunkX(), start.chunkZ(), start.goal());
+            }
+        }
+        throw new IllegalStateException("Iris structure '" + start.structure().getLoadKey() + "' stands in for none of " + asked);
+    }
+
+    /**
+     * Searches on a thread of its own, which knows the pack that generates now even when the caller stands in older land.
+     * False when the search ended early, by its time or by the number of starts it may look at.
+     */
+    private static boolean search(Engine engine, Supplier<Search> search, NearestStart nearest, long timeoutMillis) {
         IrisContext caller = IrisContext.get();
-        CompletableFuture<LocateResult> search = new CompletableFuture<>();
+        CompletableFuture<Boolean> finished = new CompletableFuture<>();
         Thread.ofPlatform().daemon().name("Iris Structure Search").start(() -> {
             try (IrisContext.Scope ignored = caller == null ? null : IrisContext.open(engine, caller.getGenerationSessionId(), null)) {
-                search.complete(locateFiltered(engine, key, maxRadiusChunks, candidateFilter, nearest));
+                searchPlacements(engine, search.get(), nearest);
+                finished.complete(true);
             } catch (StructureLocateLimitException ignored) {
-                search.complete(SEARCH_LIMIT_RESULT);
+                finished.complete(false);
             } catch (Throwable failure) {
-                search.completeExceptionally(failure);
+                finished.completeExceptionally(failure);
             }
         });
-        CompletableFuture<LocateResult> answer = search.copy()
-                .completeOnTimeout(SEARCH_LIMIT_RESULT, timeoutMillis, TimeUnit.MILLISECONDS);
-        LocateResult result = answer.join();
-        LocatedCandidate found = nearest.stop();
-        return result.limitReached() && found != null ? found(found) : result;
+        return finished.copy().completeOnTimeout(false, timeoutMillis, TimeUnit.MILLISECONDS).join();
     }
 
     public static LocateResult locateInPlacementRings(
@@ -271,10 +378,12 @@ public final class IrisStructureLocator {
         }
         CandidateFilter activeFilter = Objects.requireNonNull(
                 candidateFilter, "Structure locate filter must not be null");
-        int maximumRing = Math.max(0, Math.min(maxSearchRadius, 2048));
+        int maximumRing = Math.clamp(maxSearchRadius, 0, MAX_RADIUS_CHUNKS);
         int centerChunkX = fromBlockX >> 4;
         int centerChunkZ = fromBlockZ >> 4;
-        PlacementCatalog catalog = collectPlacementCatalog(engine, key);
+        // A structure that stands in for this one is no start of Minecraft that could be verified.
+        Set<String> names = Set.of(normalize(key));
+        PlacementCatalog catalog = collectPlacementCatalog(engine, names);
         if (catalog.randomSpread().isEmpty()
                 && catalog.concentricRings().isEmpty() && !catalog.hasDensity()) {
             return NOT_FOUND_RESULT;
@@ -287,13 +396,13 @@ public final class IrisStructureLocator {
         long seed = seedManager.getMantle();
         CandidateBudget candidateBudget = new CandidateBudget();
         LocatedCandidate best = nearestConcentricCandidate(
-                engine, key, fromBlockX, fromBlockZ, seed, catalog, activeFilter, candidateBudget);
+                engine, names, fromBlockX, fromBlockZ, seed, catalog, activeFilter, candidateBudget);
 
         for (int ring = 0; ring <= maximumRing; ring++) {
             boolean foundInRing = false;
             for (RandomSpreadParameters parameters : catalog.randomSpread()) {
                 LocatedCandidate candidate = firstRandomSpreadCandidateInRing(
-                        engine, key, fromBlockX, fromBlockZ,
+                        engine, names, fromBlockX, fromBlockZ,
                         centerChunkX, centerChunkZ, ring, seed,
                         parameters, activeFilter, candidateBudget);
                 if (candidate == null) {
@@ -306,7 +415,7 @@ public final class IrisStructureLocator {
             }
             if (catalog.hasDensity()) {
                 LocatedCandidate candidate = firstDensityCandidateInRing(
-                        engine, key, fromBlockX, fromBlockZ,
+                        engine, names, fromBlockX, fromBlockZ,
                         centerChunkX, centerChunkZ, ring,
                         activeFilter, candidateBudget);
                 if (candidate != null) {
@@ -317,14 +426,14 @@ public final class IrisStructureLocator {
                 }
             }
             if (foundInRing) {
-                return found(best);
+                return found(best.resolved());
             }
         }
-        return best == null ? NOT_FOUND_RESULT : found(best);
+        return best == null ? NOT_FOUND_RESULT : found(best.resolved());
     }
 
     private static LocatedCandidate nearestConcentricCandidate(
-            Engine engine, String key, int fromBlockX, int fromBlockZ,
+            Engine engine, Set<String> names, int fromBlockX, int fromBlockZ,
             long seed, PlacementCatalog catalog, CandidateFilter candidateFilter,
             CandidateBudget candidateBudget) {
         LocatedCandidate best = null;
@@ -338,7 +447,7 @@ public final class IrisStructureLocator {
                 if (candidate == null || !checkedChunks.add(chunkKey(candidate[0], candidate[1]))) {
                     continue;
                 }
-                ResolvedStart resolved = resolveInChunk(engine, key, candidate[0], candidate[1]);
+                ResolvedStart resolved = resolveInChunk(engine, names, candidate[0], candidate[1]);
                 if (resolved == null || !candidateFilter.accept(candidate[0], candidate[1])) {
                     continue;
                 }
@@ -353,7 +462,7 @@ public final class IrisStructureLocator {
     }
 
     private static LocatedCandidate firstRandomSpreadCandidateInRing(
-            Engine engine, String key, int fromBlockX, int fromBlockZ,
+            Engine engine, Set<String> names, int fromBlockX, int fromBlockZ,
             int centerChunkX, int centerChunkZ, int ring, long seed,
             RandomSpreadParameters parameters, CandidateFilter candidateFilter,
             CandidateBudget candidateBudget) {
@@ -371,7 +480,7 @@ public final class IrisStructureLocator {
                 int[] candidate = StructurePlacementGrid.randomSpreadCellChunk(
                         centerCellX + offsetX, centerCellZ + offsetZ,
                         spacing, parameters.separation(), parameters.salt(), seed);
-                ResolvedStart resolved = resolveInChunk(engine, key, candidate[0], candidate[1]);
+                ResolvedStart resolved = resolveInChunk(engine, names, candidate[0], candidate[1]);
                 if (resolved != null && candidateFilter.accept(candidate[0], candidate[1])) {
                     return new LocatedCandidate(
                             resolved, blockDistanceSquared(resolved, fromBlockX, fromBlockZ));
@@ -382,7 +491,7 @@ public final class IrisStructureLocator {
     }
 
     private static LocatedCandidate firstDensityCandidateInRing(
-            Engine engine, String key, int fromBlockX, int fromBlockZ,
+            Engine engine, Set<String> names, int fromBlockX, int fromBlockZ,
             int centerChunkX, int centerChunkZ, int ring,
             CandidateFilter candidateFilter, CandidateBudget candidateBudget) {
         for (int offsetX = -ring; offsetX <= ring; offsetX++) {
@@ -395,7 +504,7 @@ public final class IrisStructureLocator {
                 int chunkX = centerChunkX + offsetX;
                 int chunkZ = centerChunkZ + offsetZ;
                 candidateBudget.claim();
-                ResolvedStart resolved = resolveInChunk(engine, key, chunkX, chunkZ);
+                ResolvedStart resolved = resolveInChunk(engine, names, chunkX, chunkZ);
                 if (resolved != null && candidateFilter.accept(chunkX, chunkZ)) {
                     return new LocatedCandidate(
                             resolved, blockDistanceSquared(resolved, fromBlockX, fromBlockZ));
@@ -405,28 +514,27 @@ public final class IrisStructureLocator {
         return null;
     }
 
-    private static LocateResult locateFiltered(Engine engine, String key, int maxRadiusChunks,
-                                               CandidateFilter candidateFilter, NearestStart nearest) {
-        if (!isPlaced(engine, key)) {
-            return NOT_FOUND_RESULT;
-        }
-        CandidateFilter activeFilter = Objects.requireNonNull(candidateFilter, "Structure locate filter must not be null");
-        int max = Math.max(0, Math.min(maxRadiusChunks, 2048));
+    private static void searchPlacements(Engine engine, Search search, NearestStart nearest) {
+        Set<String> names = search.names();
+        CandidateFilter activeFilter = Objects.requireNonNull(search.filter(), "Structure locate filter must not be null");
         int pcx = nearest.blockX >> 4;
         int pcz = nearest.blockZ >> 4;
-        PlacementCatalog catalog = collectPlacementCatalog(engine, key);
+        PlacementCatalog catalog = collectPlacementCatalog(engine, names);
         if (catalog.randomSpread().isEmpty() && catalog.concentricRings().isEmpty() && !catalog.hasDensity()) {
-            return NOT_FOUND_RESULT;
+            return;
         }
         SeedManager seedManager = engine.getSeedManager();
         if (seedManager == null) {
-            throw new IllegalStateException("Iris structure locate requires a bound seed manager for '" + key + "'");
+            throw new IllegalStateException("Iris structure locate requires a bound seed manager for " + names);
         }
         long seed = seedManager.getMantle();
-        StartLooks looks = looks(engine, key, nearest);
-        for (RandomSpreadParameters parameters : catalog.randomSpread) {
-            addSpreadStarts(engine, key, parameters, max, activeFilter, nearest, looks);
+        int widest = catalog.randomSpread().stream().mapToInt(RandomSpreadParameters::spacing).max().orElse(1);
+        for (OlderStart older : search.older().apply(search.chunks(widest))) {
+            IrisStructure structure = engine.getData().load(IrisStructure.class, older.structure(), false);
+            nearest.offer(new ResolvedStart(structure, older.chunkX(), older.chunkZ(), older.known(), older.known()));
         }
+        StartLooks looks = looks(engine, names, nearest);
+        addSpreadStarts(engine, search, catalog.randomSpread(), nearest, looks);
         looks.finish();
 
         CandidateBudget candidateBudget = new CandidateBudget();
@@ -440,11 +548,11 @@ public final class IrisStructureLocator {
                 if (candidate == null || !checkedRingChunks.add(chunkKey(candidate[0], candidate[1]))) {
                     continue;
                 }
-                if (!withinRadius(candidate[0], candidate[1], pcx, pcz, max)
+                if (!withinRadius(candidate[0], candidate[1], pcx, pcz, search.chunks(MAX_RADIUS_CHUNKS))
                         || !nearest.isOpen(candidate[0], candidate[1])) {
                     continue;
                 }
-                ResolvedStart resolved = resolveInChunk(engine, key, candidate[0], candidate[1]);
+                ResolvedStart resolved = resolveInChunk(engine, names, candidate[0], candidate[1]);
                 if (resolved != null && activeFilter.accept(candidate[0], candidate[1])) {
                     nearest.offer(resolved);
                 }
@@ -452,6 +560,7 @@ public final class IrisStructureLocator {
         }
 
         if (catalog.hasDensity) {
+            int max = search.chunks(1);
             for (int r = 0; r <= max; r++) {
                 if (!nearest.isOpen(squareSaturated(chunkDeltaBlockDistanceLowerBound(r)))) {
                     break;
@@ -464,7 +573,7 @@ public final class IrisStructureLocator {
                             continue;
                         }
                         candidateBudget.claim();
-                        ResolvedStart resolved = resolveInChunk(engine, key, cx, cz);
+                        ResolvedStart resolved = resolveInChunk(engine, names, cx, cz);
                         if (resolved != null && activeFilter.accept(cx, cz)) {
                             nearest.offer(resolved);
                         }
@@ -472,52 +581,33 @@ public final class IrisStructureLocator {
                 }
             }
         }
-
-        LocatedCandidate best = nearest.best;
-        return best == null ? NOT_FOUND_RESULT : found(best);
     }
 
-    private static void addSpreadStarts(Engine engine, String key, RandomSpreadParameters parameters, int max, CandidateFilter filter,
-                                        NearestStart nearest, StartLooks looks) {
+    /** Hands on the starts of all grids together, nearest first, so that a grid whose starts all are refused holds up none of the others. */
+    private static void addSpreadStarts(Engine engine, Search search, List<RandomSpreadParameters> grids, NearestStart nearest, StartLooks looks) {
         long seed = engine.getSeedManager().getMantle();
-        int pcx = nearest.blockX >> 4;
-        int pcz = nearest.blockZ >> 4;
-        int spacing = Math.max(1, parameters.spacing());
-        int centerCellX = Math.floorDiv(pcx, spacing);
-        int centerCellZ = Math.floorDiv(pcz, spacing);
-        int cellRadius = (max / spacing) + 2;
         PriorityQueue<int[]> ahead = new PriorityQueue<>(Comparator.comparingLong(nearest::distanceLowerBound));
-
-        for (int r = 0; r <= cellRadius; r++) {
-            long ringDistance = squareSaturated(chunkDeltaBlockDistanceLowerBound(cellRingDistanceLowerBound(
-                    r, spacing, pcx, pcz, centerCellX, centerCellZ)));
-            addUpTo(engine, key, ringDistance, ahead, nearest, looks);
-            if (!nearest.isOpen(ringDistance)) {
-                break;
-            }
-            for (int dx = -r; dx <= r; dx++) {
-                for (int dz = -r; dz <= r; dz++) {
-                    if (Math.max(Math.abs(dx), Math.abs(dz)) != r) {
-                        continue;
-                    }
-                    int[] candidate = StructurePlacementGrid.randomSpreadCellChunk(
-                            centerCellX + dx, centerCellZ + dz, spacing, parameters.separation(), parameters.salt(), seed);
-                    if (withinRadius(candidate[0], candidate[1], pcx, pcz, max)
-                            && filter.accept(candidate[0], candidate[1])) {
-                        ahead.add(candidate);
-                    }
-                }
+        PriorityQueue<GridRings> rings = new PriorityQueue<>(Comparator.comparingLong(GridRings::distance));
+        for (RandomSpreadParameters grid : grids) {
+            rings.add(new GridRings(grid, search.chunks(grid.spacing()), nearest.blockX >> 4, nearest.blockZ >> 4));
+        }
+        while (!rings.isEmpty() && nearest.isOpen(rings.peek().distance())) {
+            GridRings next = rings.poll();
+            addUpTo(engine, search.names(), next.distance(), ahead, nearest, looks);
+            next.addStarts(seed, search.filter(), ahead);
+            if (next.advance()) {
+                rings.add(next);
             }
         }
-        addUpTo(engine, key, Long.MAX_VALUE, ahead, nearest, looks);
+        addUpTo(engine, search.names(), Long.MAX_VALUE, ahead, nearest, looks);
     }
 
     /** Hands on the starts up to this squared distance, nearest first and without those an earlier search has seen refused. */
-    private static void addUpTo(Engine engine, String key, long distanceSquared, PriorityQueue<int[]> ahead, NearestStart nearest, StartLooks looks) {
+    private static void addUpTo(Engine engine, Set<String> names, long distanceSquared, PriorityQueue<int[]> ahead, NearestStart nearest, StartLooks looks) {
         while (!ahead.isEmpty() && nearest.distanceLowerBound(ahead.peek()) <= distanceSquared) {
             int[] next = ahead.poll();
-            boolean isRefused = LayoutSiteIndex.of(engine).isRefused(key, next[0], next[1]);
-            if (nearest.isOpen(next[0], next[1]) && !isRefused && mayStartInChunk(engine, key, next[0], next[1])) {
+            boolean isRefused = LayoutSiteIndex.of(engine).isRefused(names, next[0], next[1]);
+            if (nearest.isOpen(next[0], next[1]) && !isRefused && mayStartInChunk(engine, names, next[0], next[1])) {
                 looks.add(next);
             }
         }
@@ -527,30 +617,37 @@ public final class IrisStructureLocator {
      * How a search looks at a start. Planning a site takes the rivers around it, which is most of the work and refuses most
      * sites, so for a layout on the surface it guesses from an outline of the water first.
      */
-    private static StartLooks looks(Engine engine, String key, NearestStart nearest) {
+    private static StartLooks looks(Engine engine, Set<String> names, NearestStart nearest) {
         IrisData data = engine.getData();
-        IrisStructure structure = data.load(IrisStructure.class, key, false);
-        boolean layout = structure != null;
-        boolean guesses = layout && engine.getComplex() != null && engine.getComplex().hasRivers() && placements(engine).stream()
-                .filter(placement -> matches(placement, key, data))
-                .allMatch(placement -> !placement.hasNativeStructures() && !placement.isUnderground());
+        boolean layout = placements(engine).stream().filter(placement -> matches(placement, names, data)).noneMatch(IrisStructurePlacement::hasNativeStructures);
+        boolean guesses = layout && engine.getComplex() != null && engine.getComplex().hasRivers();
         IrisContext context = IrisContext.get();
         return new StartLooks(chunk -> nearest.isOpen(chunk[0], chunk[1]), chunk -> {
             try (IrisContext.Scope ignored = context == null ? null : IrisContext.open(engine, context.getGenerationSessionId(), null)) {
-                return !guesses || LayoutSiteIndex.of(engine).seemsToStand(key, chunk[0], chunk[1], () -> startsIn(engine, key, chunk[0], chunk[1]));
+                LayoutSiteIndex sites = LayoutSiteIndex.of(engine);
+                return !guesses || sites.found(names, chunk[0], chunk[1]) != null
+                        || sites.seemsToStand(names, chunk[0], chunk[1], () -> startsIn(engine, names, chunk[0], chunk[1]));
             }
         }, chunk -> {
-            // Taken before the look: the pack may be loaded again while a search that timed out still finishes it.
-            LayoutSiteIndex sites = layout ? LayoutSiteIndex.of(engine) : null;
-            long revision = ProvisionalSampling.revision();
-            ResolvedStart resolved = resolveInChunk(engine, key, chunk[0], chunk[1]);
-            if (resolved != null) {
-                nearest.offer(resolved);
-            } else if (sites != null && ProvisionalSampling.revision() == revision) {
-                sites.refuse(key, chunk[0], chunk[1]);
+            try (IrisContext.Scope ignored = context == null ? null : IrisContext.open(engine, context.getGenerationSessionId(), null)) {
+                return lookAt(engine, names, layout, nearest, chunk[0], chunk[1]);
             }
-            return resolved != null;
         });
+    }
+
+    private static boolean lookAt(Engine engine, Set<String> names, boolean layout, NearestStart nearest, int chunkX, int chunkZ) {
+        // Taken before the look: the pack may be loaded again while a search that timed out still finishes it.
+        LayoutSiteIndex sites = layout ? LayoutSiteIndex.of(engine) : null;
+        ResolvedStart known = sites == null ? null : sites.found(names, chunkX, chunkZ);
+        long revision = ProvisionalSampling.revision();
+        ResolvedStart resolved = known == null ? resolveInChunk(engine, names, chunkX, chunkZ) : known;
+        if (resolved != null) {
+            nearest.offer(resolved);
+        }
+        if (sites != null && ProvisionalSampling.revision() == revision) {
+            sites.looked(names, chunkX, chunkZ, resolved);
+        }
+        return resolved != null;
     }
 
     static boolean withinRadius(int chunkX, int chunkZ,
@@ -588,7 +685,7 @@ public final class IrisStructureLocator {
             return null;
         }
         LayoutPlan plan = LayoutSiteIndex.of(engine).undisturbed(placement, cx, cz, start);
-        return plan == null ? null : new SiteGround(start.structure(), plan.bounds(), plan.minY());
+        return plan == null ? null : new SiteGround(start.structure(), plan.bounds(), plan.built(), plan.minY());
     }
 
     /** The blocks of the planned sites that stand in the chunk or one right beside it, for whatever is generated after them; null when none does. */
@@ -644,6 +741,19 @@ public final class IrisStructureLocator {
         return new Start(selectedKey, structure, rng, rng.nextLong(), origin.getX(), baseY, origin.getZ());
     }
 
+    /** The structure the placement draws in the chunk and where, told without a look at the land; null when it draws none. */
+    static Drawn drawn(Engine engine, IrisStructurePlacement placement, int cx, int cz) {
+        RNG rng = StructurePlacementGrid.placementRng(placement, cx, cz, engine.getSeedManager().getMantle());
+        Position2 origin = drawOrigin(rng, cx, cz);
+        // A start below ground draws its height before its structure.
+        if (placement.isUnderground() && resolveBaseY(engine, placement, origin.getX(), origin.getZ(), rng) == null) {
+            return null;
+        }
+        String key = selectStructureKey(placement, rng);
+        IrisStructure structure = key == null ? null : engine.getData().load(IrisStructure.class, key, false);
+        return structure == null || structure.isCompatExcluded() ? null : new Drawn(structure, origin.getX(), origin.getZ());
+    }
+
     /** The layout a surface placement draws in the chunk, on the ground as it is before rivers; null when it draws none. */
     static Start naturalStart(Engine engine, IrisStructurePlacement placement, int cx, int cz) {
         RNG rng = StructurePlacementGrid.placementRng(placement, cx, cz, engine.getSeedManager().getMantle());
@@ -669,6 +779,14 @@ public final class IrisStructureLocator {
                 : ground < Math.round(engine.getComplex().getWaterHeadStream().getDouble(start.x(), start.z()));
     }
 
+    /** What a placement draws in a chunk, whether or not the land lets it start there. */
+    record Drawn(IrisStructure structure, int x, int z) {
+        /** Whether a site of the structure could get as far as the bounds. */
+        boolean reaches(LayoutBounds bounds) {
+            return new LayoutBounds(x, z, x, z).grown(LayoutSite.radius(structure.getMaxSizeChunks())).intersects(bounds, 0);
+        }
+    }
+
     /**
      * What a placement starts in a chunk, before anything is known about its blocks.
      *
@@ -679,9 +797,10 @@ public final class IrisStructureLocator {
 
     /**
      * @param bounds the columns the structure stays inside
+     * @param built  those and the ones it may dig a way into a cave through
      * @param minY   the lowest world height it builds at
      */
-    public record SiteGround(IrisStructure structure, LayoutBounds bounds, int minY) {
+    public record SiteGround(IrisStructure structure, LayoutBounds bounds, LayoutBounds built, int minY) {
     }
 
     public static boolean allowsResolvedFootprint(Engine engine, ResolvedPlacement resolved) {
@@ -706,30 +825,30 @@ public final class IrisStructureLocator {
         return false;
     }
 
-    private static ResolvedStart resolveInChunk(Engine engine, String key, int cx, int cz) {
-        String normalizedKey = normalize(key);
-        if (hasNativePlacement(engine, key)) {
+    private static ResolvedStart resolveInChunk(Engine engine, Set<String> names, int cx, int cz) {
+        if (!Collections.disjoint(index(engine).nativeKeys, names)) {
             for (NativeStructureStartPlan plan : NativeStructurePlacementPlanner.plansAt(engine, cx, cz)) {
-                if (normalize(plan.source().getStructure()).equals(normalizedKey)) {
-                    return new ResolvedStart(cx << 4, plan.baseY(), cz << 4);
+                if (names.contains(normalize(plan.source().getStructure()))) {
+                    IrisPosition corner = new IrisPosition(cx << 4, plan.baseY(), cz << 4);
+                    return new ResolvedStart(null, cx, cz, corner, corner);
                 }
             }
         }
-        for (IrisStructurePlacement placement : startsIn(engine, key, cx, cz)) {
+        for (IrisStructurePlacement placement : startsIn(engine, names, cx, cz)) {
             ResolvedPlacement resolved = resolvePlacement(engine, placement, cx, cz);
-            if (resolved != null && matchesResolved(resolved, key)) {
-                return new ResolvedStart(
-                        resolved.originX(), resolved.baseY(), resolved.originZ());
+            if (resolved != null && matchesResolved(resolved, names)) {
+                LayoutPlan plan = resolved.site().plan();
+                return new ResolvedStart(resolved.structure(), cx, cz, plan.known(), plan.goal());
             }
         }
         return null;
     }
 
     /** The placements that start in the chunk and may start the structure. */
-    private static List<IrisStructurePlacement> startsIn(Engine engine, String key, int cx, int cz) {
+    private static List<IrisStructurePlacement> startsIn(Engine engine, Set<String> names, int cx, int cz) {
         IrisData data = engine.getData();
         return StructurePlacementScope.startsAt(engine, cx, cz,
-                placement -> !placement.hasNativeStructures() && matches(placement, key, data) && mayDraw(engine, placement, key, cx, cz));
+                placement -> !placement.hasNativeStructures() && matches(placement, names, data) && mayDraw(engine, placement, names, cx, cz));
     }
 
     private static Integer resolveBaseY(Engine engine, IrisStructurePlacement placement, int originX, int originZ, RNG rng) {
@@ -764,13 +883,13 @@ public final class IrisStructureLocator {
         return minimum + rng.nextInt((maximum - minimum) + 1);
     }
 
-    private static PlacementCatalog collectPlacementCatalog(Engine engine, String key) {
+    private static PlacementCatalog collectPlacementCatalog(Engine engine, Set<String> names) {
         Set<RandomSpreadParameters> randomSpread = new LinkedHashSet<>();
         List<IrisStructurePlacement> concentricRings = new ArrayList<>();
         boolean hasDensity = false;
         for (IrisStructurePlacement placement : index(engine).placements) {
             if (!isSearchablePlacement(engine, placement)
-                    || !matches(placement, key, engine.getData())) {
+                    || !matches(placement, names, engine.getData())) {
                 continue;
             }
             if (placement.getDistribution() == StructureDistribution.RANDOM_SPREAD) {
@@ -818,8 +937,8 @@ public final class IrisStructureLocator {
 
     private static long blockDistanceSquared(
             ResolvedStart resolved, int fromBlockX, int fromBlockZ) {
-        long dx = (long) resolved.originX() - fromBlockX;
-        long dz = (long) resolved.originZ() - fromBlockZ;
+        long dx = (long) resolved.known().getX() - fromBlockX;
+        long dz = (long) resolved.known().getZ() - fromBlockZ;
         return distanceSquaredSaturated(dx, dz);
     }
 
@@ -863,9 +982,8 @@ public final class IrisStructureLocator {
         return absolute * absolute;
     }
 
-    private static LocateResult found(LocatedCandidate candidate) {
-        ResolvedStart resolved = candidate.resolved();
-        return new LocateResult(LocateStatus.FOUND, resolved.originX(), resolved.baseY(), resolved.originZ());
+    private static LocateResult found(ResolvedStart start) {
+        return new LocateResult(LocateStatus.FOUND, start.known().getX(), start.known().getY(), start.known().getZ());
     }
 
     static long cellRingDistanceLowerBound(int ring, int spacing, int pcx, int pcz,
@@ -887,14 +1005,13 @@ public final class IrisStructureLocator {
         return ((long) cx << 32) ^ (cz & 0xffffffffL);
     }
 
-    private static boolean matches(IrisStructurePlacement placement, String key, IrisData data) {
-        if (placement == null || key == null || data == null) {
+    private static boolean matches(IrisStructurePlacement placement, Set<String> names, IrisData data) {
+        if (placement == null || data == null) {
             return false;
         }
-        String normalizedKey = normalize(key);
         if (placement.getNativeStructures() != null) {
             for (IrisNativeStructure source : placement.getNativeStructures()) {
-                if (source != null && normalize(source.getStructure()).equals(normalizedKey)) {
+                if (source != null && names.contains(normalize(source.getStructure()))) {
                     return true;
                 }
             }
@@ -910,24 +1027,19 @@ public final class IrisStructureLocator {
             if (structure == null) {
                 continue;
             }
-            if (normalize(structureKey).equals(normalizedKey)
-                    || normalize(structure.getLoadKey()).equals(normalizedKey)
-                    || normalize(structure.getVanillaSource()).equals(normalizedKey)) {
+            if (isNamed(structureKey, structure, names)) {
                 return true;
             }
         }
         return false;
     }
 
-    static boolean matchesResolved(ResolvedPlacement resolved, String key) {
-        return isNamed(resolved.structureKey(), resolved.structure(), key);
+    static boolean matchesResolved(ResolvedPlacement resolved, Set<String> names) {
+        return isNamed(resolved.structureKey(), resolved.structure(), names);
     }
 
-    private static boolean isNamed(String structureKey, IrisStructure structure, String key) {
-        String normalizedKey = normalize(key);
-        return normalize(structureKey).equals(normalizedKey)
-                || normalize(structure.getLoadKey()).equals(normalizedKey)
-                || normalize(structure.getVanillaSource()).equals(normalizedKey);
+    private static boolean isNamed(String structureKey, IrisStructure structure, Set<String> names) {
+        return names.contains(normalize(structureKey)) || names.contains(normalize(structure.getLoadKey()));
     }
 
     private static String normalize(String key) {
@@ -949,7 +1061,10 @@ public final class IrisStructureLocator {
         if (engine.isClosed()) {
             return build(engine);
         }
-        return INDEX_CACHE.get(engine, ignored -> build(engine));
+        return INDEX_CACHE.get(RuntimeKey.of(engine), ignored -> {
+            LayoutSiteIndex.releaseWithRuntimes(engine);
+            return build(engine);
+        });
     }
 
     private static LocatableIndex locatableIndex(Engine engine) {
@@ -959,7 +1074,7 @@ public final class IrisStructureLocator {
         if (engine.isClosed()) {
             return buildLocatableIndex(engine);
         }
-        return LOCATABLE_INDEX_CACHE.get(engine, ignored -> buildLocatableIndex(engine));
+        return LOCATABLE_INDEX_CACHE.get(RuntimeKey.of(engine), ignored -> buildLocatableIndex(engine));
     }
 
     private static LocatableIndex buildLocatableIndex(Engine engine) {
@@ -991,8 +1106,10 @@ public final class IrisStructureLocator {
                 addLocatableKey(structureKey, editableKeys, normalizedEditableKeys);
                 addLocatableKey(structure.getLoadKey(), keys, normalizedKeys);
                 addLocatableKey(structure.getLoadKey(), editableKeys, normalizedEditableKeys);
-                addLocatableKey(structure.getVanillaSource(), keys, normalizedKeys);
-                addLocatableKey(structure.getVanillaSource(), editableKeys, normalizedEditableKeys);
+                for (String original : originals(structure)) {
+                    addLocatableKey(original, keys, normalizedKeys);
+                    addLocatableKey(original, editableKeys, normalizedEditableKeys);
+                }
             }
         }
         return new LocatableIndex(
@@ -1017,32 +1134,32 @@ public final class IrisStructureLocator {
         IrisData data = engine.getData();
         Set<String> loadKeys = new LinkedHashSet<>();
         Set<String> normalizedLoadKeys = new LinkedHashSet<>();
-        Set<String> vanillaAliases = new LinkedHashSet<>();
-        Set<String> suppressedVanillaSources = new LinkedHashSet<>();
+        Map<String, Set<String>> standIns = new HashMap<>();
+        Set<String> suppressedSources = new LinkedHashSet<>();
         List<IrisStructurePlacement> placements = new ArrayList<>();
-        collect(engine.getDimension().getStructures(), data, loadKeys, normalizedLoadKeys, vanillaAliases,
-                suppressedVanillaSources, placements, true);
+        collect(engine.getDimension().getStructures(), data, loadKeys, normalizedLoadKeys, standIns,
+                suppressedSources, placements, true);
         KList<IrisRegion> regions = engine.getDimension().getAllRegions(engine);
         if (regions != null) {
             for (IrisRegion region : regions) {
                 collect(region == null ? null : region.getStructures(), data,
-                        loadKeys, normalizedLoadKeys, vanillaAliases,
-                        suppressedVanillaSources, placements, false);
+                        loadKeys, normalizedLoadKeys, standIns,
+                        suppressedSources, placements, false);
             }
         }
         KList<IrisBiome> biomes = engine.getDimension().getReachableBiomes(engine);
         if (biomes != null) {
             for (IrisBiome biome : biomes) {
                 collect(biome == null ? null : biome.getStructures(), data,
-                        loadKeys, normalizedLoadKeys, vanillaAliases,
-                        suppressedVanillaSources, placements, false);
+                        loadKeys, normalizedLoadKeys, standIns,
+                        suppressedSources, placements, false);
             }
         }
         return new PlacementIndex(
                 Collections.unmodifiableSet(loadKeys),
                 Collections.unmodifiableSet(normalizedLoadKeys),
-                Collections.unmodifiableSet(vanillaAliases),
-                Collections.unmodifiableSet(suppressedVanillaSources),
+                Collections.unmodifiableMap(standIns),
+                Collections.unmodifiableSet(suppressedSources),
                 nativeKeys(placements),
                 List.copyOf(placements));
     }
@@ -1063,8 +1180,8 @@ public final class IrisStructureLocator {
     }
 
     private static void collect(KList<IrisStructurePlacement> source, IrisData data, Set<String> loadKeys,
-                                Set<String> normalizedLoadKeys, Set<String> vanillaAliases,
-                                Set<String> suppressedVanillaSources,
+                                Set<String> normalizedLoadKeys, Map<String, Set<String>> standIns,
+                                Set<String> suppressedSources,
                                 List<IrisStructurePlacement> placements, boolean allowNativeSuppression) {
         if (source == null) {
             return;
@@ -1091,9 +1208,8 @@ public final class IrisStructureLocator {
                     String sourceKey = nativeStructure.getStructure();
                     loadKeys.add(sourceKey);
                     normalizedLoadKeys.add(normalize(sourceKey));
-                    vanillaAliases.add(normalize(sourceKey));
                     if (replacesNative) {
-                        suppressedVanillaSources.add(normalize(sourceKey));
+                        suppressedSources.add(normalize(sourceKey));
                     }
                 }
                 placements.add(placement);
@@ -1118,16 +1234,16 @@ public final class IrisStructureLocator {
                     loadKeys.add(structure.getLoadKey());
                     normalizedLoadKeys.add(normalize(structure.getLoadKey()));
                 }
-                if (structure.getVanillaSource() != null && !structure.getVanillaSource().isBlank()) {
-                    vanillaAliases.add(normalize(structure.getVanillaSource()));
+                List<String> originals = originals(structure);
+                for (String original : originals) {
+                    standIns.computeIfAbsent(original, ignored -> new LinkedHashSet<>()).add(structureKey);
                 }
                 if (replacesNative) {
-                    String vanillaSource = structure.getVanillaSource();
-                    if (vanillaSource == null || !NAMESPACED_RESOURCE_KEY.matcher(vanillaSource).matches()) {
+                    if (originals.isEmpty()) {
                         throw new IllegalStateException("REPLACE_SOURCE structure '" + structureKey
-                                + "' must declare a valid namespaced vanillaSource");
+                                + "' must stand in for a valid namespaced structure");
                     }
-                    suppressedVanillaSources.add(normalize(vanillaSource));
+                    suppressedSources.addAll(originals);
                 }
             }
             placements.add(placement);
@@ -1176,6 +1292,50 @@ public final class IrisStructureLocator {
     private record RandomSpreadParameters(int spacing, int separation, int salt) {
     }
 
+    /** The starts of one grid, ring by ring outwards from the chunk a search begins in. */
+    private static final class GridRings {
+        private final RandomSpreadParameters grid;
+        private final int maxChunks;
+        private final int chunkX;
+        private final int chunkZ;
+        private final int cellX;
+        private final int cellZ;
+        private int ring;
+
+        private GridRings(RandomSpreadParameters grid, int maxChunks, int chunkX, int chunkZ) {
+            this.grid = grid;
+            this.maxChunks = maxChunks;
+            this.chunkX = chunkX;
+            this.chunkZ = chunkZ;
+            this.cellX = Math.floorDiv(chunkX, grid.spacing());
+            this.cellZ = Math.floorDiv(chunkZ, grid.spacing());
+        }
+
+        /** The squared distance in blocks that no start of the ring falls below. */
+        private long distance() {
+            return squareSaturated(chunkDeltaBlockDistanceLowerBound(cellRingDistanceLowerBound(ring, grid.spacing(), chunkX, chunkZ, cellX, cellZ)));
+        }
+
+        private void addStarts(long seed, CandidateFilter filter, Collection<int[]> starts) {
+            for (int dx = -ring; dx <= ring; dx++) {
+                for (int dz = -ring; dz <= ring; dz++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != ring) {
+                        continue;
+                    }
+                    int[] start = StructurePlacementGrid.randomSpreadCellChunk(cellX + dx, cellZ + dz, grid.spacing(), grid.separation(), grid.salt(), seed);
+                    if (withinRadius(start[0], start[1], chunkX, chunkZ, maxChunks) && filter.accept(start[0], start[1])) {
+                        starts.add(start);
+                    }
+                }
+            }
+        }
+
+        /** False when there is no ring left within reach. */
+        private boolean advance() {
+            return ++ring <= maxChunks / grid.spacing() + 2;
+        }
+    }
+
     private record PlacementCatalog(List<RandomSpreadParameters> randomSpread,
                                     List<IrisStructurePlacement> concentricRings, boolean hasDensity) {
     }
@@ -1185,7 +1345,45 @@ public final class IrisStructureLocator {
                                   Set<String> nativeKeys, Set<String> normalizedNativeKeys) {
     }
 
-    private record ResolvedStart(int originX, int baseY, int originZ) {
+    /**
+     * A start as a search answers with it.
+     *
+     * @param structure null for a structure of Minecraft that the pack places
+     * @param known     where /iris goto leads
+     * @param goal      where a map of Minecraft leads
+     */
+    record ResolvedStart(IrisStructure structure, int chunkX, int chunkZ, IrisPosition known, IrisPosition goal) {
+    }
+
+    /**
+     * A structure of the pack that answers for one of Minecraft.
+     *
+     * @param key    the Minecraft structure that was asked for, in lower case
+     * @param chunkX the chunk it starts in
+     * @param goal   the block a map to it leads to
+     */
+    public record StandIn(String key, int chunkX, int chunkZ, IrisPosition goal) {
+    }
+
+    /** A structure in the land of an older pack, of which only the position it is known at is left. */
+    public record OlderStart(String structure, int chunkX, int chunkZ, IrisPosition known) {
+    }
+
+    @FunctionalInterface
+    public interface OlderStarts {
+        /** The nearest start of each structure that is no farther away than this many chunks. */
+        List<OlderStart> nearest(Set<String> structures, int chunks);
+    }
+
+    /**
+     * @param names the structures that count, as {@link #names} has them
+     * @param reach how many chunks away a structure of a placement with this spacing may start
+     * @param older the starts in the land of older packs, up to a number of chunks away
+     */
+    private record Search(Set<String> names, IntUnaryOperator reach, CandidateFilter filter, IntFunction<List<OlderStart>> older) {
+        private int chunks(int spacing) {
+            return Math.clamp(reach.applyAsInt(spacing), 0, MAX_RADIUS_CHUNKS);
+        }
     }
 
     private record LocatedCandidate(ResolvedStart resolved, long distanceSquared) {
@@ -1195,17 +1393,19 @@ public final class IrisStructureLocator {
     private static final class NearestStart {
         private final int blockX;
         private final int blockZ;
+        private final long nearerThan;
         private volatile LocatedCandidate best;
         private volatile boolean stopped;
 
-        private NearestStart(int blockX, int blockZ) {
+        private NearestStart(int blockX, int blockZ, long nearerThan) {
             this.blockX = blockX;
             this.blockZ = blockZ;
+            this.nearerThan = nearerThan;
         }
 
         private synchronized void offer(ResolvedStart start) {
             LocatedCandidate candidate = new LocatedCandidate(start, blockDistanceSquared(start, blockX, blockZ));
-            if (!stopped && (best == null || NEAREST_FIRST.compare(candidate, best) < 0)) {
+            if (!stopped && candidate.distanceSquared() < nearerThan && (best == null || NEAREST_FIRST.compare(candidate, best) < 0)) {
                 best = candidate;
             }
         }
@@ -1230,7 +1430,7 @@ public final class IrisStructureLocator {
         /** Whether a start at least this far away could still be the answer. */
         private boolean isOpen(long distanceSquared) {
             LocatedCandidate found = best;
-            return !stopped && (found == null || distanceSquared < found.distanceSquared());
+            return !stopped && distanceSquared < (found == null ? nearerThan : found.distanceSquared());
         }
     }
 
@@ -1248,19 +1448,19 @@ public final class IrisStructureLocator {
     private static final class PlacementIndex {
         private final Set<String> loadKeys;
         private final Set<String> normalizedLoadKeys;
-        private final Set<String> vanillaAliases;
-        private final Set<String> suppressedVanillaSources;
+        private final Map<String, Set<String>> standIns;
+        private final Set<String> suppressedSources;
         private final Set<String> nativeKeys;
         private final List<IrisStructurePlacement> placements;
 
         private PlacementIndex(Set<String> loadKeys, Set<String> normalizedLoadKeys,
-                               Set<String> vanillaAliases, Set<String> suppressedVanillaSources,
+                               Map<String, Set<String>> standIns, Set<String> suppressedSources,
                                Set<String> nativeKeys,
                                List<IrisStructurePlacement> placements) {
             this.loadKeys = loadKeys;
             this.normalizedLoadKeys = normalizedLoadKeys;
-            this.vanillaAliases = vanillaAliases;
-            this.suppressedVanillaSources = suppressedVanillaSources;
+            this.standIns = standIns;
+            this.suppressedSources = suppressedSources;
             this.nativeKeys = nativeKeys;
             this.placements = placements;
         }

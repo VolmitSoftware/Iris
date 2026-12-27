@@ -37,13 +37,17 @@ public final class LayoutPlacer {
 
     /** A site on level ground around 0, 0. */
     public static LayoutAttempt sample(IrisData data, IrisStructure structure, long seed) {
-        return sample(data, structure, FlatLayoutTerrain.SAMPLE, LayoutSite.radius(structure), seed);
+        return sample(data, structure, FlatLayoutTerrain.SAMPLE, false, LayoutSite.radius(structure), seed);
     }
 
-    /** A site that starts at 0, 0 and the height of {@link FlatLayoutTerrain#SAMPLE}, and stays within {@code radius} blocks. */
-    public static LayoutAttempt sample(IrisData data, IrisStructure structure, LayoutTerrain terrain, int radius, long seed) {
+    /**
+     * A site that starts at 0, 0 and the height of {@link FlatLayoutTerrain#SAMPLE}, and stays within {@code radius} blocks.
+     *
+     * @param fixedHeight whether the site stays at that height, wherever the ground lies
+     */
+    public static LayoutAttempt sample(IrisData data, IrisStructure structure, LayoutTerrain terrain, boolean fixedHeight, int radius, long seed) {
         return LayoutSite.plan(data, structure, new PackPieceCatalog(data), terrain, 0, FlatLayoutTerrain.SAMPLE.y(), 0,
-                false, Math.min(radius, LayoutSite.radius(structure)), seed, false, structure.requireLayout().style(seed), JoinLog.NONE);
+                fixedHeight, Math.min(radius, LayoutSite.radius(structure)), seed, false, structure.requireLayout().style(seed), JoinLog.NONE);
     }
 
     /** A site as steps that place one object each, the drawn one included. The outcome counts the objects that stand in it. */

@@ -6,10 +6,8 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-/** The rock a {@link WaterCave} opens, block by block, and the height of the water in each column. */
+/** The rock a {@link WaterCave} opens, block by block. */
 public final class WaterCaveShape {
-    public static final int NO_WATER = Integer.MIN_VALUE;
-
     private static final double WARP = 3.6D;
     private static final double WARP_WAVE = 21D;
     private static final double WARP_WAVE_Y = 11D;
@@ -32,7 +30,7 @@ public final class WaterCaveShape {
     private static final double MOUND_WAVE = 6.1D;
     private static final double HANG_BAND = 0.45D;
     private static final double MIN_RADIAL = 0.62D;
-    private static final double CORE = 0.5D;
+    private static final double ROUNDING = 1.0E-9D;
     private static final double HOLE_WOBBLE = 0.45D;
     private static final double HOLE_WAVE = 3.2D;
     private static final long SALT_WARP_X = 0x4752545758L;
@@ -42,18 +40,9 @@ public final class WaterCaveShape {
     private static final long SALT_HANG = 0x4752544847L;
     private static final long SALT_MOUND = 0x4752544D44L;
     private static final long SALT_HOLE = 0x4752544F4CL;
-    /** Blocks by which the lip of a fall strays from a straight line. */
-    private static final double LIP = 1.4D;
-    private static final double LIP_WAVE = 2.7D;
-    /** Blocks on either side of a fall where the rock always opens up to the water above it. */
-    private static final float BESIDE_FALL = 3f;
-    /** Blocks that stay open over the water at the lip of a fall. */
-    static final int OVER_LIP = 3;
-    private static final double LIP_OPEN = 0.6D;
     private static final double TUNNEL_WAVE = 4.3D;
     private static final double TUNNEL_ROUGH = 0.22D;
     private static final double TUNNEL_ARCH = 0.45D;
-    private static final long SALT_LIP = 0x4752544C50L;
     private static final long SALT_TUNNEL = 0x475254544EL;
 
     private final WaterCave cave;
@@ -65,13 +54,7 @@ public final class WaterCaveShape {
     private final int maxY;
 
     /** The stations of one passage that a scope can see, and how far its widest hall reaches. */
-    private record Passage(WaterCave.Arm arm, float[] along, int[] above, float reach, int[] segments) {
-    }
-
-    private record Hit(Passage passage, int segment, double share, double squared) {
-        double at(float[] values) {
-            return values[segment] + share * (values[segment + 1] - values[segment]);
-        }
+    private record Passage(WaterCave.Arm arm, float[] along, float reach, int[] segments) {
     }
 
     public WaterCaveShape(WaterCave cave) {
@@ -89,7 +72,7 @@ public final class WaterCaveShape {
         for (Passage passage : passages) {
             for (int segment : passage.segments()) {
                 low = Math.min(low, Math.min(bottom(passage.arm(), segment), bottom(passage.arm(), segment + 1)));
-                high = Math.max(high, Math.max(top(passage, segment), top(passage, segment + 1)));
+                high = Math.max(high, Math.max(top(passage.arm(), segment), top(passage.arm(), segment + 1)));
             }
         }
         for (WaterCave.Hole hole : cave.holes()) {
@@ -111,17 +94,27 @@ public final class WaterCaveShape {
     public WaterCaveShape scoped(int minX, int minZ, int maxX, int maxZ) {
         List<Passage> kept = new ArrayList<>(passages.size());
         for (Passage passage : passages) {
-            WaterCave.Arm arm = passage.arm();
-            int[] segments = Arrays.stream(passage.segments())
-                    .filter(segment -> crosses(arm.xs(), arm.zs(), segment, passage.reach(), minX, minZ, maxX, maxZ)).toArray();
+            int[] segments = within(passage, minX, minZ, maxX, maxZ);
             if (segments.length > 0) {
-                kept.add(new Passage(arm, passage.along(), passage.above(), passage.reach(), segments));
+                kept.add(new Passage(passage.arm(), passage.along(), passage.reach(), segments));
             }
         }
         WaterCave.Tunnel way = cave.tunnel();
         int[] ways = way == null ? new int[0] : Arrays.stream(tunnel)
                 .filter(segment -> crosses(way.xs(), way.zs(), segment, tunnelReach(way), minX, minZ, maxX, maxZ)).toArray();
         return new WaterCaveShape(cave, kept, ways);
+    }
+
+    private static int[] within(Passage passage, int minX, int minZ, int maxX, int maxZ) {
+        WaterCave.Arm arm = passage.arm();
+        int[] kept = new int[passage.segments().length];
+        int count = 0;
+        for (int segment : passage.segments()) {
+            if (crosses(arm.xs(), arm.zs(), segment, passage.reach(), minX, minZ, maxX, maxZ)) {
+                kept[count++] = segment;
+            }
+        }
+        return Arrays.copyOf(kept, count);
     }
 
     private static boolean crosses(float[] xs, float[] zs, int segment, float out, int minX, int minZ, int maxX, int maxZ) {
@@ -177,7 +170,7 @@ public final class WaterCaveShape {
                 float out = segmentReach(arm, segment);
                 if (squared(arm.xs(), arm.zs(), segment, x, z) <= out * out) {
                     low = Math.min(low, Math.min(bottom(arm, segment), bottom(arm, segment + 1)));
-                    high = Math.max(high, Math.max(top(passage, segment), top(passage, segment + 1)));
+                    high = Math.max(high, Math.max(top(arm, segment), top(arm, segment + 1)));
                 }
             }
         }
@@ -206,54 +199,157 @@ public final class WaterCaveShape {
         return low == Integer.MAX_VALUE ? null : new int[]{low, high};
     }
 
-    /** Height of the water in the column, or {@link #NO_WATER} away from every passage. */
-    public int head(int x, int z) {
-        Hit nearest = null;
-        double best = Double.POSITIVE_INFINITY;
-        for (Passage passage : passages) {
-            Hit hit = nearest(passage, x, z);
-            double beside = Math.sqrt(hit.squared()) / hit.at(passage.arm().halfWidth());
-            if (beside < best) {
-                best = beside;
-                nearest = hit;
-            }
-        }
-        if (nearest == null) {
-            return NO_WATER;
-        }
-        int[] level = nearest.passage().arm().level();
-        int segment = nearest.segment();
-        int from = Math.max(0, segment - 2);
-        int to = Math.min(level.length - 1, segment + 3);
-        if (level[from] == level[to]) {
-            return level[segment];
-        }
-        float[] along = nearest.passage().along();
-        double s = nearest.at(along) + LIP * noise(SALT_LIP, x / LIP_WAVE, 0D, z / LIP_WAVE);
-        int station = from;
-        while (station < to && along[station + 1] <= s) {
-            station++;
-        }
-        return level[station];
-    }
-
     /** Whether the block lies in a passage or in a hole of its roof. */
     public boolean inside(int x, int y, int z) {
-        if (y < minY || y > maxY || cave.plugged(x, y, z)) {
-            return false;
+        return column(x, z).inside(y);
+    }
+
+    /** One column of the shape, for asking about several of its blocks. Not for use by several threads. */
+    public Column column(int x, int z) {
+        return new Column(x, z);
+    }
+
+    public final class Column {
+        private final int x;
+        private final int z;
+        /** For each passage the segments close enough to open the column. */
+        private final int[][] close = new int[passages.size()][];
+        private final NoiseColumn warpX;
+        private final NoiseColumn warpZ;
+        private final NoiseColumn warpY;
+        private double hang = Double.NaN;
+        private double broad;
+        private double mound = Double.NaN;
+
+        private Column(int x, int z) {
+            this.x = x;
+            this.z = z;
+            for (int index = 0; index < close.length; index++) {
+                close[index] = within(passages.get(index), x, z, x, z);
+            }
+            double noiseX = x / WARP_WAVE;
+            double noiseZ = z / WARP_WAVE;
+            this.warpX = new NoiseColumn(SALT_WARP_X, noiseX, noiseZ);
+            this.warpZ = new NoiseColumn(SALT_WARP_Z, noiseX + 37.1D, noiseZ);
+            this.warpY = new NoiseColumn(SALT_WARP_Y, noiseX, noiseZ);
         }
-        double noiseX = x / WARP_WAVE;
-        double noiseY = y / WARP_WAVE_Y;
-        double noiseZ = z / WARP_WAVE;
-        double px = x + warp * noise(SALT_WARP_X, noiseX, noiseY, noiseZ);
-        double pz = z + warp * noise(SALT_WARP_Z, noiseX + 37.1D, noiseY, noiseZ);
-        double py = y + WARP_Y * noise(SALT_WARP_Y, noiseX, noiseY + 11.3D, noiseZ);
-        for (Passage passage : passages) {
-            if (inPassage(passage, x, y, z, px, py, pz)) {
+
+        /** Whether the block at a height lies in a passage or in a hole of its roof. */
+        public boolean inside(int y) {
+            if (y < minY || y > maxY || cave.plugged(x, y, z)) {
+                return false;
+            }
+            double noiseY = y / WARP_WAVE_Y;
+            double px = x + warp * warpX.at(noiseY);
+            double pz = z + warp * warpZ.at(noiseY);
+            double py = y + WARP_Y * warpY.at(noiseY + 11.3D);
+            for (int index = 0; index < close.length; index++) {
+                if (close[index].length > 0 && inPassage(passages.get(index), close[index], y, px, py, pz)) {
+                    return true;
+                }
+            }
+            return inHole(y, px, pz);
+        }
+
+        private boolean inPassage(Passage passage, int[] segments, int y, double px, double py, double pz) {
+            WaterCave.Arm arm = passage.arm();
+            int segment = nearest(arm, segments, px, pz);
+            double squared = squared(arm.xs(), arm.zs(), segment, px, pz);
+            double share = share(arm.xs(), arm.zs(), segment, px, pz);
+            double width = between(arm.halfWidth(), segment, share);
+            double limit = width * reachFactor;
+            if (squared > limit * limit) {
+                return false;
+            }
+            double dy = py - between(arm.centre(), segment, share);
+            double roughness = cave.roughness();
+            double height;
+            if (dy > 0D) {
+                height = between(arm.roof(), segment, share);
+                if (Double.isNaN(hang)) {
+                    hang = noise(SALT_HANG, x / HANG_WAVE, 0D, z / HANG_WAVE);
+                    broad = noise(SALT_HANG + 1L, x / HANG_BROAD, 0D, z / HANG_BROAD);
+                }
+                dy += roughness * (HANG * Math.max(0D, hang - HANG_SPARSE) + HANG_LOW * broad) * Math.min(1D, dy / (HANG_BAND * height));
+            } else {
+                height = between(arm.floor(), segment, share);
+                if (Double.isNaN(mound)) {
+                    mound = noise(SALT_MOUND, x / MOUND_WAVE, 0D, z / MOUND_WAVE);
+                }
+                dy += roughness * MOUND * mound * Math.min(1D, -dy / (HANG_BAND * height));
+                dy = Math.min(dy, 0D);
+            }
+            double dirX = arm.xs()[segment + 1] - arm.xs()[segment];
+            double dirZ = arm.zs()[segment + 1] - arm.zs()[segment];
+            double side = dirX * (pz - arm.zs()[segment]) - dirZ * (px - arm.xs()[segment]) >= 0D ? 1D : -1D;
+            double u = side * Math.sqrt(squared) / width;
+            double v = dy / height;
+            double rho = Math.sqrt(u * u + v * v);
+            if (rho < MIN_RADIAL) {
                 return true;
             }
+            if (rho >= reachFactor + ROUNDING) {
+                return false;
+            }
+            double s = between(passage.along(), segment, share);
+            double cos = u / rho;
+            double sin = v / rho;
+            double lobes = LOBE_WIDE * noise(SALT_LOBE, cos * TURN_WIDE, sin * TURN_WIDE, s / ALONG_WIDE)
+                    + LOBE_MID * noise(SALT_LOBE + 1L, cos * TURN_MID, sin * TURN_MID, s / ALONG_MID)
+                    + LOBE_FINE * noise(SALT_LOBE + 2L, cos * TURN_FINE, sin * TURN_FINE, s / ALONG_FINE);
+            return rho < 1D + 2D * roughness * lobes;
         }
-        return inHole(x, y, z, px, pz);
+    }
+
+    /** The noise along one column, which reads its lattice only when the height moves on to the next cell. */
+    private final class NoiseColumn {
+        private final long salt;
+        private final int ix;
+        private final int iz;
+        private final double fx;
+        private final double fz;
+        private int iy;
+        private boolean read;
+        private double near;
+        private double nearRise;
+        private double far;
+        private double farRise;
+
+        private NoiseColumn(long salt, double x, double z) {
+            this.salt = salt;
+            this.ix = (int) Math.floor(x);
+            this.iz = (int) Math.floor(z);
+            this.fx = fade(x - ix);
+            this.fz = fade(z - iz);
+        }
+
+        private double at(double y) {
+            int cell = (int) Math.floor(y);
+            if (!read || cell != iy) {
+                iy = cell;
+                read = true;
+                read(cell);
+            }
+            double fy = fade(y - cell);
+            double atNear = near + fy * nearRise;
+            return atNear + fz * (far + fy * farRise - atNear);
+        }
+
+        private void read(int y) {
+            long id = cave.id();
+            double c000 = lattice(id, salt + y, ix, iz);
+            double c100 = lattice(id, salt + y, ix + 1, iz);
+            double c010 = lattice(id, salt + y + 1L, ix, iz);
+            double c110 = lattice(id, salt + y + 1L, ix + 1, iz);
+            double c001 = lattice(id, salt + y, ix, iz + 1);
+            double c101 = lattice(id, salt + y, ix + 1, iz + 1);
+            double c011 = lattice(id, salt + y + 1L, ix, iz + 1);
+            double c111 = lattice(id, salt + y + 1L, ix + 1, iz + 1);
+            near = c000 + fx * (c100 - c000);
+            nearRise = c010 + fx * (c110 - c010) - c000 - fx * (c100 - c000);
+            far = c001 + fx * (c101 - c001);
+            farRise = c011 + fx * (c111 - c011) - c001 - fx * (c101 - c001);
+        }
     }
 
     /** Whether the block lies in the dry way on. */
@@ -282,73 +378,33 @@ public final class WaterCaveShape {
         return y >= floor && y < floor + height;
     }
 
-    private static Hit nearest(Passage passage, double x, double z) {
-        WaterCave.Arm arm = passage.arm();
+    private static int nearest(WaterCave.Arm arm, int[] segments, double x, double z) {
         int best = -1;
         double bestSquared = Double.POSITIVE_INFINITY;
-        for (int segment : passage.segments()) {
+        for (int segment : segments) {
             double squared = squared(arm.xs(), arm.zs(), segment, x, z);
             if (squared < bestSquared) {
                 bestSquared = squared;
                 best = segment;
             }
         }
-        return new Hit(passage, best, share(arm.xs(), arm.zs(), best, x, z), bestSquared);
+        return best;
     }
 
-    private boolean inPassage(Passage passage, int x, int y, int z, double px, double py, double pz) {
-        Hit hit = nearest(passage, px, pz);
-        WaterCave.Arm arm = passage.arm();
-        double width = hit.at(arm.halfWidth());
-        double limit = width * reachFactor;
-        if (hit.squared() > limit * limit) {
+    private static double between(float[] values, int segment, double share) {
+        return values[segment] + share * (values[segment + 1] - values[segment]);
+    }
+
+    private boolean inHole(int y, double px, double pz) {
+        if (y <= cave.level()) {
             return false;
         }
-        int below = arm.level()[hit.segment() + 1];
-        int above = Math.max(passage.above()[hit.segment()], passage.above()[hit.segment() + 1]);
-        if (above > below && y > below && y <= above + OVER_LIP && hit.squared() <= LIP_OPEN * LIP_OPEN * width * width) {
-            return true;
-        }
-        double dy = py - hit.at(arm.centre());
-        double roughness = cave.roughness();
-        double height;
-        if (dy > 0D) {
-            height = hit.at(arm.roof());
-            double hang = noise(SALT_HANG, x / HANG_WAVE, 0D, z / HANG_WAVE);
-            double broad = noise(SALT_HANG + 1L, x / HANG_BROAD, 0D, z / HANG_BROAD);
-            dy += roughness * (HANG * Math.max(0D, hang - HANG_SPARSE) + HANG_LOW * broad) * Math.min(1D, dy / (HANG_BAND * height));
-        } else {
-            height = hit.at(arm.floor());
-            double mound = noise(SALT_MOUND, x / MOUND_WAVE, 0D, z / MOUND_WAVE);
-            dy += roughness * MOUND * mound * Math.min(1D, -dy / (HANG_BAND * height));
-            dy = Math.min(dy, 0D);
-        }
-        int segment = hit.segment();
-        double dirX = arm.xs()[segment + 1] - arm.xs()[segment];
-        double dirZ = arm.zs()[segment + 1] - arm.zs()[segment];
-        double side = dirX * (pz - arm.zs()[segment]) - dirZ * (px - arm.xs()[segment]) >= 0D ? 1D : -1D;
-        double u = side * Math.sqrt(hit.squared()) / width;
-        double v = dy / height;
-        double rho = Math.sqrt(u * u + v * v);
-        if (rho < CORE) {
-            return true;
-        }
-        double s = hit.at(passage.along());
-        double cos = u / rho;
-        double sin = v / rho;
-        double lobes = LOBE_WIDE * noise(SALT_LOBE, cos * TURN_WIDE, sin * TURN_WIDE, s / ALONG_WIDE)
-                + LOBE_MID * noise(SALT_LOBE + 1L, cos * TURN_MID, sin * TURN_MID, s / ALONG_MID)
-                + LOBE_FINE * noise(SALT_LOBE + 2L, cos * TURN_FINE, sin * TURN_FINE, s / ALONG_FINE);
-        return rho < Math.max(MIN_RADIAL, 1D + 2D * roughness * lobes);
-    }
-
-    private boolean inHole(int x, int y, int z, double px, double pz) {
         for (int index = 0; index < cave.holes().size(); index++) {
             WaterCave.Hole hole = cave.holes().get(index);
             double dx = px - hole.x();
             double dz = pz - hole.z();
             double widest = hole.radius() * (1D + HOLE_WOBBLE);
-            if (y > hole.top() || dx * dx + dz * dz >= widest * widest || y <= head(x, z)) {
+            if (y > hole.top() || dx * dx + dz * dz >= widest * widest) {
                 continue;
             }
             double radius = hole.radius() * (1D + HOLE_WOBBLE * noise(SALT_HOLE + index, dx / HOLE_WAVE, y / HOLE_WAVE, dz / HOLE_WAVE));
@@ -381,19 +437,12 @@ public final class WaterCaveShape {
         return WARP * (0.4D + 0.6D * roughness);
     }
 
-    /** The deepest floor that opens nothing further than {@code room} blocks below the middle line. */
-    static float floorWithin(float room, double roughness) {
-        return (float) ((room - WARP_Y - 1D) / radialMax(roughness));
-    }
-
     private int bottom(WaterCave.Arm arm, int point) {
         return (int) Math.floor(arm.centre()[point] - arm.floor()[point] * reachFactor - WARP_Y - 1D);
     }
 
-    private int top(Passage passage, int point) {
-        WaterCave.Arm arm = passage.arm();
-        int roof = (int) Math.ceil(arm.centre()[point] + arm.roof()[point] * reachFactor + cave.roughness() * HANG_LOW + WARP_Y + 1D);
-        return Math.max(roof, passage.above()[point] + OVER_LIP);
+    private int top(WaterCave.Arm arm, int point) {
+        return (int) Math.ceil(arm.centre()[point] + arm.roof()[point] * reachFactor + cave.roughness() * HANG_LOW + WARP_Y + 1D);
     }
 
     private float segmentReach(WaterCave.Arm arm, int segment) {
@@ -414,17 +463,6 @@ public final class WaterCaveShape {
         return ox * ox + oz * oz;
     }
 
-    /** For every station the level of the water at the head of a fall close to it, or its own level away from falls. */
-    static int[] waterAbove(int[] level, float[] along) {
-        int[] above = level.clone();
-        for (int point = 0; point < level.length; point++) {
-            for (int other = point - 1; other >= 0 && along[point] - along[other] <= BESIDE_FALL; other--) {
-                above[point] = Math.max(above[point], level[other]);
-            }
-        }
-        return above;
-    }
-
     static float[] distances(float[] xs, float[] zs) {
         float[] along = new float[xs.length];
         for (int point = 1; point < xs.length; point++) {
@@ -441,7 +479,7 @@ public final class WaterCaveShape {
                 widest = Math.max(widest, halfWidth);
             }
             float[] along = distances(arm.xs(), arm.zs());
-            passages.add(new Passage(arm, along, waterAbove(arm.level(), along), horizontalReach(widest, cave.roughness()), all(arm.xs().length - 1)));
+            passages.add(new Passage(arm, along, horizontalReach(widest, cave.roughness()), all(arm.xs().length - 1)));
         }
         return passages;
     }

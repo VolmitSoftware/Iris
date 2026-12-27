@@ -182,6 +182,7 @@
 #   {status}  טקסט המצב הנוכחי של התצוגה המקדימה.
 #   {structure}  שם המבנה שמאתרים או המזהה שלו.
 #   {structureKey}  מזהה המבנה המבוקש ברישום או ב-pack.
+#   {structures}  מספר המבנים שלא ניתן היה להציב מחדש.
 #   {summary}  תוצאות הפעולה שהושלמה, בתבנית תצוגה.
 #   {suppressed}  מספר המבנים המובנים שהוחלפו בהצבות של Iris.
 #   {surface}  קואורדינטת Y של פני השטח בפקודת השיגור המוצעת.
@@ -1199,18 +1200,20 @@ ready_progress = "§6Studio §aמוכן§7 100%"
 "stage.prepare_world_pack" = "מכין חבילת עולם"
 "stage.install_datapacks" = "מתקין חבילות נתונים"
 "stage.create_world" = "יוצר עולם"
-"stage.apply_world_rules" = "מחיל חוקי עולם"
 "stage.prepare_generator" = "מכין גנרטור"
 "stage.teleport_player" = "משגר"
 "stage.finalize_open" = "מסיים"
-"stage.cleanup" = "מנקה"
+
+[iris.runtime.entry]
+plan_structures = "מתכנן מבנים"
+generate_chunks = "יוצר {done} / {total} צ'אנקים"
 
 [iris.runtime.world_create]
 teleport_failed = "§eהעולם נוצר, אך השיגור האוטומטי נכשל. נסו /iris teleport world={world}"
-"lifecycle.action" = "{bar}§7 §e{percent}%§7 | §f{stage}{detail}§8 {elapsed}"
-"lifecycle.action.failed" = "{bar}§7 §cנכשל§7 | §f{stage}{detail}§8 {elapsed}"
+"lifecycle.action" = "{bar}§7 §e{percent}%§7 | §f{stage}§8 {elapsed}"
+"lifecycle.action.failed" = "{bar}§7 §cנכשל§7 | §f{stage}§8 {elapsed}"
 "lifecycle.action.ready" = "{bar}§7 §a100%§7 | §aהעולם מוכן§8 {elapsed}"
-"lifecycle.console" = "§6עולם §b{world} {bar} §e{percent}%§7 {stage}{detail}§8 ({elapsed})"
+"lifecycle.console" = "§6עולם §b{world} {bar} §e{percent}%§7 {stage}§8 ({elapsed})"
 "lifecycle.console.failed" = "§6עולם §b{world}§7 | §cהיצירה נכשלה§8 לאחר {elapsed}"
 "lifecycle.console.ready" = "§6עולם §b{world}§7 | §aמוכן§8 תוך {elapsed}"
 "stage.initializing" = "מאתחל"
@@ -1219,7 +1222,7 @@ teleport_failed = "§eהעולם נוצר, אך השיגור האוטומטי נ
 "stage.prepare_world_pack" = "מכין חבילת עולם"
 "stage.install_datapacks" = "מתקין חבילות נתונים"
 "stage.prepare_generator" = "מכין גנרטור"
-"stage.create_world" = "יוצר את אזור הספאון"
+"stage.create_world" = "יוצר עולם"
 "stage.register_world" = "רושם את העולם"
 "stage.teleport_player" = "נכנס לעולם"
 "stage.pregenerate" = "מבצע קדם-יצירה"
@@ -1251,6 +1254,7 @@ progress = "§eהחלפה עבור {world}: {stage} ({elapsed} שניות חלפ
 "regen.failed" = "החידוש נכשל"
 "regen.radius" = "רדיוס הצ׳אנקים חייב להיות בין 0 ל־64"
 "regen.counts" = "חודשו {applied}/{total}, דולגו {skipped}"
+"regen.structures" = ", מבנים שלא הוצבו: {structures}"
 "title.delete" = "מחיקה"
 "title.golden_hash" = "GoldenHash"
 "stage.preparing" = "מתכונן"

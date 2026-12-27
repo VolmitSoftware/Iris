@@ -44,8 +44,10 @@ final class ChunkFeatures {
         this.lakeBoxes = new int[4 * lakes.size()];
     }
 
-    static ChunkFeatures gather(HydrologySettings settings, int chunkX, int chunkZ, int halo, List<IndexedWindow> windows,
+    static ChunkFeatures gather(HydrologySettings settings, int chunkX, int chunkZ, int halo, List<IndexedWindow> around,
                                 List<RegionPlan> lakeRegionPlans, List<RegionKey> lakeRegions) {
+        List<IndexedWindow> windows = SeamRivers.join(around, settings.seaLevel(), chunkX * CHUNK - halo, chunkZ * CHUNK - halo,
+                (chunkX + 1) * CHUNK + halo, (chunkZ + 1) * CHUNK + halo);
         Links links = new Links(windowsByKey(chunkX, chunkZ, windows), settings.seaLevel());
         List<Reach> reaches = new ArrayList<>();
         Map<Reach, Reach> plans = new IdentityHashMap<>();

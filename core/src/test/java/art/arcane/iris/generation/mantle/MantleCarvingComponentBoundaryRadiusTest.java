@@ -13,7 +13,9 @@ import org.junit.Rule;
 import org.junit.Test;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.Assert.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
@@ -81,7 +83,7 @@ public class MantleCarvingComponentBoundaryRadiusTest {
         when(engine.getMantle()).thenReturn(engineMantle);
         when(engineMantle.getEngine()).thenReturn(engine);
 
-        List<String> generatedChunks = new ArrayList<>();
+        List<String> generatedChunks = Collections.synchronizedList(new ArrayList<>());
         MantleCarvingComponent component = spy(new MantleCarvingComponent(engineMantle));
         doAnswer(invocation -> {
             int chunkX = invocation.getArgument(1);
@@ -93,11 +95,12 @@ public class MantleCarvingComponentBoundaryRadiusTest {
         TestMatterGenerator generator = new TestMatterGenerator(engine, mantle, component);
         generator.generateMatter(4, -7, false, mock(ChunkContext.class));
 
-        assertEquals(List.of(
+        assertEquals(9, generatedChunks.size());
+        assertEquals(Set.of(
                 "3,-8", "3,-7", "3,-6",
                 "4,-8", "4,-7", "4,-6",
                 "5,-8", "5,-7", "5,-6"
-        ), generatedChunks);
+        ), Set.copyOf(generatedChunks));
     }
 
     private static final class TestMatterGenerator implements MatterGenerator {

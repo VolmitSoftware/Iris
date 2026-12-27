@@ -5,6 +5,7 @@ import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.EnginePlatformHooks;
 import art.arcane.iris.generation.runtime.IrisEngine;
 import art.arcane.iris.spi.IrisLogging;
+import art.arcane.iris.generation.concurrent.GenerationCores;
 import art.arcane.iris.generation.concurrent.MultiBurst;
 import art.arcane.iris.generation.context.ChunkContext;
 import art.arcane.iris.generation.context.IrisContext;
@@ -24,13 +25,12 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
-import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
 
 public interface MatterGenerator {
     MultiBurst DISPATCHER = MultiBurst.burst;
     ConcurrentHashMap<MatterTaskKey, MatterComponentTask> IN_FLIGHT_COMPONENTS = new ConcurrentHashMap<>();
-    int COMPONENT_SUBMISSION_LIMIT = Math.max(1, Math.min(8, Runtime.getRuntime().availableProcessors()));
     long COMPONENT_TASK_POLL_MS = 1000L;
     long COMPONENT_TASK_TIMEOUT_MS = Long.getLong("iris.mantle.componentTimeout", 120000L);
 
@@ -91,8 +91,7 @@ public interface MatterGenerator {
         int prefetchRadius = phasePrefetchRadius(passPlans, phase);
         List<MantleComponent> requiredComponents = enabledComponents();
         boolean terrainOnAccess = false;
-        // The first chunk to need a distant start prepares all that it touches, too much for one thread a player waits for.
-        boolean shared = multicore || generationPlan.buildsDistantStart();
+        boolean shared = multicore || opensNewLand(passPlans, phase, x, z);
 
         try (MantleWriter writer = new MantleWriter(
                 getEngine().getMantle(),
@@ -108,9 +107,7 @@ public interface MatterGenerator {
             List<MatterComponentTask> outstandingTasks = null;
             List<DeferredComponent> deferredComponents = null;
             IrisEngine.GenerationRuntimeBinding generationRuntime = scopedGenerationRuntime();
-            SubmissionWindow submissions = shared && !DISPATCHER.ownsCurrentThread()
-                    ? new SubmissionWindow()
-                    : null;
+            HandOver handOver = shared && !DISPATCHER.ownsCurrentThread() ? new HandOver() : null;
 
             try {
                 for (MatterPassPlan passPlan : passPlans) {
@@ -125,8 +122,8 @@ public interface MatterGenerator {
                     }
 
                     // Every shared generation claims its components through the in-flight map.
-                    // A caller outside the pool spreads its window across the pool; a pool thread
-                    // runs its claims inline. Either way a component another generation already
+                    // A caller outside the pool hands components to free workers and runs the rest; a
+                    // pool thread runs them all. Either way a component another generation already
                     // owns is joined at the pass barrier instead of blocking on that chunk's lock
                     // before the caller's own remaining chunks are done.
                     if (shared && outstandingTasks == null) {
@@ -164,7 +161,7 @@ public interface MatterGenerator {
                             }
                             if (shared) {
                                 outstandingTasks.add(runComponentAsync(
-                                        chunk, component, writer, passX, passZ, context, submissions, generationRuntime));
+                                        chunk, component, writer, passX, passZ, context, handOver, generationRuntime));
                             } else if (!tryRunComponentInline(chunk, component, writer, passX, passZ, context)) {
                                 if (deferredComponents == null) {
                                     deferredComponents = new ArrayList<>();
@@ -199,9 +196,35 @@ public interface MatterGenerator {
                     }
                 }
             } finally {
-                abandonComponentTasks(outstandingTasks);
+                abandonComponentTasks(outstandingTasks, generationRuntime);
             }
         }
+    }
+
+    /**
+     * Whether the chunk stands in land nobody generated yet. A step from finished land opens a row and a column of its
+     * window at most. More than that is too much for one thread a player waits for.
+     */
+    private boolean opensNewLand(MatterPassPlan[] passPlans, MatterGenerationPhase phase, int x, int z) {
+        for (MatterPassPlan passPlan : passPlans) {
+            for (ComponentReach reach : passPlan.reaches()) {
+                if (!phase.includes(reach.component())) {
+                    continue;
+                }
+                int radius = passPlan.passChunkRadius();
+                int step = 2 * (2 * radius + 1);
+                int missing = 0;
+                for (int chunkX = x - radius; chunkX <= x + radius; chunkX++) {
+                    for (int chunkZ = z - radius; chunkZ <= z + radius; chunkZ++) {
+                        if (!getMantle().hasLoadedFlag(chunkX, chunkZ, reach.component().getFlag()) && ++missing > step) {
+                            return true;
+                        }
+                    }
+                }
+                return false;
+            }
+        }
+        return false;
     }
 
     /** What the last pass reaches that has anything to do; a pack can switch the components of later ones off. */
@@ -236,70 +259,48 @@ public interface MatterGenerator {
         List<MantlePass> passes = getComponents();
         MatterPassPlan[] plans = new MatterPassPlan[passes.size()];
         int accessBlockRadius = 0;
-        // What has to be whole once all passes are done: the chunk, and all that a distant invocation it needs touches.
-        List<PassTarget> targets = new ArrayList<>();
-        targets.add(new PassTarget(ChunkArea.around(x, z, 0), 0, true));
-        int farthestTarget = 0;
-        boolean buildsDistantStart = false;
+        // What has to be whole once all passes are done: the chunk itself.
+        List<PassTarget> targets = List.of(new PassTarget(ChunkArea.around(x, z, 0), 0));
         // Carving, hydrology, objects, floating objects, structures: each overwrites or clears what the ones before it wrote,
         // so an earlier pass must be finished in every chunk a later one is busy in (its output) or writes into (its input).
         for (int passIndex = passes.size() - 1; passIndex >= 0; passIndex--) {
             int passOutputRadius = 0;
             int passInputRadius = 0;
             List<ComponentReach> reaches = new ArrayList<>();
-            List<PassTarget> earlierTargets = new ArrayList<>();
             for (MantleComponent component : passes.get(passIndex).components()) {
-                if (!shouldGenerateComponent(component)) {
-                    continue;
+                if (shouldGenerateComponent(component)) {
+                    passOutputRadius = Math.max(passOutputRadius, component.getOutputRadius());
+                    passInputRadius = Math.max(passInputRadius, component.getInputRadius());
+                    reaches.add(new ComponentReach(component, new ArrayList<>()));
                 }
-                passOutputRadius = Math.max(passOutputRadius, component.getCommonOutputRadius());
-                passInputRadius = Math.max(passInputRadius, component.getInputRadius());
-                List<DistantInvocation> distant = component.getDistantInvocations(x, z);
-                if (!distant.isEmpty() && passIndex != passes.size() - 1) {
-                    throw new IllegalStateException("Only the last mantle pass can run in chunks past its radius, not " + component.getFlag());
-                }
-                List<ChunkArea> areas = new ArrayList<>();
-                for (DistantInvocation invocation : distant) {
-                    // Everything it touches was done before it ran.
-                    if (getMantle().hasLoadedFlag(invocation.chunkX(), invocation.chunkZ(), component.getFlag())) {
-                        continue;
-                    }
-                    buildsDistantStart = true;
-                    ChunkArea start = ChunkArea.around(invocation.chunkX(), invocation.chunkZ(), 0);
-                    areas.add(start);
-                    earlierTargets.add(new PassTarget(invocation.touches(), component.getEagerInputRadius(component.getInputRadius()), false));
-                    farthestTarget = Math.max(farthestTarget, Math.max(start.radiusFrom(x, z), invocation.touches().radiusFrom(x, z)));
-                }
-                reaches.add(new ComponentReach(component, areas));
             }
+            List<PassTarget> earlierTargets = new ArrayList<>();
             int passChunkRadius = 0;
             for (PassTarget target : targets) {
                 int busyOutputRadius = 0;
                 int busyInputRadius = 0;
                 for (ComponentReach reach : reaches) {
                     MantleComponent component = reach.component();
-                    int outputRadius = component.getCommonOutputRadius();
+                    int outputRadius = component.getOutputRadius();
                     int inputRadius = component.getEagerInputRadius(component.getInputRadius());
                     ChunkArea area = target.area().grown(Math.ceilDiv(target.blocks() + outputRadius, 16));
                     reach.areas().add(area);
-                    if (target.near()) {
-                        passChunkRadius = Math.max(passChunkRadius, area.radiusFrom(x, z));
-                    }
+                    passChunkRadius = Math.max(passChunkRadius, area.radiusFrom(x, z));
                     ChunkArea busy = component.getBusyArea(area, complex);
                     if (area.equals(busy)) {
                         busyOutputRadius = Math.max(busyOutputRadius, outputRadius);
                         busyInputRadius = Math.max(busyInputRadius, inputRadius);
                     } else if (busy != null) {
-                        earlierTargets.add(new PassTarget(busy, inputRadius, target.near()));
+                        earlierTargets.add(new PassTarget(busy, inputRadius));
                     }
                 }
-                earlierTargets.add(new PassTarget(target.area(), target.blocks() + busyOutputRadius + busyInputRadius, target.near()));
+                earlierTargets.add(new PassTarget(target.area(), target.blocks() + busyOutputRadius + busyInputRadius));
             }
             plans[passIndex] = new MatterPassPlan(reaches, passChunkRadius);
             targets = earlierTargets;
             accessBlockRadius += passOutputRadius + passInputRadius;
         }
-        return new MatterGenerationPlan(plans, farthestTarget + Math.ceilDiv(accessBlockRadius, 16) * 2, buildsDistantStart);
+        return new MatterGenerationPlan(plans, Math.ceilDiv(accessBlockRadius, 16) * 2);
     }
 
     /** The square around the chunk that is loaded up front; what lies past it is loaded when a pass gets there. */
@@ -374,56 +375,38 @@ public interface MatterGenerator {
             int chunkX,
             int chunkZ,
             ChunkContext context,
-            SubmissionWindow submissions,
+            HandOver handOver,
             IrisEngine.GenerationRuntimeBinding generationRuntime
     ) {
         MantleFlag flag = component.getFlag();
         MatterTaskKey key = new MatterTaskKey(getMantle(), chunkX, chunkZ, flag);
+        MatterComponentTask running = IN_FLIGHT_COMPONENTS.get(key);
+        if (running != null) {
+            return running;
+        }
+        if (handOver != null) {
+            // Before this one is claimed: others may wait for it while the held one runs here.
+            handOver.passOn();
+        }
         MatterComponentTask task = new MatterComponentTask(key);
         if (chunk.isFlagged(flag)) {
             task.finish(null);
             return task;
         }
-
-        if (submissions == null) {
-            MatterComponentTask existing = IN_FLIGHT_COMPONENTS.putIfAbsent(key, task);
-            if (existing != null) {
-                return existing;
-            }
-            try {
+        MatterComponentTask existing = IN_FLIGHT_COMPONENTS.putIfAbsent(key, task);
+        if (existing != null) {
+            return existing;
+        }
+        try {
+            if (handOver == null) {
                 // A pool thread runs its claim inline: a task queued behind pool threads that block
                 // on unmanaged waits (structure builds, cache locks) could starve the whole pool.
                 completeComponentTask(task, chunk, component, writer, chunkX, chunkZ, context, IrisContext.get());
                 return task;
-            } catch (Throwable throwable) {
-                task.cancel(throwable);
-                throw throwable;
-            }
-        }
-
-        MatterComponentTask running = IN_FLIGHT_COMPONENTS.get(key);
-        if (running != null) {
-            return running;
-        }
-        boolean submit = submissions.reserve();
-        MatterComponentTask existing = IN_FLIGHT_COMPONENTS.putIfAbsent(key, task);
-        if (existing != null) {
-            if (submit) {
-                submissions.release();
-            }
-            return existing;
-        }
-        try {
-            if (!submit) {
-                completeComponentTask(task, chunk, component, writer, chunkX, chunkZ, context, null);
-                return task;
             }
             IrisContext callerContext = IrisContext.get();
-            submissions.track(task);
-            Runnable work = () -> runComponentTask(
-                    task, chunk, component, writer, chunkX, chunkZ, context, callerContext, generationRuntime);
-            task.queue(work, generationRuntime);
-            task.setSubmission(DISPATCHER.submit(work));
+            handOver.hold(task, () -> runComponentTask(
+                    task, chunk, component, writer, chunkX, chunkZ, context, callerContext, generationRuntime), generationRuntime);
             return task;
         } catch (Throwable throwable) {
             task.cancel(throwable);
@@ -514,11 +497,13 @@ public interface MatterGenerator {
      * attempt is already failing, so the wait itself is the point and failures are dropped rather
      * than masking the original throwable.
      */
-    private static void abandonComponentTasks(List<MatterComponentTask> tasks) {
+    private static void abandonComponentTasks(List<MatterComponentTask> tasks,
+                                              IrisEngine.GenerationRuntimeBinding helperRuntime) {
         if (tasks == null || tasks.isEmpty()) {
             return;
         }
 
+        runQueuedComponentTasks(tasks, helperRuntime);
         try {
             awaitComponentTasks(tasks);
         } catch (Throwable ignored) {
@@ -545,7 +530,10 @@ public interface MatterGenerator {
             ChunkContext context,
             IrisContext callerContext
     ) {
-        Throwable failure = runComponentTask(task, chunk, component, writer, chunkX, chunkZ, context, callerContext, null);
+        rethrow(runComponentTask(task, chunk, component, writer, chunkX, chunkZ, context, callerContext, null));
+    }
+
+    private static void rethrow(Throwable failure) {
         if (failure instanceof RuntimeException runtime) {
             throw runtime;
         }
@@ -707,7 +695,7 @@ public interface MatterGenerator {
             try {
                 while (true) {
                     try {
-                        if (finished.await(COMPONENT_TASK_POLL_MS, TimeUnit.MILLISECONDS)) {
+                        if (GenerationCores.ofMachine().await(finished, COMPONENT_TASK_POLL_MS)) {
                             future.get();
                             return;
                         }
@@ -769,37 +757,45 @@ public interface MatterGenerator {
         }
     }
 
-    final class SubmissionWindow {
-        private final Semaphore slots = new Semaphore(COMPONENT_SUBMISSION_LIMIT);
+    /**
+     * Holds the newest component a thread claimed until it claims the next. The last one of a pass is never handed
+     * over that way: its thread would only wait for it, so waking a worker for it gains nothing.
+     */
+    final class HandOver {
+        private MatterComponentTask held;
         private volatile Throwable failure;
 
-        boolean reserve() {
-            Throwable observed = failure;
-            if (observed != null) {
-                throw new CompletionException(observed);
-            }
-            if (!slots.tryAcquire()) {
-                return false;
-            }
-            observed = failure;
-            if (observed != null) {
-                slots.release();
-                throw new CompletionException(observed);
-            }
-            return true;
-        }
-
-        void release() {
-            slots.release();
-        }
-
-        void track(MatterComponentTask task) {
-            task.future.whenComplete((ignored, throwable) -> {
-                if (throwable != null && failure == null) {
-                    failure = throwable;
+        void hold(MatterComponentTask task, Supplier<Throwable> work, IrisEngine.GenerationRuntimeBinding runtime) {
+            task.queue(() -> {
+                Throwable failed = work.get();
+                if (failed != null) {
+                    failure = failed;
                 }
-                slots.release();
-            });
+            }, runtime);
+            held = task;
+        }
+
+        /** Gives the held component to a worker, or runs it here when none is free. */
+        void passOn() {
+            MatterComponentTask task = held;
+            held = null;
+            if (task != null && !task.future.isDone()) {
+                if (DISPATCHER.canHelp()) {
+                    submit(task);
+                } else {
+                    task.queuedWork.run();
+                }
+            }
+            rethrow(failure);
+        }
+
+        private void submit(MatterComponentTask task) {
+            try {
+                task.setSubmission(DISPATCHER.submit(task.queuedWork));
+            } catch (Throwable rejected) {
+                task.cancel(rejected);
+                throw rejected;
+            }
         }
     }
 
@@ -822,16 +818,15 @@ public interface MatterGenerator {
      * Where every pass still to be planned has to be done.
      *
      * @param blocks how far around the area too, for the passes planned already
-     * @param near whether it follows from the generated chunk itself, not from a distant invocation
      */
-    record PassTarget(ChunkArea area, int blocks, boolean near) {
+    record PassTarget(ChunkArea area, int blocks) {
     }
 
     /** @param passChunkRadius the ring around the generated chunk itself */
     record MatterPassPlan(List<ComponentReach> reaches, int passChunkRadius) {
     }
 
-    record MatterGenerationPlan(MatterPassPlan[] passPlans, int writerAccessRadius, boolean buildsDistantStart) {
+    record MatterGenerationPlan(MatterPassPlan[] passPlans, int writerAccessRadius) {
     }
 
     final class MatterTaskKey {

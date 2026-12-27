@@ -19,21 +19,35 @@
 package art.arcane.iris.structure.layout;
 
 import art.arcane.iris.generation.procedural.ProceduralInputs;
+import art.arcane.iris.structure.object.IrisObject;
 
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Pieces known only by their size. */
+/** Pieces known by their size, and some by their blocks. */
 final class SamplePieces implements PieceCatalog {
     private final Map<String, PieceSize> sizes = new HashMap<>();
     private final Map<String, ParamRange> params = new HashMap<>();
     private final Map<String, List<PieceDoor>> doors = new HashMap<>();
+    private final Map<String, IrisObject> objects = new HashMap<>();
 
     SamplePieces with(String key, int width, int depth, int height) {
         sizes.put(key, new PieceSize(width, depth, height, 0));
         return this;
+    }
+
+    /** An object with blocks, which stands on the ground only where those do. */
+    SamplePieces with(String key, IrisObject object) {
+        objects.put(key, object);
+        return with(key, object.getW(), object.getD(), object.getH());
+    }
+
+    @Override
+    public PieceOutline outline(PlannedPiece piece) {
+        IrisObject object = objects.get(piece.key());
+        return object == null ? PieceOutline.whole(piece.plot()) : PieceOutline.of(PieceBaker.place(object, piece), piece.plot());
     }
 
     @Override

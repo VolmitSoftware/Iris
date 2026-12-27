@@ -11,6 +11,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
@@ -121,11 +122,29 @@ public class PregenRegionsAheadTest {
         List<List<Long>> announced = new ArrayList<>();
         for (long[] region = ahead.next(); region != null; region = ahead.next()) {
             ahead.starting();
-            prepared.add(region[0]);
             announced.add(ahead.following().stream().map(next -> next[0]).toList());
+            prepared.add(region[0] - 1L);
         }
 
-        assertEquals(List.of(List.of(1L), List.of(2L, 3L), List.of(4L, 5L), List.of(6L), List.of(7L)), announced.subList(0, 5));
+        assertEquals(List.of(List.of(1L), List.of(2L, 3L), List.of(2L, 4L, 5L), List.of(6L), List.of(7L)), announced.subList(0, 5));
+    }
+
+    @Test
+    public void regionsThatArePreparedGoBeforeOneThatIsNot() {
+        Set<Long> planning = new HashSet<>(Set.of(1L, 2L));
+        PregenRegionsAhead ahead = new PregenRegionsAhead(regions(8).iterator(), region -> false,
+                region -> !planning.contains(region[0]), 8);
+        List<Long> visited = new ArrayList<>();
+        for (long[] region = ahead.next(); region != null; region = ahead.next()) {
+            ahead.starting();
+            ahead.following();
+            visited.add(region[0]);
+            if (region[0] == 4L) {
+                planning.clear();
+            }
+        }
+
+        assertEquals("nothing else is known when region 1 is due", List.of(0L, 1L, 3L, 4L, 2L, 5L, 6L, 7L), visited);
     }
 
     @Test

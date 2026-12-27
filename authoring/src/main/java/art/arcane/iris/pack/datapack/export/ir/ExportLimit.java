@@ -43,7 +43,6 @@ public enum ExportLimit {
     RIVER_DECORATOR(ExportTopic.RIVERS, "Rivers have no water plants"),
     SEA_INLET(ExportTopic.WATER, "Low coasts have no sea inlets"),
     GROTTO(ExportTopic.WATER, "Tall coasts have no sea caves"),
-    SINKING_RIVER(ExportTopic.WATER, "Rivers do not sink into the ground"),
     CAVE_POOL(ExportTopic.WATER, "Caves have no pools"),
     CAVE_SHAPES(ExportTopic.CAVES, "Tunnels and caverns are left out, noise caves stay"),
     CAVE_BIOME(ExportTopic.CAVES, "Caves have the biome above them instead of one of their own"),

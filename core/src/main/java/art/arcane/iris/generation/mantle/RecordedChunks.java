@@ -64,7 +64,7 @@ final class RecordedChunks {
         }
         mantles.inChunk(chunkX, chunkZ, chunk -> chunk.iterate(String.class, (x, y, z, marker) -> {
             String owner = StructurePlacementMarker.withoutLoot(marker);
-            if (objects.computeIfAbsent(owner, TouchedObjects::isObjectMarker)) {
+            if (objects.computeIfAbsent(owner, StructurePlacementMarker::isObject)) {
                 Cell cell = new Cell((chunkX << 4) + x, y + minHeight, (chunkZ << 4) + z, chunk.get(x, y, z, TreeBlockMaterial.class));
                 found.computeIfAbsent(owner, ignored -> new ArrayList<>()).add(cell);
                 owners.put(cellKey(cell.x(), cell.y(), cell.z()), owner);

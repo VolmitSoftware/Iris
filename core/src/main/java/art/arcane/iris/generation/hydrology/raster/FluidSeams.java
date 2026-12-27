@@ -27,11 +27,19 @@ public final class FluidSeams {
         String[] fluid = new String[CELLS];
         boolean sealable = false;
         for (int cell = 0; cell < CELLS; cell++) {
-            fluid[cell] = columns.fluid(originX + cell % WINDOW, originZ + cell / WINDOW);
-            sealable |= fluid[cell] != null && seams.containsKey(fluid[cell]);
+            if (inside(cell)) {
+                fluid[cell] = columns.fluid(originX + cell % WINDOW, originZ + cell / WINDOW);
+                sealable |= fluid[cell] != null && seams.containsKey(fluid[cell]);
+            }
         }
+        // The neighbours matter only where this chunk has something to seal.
         if (!sealable) {
             return null;
+        }
+        for (int cell = 0; cell < CELLS; cell++) {
+            if (!inside(cell)) {
+                fluid[cell] = columns.fluid(originX + cell % WINDOW, originZ + cell / WINDOW);
+            }
         }
         byte[] sea = new byte[CELLS];
         boolean[] contact = new boolean[CELLS];
@@ -64,6 +72,12 @@ public final class FluidSeams {
             return source;
         }
         return seam;
+    }
+
+    private static boolean inside(int cell) {
+        int gx = cell % WINDOW;
+        int gz = cell / WINDOW;
+        return gx >= RING && gx < RING + CHUNK && gz >= RING && gz < RING + CHUNK;
     }
 
     private static boolean touchesOther(int cell, String[] fluid, Map<String, String> seams, byte[] sea, Columns columns,

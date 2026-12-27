@@ -56,7 +56,7 @@ public class GrottoPlannerTest {
             fine.fill(originX / WindowPlanner.FINE_CELL, originZ / WindowPlanner.FINE_CELL, span, span, WindowPlanner.CELL / WindowPlanner.FINE_CELL, samples);
             DemGrid natural = new DemGrid(originX, originZ, WindowPlanner.CELL, span, span);
             System.arraycopy(samples.height(), 0, natural.values(), 0, span * span);
-            return planner.plan(window, natural, samples, network, List.of(), arms).caves();
+            return planner.plan(window, natural, samples, network, arms);
         }
 
         List<WaterCave> plan(List<WindowKey> windows) {
@@ -84,7 +84,7 @@ public class GrottoPlannerTest {
         assertTrue("grottos " + grottos.size(), grottos.size() >= 2);
         int winding = 0;
         for (WaterCave grotto : grottos) {
-            assertEquals(SEA, grotto.mouthLevel());
+            assertEquals(SEA, grotto.level());
             assertTrue(grotto + " starts at sea " + grotto.main().xs()[0], grotto.main().xs()[0] < COAST_X);
             int last = grotto.main().xs().length - 1;
             assertTrue("head inland " + grotto.main().xs()[last], grotto.main().xs()[last] > COAST_X + 16f);
@@ -104,11 +104,6 @@ public class GrottoPlannerTest {
         for (WaterCave grotto : grottos) {
             WaterCave.Arm main = grotto.main();
             assertTrue("landing of " + grotto.id(), main.centre()[main.last()] - main.floor()[main.last()] >= SEA);
-            for (WaterCave.Arm arm : grotto.arms()) {
-                for (int level : arm.level()) {
-                    assertEquals(SEA, level);
-                }
-            }
             forked += grotto.arms().size() > 1 ? 1 : 0;
         }
         assertTrue("forked " + forked + " of " + grottos.size(), forked > 0);

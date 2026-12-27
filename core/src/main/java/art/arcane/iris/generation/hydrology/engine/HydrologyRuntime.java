@@ -26,6 +26,7 @@ import art.arcane.iris.generation.hydrology.raster.ChannelFluids;
 import art.arcane.iris.generation.hydrology.raster.ChunkRasterizer;
 import art.arcane.iris.generation.hydrology.raster.ChunkWaterRaster;
 import art.arcane.iris.generation.hydrology.raster.NaturalHeights;
+import art.arcane.iris.generation.hydrology.raster.SeamRivers;
 import art.arcane.iris.generation.hydrology.underground.CavePolicies;
 import art.arcane.iris.generation.hydrology.underground.WaterCave;
 import art.arcane.iris.generation.hydrology.water.HydrologyTier;
@@ -34,6 +35,7 @@ import art.arcane.iris.generation.hydrology.water.Reach;
 import art.arcane.iris.generation.context.IrisContext;
 import art.arcane.iris.generation.land.LandRuntime;
 import art.arcane.iris.generation.memory.CacheMeter;
+import art.arcane.iris.generation.memory.ChunksInFlight;
 import art.arcane.iris.generation.memory.MemoryBudget;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.EnginePlatformHooks;
@@ -90,7 +92,7 @@ public final class HydrologyRuntime {
     private final BooleanSupplier mainThread;
     private final RasterMemory rasters;
     private final MemoryBudget budget;
-    private final ThreadSlots<LastRaster> last;
+    private final ThreadSlots<ThreadRasters> last;
     private final Set<Long> queued;
     private final ConcurrentHashMap<Long, CompletableFuture<ChunkWaterRaster>> building;
     private final RasterFailures failures;
@@ -152,7 +154,7 @@ public final class HydrologyRuntime {
         this.rasters = new RasterMemory();
         this.budget = Objects.requireNonNull(budget, "budget");
         budget.register(rasters);
-        this.last = new ThreadSlots<>(LastRaster::new);
+        this.last = new ThreadSlots<>(ThreadRasters::new);
         this.queued = ConcurrentHashMap.newKeySet();
         this.building = new ConcurrentHashMap<>();
         this.failures = new RasterFailures(ticker);
@@ -284,7 +286,7 @@ public final class HydrologyRuntime {
         try (HydrologyBinding.Scope ignored = binding.open()) {
             window = outliner.apply(key, all);
         }
-        LastRaster slot = last.get();
+        ThreadRasters slot = last.get();
         OutlinedWater previous = slot.outline;
         slot.outline = new OutlinedWater(window, regions, rasterizer, naturalHeight, binding);
         return () -> slot.outline = previous;
@@ -294,7 +296,7 @@ public final class HydrologyRuntime {
         if (cache == null) {
             return ChunkWaterRaster.EMPTY;
         }
-        LastRaster slot = last.get();
+        ThreadRasters slot = last.get();
         if (slot.preview) {
             return rasterPreview(chunkX, chunkZ);
         }
@@ -353,22 +355,26 @@ public final class HydrologyRuntime {
         WindowKey min = WindowKey.containing(minBlockX, minBlockZ);
         WindowKey max = WindowKey.containing(maxBlockX, maxBlockZ);
         boolean complete = true;
-        List<Reach> reaches = new ArrayList<>();
-        List<Pond> ponds = new ArrayList<>();
-        List<WaterCave> caves = new ArrayList<>();
+        List<IndexedWindow> windows = new ArrayList<>();
         for (int wz = min.wz() - 1; wz <= max.wz() + 1; wz++) {
             for (int wx = min.wx() - 1; wx <= max.wx() + 1; wx++) {
                 WindowKey window = new WindowKey(wx, wz);
                 Optional<IndexedWindow> plan = cache.windowIfReady(window);
                 if (plan.isPresent()) {
-                    reaches.addAll(plan.get().plan().reaches());
-                    ponds.addAll(plan.get().plan().ponds());
-                    caves.addAll(plan.get().plan().caves());
+                    windows.add(plan.get());
                 } else {
                     complete = false;
                     requestPreview(window, windowPreviewFailures, key(wx, wz), "window " + wx + "," + wz, () -> cache.previewWindow(window));
                 }
             }
+        }
+        List<Reach> reaches = new ArrayList<>();
+        List<Pond> ponds = new ArrayList<>();
+        List<WaterCave> caves = new ArrayList<>();
+        for (IndexedWindow window : SeamRivers.join(windows, settings.seaLevel(), minBlockX, minBlockZ, maxBlockX, maxBlockZ)) {
+            reaches.addAll(window.plan().reaches());
+            ponds.addAll(window.plan().ponds());
+            caves.addAll(window.plan().caves());
         }
         Map<Long, Pond> lakes = new LinkedHashMap<>();
         for (RegionKey region : RegionKey.lakeOwners(minBlockX, minBlockZ, maxBlockX, maxBlockZ)) {
@@ -502,7 +508,7 @@ public final class HydrologyRuntime {
 
     /** The water caves within some blocks of the chunk. */
     public List<WaterCave> waterCaves(int chunkX, int chunkZ, int around) {
-        if (cache == null || !settings.underground().waterCaves()) {
+        if (cache == null || !settings.underground().grottos().enabled()) {
             return List.of();
         }
         if (mainThread.getAsBoolean()) {
@@ -545,6 +551,13 @@ public final class HydrologyRuntime {
                 }
             }
         }
+        for (CompletableFuture<IndexedWindow> window : plans.windowFutures()) {
+            for (Pond pond : cache.awaitPlan(window).plan().onward().ponds()) {
+                if (pond.id() == featureId) {
+                    return HydrologyFeatureSearch.standingTypes(pond);
+                }
+            }
+        }
         throw new IllegalStateException("Chunk " + chunkX + "," + chunkZ + " holds standing water " + featureId
                 + " that none of its hydrology plans define.");
     }
@@ -557,11 +570,18 @@ public final class HydrologyRuntime {
             throw new IllegalStateException("Hydrology channel fluid was requested on the main thread.");
         }
         requireOpen();
-        for (CompletableFuture<IndexedWindow> window : plans(neighbourhood(chunkX, chunkZ), List.of(), PlanMode.DEMAND).windowFutures()) {
+        List<CompletableFuture<IndexedWindow>> windows = plans(neighbourhood(chunkX, chunkZ), List.of(), PlanMode.DEMAND).windowFutures();
+        for (CompletableFuture<IndexedWindow> window : windows) {
             for (Reach reach : cache.awaitPlan(window).plan().reaches()) {
                 if (reach.id() == reachId) {
                     return channelFluids.reachFluid(reach);
                 }
+            }
+        }
+        for (CompletableFuture<IndexedWindow> window : windows) {
+            Reach onward = cache.awaitPlan(window).plan().onward().reach(reachId);
+            if (onward != null) {
+                return channelFluids.reachFluid(onward);
             }
         }
         throw new IllegalStateException("Chunk " + chunkX + "," + chunkZ + " holds channel water " + reachId
@@ -630,14 +650,45 @@ public final class HydrologyRuntime {
         }
     }
 
-    private ChunkWaterRaster build(int chunkX, int chunkZ, long key, LastRaster slot) {
+    private ChunkWaterRaster build(int chunkX, int chunkZ, long key, ThreadRasters slot) {
         CompletableFuture<ChunkWaterRaster> claim = new CompletableFuture<>();
         CompletableFuture<ChunkWaterRaster> running = building.putIfAbsent(key, claim);
         if (running != null) {
+            buildBeside(chunkX, chunkZ, slot, running);
             ChunkWaterRaster built = built(running);
             slot.remember(key, built);
             return built;
         }
+        return build(chunkX, chunkZ, key, slot, claim);
+    }
+
+    /**
+     * Builds rasters that are missing around one while another thread builds that. Threads that generate side by side ask for
+     * the same ones, so the time is not spent waiting. Only rasters that take the same plans: others could take long to plan.
+     */
+    private void buildBeside(int chunkX, int chunkZ, ThreadRasters slot, CompletableFuture<ChunkWaterRaster> running) {
+        WindowKey window = WindowKey.containing(chunkX << 4, chunkZ << 4);
+        List<RegionKey> lakes = ChunkRasterizer.lakeRegions(chunkX, chunkZ);
+        for (int step = 0; step < 9 && !running.isDone(); step++) {
+            int besideX = chunkX + step / 3 - 1;
+            int besideZ = chunkZ + step % 3 - 1;
+            long key = key(besideX, besideZ);
+            if (rasters.holds(key) || !window.equals(WindowKey.containing(besideX << 4, besideZ << 4))
+                    || !lakes.equals(ChunkRasterizer.lakeRegions(besideX, besideZ))) {
+                continue;
+            }
+            CompletableFuture<ChunkWaterRaster> claim = new CompletableFuture<>();
+            if (building.putIfAbsent(key, claim) == null) {
+                try {
+                    build(besideX, besideZ, key, slot, claim);
+                } catch (RuntimeException ignored) {
+                    // It fails again where it is asked for.
+                }
+            }
+        }
+    }
+
+    private ChunkWaterRaster build(int chunkX, int chunkZ, long key, ThreadRasters slot, CompletableFuture<ChunkWaterRaster> claim) {
         try {
             ChunkWaterRaster known = remembered(key, slot);
             ChunkWaterRaster raster = known != null ? known : remember(key, timed(() -> planned(chunkX, chunkZ, key)));
@@ -867,9 +918,10 @@ public final class HydrologyRuntime {
         return keys;
     }
 
-    private ChunkWaterRaster remembered(long key, LastRaster slot) {
-        if (slot.raster != null && slot.key == key) {
-            return slot.raster;
+    private ChunkWaterRaster remembered(long key, ThreadRasters slot) {
+        ChunkWaterRaster own = slot.get(key);
+        if (own != null) {
+            return own;
         }
         ChunkWaterRaster raster = rasters.get(key);
         if (raster != null) {
@@ -947,15 +999,32 @@ public final class HydrologyRuntime {
         }
     }
 
-    private static final class LastRaster {
-        private long key;
-        private ChunkWaterRaster raster;
+    /**
+     * What one thread sees. It holds on to the rasters around the chunk it works on, since a full heap leaves the shared memory no
+     * room for them, and each question about a column would build one again.
+     */
+    private static final class ThreadRasters {
+        private static final int SLOTS = 16;
+
+        private final long[] keys = new long[SLOTS];
+        private final ChunkWaterRaster[] rasters = new ChunkWaterRaster[SLOTS];
         private boolean preview;
         private OutlinedWater outline;
 
+        /** Chunks within three of each other never share a slot. */
+        private static int slot(long key) {
+            return (int) (key >>> 30 & 12L | key & 3L);
+        }
+
+        private ChunkWaterRaster get(long key) {
+            int slot = slot(key);
+            return keys[slot] == key ? rasters[slot] : null;
+        }
+
         private void remember(long key, ChunkWaterRaster raster) {
-            this.key = key;
-            this.raster = raster;
+            int slot = slot(key);
+            keys[slot] = key;
+            rasters[slot] = raster;
         }
     }
 
@@ -966,11 +1035,11 @@ public final class HydrologyRuntime {
     }
 
     public static final class PreviewScope implements AutoCloseable {
-        private final LastRaster slot;
+        private final ThreadRasters slot;
         private final boolean previous;
         private boolean closed;
 
-        private PreviewScope(LastRaster slot) {
+        private PreviewScope(ThreadRasters slot) {
             this.slot = slot;
             this.previous = slot != null && slot.preview;
             if (slot != null) {
@@ -1019,6 +1088,11 @@ public final class HydrologyRuntime {
         }
 
         @Override
+        public synchronized long neededBytes() {
+            return ChunksInFlight.bytes(bytes, entries.size());
+        }
+
+        @Override
         public synchronized void limit(long limit) {
             limitBytes = Math.max(0L, limit);
             trim(limitBytes);
@@ -1032,6 +1106,10 @@ public final class HydrologyRuntime {
             entry.touch();
             meter.hit();
             return entry.raster;
+        }
+
+        boolean holds(long key) {
+            return entries.containsKey(key);
         }
 
         synchronized boolean put(long key, ChunkWaterRaster raster) {

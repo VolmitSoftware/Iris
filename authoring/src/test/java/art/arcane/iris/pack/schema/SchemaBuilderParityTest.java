@@ -307,6 +307,14 @@ public class SchemaBuilderParityTest {
     }
 
     @Test
+    public void aStructureListsWhatItStandsInForByLiveRegistryKeys() {
+        JSONObject standsInFor = rootProperties(new SchemaBuilder(IrisStructure.class, structureSchemaData()).construct()).getJSONObject("standsInFor");
+
+        assertEquals("array", standsInFor.getString("type"));
+        assertEquals("#/definitions/enum-vanilla-structure", standsInFor.getJSONObject("items").getString("$ref"));
+    }
+
+    @Test
     public void lootTableFunctionUsesPlatformRegistryKeys() {
         JSONObject schema = new SchemaBuilder(LootTableModel.class, (IrisData) null).construct();
         JSONObject lootTable = schema.getJSONObject("properties").getJSONObject("lootTable");

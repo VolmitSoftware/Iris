@@ -49,8 +49,9 @@ final class FieldGrid {
         this.solid = new BitSet();
     }
 
-    long volume() {
-        return (long) side * side * layers;
+    static long volume(int reach, int layers) {
+        long side = 2L * reach + 1;
+        return side * side * layers;
     }
 
     private int index(int x, int y, int z) {

@@ -2,12 +2,14 @@ package art.arcane.iris.generation.runtime;
 
 import art.arcane.iris.generation.cache.HeapBytes;
 import art.arcane.iris.generation.memory.CacheMeter;
+import art.arcane.iris.generation.memory.ChunksInFlight;
 import art.arcane.iris.generation.memory.MemoryBudget;
 
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.VarHandle;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.LongAdder;
 
 /**
  * A lossy direct-mapped table of bounds samples under the memory budget. The table starts at one slot and doubles
@@ -21,6 +23,7 @@ final class SharedBoundsBiomes implements MemoryBudget.Participant {
     private static final long SLOT_BYTES = Long.BYTES + HeapBytes.REFERENCE + Integer.BYTES;
     private static final long PICK_BYTES = HeapBytes.object(HeapBytes.references(3));
     private static final int LARGEST_TABLE = Integer.highestOneBit(Integer.MAX_VALUE);
+    private static final int COLUMNS_IN_FLIGHT = ChunksInFlight.COUNT << 8;
 
     private final Object source;
     private final CacheMeter meter = new CacheMeter();
@@ -86,6 +89,12 @@ final class SharedBoundsBiomes implements MemoryBudget.Participant {
     }
 
     @Override
+    public long neededBytes() {
+        int slots = Integer.highestOneBit(COLUMNS_IN_FLIGHT) << 1;
+        return tableBytes(slots) + slots * PICK_BYTES;
+    }
+
+    @Override
     public CacheMeter meter() {
         return meter;
     }
@@ -130,6 +139,7 @@ final class SharedBoundsBiomes implements MemoryBudget.Participant {
         private final int[] stamps;
         private final int mask;
         private final AtomicInteger filled = new AtomicInteger();
+        private final LongAdder picks = new LongAdder();
 
         private Table(int capacity) {
             keys = new long[capacity];
@@ -143,13 +153,7 @@ final class SharedBoundsBiomes implements MemoryBudget.Participant {
         }
 
         private long bytes() {
-            long picks = 0L;
-            for (Object value : values) {
-                if (value instanceof RegionBounds.Pick) {
-                    picks++;
-                }
-            }
-            return tableBytes(keys.length) + picks * PICK_BYTES;
+            return tableBytes(keys.length) + picks.sum() * PICK_BYTES;
         }
 
         private int slot(long key) {
@@ -171,6 +175,11 @@ final class SharedBoundsBiomes implements MemoryBudget.Participant {
                 filled.incrementAndGet();
             }
             boolean replaced = stamp != 0 && (long) LONGS.getAcquire(keys, slot) != key;
+            int before = values[slot] instanceof RegionBounds.Pick ? 1 : 0;
+            int after = value instanceof RegionBounds.Pick ? 1 : 0;
+            if (before != after) {
+                picks.add(after - before);
+            }
             LONGS.setRelease(keys, slot, key);
             OBJECTS.setRelease(values, slot, value);
             INTS.setRelease(stamps, slot, stamp + 2);

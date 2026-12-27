@@ -177,6 +177,7 @@
 #   {status}  Huidige statustekst van de voorvertoning.
 #   {structure}  Naam of identificatie van de gezochte structuur.
 #   {structureKey}  Register- of pakketidentificatie van de aangevraagde structuur.
+#   {structures}  Aantal structuren dat niet opnieuw kon worden geplaatst.
 #   {summary}  Opgemaakte resultaten van de voltooide bewerking.
 #   {suppressed}  Aantal native structuren dat door Iris-plaatsingen is vervangen.
 #   {surface}  Y-coördinaat van het oppervlak in het voorgestelde teleportcommando.
@@ -1194,18 +1195,20 @@ ready_progress = "§6Studio §aGEREED§7 100%"
 "stage.prepare_world_pack" = "Wereldpakket voorbereiden"
 "stage.install_datapacks" = "Datapacks installeren"
 "stage.create_world" = "Wereld maken"
-"stage.apply_world_rules" = "Wereldregels toepassen"
 "stage.prepare_generator" = "Generator voorbereiden"
 "stage.teleport_player" = "Teleporteren"
 "stage.finalize_open" = "Afronden"
-"stage.cleanup" = "Opruimen"
+
+[iris.runtime.entry]
+plan_structures = "Structuren plannen"
+generate_chunks = "{done} / {total} chunks genereren"
 
 [iris.runtime.world_create]
 teleport_failed = "§eDe wereld werd gecreëerd, maar de automatische teleportatie mislukte.  Probeer /iris teleport world={world}"
-"lifecycle.action" = "{bar}§7 §e{percent}%§7 | §f{stage}{detail}§8 {elapsed}"
-"lifecycle.action.failed" = "{bar}§7 §cMISLUKT§7 | §f{stage}{detail}§8 {elapsed}"
+"lifecycle.action" = "{bar}§7 §e{percent}%§7 | §f{stage}§8 {elapsed}"
+"lifecycle.action.failed" = "{bar}§7 §cMISLUKT§7 | §f{stage}§8 {elapsed}"
 "lifecycle.action.ready" = "{bar}§7 §a100%§7 | §aWereld gereed§8 {elapsed}"
-"lifecycle.console" = "§6Wereld §b{world} {bar} §e{percent}%§7 {stage}{detail}§8 ({elapsed})"
+"lifecycle.console" = "§6Wereld §b{world} {bar} §e{percent}%§7 {stage}§8 ({elapsed})"
 "lifecycle.console.failed" = "§6Wereld §b{world}§7 | §caanmaken mislukt§8 na {elapsed}"
 "lifecycle.console.ready" = "§6Wereld §b{world}§7 | §agereed§8 in {elapsed}"
 "stage.initializing" = "Initialiseren"
@@ -1214,7 +1217,7 @@ teleport_failed = "§eDe wereld werd gecreëerd, maar de automatische teleportat
 "stage.prepare_world_pack" = "Wereldpakket voorbereiden"
 "stage.install_datapacks" = "Datapacks installeren"
 "stage.prepare_generator" = "Generator voorbereiden"
-"stage.create_world" = "Spawn genereren"
+"stage.create_world" = "Wereld maken"
 "stage.register_world" = "Wereld registreren"
 "stage.teleport_player" = "Wereld betreden"
 "stage.pregenerate" = "Pregenereren"
@@ -1246,6 +1249,7 @@ progress = "§eVervanging van {world}: {stage} ({elapsed}s verstreken)"
 "regen.failed" = "Regeneratie mislukt"
 "regen.radius" = "Straal moet 0–64 chunks zijn"
 "regen.counts" = "{applied}/{total} opnieuw gegenereerd, {skipped} overgeslagen"
+"regen.structures" = ", structuren niet geplaatst: {structures}"
 "title.delete" = "Verwijderen"
 "title.golden_hash" = "GoldenHash"
 "stage.preparing" = "Voorbereiden"

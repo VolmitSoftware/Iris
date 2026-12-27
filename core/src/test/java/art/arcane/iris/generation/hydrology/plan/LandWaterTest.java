@@ -152,7 +152,6 @@ public class LandWaterTest {
 
     private static HydrologySettings settings() {
         IrisHydrology config = PlannedScene.packConfig();
-        config.getUnderground().getSinkingRivers().setEnabled(false);
         return HydrologySettings.compile(config, SEED, SyntheticTerrain.SEA_LEVEL, SyntheticTerrain.MIN_Y, SyntheticTerrain.MAX_Y);
     }
 }

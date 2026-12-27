@@ -34,4 +34,16 @@ final class Sections {
             case HEX -> Math.max(aw, au * HEX_SLANT + aw * 0.5);
         };
     }
+
+    /** How far a section at norm 1 reaches along a direction its two axes take part in this much. */
+    static double support(PartSection section, double u, double w) {
+        double au = Math.abs(u);
+        double aw = Math.abs(w);
+        return switch (section) {
+            case ROUND -> Math.hypot(au, aw);
+            case SQUARE -> au + aw;
+            case DIAMOND -> Math.max(au, aw);
+            case HEX -> Math.max(au / HEX_SLANT, au * 0.5 / HEX_SLANT + aw);
+        };
+    }
 }

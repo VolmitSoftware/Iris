@@ -15,6 +15,8 @@ import java.math.BigInteger;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -141,18 +143,27 @@ public final class GenerationSemanticQueries {
         if (active.status() == IrisStructureLocator.LocateStatus.SEARCH_LIMIT_REACHED) {
             return active;
         }
-        GenerationSemanticIndex.Match recorded = history.findRecorded(
-                GenerationSemanticIndex.Query.acrossActivations(
-                        GenerationSemanticIndex.SemanticKind.STRUCTURE,
-                        requiredKey,
-                        new ChunkGenerationSemantics.BlockPosition(blockX, 0, blockZ),
-                        radius
-                )
-        ).orElse(null);
-        if (recorded == null) {
+        // Generated structures are recorded by the key the pack has for them.
+        Set<String> recordedKeys = new LinkedHashSet<>(IrisStructureLocator.standInsFor(requiredEngine, List.of(requiredKey)));
+        recordedKeys.add(requiredKey);
+        ChunkGenerationSemantics.BlockPosition position = null;
+        for (String recordedKey : recordedKeys) {
+            ChunkGenerationSemantics.BlockPosition candidate = history.findRecorded(
+                    GenerationSemanticIndex.Query.acrossActivations(
+                            GenerationSemanticIndex.SemanticKind.STRUCTURE,
+                            recordedKey,
+                            new ChunkGenerationSemantics.BlockPosition(blockX, 0, blockZ),
+                            radius
+                    )
+            ).flatMap(GenerationSemanticIndex.Match::exactPosition).orElse(null);
+            if (candidate != null && (position == null || horizontalDistanceSquared(blockX, blockZ, candidate.x(), candidate.z())
+                    .compareTo(horizontalDistanceSquared(blockX, blockZ, position.x(), position.z())) < 0)) {
+                position = candidate;
+            }
+        }
+        if (position == null) {
             return active;
         }
-        ChunkGenerationSemantics.BlockPosition position = recorded.exactPosition().orElseThrow();
         if (active.found() && horizontalDistanceSquared(blockX, blockZ, active.originX(), active.originZ())
                 .compareTo(horizontalDistanceSquared(blockX, blockZ, position.x(), position.z())) < 0) {
             return active;
@@ -404,7 +415,7 @@ public final class GenerationSemanticQueries {
         return ((long) chunkX << 32) | (chunkZ & 0xFFFFFFFFL);
     }
 
-    private static Optional<GenerationHistory> history(Engine engine) {
+    static Optional<GenerationHistory> history(Engine engine) {
         if (!(engine instanceof IrisEngine irisEngine)) {
             return Optional.empty();
         }

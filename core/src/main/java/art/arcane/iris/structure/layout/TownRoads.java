@@ -70,6 +70,8 @@ final class TownRoads {
     /** The room railings take to each side of a bridge. */
     private static final double RAILINGS = 1.2D;
     private static final double SURFACE_WEAR = 0.85D;
+    /** More than two ways to work out a distance differ by. */
+    private static final double ROUNDING = 1e-9D;
     private static final int[][] SIDES = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
     /** More than any height; half of what fits, so that heights can still be added to it. */
     private static final int FAR = Integer.MAX_VALUE / 2;
@@ -281,7 +283,7 @@ final class TownRoads {
             if (!closed && !land.isShore(cell, SHORE)) {
                 double away = Double.MAX_VALUE;
                 for (int joint : joints.keySet()) {
-                    away = Math.min(away, Math.hypot(land.x(joint) - land.x(cell), land.z(joint) - land.z(cell)));
+                    away = Math.min(away, Distance.of(land.x(joint) - land.x(cell), land.z(joint) - land.z(cell)));
                 }
                 double steep = away < SHORTEST_TRACK || away > LONGEST_TRACK ? 1 : land.rise(cell, FIELD_REACH);
                 if (steep <= FIELD_SLOPE) {
@@ -466,7 +468,12 @@ final class TownRoads {
         cover(number);
         for (int sample = 0; sample < road.length(); sample += TownLand.CELL) {
             for (int cell = 0; cell < remote.length; cell++) {
-                double away = Math.hypot(land.x(cell) - road.x(sample), land.z(cell) - road.z(sample));
+                double awayX = land.x(cell) - road.x(sample);
+                double awayZ = land.z(cell) - road.z(sample);
+                if (awayX * awayX + awayZ * awayZ > remote[cell] * remote[cell] * (1 + ROUNDING)) {
+                    continue;
+                }
+                double away = Math.hypot(awayX, awayZ);
                 if (away < remote[cell]) {
                     remote[cell] = away;
                     nearestRoad[cell] = number;

@@ -80,13 +80,24 @@ public final class SavedBiomeCapture {
         int minimumY = column.minimumY();
         int maximumY = minimumY + column.height();
         List<SavedBiomeChunk.Span> spans = new ArrayList<>();
+        IrisBiome[] biomes = column.biomes();
+        IrisRegion[] regions = column.regions();
+        FloatingBiomeOverlay islands = floating != null && floating.hasVolumeAt(blockX & 15, blockZ & 15) ? floating : null;
+        SavedBiomeChunk.Cell generated = null;
         SavedBiomeChunk.Cell previous = null;
         int startY = minimumY;
-        for (int index = 0; index < column.biomes().length; index++) {
+        for (int index = 0; index < biomes.length; index++) {
             int worldY = minimumY + index * column.step();
-            SavedBiomeChunk.Cell current = cells.cell(column.biomes()[index], column.regions()[index]);
-            if (floating != null && !column.subterrain().cell(blockX, index * column.step(), blockZ).occupied()) {
-                current = overlay(current, floating.volumeAt(blockX & 15, worldY - minimumY, blockZ & 15));
+            if (index == 0 || biomes[index] != biomes[index - 1] || regions[index] != regions[index - 1]) {
+                generated = cells.cell(biomes[index], regions[index]);
+            } else if (islands == null && transition == null) {
+                continue;
+            }
+            SavedBiomeChunk.Cell current = generated;
+            FloatingBiomeOverlay.Identity island = islands == null ? null
+                    : islands.volumeAt(blockX & 15, worldY - minimumY, blockZ & 15);
+            if (island != null && !column.subterrain().cell(blockX, index * column.step(), blockZ).occupied()) {
+                current = overlay(current, island);
             }
             if (transition != null) {
                 current = historicalCell(new Sample(blockX, worldY, blockZ, false), current, transition, saved, historical);
@@ -133,8 +144,7 @@ public final class SavedBiomeCapture {
     }
 
     private static SavedBiomeChunk.Cell overlay(SavedBiomeChunk.Cell current, FloatingBiomeOverlay.Identity floating) {
-        return floating == null ? current
-                : new SavedBiomeChunk.Cell(current.activationId(), floating.biomeKey(), floating.regionKey(), InferredType.LAND);
+        return new SavedBiomeChunk.Cell(current.activationId(), floating.biomeKey(), floating.regionKey(), InferredType.LAND);
     }
 
     private static SavedBiomeChunk.Cell cell(long activationId, IrisBiome biome, IrisRegion region) {

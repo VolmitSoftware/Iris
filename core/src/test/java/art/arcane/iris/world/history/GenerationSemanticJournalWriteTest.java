@@ -11,6 +11,7 @@ import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.util.Arrays;
 import java.util.Optional;
 import java.util.Set;
@@ -44,6 +45,7 @@ public class GenerationSemanticJournalWriteTest {
         Path root = temporaryFolder.newFolder().toPath();
         GenerationSemanticIndex index = GenerationSemanticIndex.initialize(root);
         index.claimAndPersist(claim(0, "first"));
+        index.sync();
         Path journal = index.storageDirectory().resolve("r.0.0.iswal");
         byte[] original = Files.readAllBytes(journal);
         IOException failure = new IOException("Partial journal write");
@@ -55,10 +57,10 @@ public class GenerationSemanticJournalWriteTest {
                 try (MockedStatic<FileChannel> ignored = journalChannels((source, intercepted) ->
                         doAnswer(invocation -> {
                             ByteBuffer bytes = invocation.getArgument(0);
-                            int limit = bytes.limit();
-                            bytes.limit(bytes.position() + 7);
-                            source.write(bytes);
-                            bytes.limit(limit);
+                            if (written.getCount() == 0L) {
+                                return source.write(bytes);
+                            }
+                            source.write(bytes.slice(0, 7));
                             written.countDown();
                             assertTrue(release.await(5L, TimeUnit.SECONDS));
                             throw failure;
@@ -119,19 +121,118 @@ public class GenerationSemanticJournalWriteTest {
     public void failedSyncRejectsFurtherMutationButKeepsWrittenClaims() throws Exception {
         Path root = temporaryFolder.newFolder().toPath();
         GenerationSemanticIndex index = GenerationSemanticIndex.initialize(root);
-        index.claimAndPersist(claim(0, "first"));
         IOException failure = new IOException("Deferred journal force failed");
         try (MockedStatic<FileChannel> ignored = journalChannels((source, intercepted) ->
                 doAnswer(invocation -> {
                     throw failure;
                 }).when(intercepted).force(true))) {
+            index.claimAndPersist(claim(0, "first"));
             assertSame(failure, assertThrows(IOException.class, index::sync));
         }
         assertSame(failure, assertThrows(IOException.class, () -> index.claimAndPersist(claim(1, "second"))).getCause());
         assertThrows(IllegalStateException.class, () -> index.get(0, 0));
+        assertThrows(IllegalStateException.class, () -> index.isSealed(0, 0));
         GenerationSemanticIndex replayed = GenerationSemanticIndex.loadRequired(root);
         assertEquals(Optional.of(claim(0, "first")), replayed.get(0, 0));
         assertTrue(replayed.get(1, 0).isEmpty());
+    }
+
+    @Test
+    public void unexpectedFailureRejectsFurtherAccess() throws Exception {
+        GenerationSemanticIndex index = GenerationSemanticIndex.initialize(temporaryFolder.newFolder().toPath());
+        IllegalStateException failure = new IllegalStateException("Unexpected channel failure");
+        try (MockedStatic<FileChannel> ignored = journalChannels((source, intercepted) ->
+                doAnswer(invocation -> {
+                    throw failure;
+                }).when(intercepted).write(any(ByteBuffer.class)))) {
+            assertSame(failure, assertThrows(IllegalStateException.class, () -> index.claimAndPersist(claim(0, "first"))));
+        }
+        assertThrows(IllegalStateException.class, () -> index.get(0, 0));
+        assertThrows(IOException.class, () -> index.claimAndPersist(claim(32, "later")));
+    }
+
+    @Test
+    public void claimsOfOneRegionShareOneOpenJournalUntilTheSyncClosesIt() throws Exception {
+        GenerationSemanticIndex index = GenerationSemanticIndex.initialize(temporaryFolder.newFolder().toPath());
+        index.claimAndPersist(claim(0, "first"));
+        index.sync();
+        AtomicInteger opened = new AtomicInteger();
+        AtomicInteger closed = new AtomicInteger();
+        try (MockedStatic<FileChannel> ignored = journalChannels((source, intercepted) -> {
+            opened.incrementAndGet();
+            doAnswer(invocation -> {
+                closed.incrementAndGet();
+                source.close();
+                return null;
+            }).when(intercepted).close();
+        })) {
+            for (int x = 1; x < 32; x++) {
+                assertTrue(index.claimAndPersist(claim(x, "more")));
+            }
+            assertEquals(1, opened.get());
+            assertEquals(0, closed.get());
+            index.sync();
+            assertEquals(1, closed.get());
+        }
+    }
+
+    @Test
+    public void claimsOfOtherRegionsDoNotWaitForASlowWrite() throws Exception {
+        GenerationSemanticIndex index = GenerationSemanticIndex.initialize(temporaryFolder.newFolder().toPath());
+        CountDownLatch writing = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+        try {
+            Future<Boolean> slow = executor.submit(() -> {
+                try (MockedStatic<FileChannel> ignored = journalChannels((source, intercepted) ->
+                        doAnswer(invocation -> {
+                            writing.countDown();
+                            assertTrue(release.await(5L, TimeUnit.SECONDS));
+                            return source.write((ByteBuffer) invocation.getArgument(0));
+                        }).when(intercepted).write(any(ByteBuffer.class)))) {
+                    return index.claimAndPersist(claim(0, "slow"));
+                }
+            });
+            assertTrue(writing.await(5L, TimeUnit.SECONDS));
+            assertTrue(executor.submit(() -> index.claimAndPersist(claim(32, "other"))).get(5L, TimeUnit.SECONDS));
+            assertFalse(index.isSealed(0, 0));
+            assertTrue(index.isSealed(32, 0));
+            release.countDown();
+            assertTrue(slow.get(5L, TimeUnit.SECONDS));
+            assertTrue(index.isSealed(0, 0));
+        } finally {
+            release.countDown();
+            executor.shutdownNow();
+            assertTrue(executor.awaitTermination(5L, TimeUnit.SECONDS));
+        }
+    }
+
+    @Test
+    public void everyClaimFromBeforeACrashIsReadOrCleanlyMissing() throws Exception {
+        Path world = temporaryFolder.newFolder().toPath();
+        GenerationSemanticIndex index = GenerationSemanticIndex.initialize(world);
+        int[] ends = new int[3];
+        Path journal = index.storageDirectory().resolve("r.0.0.iswal");
+        for (int x = 0; x < ends.length; x++) {
+            index.claimAndPersist(claim(x, "region" + x));
+            ends[x] = (int) Files.size(journal);
+        }
+        byte[] complete = Files.readAllBytes(journal);
+        for (int length = 0; length <= complete.length; length++) {
+            Path crashed = temporaryFolder.newFolder().toPath();
+            Path torn = GenerationSemanticIndex.initialize(crashed).storageDirectory().resolve("r.0.0.iswal");
+            Files.write(torn, Arrays.copyOf(complete, length));
+            GenerationSemanticIndex reopened = GenerationSemanticIndex.loadRequired(crashed);
+            for (int x = 0; x < ends.length; x++) {
+                assertEquals(length >= ends[x] ? Optional.of(claim(x, "region" + x)) : Optional.empty(), reopened.get(x, 0));
+                assertEquals(length >= ends[x], reopened.isSealed(x, 0));
+            }
+            for (int x = 0; x < ends.length; x++) {
+                assertEquals(length < ends[x], reopened.claimAndPersist(claim(x, "region" + x)));
+            }
+            reopened.sync();
+            assertArrayEquals(complete, Files.readAllBytes(torn));
+        }
     }
 
     @Test
@@ -139,6 +240,7 @@ public class GenerationSemanticJournalWriteTest {
         Path root = temporaryFolder.newFolder().toPath();
         GenerationSemanticIndex index = GenerationSemanticIndex.initialize(root);
         index.claimAndPersist(claim(0, "first"));
+        index.sync();
         IOException failure = new IOException("Journal write failed");
         IOException rollback = new IOException("Rollback force failed");
         IOException reported;
@@ -169,7 +271,7 @@ public class GenerationSemanticJournalWriteTest {
     }
 
     @Test
-    public void closeFailureDoesNotAllowFurtherWritesOverAnUnpublishedClaim() throws Exception {
+    public void closeFailureRejectsFurtherAccess() throws Exception {
         Path root = temporaryFolder.newFolder().toPath();
         GenerationSemanticIndex index = GenerationSemanticIndex.initialize(root);
         IOException failure = new IOException("Journal close failed");
@@ -178,10 +280,9 @@ public class GenerationSemanticJournalWriteTest {
                     source.close();
                     throw failure;
                 }).when(intercepted).close())) {
-            IOException reported = assertThrows(IOException.class, () -> index.claimAndPersist(claim(1, "second")));
-            assertSame(failure, reported.getCause());
+            assertTrue(index.claimAndPersist(claim(1, "second")));
+            assertSame(failure, assertThrows(IOException.class, index::sync));
         }
-        assertEquals(0, index.recordCount());
         assertThrows(IOException.class, () -> index.claimAndPersist(claim(2, "rejected")));
         assertThrows(IllegalStateException.class, index::recordsSnapshot);
         assertThrows(IOException.class, () -> index.forEachRecord(semantics -> {
@@ -276,8 +377,8 @@ public class GenerationSemanticJournalWriteTest {
         return mockStatic(FileChannel.class, invocation -> {
             FileChannel source = (FileChannel) invocation.callRealMethod();
             Path path = invocation.getArgument(0);
-            if (invocation.getMethod().getParameterCount() != 2
-                    || !path.getFileName().toString().endsWith(".iswal")) {
+            if (invocation.getMethod().getParameterCount() != 2 || !path.getFileName().toString().endsWith(".iswal")
+                    || Arrays.asList(invocation.getArguments()).contains(StandardOpenOption.CREATE_NEW)) {
                 return source;
             }
             FileChannel intercepted = mock(FileChannel.class, delegatesTo(source));

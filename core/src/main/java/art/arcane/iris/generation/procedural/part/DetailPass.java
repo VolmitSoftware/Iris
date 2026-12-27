@@ -26,11 +26,15 @@ import art.arcane.iris.generation.procedural.built.BlockForms;
 import art.arcane.iris.generation.procedural.built.BlockShape;
 import art.arcane.iris.generation.procedural.built.BuildBlock;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
+import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongArrayList;
+import it.unimi.dsi.fastutil.longs.LongIterator;
+import it.unimi.dsi.fastutil.longs.LongSet;
+import it.unimi.dsi.fastutil.longs.LongSets;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -45,36 +49,34 @@ final class DetailPass {
     private static final BlockFace[] SIDES = {BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST};
 
     private final PartCanvas canvas;
-    private final Map<Long, NativeBlockState> painted;
+    private final Long2ObjectMap<NativeBlockState> painted;
     private final ObjectBuilder blocks;
 
-    private DetailPass(PartCanvas canvas, Map<Long, NativeBlockState> painted, ObjectBuilder blocks) {
+    private DetailPass(PartCanvas canvas, Long2ObjectMap<NativeBlockState> painted, ObjectBuilder blocks) {
         this.canvas = canvas;
         this.painted = painted;
         this.blocks = blocks;
     }
 
-    static void apply(PartCanvas canvas, Map<Long, NativeBlockState> painted, List<ProceduralMaterial> materials, ObjectBuilder blocks) {
+    static void apply(PartCanvas canvas, Long2ObjectMap<NativeBlockState> painted, List<ProceduralMaterial> materials, ObjectBuilder blocks) {
         DetailPass pass = new DetailPass(canvas, painted, blocks);
-        Set<Long> cut = pass.roundEdges(materials);
-        pass.join(cut);
+        pass.join(pass.roundEdges(materials));
     }
 
     /** Swaps the edge blocks of smooth materials for stairs and slabs; returns the positions it changed. */
-    private Set<Long> roundEdges(List<ProceduralMaterial> materials) {
+    private LongSet roundEdges(List<ProceduralMaterial> materials) {
         Map<Integer, ProceduralMaterial> smooth = new HashMap<>();
         for (ProceduralMaterial material : materials) {
             if (material.smooth()) {
                 smooth.putIfAbsent(canvas.role(material.role()), material);
             }
         }
-        Set<Long> cut = new HashSet<>();
         if (smooth.isEmpty()) {
-            return cut;
+            return LongSets.EMPTY_SET;
         }
-        Map<Long, NativeBlockState> rounded = new HashMap<>();
-        for (Map.Entry<Long, NativeBlockState> entry : painted.entrySet()) {
-            long key = entry.getKey();
+        Long2ObjectOpenHashMap<NativeBlockState> rounded = new Long2ObjectOpenHashMap<>();
+        for (Long2ObjectMap.Entry<NativeBlockState> entry : painted.long2ObjectEntrySet()) {
+            long key = entry.getLongKey();
             PartCanvas.Cell cell = canvas.get(key);
             ProceduralMaterial material = cell == null || canvas.built(key) != null ? null : smooth.get(cell.role());
             if (material == null || PartCanvas.y(key) < 0 || !BlockForms.fillsBlock(entry.getValue())) {
@@ -89,8 +91,7 @@ final class DetailPass {
             }
         }
         painted.putAll(rounded);
-        cut.addAll(rounded.keySet());
-        return cut;
+        return rounded.keySet();
     }
 
     /** The cut that rounds an edge open above or below; null when the block is not one. */
@@ -121,17 +122,15 @@ final class DetailPass {
         return openBelow ? shape.onUpperHalf() : shape;
     }
 
-    private void join(Set<Long> cut) {
-        Set<Long> joining = new HashSet<>(cut);
-        for (Map.Entry<Long, BuildBlock> built : canvas.built().entrySet()) {
-            if (painted.containsKey(built.getKey())) {
-                joining.add(built.getKey());
-            }
-        }
-        List<Long> order = new ArrayList<>(joining);
+    /** Joins the built blocks and the blocks cut for round edges; a built block is never cut. */
+    private void join(LongSet cut) {
+        LongArrayList order = new LongArrayList();
+        addJoining(canvas.built().keySet(), order);
+        addJoining(cut, order);
         // A wall post's height follows the block above it.
-        order.sort(Comparator.comparingInt((Long key) -> -PartCanvas.y(key)).thenComparing(Comparator.naturalOrder()));
-        for (long key : order) {
+        order.unstableSort((one, other) -> PartCanvas.y(one) == PartCanvas.y(other) ? Long.compare(one, other) : Integer.compare(PartCanvas.y(other), PartCanvas.y(one)));
+        for (int index = 0; index < order.size(); index++) {
+            long key = order.getLong(index);
             NativeBlockState state = painted.get(key);
             String name = BlockForms.nameOf(state);
             if (name.endsWith("_stairs")) {
@@ -144,6 +143,21 @@ final class DetailPass {
                 painted.put(key, joinedGate(key, state));
             }
         }
+    }
+
+    private void addJoining(LongSet keys, LongArrayList order) {
+        for (LongIterator all = keys.iterator(); all.hasNext(); ) {
+            long key = all.nextLong();
+            NativeBlockState state = painted.get(key);
+            if (state != null && isJoining(state)) {
+                order.add(key);
+            }
+        }
+    }
+
+    private static boolean isJoining(NativeBlockState state) {
+        String name = BlockForms.nameOf(state);
+        return name.endsWith("_stairs") || name.endsWith("_wall") || name.endsWith("_fence") || name.endsWith("_fence_gate") || isPane(state);
     }
 
     private NativeBlockState joinedToSides(long key, NativeBlockState state) {

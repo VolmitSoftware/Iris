@@ -148,6 +148,7 @@ public class MantleFloatingObjectComponentGroundFilterTest {
 
         IrisComplex complex = mock(IrisComplex.class);
         when(complex.getData()).thenReturn(data);
+        when(complex.hasFloatingIslands(anyInt(), anyInt())).thenReturn(true);
         when(complex.allowsNewGenerationChunk(anyInt(), anyInt())).thenReturn(true);
         when(complex.allowsNewGenerationFootprint(anyInt(), anyInt(), anyInt(), anyInt())).thenReturn(true);
         when(complex.allowsNewDiscreteContentAt(anyInt(), anyInt())).thenReturn(true);

@@ -97,9 +97,11 @@ public class MantleObjectComponent extends IrisMantleComponent {
 
     private final Object collisionRuleLock;
     private final ObjectSourcePlanCache sourcePlans;
+    private final SourceReaches sourceReaches;
     private final AtomicLong lastSourcePlanStatsLog = new AtomicLong();
     private volatile int collisionRuleState;
     private volatile int inputReach;
+    private volatile ObjectReaches reaches;
 
     public MantleObjectComponent(EngineMantle engineMantle) {
         this(engineMantle, MemoryBudget.get());
@@ -109,6 +111,7 @@ public class MantleObjectComponent extends IrisMantleComponent {
         super(engineMantle, ReservedFlag.OBJECT, 3);
         this.collisionRuleLock = new Object();
         this.sourcePlans = new ObjectSourcePlanCache("Object source plans", ObjectContinuationBundle.Kind.BIOME, budget);
+        this.sourceReaches = new SourceReaches(budget);
         this.collisionRuleState = -1;
     }
 
@@ -163,9 +166,14 @@ public class MantleObjectComponent extends IrisMantleComponent {
         return calculateInputRadius(radius, inputReach, hasCollisionRules());
     }
 
+    /**
+     * The source chunks next to it plus one chunk of placement footprint, which nearly all objects stay in. The rest gets
+     * its terrain generated on first access.
+     */
     @Override
     public int getEagerInputRadius(int inputRadius) {
-        return Math.min(inputRadius, calculateEagerInputRadius(getRadius(), hasCollisionRules()));
+        int nearest = Math.min(getRadius(), 16);
+        return Math.min(inputRadius, sourceChunkRadius(nearest) * 16 + nearest + 1);
     }
 
     @Override
@@ -174,6 +182,7 @@ public class MantleObjectComponent extends IrisMantleComponent {
         synchronized (collisionRuleLock) {
             collisionRuleState = -1;
             sourcePlans.clear();
+            sourceReaches.clear();
         }
     }
 
@@ -184,7 +193,8 @@ public class MantleObjectComponent extends IrisMantleComponent {
 
     @Override
     public void generateLayer(MantleWriter writer, int x, int z, ChunkContext context) {
-        sourcePlans.write(writer, x, z, getRadius(), hasCollisionRules(),
+        IrisComplex complex = context.getComplex();
+        sourcePlans.write(writer, x, z, getRadius(), (sourceX, sourceZ) -> chunksReached(sourceX, sourceZ, complex), hasCollisionRules(),
                 (placer, sourceX, sourceZ) -> generateOrigin(placer, sourceX, sourceZ, context));
         logSourcePlanStats();
     }
@@ -207,6 +217,40 @@ public class MantleObjectComponent extends IrisMantleComponent {
                 + " limitMiB=" + (stats.limitBytes() >> 20));
     }
 
+    /** How many chunks away the objects of a chunk may get, {@link ObjectSourcePlanCache#NOWHERE} when it places none. */
+    private int chunksReached(int x, int z, IrisComplex complex) {
+        return complex.allowsNewGenerationChunk(x, z) ? sourceChunkRadius(reachOf(x, z, complex)) : ObjectSourcePlanCache.NOWHERE;
+    }
+
+    /** No object of the chunk reaches farther, in blocks from the column it stands on, by what its biomes and its region place. */
+    int reachOf(int x, int z, IrisComplex complex) {
+        return sourceReaches.at(x, z, (chunkX, chunkZ) -> measureReach(chunkX, chunkZ, complex));
+    }
+
+    private int measureReach(int x, int z, IrisComplex complex) {
+        Engine engine = getEngineMantle().getEngine();
+        int farthest = getRadius();
+        if (engine.getUpperContext() != null && getDimension().isUpperDimensionObjects()) {
+            return farthest;
+        }
+        ObjectReaches known = reaches;
+        int reach = 0;
+        for (ObjectSide side : ObjectSide.of(complex.getLand(), x, z)) {
+            IrisRegion region = complex.getRegionStream().get(side.x(), side.z());
+            IrisBiome surfaceBiome = complex.getTrueBiomeStream().get(side.x(), side.z());
+            reach = Math.max(reach, Math.max(known.of(region), known.surface(surfaceBiome)));
+            for (CaveObjectHosts.Host host : caveHosts(side, surfaceBiome, region, x, z)) {
+                reach = Math.max(reach, known.cave(host.biome()));
+            }
+        }
+        return Math.min(farthest, reach);
+    }
+
+    /** Iris' caves end where land begins. */
+    private List<CaveObjectHosts.Host> caveHosts(ObjectSide side, IrisBiome surfaceBiome, IrisRegion region, int x, int z) {
+        return side.isLand() ? List.of() : CaveObjectHosts.resolve(getEngineMantle().getEngine(), surfaceBiome, region, x, z);
+    }
+
     void generateOrigin(ObjectPassPlacer writer, int x, int z, ChunkContext context) {
         IrisComplex complex = context.getComplex();
         if (!complex.allowsNewGenerationChunk(x, z)) {
@@ -225,9 +269,7 @@ public class MantleObjectComponent extends IrisMantleComponent {
         IrisRegion region = complex.getRegionStream().get(xxx, zzz);
         IrisBiome surfaceBiome = complex.getTrueBiomeStream().get(xxx, zzz);
         int surfaceY = complex.getRoundedHeighteightStream().get(xxx, zzz);
-        // Iris' caves end where land begins.
-        List<CaveObjectHosts.Host> caveHosts = side.isLand() ? List.of()
-                : CaveObjectHosts.resolve(getEngineMantle().getEngine(), surfaceBiome, region, x, z);
+        List<CaveObjectHosts.Host> caveHosts = caveHosts(side, surfaceBiome, region, x, z);
         if (IrisSettings.get().getGeneral().isDebug() && (x & 31) == 0 && (z & 31) == 0) {
             int carvedBlocks = 0;
             int minY = 1;
@@ -281,17 +323,6 @@ public class MantleObjectComponent extends IrisMantleComponent {
 
     static int sourceChunkRadius(int radius) {
         return radius > 0 ? Math.ceilDiv(radius, 16) : 0;
-    }
-
-    /**
-     * Every replayed source chunk plus one chunk of placement footprint. Larger footprints read past it and
-     * get their terrain generated on first access.
-     */
-    static int calculateEagerInputRadius(int radius, boolean sourceAnchoredCollisions) {
-        int normalizedRadius = Math.max(0, radius);
-        long sourceLegs = sourceAnchoredCollisions ? 2L : 1L;
-        long inputRadius = (sourceChunkRadius(normalizedRadius) * 16L * sourceLegs) + Math.min(normalizedRadius, 16) + 1L;
-        return inputRadius >= Integer.MAX_VALUE ? Integer.MAX_VALUE : (int) inputRadius;
     }
 
     static int calculateInputRadius(int radius, int inputReach, boolean sourceAnchoredCollisions) {
@@ -1793,10 +1824,13 @@ public class MantleObjectComponent extends IrisMantleComponent {
     }
 
     protected int computeRadius() {
-        PlacementReach reach = new ObjectReaches(getDimension(), this::getData).dimension(getEngineMantle().getEngine());
+        Engine engine = getEngineMantle().getEngine();
+        ObjectReaches known = new ObjectReaches(engine, getDimension(), this::getData);
+        reaches = known;
+        PlacementReach reach = known.dimension();
         UpperDimensionContext upperContext = activeUpperContext();
         if (upperContext != null) {
-            reach = reach.union(new ObjectReaches(upperContext.getDimension(), upperContext).upperDimension());
+            reach = reach.union(new ObjectReaches(engine, upperContext.getDimension(), upperContext).upperDimension());
         }
         inputReach = reach.input();
         return reach.horizontal();

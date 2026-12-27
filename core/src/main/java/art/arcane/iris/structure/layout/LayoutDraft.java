@@ -26,7 +26,9 @@ import art.arcane.iris.structure.layout.GroundColumn.Kind;
 import art.arcane.iris.structure.layout.PieceCatalog.PieceSize;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
+import it.unimi.dsi.fastutil.longs.LongIterator;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.longs.LongSortedSet;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -39,7 +41,11 @@ import java.util.List;
 public final class LayoutDraft {
     /** How far {@link #soften} usually works around shaped ground, in blocks. */
     public static final int SOFTEN_REACH = 8;
+    /** How much height a slope of that many columns makes up for while the land runs away from it. */
+    static final int SOFTEN_RISE = 12;
     private static final int GENTLE_SOFTEN = 3;
+    /** One in so many columns may lie in a pit or on a rock that does not count. */
+    private static final int FEW = 20;
     private static final int PATH_SMOOTHING = 3;
     private static final int DECK_CLEARANCE = 3;
     private static final int WALLED_STEP = 2;
@@ -56,6 +62,7 @@ public final class LayoutDraft {
     /** How high the fluid stands in the columns of a moat. */
     private final Long2IntOpenHashMap moat = new Long2IntOpenHashMap();
     private IrisPosition known;
+    private IrisPosition goal;
     private SiteDrawing drawing;
     private int minY = Integer.MAX_VALUE;
     private int maxY = Integer.MIN_VALUE;
@@ -141,6 +148,23 @@ public final class LayoutDraft {
         return level;
     }
 
+    /** The same for columns that are not a rectangle, moved where slopes make up for the lowest and the highest of them. */
+    int level(LongSortedSet columns) {
+        int[] heights = new int[columns.size()];
+        int highestWater = Integer.MIN_VALUE;
+        int index = 0;
+        for (LongIterator each = columns.iterator(); each.hasNext(); index++) {
+            long column = each.nextLong();
+            heights[index] = ground(GroundWorks.x(column), GroundWorks.z(column));
+            highestWater = Math.max(highestWater, waterBeside(GroundWorks.x(column), GroundWorks.z(column)));
+        }
+        Arrays.sort(heights);
+        int low = heights[heights.length / FEW];
+        int high = heights[heights.length - 1 - heights.length / FEW];
+        int reach = Math.max(SOFTEN_RISE, Math.ceilDiv(high - low, 2));
+        return Math.max(Math.clamp(heights[heights.length / 2], high - reach, low + reach), highestWater);
+    }
+
     private int[] heights(LayoutBounds columns) {
         int[] heights = new int[columns.width() * columns.depth()];
         int index = 0;
@@ -180,12 +204,18 @@ public final class LayoutDraft {
 
     /** Asks for the column to be free of trees and other objects of the land up to a height, and leaves its ground alone. */
     void clear(int x, int z, int highest) {
+        clear(x, z, highest, terrain.minY(), terrain.maxY());
+    }
+
+    /** The same for a column whose ground has to stay between two heights. */
+    void clear(int x, int z, int highest, int lowestGround, int highestGround) {
         GroundColumn planned = ground.at(x, z);
         if (planned == null && terrain.isWater(x, z)) {
             return;
         }
         GroundColumn column = planned == null ? new GroundColumn(terrain.ground(x, z), Kind.GROUND, GroundSurface.NATURAL, 0) : planned;
-        shape(x, z, new GroundColumn(column.y(), column.kind(), column.surface(), Math.max(column.headroom(), highest - column.y()), column.fence()));
+        int y = Math.clamp(column.y(), lowestGround, highestGround);
+        shape(x, z, new GroundColumn(y, column.kind(), column.surface(), Math.max(column.headroom(), highest - y), column.fence()));
     }
 
     /** The same for the paths among {@code which}, and for as many columns as {@code beside} to either side of them. */
@@ -414,15 +444,30 @@ public final class LayoutDraft {
      * @param blocks how far out it may work
      */
     public void soften(int blocks) {
+        soften(blocks, Integer.MAX_VALUE);
+    }
+
+    /**
+     * The same, but cliffs stay cliffs.
+     *
+     * @param cliff how much further the land may get from a slope than it is from the ground that slope starts at
+     */
+    void soften(int blocks, int cliff) {
         EvenGround even = evenGround();
         even.bedWays();
         LongArrayList edge = new LongArrayList(ground.size());
-        ground.forEach((key, column) -> edge.add(key.longValue()));
+        LongArrayList allowed = new LongArrayList(ground.size());
+        ground.forEach((key, column) -> {
+            edge.add(key.longValue());
+            allowed.add((long) cliff + (column.kind() == Kind.DECK ? 0 : Math.abs(column.y() - terrain.ground(GroundWorks.x(key), GroundWorks.z(key)))));
+        });
         LongArrayList front = edge;
+        LongArrayList limits = allowed;
         for (int distance = 1; distance <= blocks && !front.isEmpty(); distance++) {
             int step = 1 + Math.max(0, distance - 1) / GENTLE_SOFTEN;
             LongArrayList next = new LongArrayList();
             LongArrayList heights = new LongArrayList();
+            LongArrayList nextLimits = new LongArrayList();
             LongOpenHashSet seen = new LongOpenHashSet();
             for (int index = 0; index < front.size(); index++) {
                 int x = GroundWorks.x(front.getLong(index));
@@ -431,14 +476,19 @@ public final class LayoutDraft {
                     int besideX = x + BESIDE[side][0];
                     int besideZ = z + BESIDE[side][1];
                     if (ground.at(besideX, besideZ) != null || !reach.contains(besideX, besideZ)
-                            || terrain.isWater(besideX, besideZ) || !seen.add(GroundWorks.key(besideX, besideZ))) {
+                            || terrain.isWater(besideX, besideZ) || seen.contains(GroundWorks.key(besideX, besideZ))) {
                         continue;
                     }
                     int natural = terrain.ground(besideX, besideZ);
                     int softened = softened(besideX, besideZ, natural, step);
+                    if (Math.abs(softened - natural) > limits.getLong(index)) {
+                        continue;
+                    }
+                    seen.add(GroundWorks.key(besideX, besideZ));
                     if (softened != natural) {
                         next.add(GroundWorks.key(besideX, besideZ));
                         heights.add(softened);
+                        nextLimits.add(limits.getLong(index));
                     }
                 }
             }
@@ -447,6 +497,7 @@ public final class LayoutDraft {
                         new GroundColumn((int) heights.getLong(index), Kind.GROUND, GroundSurface.NATURAL, 0));
             }
             front = next;
+            limits = nextLimits;
         }
         even.removeBumps();
     }
@@ -521,6 +572,15 @@ public final class LayoutDraft {
         known = new IrisPosition(x, y, z);
     }
 
+    /** Tells what the site is there for, when that is not found in its middle. */
+    public void leadsTo(LayoutBounds room, int y) {
+        goal = middle(room, y);
+    }
+
+    private static IrisPosition middle(LayoutBounds area, int y) {
+        return new IrisPosition(Math.floorDiv(area.minX() + area.maxX(), 2), y, Math.floorDiv(area.minZ() + area.maxZ(), 2));
+    }
+
     /** The object placed last. */
     public PlannedPiece last() {
         return pieces.getLast();
@@ -556,7 +616,7 @@ public final class LayoutDraft {
             }
             bounds[0] = bounds[0].union(new LayoutBounds(x, z, x, z));
         });
-        return new LayoutPlan(pieces, ground, walks, bounds[0], range[0], range[1], known, drawing);
+        return new LayoutPlan(pieces, ground, walks, bounds[0], range[0], range[1], known, goal == null ? middle(bounds[0], known.getY()) : goal, drawing);
     }
 
     private int waterBeside(int x, int z) {

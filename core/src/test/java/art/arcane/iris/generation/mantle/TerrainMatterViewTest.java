@@ -22,6 +22,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
 import java.util.function.Function;
 
 import static org.junit.Assert.assertEquals;
@@ -73,7 +74,7 @@ public class TerrainMatterViewTest {
         MantleChunk<Matter> pinned = mock(MantleChunk.class);
         when(mantle.getWorldHeight()).thenReturn(16);
         when(mantle.useChunk(0, 0)).thenReturn(pinned);
-        doThrow(new IllegalStateException("read failure")).when(pinned).exists(0);
+        doThrow(new IllegalStateException("read failure")).when(pinned).get(0);
 
         assertThrows(IllegalStateException.class, () -> TerrainMatterView.get(mantle, 0, 3, 0, String.class));
 
@@ -122,6 +123,38 @@ public class TerrainMatterViewTest {
     }
 
     @Test
+    public void markedCavernsAreTheOnesTheViewReadsBlockByBlock() {
+        MatterCavern air = new MatterCavern(true, "", (byte) 0);
+        MatterCavern lava = new MatterCavern(true, "", (byte) 2);
+        for (int seed = 0; seed < 8; seed++) {
+            Random random = new Random(seed);
+            Matter matter = new IrisMatter(16, 16, 16);
+            for (int position = 0; position < 4096; position++) {
+                int roll = random.nextInt(24);
+                if (roll < 14) {
+                    matter.<MatterCavern>slice(MatterCavern.class).set(position & 15, position >> 4 & 15, position >> 8, roll < 9 ? air : lava);
+                }
+                if (seed > 2 && roll % 7 < 3) {
+                    matter.<PreObjectMatterCell>slice(PreObjectMatterCell.class).set(position & 15, position >> 4 & 15, position >> 8,
+                            roll % 7 == 0 ? PreObjectMatterCell.string("object") : PreObjectMatterCell.cavern(roll % 7 == 1 ? null : roll < 12 ? air : lava));
+                }
+            }
+            MantleChunk<Matter> chunk = chunk(matter);
+            long[] carved = new long[64];
+            long[] molten = new long[64];
+
+            TerrainMatterView.markCaverns(matter, (MatterCavern cavern) -> true, carved);
+            TerrainMatterView.markCaverns(matter, MatterCavern::isLava, molten);
+
+            for (int position = 0; position < 4096; position++) {
+                MatterCavern cavern = TerrainMatterView.get(chunk, position & 15, position >> 4 & 15, position >> 8, MatterCavern.class);
+                assertEquals(cavern != null, (carved[position >> 6] >>> position & 1L) != 0L);
+                assertEquals(cavern != null && cavern.isLava(), (molten[position >> 6] >>> position & 1L) != 0L);
+            }
+        }
+    }
+
+    @Test
     public void journaledTypesReuseIteratedValuesAndKeepOriginalIdentityAndOrder() {
         assertJournalIteration(MatterCavern.class,
                 new MatterCavern(true, "iris:natural", (byte) 0),
@@ -166,7 +199,6 @@ public class TerrainMatterViewTest {
 
         assertEquals(List.of(original, original), values);
         verify(chunk, times(2)).get(0);
-        verify(chunk, times(2)).exists(0);
     }
 
     @Test

@@ -25,16 +25,18 @@ import art.arcane.iris.pack.PackLimits;
 import art.arcane.iris.structure.object.ObjectFixture;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.math.RNG;
+import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
+import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
+import it.unimi.dsi.fastutil.longs.LongArrayList;
+import it.unimi.dsi.fastutil.longs.LongIterator;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Random;
-import java.util.Set;
-import java.util.TreeSet;
 
 /**
  * Places decorations against the painted object. A decoration attaches to the block it rests on: vines and lichen
@@ -43,7 +45,7 @@ import java.util.TreeSet;
 final class Decorator {
     /** The number the first overgrowth decoration goes by, past those of the recipe's own decorations. */
     static final int OVERGROWTH = 1 << 20;
-    private static final long DECORATION_SEED_STRIDE = 911L;
+    static final long DECORATION_SEED_STRIDE = 911L;
     private static final long SPOT_SEED_SALT = 0x2C1B3C6DL;
     private static final BlockFace[] SIDES = {BlockFace.EAST, BlockFace.WEST, BlockFace.SOUTH, BlockFace.NORTH};
 
@@ -54,7 +56,7 @@ final class Decorator {
     }
 
     private final PartCanvas canvas;
-    private final Map<Long, NativeBlockState> painted;
+    private final Long2ObjectMap<NativeBlockState> painted;
     private final ObjectBuilder blocks;
     private final long paletteSeed;
     private final int groundY;
@@ -64,7 +66,7 @@ final class Decorator {
     /**
      * @param groundY the lowest height above the terrain; anything below it ends up buried, so nothing decorates there
      */
-    Decorator(PartCanvas canvas, Map<Long, NativeBlockState> painted, ObjectBuilder blocks, long paletteSeed, int groundY,
+    Decorator(PartCanvas canvas, Long2ObjectMap<NativeBlockState> painted, ObjectBuilder blocks, long paletteSeed, int groundY,
               VariantLook look) {
         this.canvas = canvas;
         this.painted = painted;
@@ -194,7 +196,7 @@ final class Decorator {
     }
 
     private List<Spot> spots(ProceduralDecoration decoration, RNG rng) {
-        List<Long> decorated = decoratedBlocks(decoration);
+        LongArrayList decorated = decoratedBlocks(decoration);
         return switch (decoration.at()) {
             case ABOVE -> besideEach(decorated, BlockFace.UP);
             case BELOW -> besideEach(decorated, BlockFace.DOWN);
@@ -207,26 +209,33 @@ final class Decorator {
     }
 
     /** The painted blocks of the roles the decoration is for, in a stable order. */
-    private List<Long> decoratedBlocks(ProceduralDecoration decoration) {
-        Set<Integer> roles = new HashSet<>();
-        for (String role : decoration.on()) {
-            roles.add(canvas.role(role));
-        }
-        List<Long> decorated = new ArrayList<>();
-        for (long key : painted.keySet()) {
+    private LongArrayList decoratedBlocks(ProceduralDecoration decoration) {
+        IntOpenHashSet roles = roles(decoration);
+        LongArrayList decorated = new LongArrayList();
+        for (LongIterator keys = painted.keySet().iterator(); keys.hasNext(); ) {
+            long key = keys.nextLong();
             PartCanvas.Cell cell = canvas.get(key);
             if (cell != null && (roles.isEmpty() || roles.contains(cell.role()))) {
                 decorated.add(key);
             }
         }
-        decorated.sort(Long::compare);
+        decorated.unstableSort(null);
         return decorated;
     }
 
-    private List<Spot> besideEach(List<Long> decorated, BlockFace... faces) {
+    private IntOpenHashSet roles(ProceduralDecoration decoration) {
+        IntOpenHashSet roles = new IntOpenHashSet();
+        for (String role : decoration.on()) {
+            roles.add(canvas.role(role));
+        }
+        return roles;
+    }
+
+    private List<Spot> besideEach(LongArrayList decorated, BlockFace... faces) {
         List<Spot> spots = new ArrayList<>();
-        Set<Long> taken = new HashSet<>();
-        for (long key : decorated) {
+        LongOpenHashSet taken = new LongOpenHashSet();
+        for (int index = 0; index < decorated.size(); index++) {
+            long key = decorated.getLong(index);
             for (BlockFace face : faces) {
                 int x = PartCanvas.x(key) + face.stepX();
                 int y = PartCanvas.y(key) + face.stepY();
@@ -240,30 +249,28 @@ final class Decorator {
         return spots;
     }
 
-    private List<Spot> columnEnds(List<Long> decorated, boolean top) {
-        Map<Long, Integer> endByColumn = new HashMap<>();
-        for (long key : decorated) {
-            long column = PartCanvas.key(PartCanvas.x(key), 0, PartCanvas.z(key));
-            int y = PartCanvas.y(key);
-            endByColumn.merge(column, y, top ? Math::max : Math::min);
+    private List<Spot> columnEnds(LongArrayList decorated, boolean top) {
+        Long2IntOpenHashMap endByColumn = new Long2IntOpenHashMap();
+        for (int index = 0; index < decorated.size(); index++) {
+            long key = decorated.getLong(index);
+            endByColumn.mergeInt(PartCanvas.key(PartCanvas.x(key), 0, PartCanvas.z(key)), PartCanvas.y(key), top ? Math::max : Math::min);
         }
+        long[] columns = endByColumn.keySet().toLongArray();
+        Arrays.sort(columns);
         List<Spot> spots = new ArrayList<>();
-        endByColumn.entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(entry -> {
-            int x = PartCanvas.x(entry.getKey());
-            int z = PartCanvas.z(entry.getKey());
-            int y = entry.getValue() + (top ? 1 : -1);
+        for (long column : columns) {
+            int x = PartCanvas.x(column);
+            int z = PartCanvas.z(column);
+            int y = endByColumn.get(column) + (top ? 1 : -1);
             if (!painted.containsKey(PartCanvas.key(x, y, z))) {
                 spots.add(new Spot(x, y, z, top ? BlockFace.DOWN : BlockFace.UP));
             }
-        });
+        }
         return spots;
     }
 
     private List<Spot> tips(ProceduralDecoration decoration) {
-        Set<Integer> roles = new HashSet<>();
-        for (String role : decoration.on()) {
-            roles.add(canvas.role(role));
-        }
+        IntOpenHashSet roles = roles(decoration);
         List<Spot> spots = new ArrayList<>();
         for (PartCanvas.Tip tip : canvas.tips()) {
             if (!roles.isEmpty() && !roles.contains(tip.role())) {
@@ -283,7 +290,7 @@ final class Decorator {
     private List<Spot> ground(double radius) {
         if (radius > PackLimits.MAX_PROCEDURAL_GROUND_RADIUS) throw new IllegalArgumentException("Ground decoration radius too large");
         int reach = (int) Math.ceil(radius);
-        Set<Long> nearby = new TreeSet<>();
+        LongOpenHashSet nearby = new LongOpenHashSet();
         for (long foot : footprint()) {
             canvas.sample((2L * reach + 1) * (2L * reach + 1));
             int footX = PartCanvas.x(foot);
@@ -296,8 +303,10 @@ final class Decorator {
                 }
             }
         }
+        long[] sorted = nearby.toLongArray();
+        Arrays.sort(sorted);
         List<Spot> spots = new ArrayList<>();
-        for (long key : nearby) {
+        for (long key : sorted) {
             int x = PartCanvas.x(key);
             int z = PartCanvas.z(key);
             if (!painted.containsKey(key) && !painted.containsKey(PartCanvas.key(x, groundY + 1, z))) {
@@ -308,17 +317,15 @@ final class Decorator {
     }
 
     /** The columns where the object meets the ground, or its origin if it does not reach the ground. */
-    private Set<Long> footprint() {
-        Set<Long> footprint = new TreeSet<>();
-        for (long key : painted.keySet()) {
+    private long[] footprint() {
+        LongArrayList footprint = new LongArrayList();
+        for (LongIterator keys = painted.keySet().iterator(); keys.hasNext(); ) {
+            long key = keys.nextLong();
             if (PartCanvas.y(key) == groundY) {
-                footprint.add(PartCanvas.key(PartCanvas.x(key), groundY, PartCanvas.z(key)));
+                footprint.add(key);
             }
         }
-        if (footprint.isEmpty()) {
-            footprint.add(PartCanvas.key(0, groundY, 0));
-        }
-        return footprint;
+        return footprint.isEmpty() ? new long[]{PartCanvas.key(0, groundY, 0)} : footprint.toLongArray();
     }
 
     private static BlockFace supportToward(int dx, int dy, int dz) {

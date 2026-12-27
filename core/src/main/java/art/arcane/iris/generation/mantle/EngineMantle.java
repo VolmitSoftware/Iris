@@ -32,7 +32,6 @@ import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.hydrology.cave.HydrologyCaveStorage;
 import art.arcane.iris.pack.value.IrisPosition;
 import art.arcane.iris.generation.block.BoundBlockState;
-import art.arcane.iris.world.storage.matter.CoveredObjects;
 import art.arcane.iris.world.storage.matter.PreObjectMatterCell;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.documentation.BlockCoordinates;
@@ -68,10 +67,7 @@ public interface EngineMantle extends MatterGenerator {
 
     int getRealRadius();
 
-    /**
-     * How many chunks around one have to be generated before what it stores may go. Structures reach farther than this;
-     * {@link #isAwaited} holds the chunks a start still has to build in.
-     */
+    /** How many chunks around one have to be generated before what it stores may go. */
     int getCoverRadius();
 
     /** How far around a chunk that is generated the structures have to be known, in chunks. */
@@ -293,16 +289,6 @@ public interface EngineMantle extends MatterGenerator {
 
     MantleObjectComponent getObjectComponent();
 
-    /** Whether a component that reaches past the cover radius still has to read or write what the chunk stores. */
-    default boolean isAwaited(int x, int z) {
-        for (MantleComponent component : getRegisteredComponents().values()) {
-            if (shouldGenerateComponent(component) && component.awaits(x, z)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     default boolean isCovered(int x, int z) {
         int s = getCoverRadius();
 
@@ -316,7 +302,7 @@ public interface EngineMantle extends MatterGenerator {
             }
         }
 
-        return !isAwaited(x, z);
+        return true;
     }
 
     default boolean cleanupChunk(int x, int z) {
@@ -389,7 +375,6 @@ public interface EngineMantle extends MatterGenerator {
             MantleSliceRetention.deleteUnlessRetained(chunk, TreeBlockMaterial.class);
         }
         chunk.deleteSlices(PreObjectMatterCell.class);
-        chunk.deleteSlices(CoveredObjects.class);
         chunk.trimSlices();
     }
 

@@ -120,6 +120,7 @@ final class DungeonPlanner {
         LayoutBox space = space(map);
         draft.draw(new DungeonDrawing(set, map, dig.surface(), dig.top() != null, mouths, context.seed() + DRAW_SALT), space.columns(),
                 context.x(), 0, context.z(), space.minY(), space.maxY(), context.style(), rng.nextLong());
+        map.rooms().stream().filter(DungeonRoom::isEnd).findFirst().ifPresent(end -> draft.leadsTo(end.box().columns(), end.floor() + 1));
         for (DungeonMap.Standing object : map.standing()) {
             draft.place(object.option().key(), object.option().size(), object.x(), object.y(), object.z(), object.front(), context.style(), rng.nextLong());
         }

@@ -4,6 +4,7 @@ import art.arcane.iris.generation.runtime.ThreadSlots;
 import art.arcane.iris.generation.cache.ConcurrentClockCache;
 import art.arcane.iris.generation.cache.HeapBytes;
 import art.arcane.iris.generation.memory.CacheMeter;
+import art.arcane.iris.generation.memory.ChunksInFlight;
 import art.arcane.iris.generation.memory.ClockCacheParticipant;
 import art.arcane.iris.generation.memory.MemoryBudget;
 import art.arcane.iris.generation.runtime.PackRuntime;
@@ -11,6 +12,8 @@ import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.noise.IrisGeneratorStyle;
 import art.arcane.volmlib.util.noise.CNG;
 import art.arcane.volmlib.util.math.RNG;
+import it.unimi.dsi.fastutil.longs.LongIterator;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 
 import java.util.Arrays;
 import java.util.IdentityHashMap;
@@ -71,6 +74,42 @@ public final class Terrain3DRuntime {
 
     public boolean requiresBaseHeight(int x, int z) {
         return !active() || columns.get(x, z) == null;
+    }
+
+    /** Builds the anchors that some columns need, which asks for their heights together. */
+    public void prepare(int[] xs, int[] zs, int from, int to) {
+        if (!active()) {
+            return;
+        }
+        LongOpenHashSet missing = new LongOpenHashSet();
+        for (int index = from; index < to; index++) {
+            if (columns.get(xs[index], zs[index]) != null) {
+                continue;
+            }
+            int gridX = Math.floorDiv(xs[index], STEP) * STEP;
+            int gridZ = Math.floorDiv(zs[index], STEP) * STEP;
+            int lastX = xs[index] == gridX ? gridX : gridX + STEP;
+            int lastZ = zs[index] == gridZ ? gridZ : gridZ + STEP;
+            for (int x = gridX; x <= lastX; x += STEP) {
+                for (int z = gridZ; z <= lastZ; z += STEP) {
+                    if (anchors.get(x, z) == null) {
+                        missing.add(pack(x, z));
+                    }
+                }
+            }
+        }
+        if (missing.isEmpty()) {
+            return;
+        }
+        int[] anchorXs = new int[missing.size()];
+        int[] anchorZs = new int[missing.size()];
+        int count = 0;
+        for (LongIterator places = missing.iterator(); places.hasNext(); count++) {
+            long place = places.nextLong();
+            anchorXs[count] = (int) (place >> 32);
+            anchorZs[count] = (int) place;
+        }
+        createAnchors(anchorXs, anchorZs);
     }
 
     public double height(int x, int z) {
@@ -228,32 +267,71 @@ public final class Terrain3DRuntime {
             anchors.meter.hit();
             return cached;
         }
-        long started = System.nanoTime();
-        Anchor created = createAnchor(x, z);
-        anchors.meter.miss(System.nanoTime() - started);
-        return anchors.putIfAbsent(x, z, created);
+        return createAnchors(new int[]{x}, new int[]{z})[0];
     }
 
-    private Anchor createAnchor(int x, int z) {
-        IrisBiome biome = sources.biomes().sample(x, z);
-        CompiledProfile profile = profile(biome == null ? null : biome.getTerrain3D());
-        if (profile == DISABLED) {
-            return new Anchor(x, z, profile, 0D, 0D);
+    private Anchor[] createAnchors(int[] xs, int[] zs) {
+        long started = System.nanoTime();
+        int count = xs.length;
+        Anchor[] created = new Anchor[count];
+        double[] heights = new double[count];
+        sources.heights().sample(xs, zs, count, heights);
+        CompiledProfile[] profiles = new CompiledProfile[count];
+        double[] strengths = new double[count];
+        int[] sloped = new int[count];
+        int slopes = 0;
+        for (int index = 0; index < count; index++) {
+            IrisBiome biome = sources.biomes().sample(xs[index], zs[index]);
+            CompiledProfile profile = profile(biome == null ? null : biome.getTerrain3D());
+            profiles[index] = profile;
+            if (profile == DISABLED) {
+                heights[index] = 0D;
+                continue;
+            }
+            double height = finite(heights[index], xs[index], zs[index]);
+            strengths[index] = smooth((height - options.fluidHeight() - profile.fluidClearance) / profile.fluidFade);
+            if (strengths[index] > 0D && profile.minimumSlope > 0D) {
+                sloped[slopes++] = index;
+            }
         }
-        double height = baseHeight(x, z);
-        double elevationStrength = smooth((height - options.fluidHeight() - profile.fluidClearance)
-                / profile.fluidFade);
-        if (elevationStrength <= 0D) {
-            return new Anchor(x, z, profile, height, 0D);
+        double[] east = rises(xs, zs, heights, sloped, slopes, STEP, 0);
+        int gentle = 0;
+        // Where the ground is steep enough to the east alone, the south changes nothing.
+        for (int position = 0; position < slopes; position++) {
+            CompiledProfile profile = profiles[sloped[position]];
+            if (!((Math.abs(east[position]) - profile.minimumSlope) / profile.slopeFade >= 1D)) {
+                east[gentle] = east[position];
+                sloped[gentle++] = sloped[position];
+            }
         }
-        double slopeStrength = 1D;
-        if (profile.minimumSlope > 0D) {
-            double east = (baseHeight(x + STEP, z) - height) / STEP;
-            double south = (baseHeight(x, z + STEP) - height) / STEP;
-            double slope = StrictMath.sqrt(east * east + south * south);
-            slopeStrength = smooth((slope - profile.minimumSlope) / profile.slopeFade);
+        double[] south = rises(xs, zs, heights, sloped, gentle, 0, STEP);
+        for (int position = 0; position < gentle; position++) {
+            CompiledProfile profile = profiles[sloped[position]];
+            double slope = StrictMath.sqrt(east[position] * east[position] + south[position] * south[position]);
+            strengths[sloped[position]] *= smooth((slope - profile.minimumSlope) / profile.slopeFade);
         }
-        return new Anchor(x, z, profile, height, elevationStrength * slopeStrength);
+        for (int index = 0; index < count; index++) {
+            created[index] = anchors.putIfAbsent(xs[index], zs[index],
+                    new Anchor(xs[index], zs[index], profiles[index], heights[index], strengths[index]));
+        }
+        anchors.meter.misses(count, System.nanoTime() - started);
+        return created;
+    }
+
+    /** How much the ground rises per block from some anchors to the next one over. */
+    private double[] rises(int[] xs, int[] zs, double[] heights, int[] sloped, int count, int stepX, int stepZ) {
+        int[] besideX = new int[count];
+        int[] besideZ = new int[count];
+        for (int position = 0; position < count; position++) {
+            besideX[position] = xs[sloped[position]] + stepX;
+            besideZ[position] = zs[sloped[position]] + stepZ;
+        }
+        double[] rises = new double[count];
+        sources.heights().sample(besideX, besideZ, count, rises);
+        for (int position = 0; position < count; position++) {
+            rises[position] = (finite(rises[position], besideX[position], besideZ[position]) - heights[sloped[position]]) / STEP;
+        }
+        return rises;
     }
 
     private CompiledProfile profile(IrisTerrain3D config) {
@@ -303,7 +381,10 @@ public final class Terrain3DRuntime {
     }
 
     private double baseHeight(int x, int z) {
-        double height = sources.heights().sample(x, z);
+        return finite(sources.heights().sample(x, z), x, z);
+    }
+
+    private static double finite(double height, int x, int z) {
         if (!Double.isFinite(height)) {
             throw new IllegalStateException("Nonfinite terrain height at " + x + "," + z);
         }
@@ -354,6 +435,12 @@ public final class Terrain3DRuntime {
     @FunctionalInterface
     public interface BaseHeightSource {
         double sample(int x, int z);
+
+        default void sample(int[] xs, int[] zs, int count, double[] heights) {
+            for (int index = 0; index < count; index++) {
+                heights[index] = sample(xs[index], zs[index]);
+            }
+        }
     }
 
     @FunctionalInterface
@@ -483,7 +570,7 @@ public final class Terrain3DRuntime {
                     }
                 }
                 return bytes;
-            }, blockShell + blockSize * filledCellBytes, meter);
+            }, blockShell + blockSize * filledCellBytes, ChunksInFlight.COUNT, meter);
             budget.register(participant);
         }
 

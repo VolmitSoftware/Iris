@@ -177,6 +177,7 @@
 #   {status}  Texte d’état actuel de l’aperçu.
 #   {structure}  Nom ou identifiant de la structure recherchée.
 #   {structureKey}  Identifiant de registre ou de pack de la structure demandée.
+#   {structures}  Nombre de structures qui n’ont pas pu être replacées.
 #   {summary}  Résultats mis en forme de l’opération terminée.
 #   {suppressed}  Nombre de structures natives remplacées par des placements Iris.
 #   {surface}  Coordonnée Y de la surface utilisée dans la commande de téléportation proposée.
@@ -1194,18 +1195,20 @@ ready_progress = "§6Studio §aPRÊT§7 100%"
 "stage.prepare_world_pack" = "Préparation du pack du monde"
 "stage.install_datapacks" = "Installation des datapacks"
 "stage.create_world" = "Création du monde"
-"stage.apply_world_rules" = "Application des règles du monde"
 "stage.prepare_generator" = "Préparation du générateur"
 "stage.teleport_player" = "Téléportation"
 "stage.finalize_open" = "Finalisation"
-"stage.cleanup" = "Nettoyage"
+
+[iris.runtime.entry]
+plan_structures = "Planification des structures"
+generate_chunks = "Génération de {done} / {total} chunks"
 
 [iris.runtime.world_create]
 teleport_failed = "§eLe monde a été créé, mais la téléportation automatique a échoué. Essayez /iris teleport world={world}"
-"lifecycle.action" = "{bar}§7 §e{percent}%§7 | §f{stage}{detail}§8 {elapsed}"
-"lifecycle.action.failed" = "{bar}§7 §cÉCHEC§7 | §f{stage}{detail}§8 {elapsed}"
+"lifecycle.action" = "{bar}§7 §e{percent}%§7 | §f{stage}§8 {elapsed}"
+"lifecycle.action.failed" = "{bar}§7 §cÉCHEC§7 | §f{stage}§8 {elapsed}"
 "lifecycle.action.ready" = "{bar}§7 §a100%§7 | §aMonde prêt§8 {elapsed}"
-"lifecycle.console" = "§6Monde §b{world} {bar} §e{percent}%§7 {stage}{detail}§8 ({elapsed})"
+"lifecycle.console" = "§6Monde §b{world} {bar} §e{percent}%§7 {stage}§8 ({elapsed})"
 "lifecycle.console.failed" = "§6Monde §b{world}§7 | §céchec de la création§8 après {elapsed}"
 "lifecycle.console.ready" = "§6Monde §b{world}§7 | §aprêt§8 en {elapsed}"
 "stage.initializing" = "Initialisation"
@@ -1214,7 +1217,7 @@ teleport_failed = "§eLe monde a été créé, mais la téléportation automatiq
 "stage.prepare_world_pack" = "Préparation du pack du monde"
 "stage.install_datapacks" = "Installation des datapacks"
 "stage.prepare_generator" = "Préparation du générateur"
-"stage.create_world" = "Génération du point d'apparition"
+"stage.create_world" = "Création du monde"
 "stage.register_world" = "Enregistrement du monde"
 "stage.teleport_player" = "Entrée dans le monde"
 "stage.pregenerate" = "Prégénération"
@@ -1246,6 +1249,7 @@ progress = "§eRemplacement de {world} : {stage} ({elapsed}s écoulées)"
 "regen.failed" = "Échec de la régénération"
 "regen.radius" = "Rayon de 0 à 64 chunks"
 "regen.counts" = "{applied}/{total} régénérés, {skipped} ignorés"
+"regen.structures" = ", structures non placées : {structures}"
 "title.delete" = "Supprimer"
 "title.golden_hash" = "GoldenHash"
 "stage.preparing" = "Préparation"

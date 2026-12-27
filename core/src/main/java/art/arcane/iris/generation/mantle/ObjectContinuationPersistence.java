@@ -33,19 +33,19 @@ public final class ObjectContinuationPersistence {
             MantleChunk<Matter> chunk = mantle.useChunk(destination.x(), destination.z());
             try {
                 synchronized (chunk) {
-                    if (chunk.isFlagged(MantleFlag.REAL)) {
+                    if (!lacks(chunk, key)) {
                         continue;
                     }
-                    Matter section = chunk.getOrCreate(0);
-                    ObjectContinuationBundle bundle = section.hasSlice(ObjectContinuationBundle.class)
-                            ? section.<ObjectContinuationBundle>getSlice(ObjectContinuationBundle.class).get(0, 0, 0) : null;
-                    if (contains(bundle, key)) {
-                        continue;
+                }
+                // Drawn without the lock: that can take long, and others write the chunk meanwhile.
+                ObjectContinuationBundle.Fragment fragment = new ObjectContinuationBundle.Fragment(
+                        key, bounds, touched, ObjectContinuationBundle.encode(entry.getValue().get()));
+                synchronized (chunk) {
+                    if (lacks(chunk, key)) {
+                        ObjectContinuationBundle bundle = bundle(chunk);
+                        chunk.getOrCreate(0).slice(ObjectContinuationBundle.class).set(0, 0, 0,
+                                bundle == null ? new ObjectContinuationBundle(List.of(fragment)) : bundle.with(fragment));
                     }
-                    ObjectContinuationBundle.Fragment fragment = new ObjectContinuationBundle.Fragment(
-                            key, bounds, touched, ObjectContinuationBundle.encode(entry.getValue().get()));
-                    section.slice(ObjectContinuationBundle.class).set(0, 0, 0,
-                            bundle == null ? new ObjectContinuationBundle(List.of(fragment)) : bundle.with(fragment));
                 }
             } finally {
                 chunk.release();
@@ -160,15 +160,17 @@ public final class ObjectContinuationPersistence {
         }
     }
 
-    private static boolean contains(ObjectContinuationBundle bundle, ObjectContinuationBundle.PlacementKey key) {
-        if (bundle == null) {
+    /** Whether the chunk is still to be generated and has nothing of the placement yet. */
+    private static boolean lacks(MantleChunk<Matter> chunk, ObjectContinuationBundle.PlacementKey key) {
+        if (chunk.isFlagged(MantleFlag.REAL)) {
             return false;
         }
-        for (ObjectContinuationBundle.Fragment fragment : bundle.fragments()) {
-            if (fragment.key().equals(key)) {
-                return true;
-            }
-        }
-        return false;
+        ObjectContinuationBundle bundle = bundle(chunk);
+        return bundle == null || bundle.fragments().stream().noneMatch(fragment -> fragment.key().equals(key));
+    }
+
+    private static ObjectContinuationBundle bundle(MantleChunk<Matter> chunk) {
+        Matter section = chunk.getOrCreate(0);
+        return section.hasSlice(ObjectContinuationBundle.class) ? section.<ObjectContinuationBundle>getSlice(ObjectContinuationBundle.class).get(0, 0, 0) : null;
     }
 }

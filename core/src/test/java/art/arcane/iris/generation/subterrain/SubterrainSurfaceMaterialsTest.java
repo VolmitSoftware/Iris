@@ -85,7 +85,7 @@ public class SubterrainSurfaceMaterialsTest {
                 SubterrainPosition anchor = fixture.plan.anchor();
                 SubterrainCell occupied = fixture.cell(anchor);
                 assertTrue(occupied.occupied());
-                assertSame(SubterrainRasterizer.state(occupied), fixture.materials.state(anchor.x(), anchor.y(), anchor.z(), occupied));
+                assertSame(fixture.planner.state(occupied), fixture.materials.state(anchor.x(), anchor.y(), anchor.z(), occupied));
             }
         }
     }

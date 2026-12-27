@@ -90,8 +90,8 @@ public final class CaveCeilingMask {
         return lowest;
     }
 
-    /** Highest y a water cave may open around a chunk. Its own river does not hold it down where the river has come down to the mouth. */
-    static int[] waterCaveTops(int chunkX, int chunkZ, int shell, long ownRiver, int mouthLevel, ChunkRasters rasters) {
+    /** Highest y a water cave may open around a chunk. */
+    static int[] waterCaveTops(int chunkX, int chunkZ, int shell, ChunkRasters rasters) {
         int span = CHUNK + 2 * shell;
         int field = span + 2 * CONTAINMENT;
         int[] ceilings = new int[field * field];
@@ -106,8 +106,7 @@ public final class CaveCeilingMask {
                 if (around[slot] == null) {
                     around[slot] = ready(rasters.raster(x >> 4, z >> 4), x >> 4, z >> 4);
                 }
-                boolean own = ownRiver != 0L && around[slot].featureId(x & 15, z & 15) == ownRiver && around[slot].waterHead(x & 15, z & 15) <= mouthLevel;
-                int ceiling = own ? UNMASKED : around[slot].caveCeiling(x & 15, z & 15);
+                int ceiling = around[slot].caveCeiling(x & 15, z & 15);
                 ceilings[fz * field + fx] = ceiling == UNMASKED ? UNMASKED : ceiling - ROOF;
             }
         }

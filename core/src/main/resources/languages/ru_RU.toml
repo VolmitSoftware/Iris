@@ -182,6 +182,7 @@
 #   {status}  Текущий текст состояния предварительного просмотра.
 #   {structure}  Имя или идентификатор искомой структуры.
 #   {structureKey}  Идентификатор реестра или пака запрошенной структуры.
+#   {structures}  Число структур, которые не удалось разместить снова.
 #   {summary}  Оформленные результаты завершённой операции.
 #   {suppressed}  Число нативных структур, заменённых размещениями Iris.
 #   {surface}  Координата Y поверхности в предложенной команде телепортации.
@@ -1199,18 +1200,20 @@ ready_progress = "§6Studio §aГОТОВО§7 100%"
 "stage.prepare_world_pack" = "Подготовка пакета мира"
 "stage.install_datapacks" = "Установка пакетов данных"
 "stage.create_world" = "Создание мира"
-"stage.apply_world_rules" = "Применение правил мира"
 "stage.prepare_generator" = "Подготовка генератора"
 "stage.teleport_player" = "Телепортация"
 "stage.finalize_open" = "Завершение"
-"stage.cleanup" = "Очистка"
+
+[iris.runtime.entry]
+plan_structures = "Планирование структур"
+generate_chunks = "Генерация {done} / {total} чанков"
 
 [iris.runtime.world_create]
 teleport_failed = "§eМир создан, но автоматическая телепортация не удалась. Попробуйте /iris teleport world={world}"
-"lifecycle.action" = "{bar}§7 §e{percent}%§7 | §f{stage}{detail}§8 {elapsed}"
-"lifecycle.action.failed" = "{bar}§7 §cОШИБКА§7 | §f{stage}{detail}§8 {elapsed}"
+"lifecycle.action" = "{bar}§7 §e{percent}%§7 | §f{stage}§8 {elapsed}"
+"lifecycle.action.failed" = "{bar}§7 §cОШИБКА§7 | §f{stage}§8 {elapsed}"
 "lifecycle.action.ready" = "{bar}§7 §a100%§7 | §aМир готов§8 {elapsed}"
-"lifecycle.console" = "§6Мир §b{world} {bar} §e{percent}%§7 {stage}{detail}§8 ({elapsed})"
+"lifecycle.console" = "§6Мир §b{world} {bar} §e{percent}%§7 {stage}§8 ({elapsed})"
 "lifecycle.console.failed" = "§6Мир §b{world}§7 | §cсоздание не удалось§8 через {elapsed}"
 "lifecycle.console.ready" = "§6Мир §b{world}§7 | §aготов§8 за {elapsed}"
 "stage.initializing" = "Инициализация"
@@ -1219,7 +1222,7 @@ teleport_failed = "§eМир создан, но автоматическая т�
 "stage.prepare_world_pack" = "Подготовка пакета мира"
 "stage.install_datapacks" = "Установка пакетов данных"
 "stage.prepare_generator" = "Подготовка генератора"
-"stage.create_world" = "Генерация точки спавна"
+"stage.create_world" = "Создание мира"
 "stage.register_world" = "Регистрация мира"
 "stage.teleport_player" = "Вход в мир"
 "stage.pregenerate" = "Прегенерация"
@@ -1251,6 +1254,7 @@ progress = "§eЗамена {world}: {stage} (прошло {elapsed}с)"
 "regen.failed" = "Ошибка регенерации"
 "regen.radius" = "Радиус от 0 до 64 чанков"
 "regen.counts" = "Обновлено {applied}/{total}, пропущено {skipped}"
+"regen.structures" = ", не размещено структур: {structures}"
 "title.delete" = "Удаление"
 "title.golden_hash" = "GoldenHash"
 "stage.preparing" = "Подготовка"

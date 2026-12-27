@@ -27,6 +27,12 @@
         "pattern": "sulfurAndDripstoneTipsReceivePostLoadUpdates",
         "replacement": "dripstoneTipsReceivePostLoadUpdates"
       }
+    ],
+    "art/arcane/volmlib/nativelib/minecraft26_2/modded/NativeRegenerationRegionTest.java": [
+      {
+        "pattern": "\\.markPosForPostProcessing\\(",
+        "replacement": ".markPosForPostprocessing("
+      }
     ]
   }
 }

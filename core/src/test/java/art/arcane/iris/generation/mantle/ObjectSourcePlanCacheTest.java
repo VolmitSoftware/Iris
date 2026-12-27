@@ -2,10 +2,14 @@ package art.arcane.iris.generation.mantle;
 
 import art.arcane.iris.generation.memory.MemoryBudget;
 import art.arcane.volmlib.util.cache.CacheKey;
+import art.arcane.volmlib.util.mantle.runtime.Mantle;
+import art.arcane.volmlib.util.matter.Matter;
 import org.junit.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -19,6 +23,8 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 public class ObjectSourcePlanCacheTest {
     @Test
@@ -375,6 +381,53 @@ public class ObjectSourcePlanCacheTest {
         ObjectSourcePlanCache cache = limited(4096L);
         cache.clear();
         assertEquals(4096L, cache.stats().limitBytes());
+    }
+
+    @Test
+    public void sourcesThatDoNotReachTheChunkAreNeverPlanned() {
+        ObjectSourcePlanCache cache = limited(1024L * 1024L);
+        Set<String> planned = new TreeSet<>();
+        MantleWriter writer = writer();
+        // One chunk that reaches its neighbours, one that reaches two chunks away, one that places nothing. The others keep to themselves.
+        ObjectSourcePlanCache.ChunksReached reaches = (x, z) -> z != 0 ? 0 : switch (x) {
+            case 1 -> 1;
+            case 2 -> 2;
+            case -1 -> ObjectSourcePlanCache.NOWHERE;
+            default -> 0;
+        };
+
+        cache.write(writer, 0, 0, 48, reaches, false, (placer, x, z) -> planned.add(x + "," + z));
+        assertEquals(Set.of("0,0", "1,0", "2,0"), planned);
+        assertEquals(3L, cache.stats().lookups());
+
+        cache.write(writer, -1, 0, 48, reaches, false, (placer, x, z) -> planned.add(x + "," + z));
+        assertEquals("nothing reaches it", 3, planned.size());
+    }
+
+    @Test
+    public void aPlanIsDroppedOnceEveryChunkItReachesAskedForIt() {
+        ObjectSourcePlanCache cache = limited(1024L * 1024L);
+        MantleWriter writer = writer();
+        ObjectSourcePlanCache.ChunksReached reaches = (x, z) -> x == 0 && z == 0 ? 1 : ObjectSourcePlanCache.NOWHERE;
+        for (int x = -3; x <= 3; x++) {
+            for (int z = -3; z <= 3; z++) {
+                cache.write(writer, x, z, 48, reaches, false, (placer, sourceX, sourceZ) -> { });
+            }
+        }
+
+        assertEquals(1L, cache.stats().builds());
+        assertEquals(9L, cache.stats().lookups());
+        assertEquals(1L, cache.stats().retired());
+        assertEquals(0L, cache.estimatedSize());
+    }
+
+    @SuppressWarnings("unchecked")
+    private static MantleWriter writer() {
+        MantleWriter writer = mock(MantleWriter.class);
+        Mantle<Matter> mantle = mock(Mantle.class);
+        when(mantle.getWorldHeight()).thenReturn(64);
+        when(writer.getMantle()).thenReturn(mantle);
+        return writer;
     }
 
     static ObjectSourcePlanCache limited(long bytes) {

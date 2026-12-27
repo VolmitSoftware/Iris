@@ -3,6 +3,7 @@ package art.arcane.iris.generation.bake;
 import art.arcane.iris.generation.memory.CacheMeter;
 import art.arcane.iris.generation.memory.MemoryBudget;
 import art.arcane.iris.generation.stream.ProvisionalSampling;
+import art.arcane.volmlib.util.stream.ProceduralStream;
 import org.junit.Test;
 
 import static org.junit.Assert.assertArrayEquals;
@@ -67,6 +68,64 @@ public class ChunkBakeCacheTest {
         assertNotSame(before, after);
         assertEquals(before[17], after[17], 0D);
         assertNotSame(remembered, cache.planeIfPresent(BakePlane.BASE_HEIGHT, 3, -5));
+    }
+
+    @Test
+    public void passingColumnsAreKeptByTheThreadAndFillNoPlane() {
+        ChunkBakeCache cache = budgeted(new ConstantSource());
+        int[] lookups = new int[1];
+        ProceduralStream<String> scalar = ProceduralStream.of((x, z) -> {
+            lookups[0]++;
+            return x + " " + z;
+        }, (ProceduralStream<String>) null);
+
+        assertEquals("70.0 -9.0", cache.passing(BakePlane.REGION, 70, -9, scalar));
+        assertEquals("70.0 -9.0", cache.passing(BakePlane.REGION, 70, -9, scalar));
+        assertEquals("-9.0 70.0", cache.passing(BakePlane.REGION, -9, 70, scalar));
+        assertEquals("70.0 -9.0", cache.passing(BakePlane.BASE_BIOME, 70, -9, scalar));
+        assertEquals(3, lookups[0]);
+        assertNull(cache.planeIfPresent(BakePlane.REGION, 4, -1));
+
+        cache.clear();
+        cache.passing(BakePlane.REGION, 70, -9, scalar);
+        assertEquals(4, lookups[0]);
+    }
+
+    @Test
+    public void provisionalPassingColumnsAreAskedAgain() {
+        ChunkBakeCache cache = budgeted(new ConstantSource());
+        int[] lookups = new int[1];
+        ProceduralStream<Integer> scalar = ProceduralStream.of((x, z) -> {
+            ProvisionalSampling.mark();
+            return ++lookups[0];
+        }, (ProceduralStream<Integer>) null);
+
+        assertEquals(1, cache.passing(BakePlane.REGION, 1, 2, scalar));
+        assertEquals(2, cache.passing(BakePlane.REGION, 1, 2, scalar));
+    }
+
+    @Test
+    public void aThreadKeepsThePlanesAroundItWhenTheBudgetDropsThem() throws InterruptedException {
+        RecordingSource source = new RecordingSource();
+        ChunkBakeCache cache = budgeted(source);
+        cache.complete(BakePlane.NATURAL_HEIGHT, 0, 0);
+        cache.complete(BakePlane.NATURAL_HEIGHT, 1, 0);
+        cache.participant().limit(0L);
+        Thread elsewhere = new Thread(() -> {
+            for (int chunk = 100; chunk < 164; chunk++) {
+                cache.complete(BakePlane.NATURAL_HEIGHT, chunk, chunk);
+            }
+        });
+        elsewhere.start();
+        elsewhere.join();
+        int calls = source.calls;
+
+        cache.complete(BakePlane.NATURAL_HEIGHT, 0, 0);
+        cache.complete(BakePlane.NATURAL_HEIGHT, 1, 0);
+        cache.complete(BakePlane.HEIGHT, 0, 0);
+
+        assertEquals(calls + 1, source.calls);
+        assertNotNull(cache.readyPlane(BakePlane.NATURAL_HEIGHT, 0, 0, 3));
     }
 
     @Test

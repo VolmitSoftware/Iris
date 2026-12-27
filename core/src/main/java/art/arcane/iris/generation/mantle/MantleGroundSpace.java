@@ -22,7 +22,6 @@ import art.arcane.iris.generation.block.B;
 import art.arcane.iris.generation.decoration.tree.TreeBlockMaterial;
 import art.arcane.iris.structure.layout.GroundFinish;
 import art.arcane.iris.structure.layout.GroundSpace;
-import art.arcane.iris.world.storage.matter.CoveredObjects;
 import art.arcane.iris.world.storage.matter.TileWrapper;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.matter.MatterCavern;
@@ -84,7 +83,6 @@ record MantleGroundSpace(MantleWriter writer, int minHeight) implements GroundSp
     static void removeObjectBlock(MantleWriter writer, int x, int y, int z) {
         writer.clearBlock(x, y, z);
         writer.clearData(x, y, z, String.class);
-        writer.clearData(x, y, z, CoveredObjects.class);
         writer.clearData(x, y, z, TreeBlockMaterial.class);
         writer.clearData(x, y, z, TileWrapper.class);
         writer.clearData(x, y, z, MatterStructurePOI.class);

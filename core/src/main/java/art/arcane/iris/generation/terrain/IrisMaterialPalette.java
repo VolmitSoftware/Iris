@@ -37,12 +37,9 @@ import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.noise.CNG;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.math.RNG;
-import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Data;
-import lombok.Getter;
 import lombok.NoArgsConstructor;
-import lombok.Setter;
 import lombok.experimental.Accessors;
 
 import java.util.Optional;
@@ -57,9 +54,6 @@ public class IrisMaterialPalette implements StructurePalette {
     private static final int LAYER_GENERATOR_SALT = -23_498_896;
 
     private final transient AtomicCache<KList<NativeBlockState>> blockData = new AtomicCache<>();
-    @Getter(AccessLevel.NONE)
-    @Setter(AccessLevel.NONE)
-    private final transient IrisBlockData fallback = new IrisBlockData("STONE");
     @Description("The style of noise")
     private IrisGeneratorStyle style = NoiseStyle.STATIC.style();
     @MinNumber(0.0001)
@@ -68,10 +62,10 @@ public class IrisMaterialPalette implements StructurePalette {
     @Required
     @ArrayType(min = 1, type = IrisBlockData.class)
     @Description("The palette of blocks to be used in this layer")
-    private KList<IrisBlockData> palette = new KList<IrisBlockData>().qadd(fallback);
+    private KList<IrisBlockData> palette = new UnsetPalette();
 
     public boolean isFallbackPalette() {
-        return palette != null && palette.size() == 1 && palette.get(0) == fallback;
+        return palette instanceof UnsetPalette unset && unset.size() == 1 && unset.get(0) == unset.stone;
     }
 
     public NativeBlockState get(RNG rng, double x, double y, double z, PackRuntime runtime) {
@@ -150,5 +144,16 @@ public class IrisMaterialPalette implements StructurePalette {
     public IrisMaterialPalette zero() {
         palette.clear();
         return this;
+    }
+
+    /**
+     * What a palette holds until a pack names its blocks. The stone goes away with it.
+     */
+    private static final class UnsetPalette extends KList<IrisBlockData> {
+        private final transient IrisBlockData stone = new IrisBlockData("STONE");
+
+        private UnsetPalette() {
+            add(stone);
+        }
     }
 }

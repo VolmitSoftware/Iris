@@ -78,6 +78,37 @@ public class IrisSeaDecoratorBoundsTest {
     }
 
     @Test
+    public void airInTheFloorPaletteLeavesTheWater() {
+        Fixture fixture = new Fixture(8, false);
+        NativeBlockState water = mock(NativeBlockState.class);
+        fixture.output.set(0, 3, 0, water);
+        when(fixture.decorator.isForcePlace()).thenReturn(true);
+        when(fixture.body.isAir()).thenReturn(true);
+
+        fixture.decorate(3, 8);
+
+        assertSame(water, fixture.output.get(0, 3, 0));
+    }
+
+    @Test
+    public void airInsideAFloorStackLeavesTheWater() {
+        Fixture fixture = new Fixture(8, false);
+        fixture.stacking(100, 30);
+        NativeBlockState water = mock(NativeBlockState.class);
+        for (int y = 3; y < 8; y++) {
+            fixture.output.set(0, y, 0, water);
+        }
+        when(fixture.body.isAir()).thenReturn(true);
+
+        fixture.decorate(3, 8);
+
+        for (int y = 3; y < 7; y++) {
+            assertSame(water, fixture.output.get(0, y, 0));
+        }
+        assertSame(fixture.top, fixture.output.get(0, 7, 0));
+    }
+
+    @Test
     public void surfaceStackUsesTheShorterOutputHeight() {
         Fixture fixture = new Fixture(8, true);
         when(fixture.engine.getHeight()).thenReturn(64);

@@ -9,6 +9,7 @@ import art.arcane.iris.generation.runtime.DimensionStackLayout;
 import art.arcane.volmlib.util.stream.ProceduralStream;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.GenerationFailures;
+import art.arcane.iris.generation.runtime.SubterrainChunkCells;
 import art.arcane.iris.structure.placement.IrisStructureLocator;
 import art.arcane.iris.structure.placement.StructurePlacementMarker;
 import art.arcane.iris.structure.placement.StructurePlacementScope;
@@ -23,13 +24,12 @@ import art.arcane.iris.generation.hydrology.underground.WaterCave;
 import art.arcane.iris.generation.hydrology.water.HydrologyTier;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.terrain.IrisRegion;
-import art.arcane.iris.generation.terrain.IrisDimension;
-import art.arcane.iris.generation.subterrain.SubterrainCell;
-import art.arcane.iris.generation.subterrain.SubterrainPlanner;
+import art.arcane.iris.generation.terrain.HeightBand;
 import art.arcane.iris.generation.terrain.IrisDimensionCarvingResolver;
 import art.arcane.iris.structure.placement.IrisStructurePlacement;
 import art.arcane.volmlib.util.mantle.flag.ReservedFlag;
 import art.arcane.volmlib.util.mantle.runtime.Mantle;
+import art.arcane.volmlib.util.mantle.runtime.MantleChunk;
 import art.arcane.volmlib.util.matter.Matter;
 import art.arcane.volmlib.util.matter.MatterCavern;
 import art.arcane.volmlib.util.matter.MatterStructurePOI;
@@ -38,7 +38,6 @@ import java.util.ArrayDeque;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -194,8 +193,8 @@ public final class GenerationSemanticCapture {
     private static void captureCaveMouths(HydrologyRuntime runtime, int chunkX, int chunkZ, int minimumY, ChunkGenerationSemantics.Builder semantics) {
         for (WaterCave cave : runtime.waterCaves(chunkX, chunkZ, 0)) {
             if (cave.mouthX() >> 4 == chunkX && cave.mouthZ() >> 4 == chunkZ) {
-                semantics.addRiverFeature(cave.kind().feature().key(), cave.kind().feature(), cave.id(), cave.mouthX(),
-                        Math.addExact(cave.mouthLevel(), minimumY), cave.mouthZ());
+                semantics.addRiverFeature(HydrologyFeatureType.GROTTO.key(), HydrologyFeatureType.GROTTO, cave.id(), cave.mouthX(),
+                        Math.addExact(cave.level(), minimumY), cave.mouthZ());
             }
         }
     }
@@ -219,28 +218,30 @@ public final class GenerationSemanticCapture {
             NativeBlockPositionPredicate caveSpace,
             boolean scoped
     ) {
-        Mantle<Matter> mantle = engine.getMantle().getMantle();
+        MantleChunk<Matter> chunk = engine.getMantle().getMantle().useChunk(chunkX, chunkZ);
+        try {
+            captureCells(engine, new ChunkCells(chunk), chunkX, chunkZ, semantics, caveSpace, scoped);
+        } finally {
+            chunk.release();
+        }
+    }
+
+    private static void captureCells(
+            Engine engine,
+            ChunkCells cells,
+            int chunkX,
+            int chunkZ,
+            ChunkGenerationSemantics.Builder semantics,
+            NativeBlockPositionPredicate caveSpace,
+            boolean scoped
+    ) {
         int minimumX = Math.multiplyExact(chunkX, CHUNK_SIZE);
         int minimumZ = Math.multiplyExact(chunkZ, CHUNK_SIZE);
-        CavePositions resolvedCaves = new CavePositions();
-        CaveBiomes caveBiomes = new CaveBiomes(engine, scoped);
-        mantle.iterateChunk(chunkX, chunkZ, MatterCavern.class, (localX, y, localZ, cavern) -> {
-            if (!caveSpace.test(localX, y, localZ)) {
-                return;
-            }
-            captureCave(
-                    caveBiomes,
-                    semantics,
-                    resolvedCaves,
-                    minimumX + localX,
-                    y,
-                    minimumZ + localZ,
-                    cavern == null ? null : cavern.getCustomBiome()
-            );
-        });
+        CaveBiomes caveBiomes = new CaveBiomes(engine, chunkX, chunkZ, semantics, caveSpace, scoped);
+        cells.forEach(MatterCavern.class, caveBiomes::capture);
         IrisComplex complex = engine.getComplex();
         Map<Integer, String> poolCells = new HashMap<>();
-        mantle.iterateChunk(chunkX, chunkZ, HydrologyCaveCell.class, (localX, y, localZ, cell) -> {
+        cells.forEach(HydrologyCaveCell.class, (localX, y, localZ, cell) -> {
             if (!caveSpace.test(localX, y, localZ)) {
                 return;
             }
@@ -252,15 +253,7 @@ public final class GenerationSemanticCapture {
             if (!hasFullHydrologyWeight(complex, blockX, blockZ)) {
                 return;
             }
-            captureCave(
-                    caveBiomes,
-                    semantics,
-                    resolvedCaves,
-                    blockX,
-                    y,
-                    blockZ,
-                    null
-            );
+            caveBiomes.capture(localX, y, localZ);
             if (cell != null && cell.isWet() && cell.fluidProfileKey() != null && !cell.fluidProfileKey().isBlank()
                     && !HydrologyCaveCell.SEA_FLUID.equals(cell.fluidProfileKey())) {
                 semantics.addRiverProfile(cell.fluidProfileKey());
@@ -269,7 +262,7 @@ public final class GenerationSemanticCapture {
         if (!poolCells.isEmpty()) {
             captureCavePools(poolCells, minimumX, minimumZ, engine.getDimension().getMinHeight(), semantics);
         }
-        mantle.iterateChunk(chunkX, chunkZ, MatterStructurePOI.class, (localX, y, localZ, point) -> {
+        cells.forEach(MatterStructurePOI.class, (localX, y, localZ, point) -> {
             if (point != null) {
                 semantics.addPointOfInterest(new ChunkGenerationSemantics.PointOfInterest(point.getType(),
                         new ChunkGenerationSemantics.BlockPosition(Math.addExact(minimumX, localX), y,
@@ -277,7 +270,7 @@ public final class GenerationSemanticCapture {
             }
         });
         ObjectMarkers objects = new ObjectMarkers(semantics);
-        mantle.iterateChunk(chunkX, chunkZ, String.class, (localX, y, localZ, marker) -> objects.add(marker));
+        cells.forEach(String.class, (localX, y, localZ, marker) -> objects.add(marker));
     }
 
     private static void captureCavePools(Map<Integer, String> cells, int minimumX, int minimumZ, int minimumY,
@@ -351,28 +344,6 @@ public final class GenerationSemanticCapture {
         return displacement == null || displacement.seamWeight(blockX, blockZ) == 1D;
     }
 
-    private static void captureCave(
-            CaveBiomes caveBiomes,
-            ChunkGenerationSemantics.Builder semantics,
-            CavePositions resolvedCaves,
-            int blockX,
-            int y,
-            int blockZ,
-            String explicitBiomeKey
-    ) {
-        if (!resolvedCaves.add((y << 8) | ((blockX & 15) << 4) | (blockZ & 15))) {
-            return;
-        }
-        if (explicitBiomeKey != null && !explicitBiomeKey.isBlank()) {
-            caveBiomes.add(semantics, explicitBiomeKey);
-            return;
-        }
-        IrisBiome caveBiome = caveBiomes.resolve(blockX, y, blockZ);
-        if (caveBiome != null && caveBiome.getLoadKey() != null) {
-            caveBiomes.add(semantics, caveBiome.getLoadKey());
-        }
-    }
-
     private static void captureStructures(
             Engine engine,
             int chunkX,
@@ -431,55 +402,15 @@ public final class GenerationSemanticCapture {
         }
     }
 
-    private static final class SubterrainBiomes {
-        private final Engine engine;
-        private final boolean live;
-        private final SubterrainPlanner planner;
-        private final int minimumY;
-
-        private SubterrainBiomes(Engine engine, boolean live, SubterrainPlanner planner, int minimumY) {
-            this.engine = engine;
-            this.live = live;
-            this.planner = planner;
-            this.minimumY = minimumY;
-        }
-
-        private static SubterrainBiomes of(Engine engine, int minimumY) {
-            if (engine.getClass() != IrisEngine.class) {
-                return new SubterrainBiomes(engine, false, null, 0);
-            }
-            IrisEngine irisEngine = (IrisEngine) engine;
-            if (!irisEngine.hasGenerationRuntimeScope() && irisEngine.getGenerationHistoryRuntimeRouter().isPresent()) {
-                return new SubterrainBiomes(engine, false, null, 0);
-            }
-            IrisComplex complex = engine.getComplex();
-            IrisDimension dimension = engine.getDimension();
-            SubterrainPlanner planner = complex == null || dimension == null || !dimension.allowsSubterrainFeatures()
-                    || dimension.getSubterrainFeatures() == null || dimension.getSubterrainFeatures().isEmpty()
-                    ? null
-                    : complex.getSubterrainPlanner();
-            return new SubterrainBiomes(engine, true, planner, minimumY);
-        }
-
-        private IrisBiome resolve(int x, int y, int z) {
-            if (!live) {
-                return engine.getSubterrainBiome(x, y, z);
-            }
-            if (planner == null) {
-                return null;
-            }
-            SubterrainCell cell = planner.sample(x, y + minimumY, z);
-            if (!cell.occupied() || cell.room().biome().isEmpty()) {
-                return null;
-            }
-            return engine.getSubterrainBiome(x, y, z);
-        }
-    }
-
     private static final class CavePositions {
         private static final int INITIAL_WORDS = 1536;
 
         private long[] words = new long[INITIAL_WORDS];
+
+        private boolean contains(int position) {
+            int word = position >>> 6;
+            return word < words.length && (words[word] & 1L << position) != 0L;
+        }
 
         private boolean add(int position) {
             int word = position >>> 6;
@@ -495,17 +426,31 @@ public final class GenerationSemanticCapture {
         }
     }
 
+    /** Records which cave biomes a chunk holds. A band of heights that share a biome in one column is resolved once. */
     private static final class CaveBiomes {
         private final Engine engine;
+        private final int chunkX;
+        private final int chunkZ;
+        private final ChunkGenerationSemantics.Builder semantics;
+        private final NativeBlockPositionPredicate caveSpace;
         private final boolean scoped;
         private final CaveFallback fallback;
-        private SubterrainBiomes subterrain;
+        private final CavePositions settled = new CavePositions();
+        private final HeightBand[] recorded = new HeightBand[CHUNK_SIZE * CHUNK_SIZE];
+        private SubterrainChunkCells subterrain;
         private IrisDimensionCarvingResolver.Snapshot snapshot;
         private int minimumY;
         private String lastKey;
+        private MatterCavern lastCavern;
+        private String customBiome;
 
-        private CaveBiomes(Engine engine, boolean scoped) {
+        private CaveBiomes(Engine engine, int chunkX, int chunkZ, ChunkGenerationSemantics.Builder semantics,
+                           NativeBlockPositionPredicate caveSpace, boolean scoped) {
             this.engine = engine;
+            this.chunkX = chunkX;
+            this.chunkZ = chunkZ;
+            this.semantics = semantics;
+            this.caveSpace = caveSpace;
             this.scoped = scoped;
             this.fallback = scoped && engine instanceof IrisEngine irisEngine
                     && irisEngine.hasGenerationRuntimeScope() && !engine.getPlatformHooks().isMainThread()
@@ -513,31 +458,74 @@ public final class GenerationSemanticCapture {
                     : null;
         }
 
-        private void add(ChunkGenerationSemantics.Builder semantics, String key) {
-            if (key != lastKey) {
+        private void capture(int localX, int y, int localZ, MatterCavern cavern) {
+            if (cavern != lastCavern) {
+                String key = cavern.getCustomBiome();
+                customBiome = key == null || key.isBlank() ? null : key;
+                lastCavern = cavern;
+            }
+            if (customBiome == null) {
+                capture(localX, y, localZ);
+            } else if (settled.add(position(localX, y, localZ)) && !customBiome.equals(lastKey) && caveSpace.test(localX, y, localZ)) {
+                add(customBiome);
+            }
+        }
+
+        private void capture(int localX, int y, int localZ) {
+            if (settled.contains(position(localX, y, localZ))) {
+                return;
+            }
+            int blockX = (chunkX << 4) + localX;
+            int blockZ = (chunkZ << 4) + localZ;
+            if (scoped && snapshot == null) {
+                snapshot = IrisDimensionCarvingResolver.snapshot(engine);
+                minimumY = engine.getWorld().minHeight();
+                subterrain = SubterrainChunkCells.of(engine, chunkX, chunkZ);
+            }
+            IrisBiome featureBiome = scoped ? subterrain.biome(blockX, y, blockZ) : null;
+            HeightBand band = recorded[(localX << 4) | localZ];
+            if (featureBiome == null && band != null && band.contains(y + minimumY)
+                    || !caveSpace.test(localX, y, localZ)) {
+                return;
+            }
+            if (featureBiome != null) {
+                add(featureBiome);
+                return;
+            }
+            if (!scoped) {
+                settled.add(position(localX, y, localZ));
+                add(engine.getCaveBiome(blockX, y, blockZ));
+                return;
+            }
+            band = new HeightBand();
+            IrisBiome biome = snapshot.resolveBiome(blockX, y + minimumY, blockZ, band);
+            if (biome == null) {
+                if (fallback == null) {
+                    settled.add(position(localX, y, localZ));
+                    add(engine.getCaveBiome(blockX, y, blockZ));
+                    return;
+                }
+                biome = fallback.resolve(blockX, y, blockZ, minimumY, band);
+            }
+            recorded[(localX << 4) | localZ] = band;
+            add(biome);
+        }
+
+        private void add(IrisBiome biome) {
+            if (biome != null && biome.getLoadKey() != null) {
+                add(biome.getLoadKey());
+            }
+        }
+
+        private void add(String key) {
+            if (!key.equals(lastKey)) {
                 semantics.addCaveBiome(key);
                 lastKey = key;
             }
         }
 
-        private IrisBiome resolve(int x, int y, int z) {
-            if (!scoped) {
-                return engine.getCaveBiome(x, y, z);
-            }
-            if (snapshot == null) {
-                snapshot = IrisDimensionCarvingResolver.snapshot(engine);
-                minimumY = engine.getWorld().minHeight();
-                subterrain = SubterrainBiomes.of(engine, minimumY);
-            }
-            IrisBiome featureBiome = subterrain.resolve(x, y, z);
-            if (featureBiome != null) {
-                return featureBiome;
-            }
-            IrisBiome configured = snapshot.resolveBiome(x, y + minimumY, z);
-            if (configured != null) {
-                return configured;
-            }
-            return fallback == null ? engine.getCaveBiome(x, y, z) : fallback.resolve(x, y, z);
+        private static int position(int localX, int y, int localZ) {
+            return (y << 8) | (localX << 4) | localZ;
         }
     }
 
@@ -555,7 +543,7 @@ public final class GenerationSemanticCapture {
             this.stack = stack;
         }
 
-        private IrisBiome resolve(int x, int y, int z) {
+        private IrisBiome resolve(int x, int y, int z, int minimumY, HeightBand band) {
             int index = ((x & 15) << 4) | (z & 15);
             CaveColumn column = columns[index];
             if (column == null) {
@@ -571,17 +559,23 @@ public final class GenerationSemanticCapture {
                         }
                     }
                 }
-                column = new CaveColumn(surfaceBiome, caveBiome, surfaceY,
-                        caveBiome == null ? 0 : Math.max(0, caveBiome.getCaveMinDepthBelowSurface()));
+                int highestCaveY = caveBiome == null ? Integer.MIN_VALUE
+                        : surfaceY - Math.max(1, caveBiome.getCaveMinDepthBelowSurface());
+                column = new CaveColumn(surfaceBiome, caveBiome, highestCaveY);
                 columns[index] = column;
             }
-            int depth = column.surfaceY() - y;
-            return column.caveBiome() == null || depth <= 0 || depth < column.minimumDepth()
-                    ? column.surfaceBiome() : column.caveBiome();
+            if (y <= column.highestCaveY()) {
+                band.narrow(Integer.MIN_VALUE, column.highestCaveY() + minimumY);
+                return column.caveBiome();
+            }
+            if (column.caveBiome() != null) {
+                band.narrow(column.highestCaveY() + minimumY + 1, Integer.MAX_VALUE);
+            }
+            return column.surfaceBiome();
         }
     }
 
-    private record CaveColumn(IrisBiome surfaceBiome, IrisBiome caveBiome, int surfaceY, int minimumDepth) {
+    private record CaveColumn(IrisBiome surfaceBiome, IrisBiome caveBiome, int highestCaveY) {
     }
 
     private record WaterFeature(HydrologyFeatureType type, long id) {

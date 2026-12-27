@@ -123,7 +123,8 @@ public class WindowPlannerTest {
 
         WindowComputation settled = planner.compute(ORIGIN, noRegions(ORIGIN));
 
-        Pond pond = single(settled.allPonds());
+        // The outlet stops on dry land, so it has a pool of its own at its end.
+        Pond pond = single(settled.allPonds().stream().filter(water -> water.id() == initial.id()).toList());
         assertEquals(3, passes.get());
         assertEquals(94, pond.level());
         assertEquals(20L, pond.outletReachId());
@@ -508,12 +509,12 @@ public class WindowPlannerTest {
 
     @Test
     public void seamAgreementOnFractalTerrain() {
-        assertSeamsAgree(settings(surfaceRivers()), SEED);
+        assertSeamsAgree(settings(new IrisHydrology()), SEED);
     }
 
     @Test
     public void contourSideRiversJoinAlikeInNeighbouringWindows() {
-        IrisHydrology config = surfaceRivers();
+        IrisHydrology config = new IrisHydrology();
         for (IrisHydrologyTier tier : config.getTiers()) {
             tier.setEdge(IrisChannelEdge.CONTOUR);
         }
@@ -522,11 +523,30 @@ public class WindowPlannerTest {
         }
     }
 
-    /** Only the window that owns a river cuts it at a cave mouth, so its neighbour still sees the whole river. */
-    private static IrisHydrology surfaceRivers() {
-        IrisHydrology config = new IrisHydrology();
-        config.getUnderground().getSinkingRivers().setEnabled(false);
-        return config;
+    @Test
+    public void ownedRiversKeepTheirWholeCourse() {
+        HydrologySettings settings = settings(new IrisHydrology());
+        int joining = 0;
+        for (long seed : new long[]{SEED + 1L, SEED + 7L}) {
+            SyntheticTerrain terrain = SyntheticTerrain.boxedFractal(seed, LAND.wx() * WindowKey.SIZE - 2D, LAND.wz() * WindowKey.SIZE - 2D, 2 * WindowKey.SIZE);
+            Map<RegionKey, RegionPlan> regions = new HashMap<>();
+            for (int window = 0; window < 4; window++) {
+                WindowKey key = new WindowKey(LAND.wx() + window % 2, LAND.wz() + window / 2);
+                WindowComputation computation = planner(settings, terrain).compute(key, regionPlans(settings, terrain, key, regions));
+                Map<Long, Reach> planned = byId(computation.allReaches());
+                for (Reach reach : computation.owned().reaches()) {
+                    if (reach.style()[0] == ReachStyle.TIDAL) {
+                        continue;
+                    }
+                    assertEquals(planned.get(reach.id()), reach);
+                    if (reach.downstreamId() != 0L) {
+                        joining++;
+                        assertTrue(reach + " joins no river", planned.containsKey(reach.downstreamId()));
+                    }
+                }
+            }
+        }
+        assertTrue("side rivers " + joining, joining >= 300);
     }
 
     private static void assertSeamsAgree(HydrologySettings settings, long terrainSeed) {

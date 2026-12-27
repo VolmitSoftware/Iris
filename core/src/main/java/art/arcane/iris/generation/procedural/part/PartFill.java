@@ -26,6 +26,9 @@ import art.arcane.volmlib.util.math.RNG;
  */
 record PartFill(PartCanvas canvas, PartMode mode, int role, double density, PartPattern pattern, double scale,
                 double falloff, long seed, Boolean joined) {
+    /** Keeps a block that lies exactly on the edge of a box inside it. */
+    private static final double ROUNDING = 1.0E-6;
+
     static PartFill of(PartCanvas canvas, ProceduralPart part, int role, Boolean joined, double parentT, RNG rng) {
         double density = part.density().sample(rng, parentT);
         double scale = part.scale().sample(rng, parentT);
@@ -35,6 +38,26 @@ record PartFill(PartCanvas canvas, PartMode mode, int role, double density, Part
 
     PartFill withRole(int painted) {
         return painted == role ? this : new PartFill(canvas, mode, painted, density, pattern, scale, falloff, seed, joined);
+    }
+
+    /** Whether shapes should {@link #reach} the boxes they stay in instead of placing their blocks. */
+    boolean measures() {
+        return canvas.measures();
+    }
+
+    /** Notes a box the part stays in, given by the farthest points a block may lie at. */
+    void reach(double fromX, double fromY, double fromZ, double toX, double toY, double toZ) {
+        if (mode != PartMode.CARVE) {
+            canvas.reach(role, lowest(fromX), lowest(fromY), lowest(fromZ), highest(toX), highest(toY), highest(toZ));
+        }
+    }
+
+    private static int lowest(double from) {
+        return (int) Math.ceil(from - ROUNDING);
+    }
+
+    private static int highest(double to) {
+        return (int) Math.floor(to + ROUNDING);
     }
 
     /**

@@ -140,8 +140,8 @@ public final class MantleHydrologyComponent extends IrisMantleComponent {
     static void writeWaterCaves(MantleWriter writer, IrisComplex complex, HydrologyRuntime runtime, int chunkX, int chunkZ) {
         List<WaterCave> caves = runtime.waterCaves(chunkX, chunkZ, WaterCaveRasterizer.MEETING);
         if (!caves.isEmpty()) {
-            WATER_CAVES.write(caves, chunkX, chunkZ, writer, waterCaveExclusion(complex, runtime, chunkX, chunkZ, () -> writer.getEngine().getWorld().minHeight()),
-                    (fluid, x, z) -> fallingFluidState(complex.resolveWaterFluid(fluid, x, z)));
+            WATER_CAVES.write(caves, chunkX, chunkZ, writer, () -> closedToWaterCaves(complex, runtime, chunkX, chunkZ,
+                    () -> writer.getEngine().getWorld().minHeight()));
         }
     }
 
@@ -149,13 +149,13 @@ public final class MantleHydrologyComponent extends IrisMantleComponent {
     public static WaterCaveRasterizer.Blocked waterCaveBlocks(IrisComplex complex, int chunkX, int chunkZ, int minimumY) {
         HydrologyRuntime runtime = complex.getHydrologyRuntime();
         List<WaterCave> caves = runtime.waterCaves(chunkX, chunkZ, WaterCaveRasterizer.MEETING);
-        return caves.isEmpty() ? (x, y, z) -> false
-                : WaterCaveRasterizer.taken(caves, chunkX, chunkZ, waterCaveExclusion(complex, runtime, chunkX, chunkZ, () -> minimumY));
+        return caves.isEmpty() ? WaterCaveRasterizer.Blocked.NOWHERE
+                : WaterCaveRasterizer.taken(caves, chunkX, chunkZ, () -> closedToWaterCaves(complex, runtime, chunkX, chunkZ, () -> minimumY));
     }
 
-    /** Keeps water caves under rivers, lakes and the sea floor. The river that runs into a cave opens it instead. */
-    private static WaterCaveRasterizer.Exclusion waterCaveExclusion(IrisComplex complex, HydrologyRuntime runtime, int chunkX, int chunkZ,
-                                                                    IntSupplier worldBottom) {
+    /** Keeps water caves under rivers, lakes and the sea floor. */
+    private static WaterCaveRasterizer.Blocked closedToWaterCaves(IrisComplex complex, HydrologyRuntime runtime, int chunkX, int chunkZ,
+                                                                  IntSupplier worldBottom) {
         int shell = WaterCaveRasterizer.SHELL;
         int around = WaterCaveRasterizer.MEETING;
         int span = CHUNK + 2 * around;
@@ -169,11 +169,9 @@ public final class MantleHydrologyComponent extends IrisMantleComponent {
         List<SubterrainPlan> plans = planner == null || planner.isEmpty() ? List.of()
                 : planner.plansForBounds(originX, originZ, originX + span - 1, originZ + span - 1);
         int minimumY = plans.isEmpty() ? 0 : worldBottom.getAsInt();
-        return cave -> {
-            int[] tops = CaveCeilingMask.waterCaveTops(chunkX, chunkZ, around, cave.riverId(), cave.mouthLevel(), runtime::raster);
-            return (x, y, z) -> y > tops[(z - originZ) * span + x - originX] || besideHistorical(historical, x, z, chunkX, chunkZ, shell)
-                    || !plans.isEmpty() && planner.sample(plans, x, y + minimumY, z).owned();
-        };
+        int[] tops = CaveCeilingMask.waterCaveTops(chunkX, chunkZ, around, runtime::raster);
+        return (x, y, z) -> y > tops[(z - originZ) * span + x - originX] || besideHistorical(historical, x, z, chunkX, chunkZ, shell)
+                || !plans.isEmpty() && planner.sample(plans, x, y + minimumY, z).owned();
     }
 
     private static boolean besideHistorical(boolean[] historical, int x, int z, int chunkX, int chunkZ, int shell) {

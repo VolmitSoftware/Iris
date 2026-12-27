@@ -165,7 +165,7 @@ public final class ModdedWorldCheck {
         if (level == null) {
             ModdedIrisLog.error("[worldcheck] no Iris dimension is loaded");
             return new WorldCheckPreparation(false, false, false, false,
-                    new NativeStructureGate(false, 0, false, null));
+                    NativeStructureGate.NOT_RUN);
         }
 
         String levelId = level.name();
@@ -222,7 +222,7 @@ public final class ModdedWorldCheck {
 
         boolean entityMixinsOk = WorldCheckDimensionContract.checkEntityMixins(level);
         NativeStructureGate structureGate = generator == null
-                ? new NativeStructureGate(false, 0, false, null)
+                ? NativeStructureGate.NOT_RUN
                 : WorldCheckStructureAudit.checkNativeStructures(level, generator, spawn);
         boolean terrainOk = sectionsOk && varietyOk;
         boolean nonStructurePass = irisGenerator && dimensionTypeOk && terrainOk && entityMixinsOk;
@@ -232,7 +232,7 @@ public final class ModdedWorldCheck {
 
     private static boolean completeWorldCheck(WorldCheckPreparation preparation) {
         NativeStructureGate structureGate = preparation.structureGate();
-        boolean poiOk = false;
+        boolean poiOk = !structureGate.villageExpected();
         PendingVillagePoi pendingPoi = structureGate.pendingPoi();
         if (pendingPoi != null) {
             PoiAudit poi = WorldCheckStructureAudit.auditStructurePois(pendingPoi.level(), pendingPoi.start());
@@ -243,20 +243,19 @@ public final class ModdedWorldCheck {
                 ModdedIrisLog.error("[worldcheck] village POI audit failed: inBounds={} outOfBounds={}",
                         poi.inBounds(), poi.outOfBounds());
             }
-        } else {
+        } else if (structureGate.villageExpected()) {
             WorldCheckPredicates.qaEvent("village_poi_metric", "village", false, "skipped=structure");
         }
         int passed = structureGate.nonVillagePassed()
                 + (structureGate.villagePassBeforePoi() && poiOk ? 1 : 0);
         boolean structurePass = structureGate.passBeforePoi() && poiOk;
-        ModdedIrisLog.info("[worldcheck] native structure gate: {}/{} passed", passed,
-                WorldCheckStructureAudit.STRUCTURE_CHECKS.size());
+        ModdedIrisLog.info("[worldcheck] native structure gate: {}/{} passed", passed, structureGate.total());
         WorldCheckPredicates.qaEvent("structure_aggregate", "all", structurePass,
-                "passed=" + passed + ",total=" + WorldCheckStructureAudit.STRUCTURE_CHECKS.size());
+                "passed=" + passed + ",total=" + structureGate.total());
         boolean pass = preparation.nonStructurePass() && structurePass;
         ModdedIrisLog.info("[worldcheck] {}", pass ? "PASS" : "FAIL");
         WorldCheckPredicates.qaEvent("worldcheck_final", "all", pass,
-                "structures=" + WorldCheckStructureAudit.STRUCTURE_CHECKS.size()
+                "structures=" + structureGate.total()
                         + ",terrain=" + preparation.terrainOk()
                         + ",dimensionType=" + preparation.dimensionTypeOk()
                         + ",entityMixins=" + preparation.entityMixinsOk());

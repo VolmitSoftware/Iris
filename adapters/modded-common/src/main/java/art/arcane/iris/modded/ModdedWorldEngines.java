@@ -192,6 +192,11 @@ public final class ModdedWorldEngines {
         }
     }
 
+    static Engine createStudio(NativeWorld level, String pack, String dimensionKey, long seed) {
+        ModdedEngineBootstrap.bind();
+        return createTransientStudioEngine(level, pack, dimensionKey, seed);
+    }
+
     static void installPrepared(NativeWorld level, Engine engine) {
         applyWorldBoundary(level, engine);
         installReplacement(level, engine);

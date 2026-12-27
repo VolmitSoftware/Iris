@@ -43,7 +43,7 @@ public final class SubterrainSurfaceMaterials {
     }
 
     public NativeBlockState state(int x, int worldY, int z, SubterrainCell cell) {
-        NativeBlockState fallback = SubterrainRasterizer.state(cell);
+        NativeBlockState fallback = planner.state(cell);
         if (!cell.solid() || cell.fixedMaterial() || cell.room().biome().isEmpty()) {
             return fallback;
         }

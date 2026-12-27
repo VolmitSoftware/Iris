@@ -19,8 +19,6 @@
 package art.arcane.iris.structure.layout;
 
 import art.arcane.iris.generation.procedural.BlockFace;
-import art.arcane.iris.structure.layout.PieceCatalog.PieceSize;
-import it.unimi.dsi.fastutil.ints.IntArrayFIFOQueue;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 
 import java.util.ArrayList;
@@ -38,7 +36,6 @@ final class CompoundYard {
     private static final int APRON = 3;
     private static final int APRON_WIDTH = 5;
     private static final int MAX_CHECKS = 160;
-    private static final int[][] SIDES = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
     private static final int[][] AROUND = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
 
     /** What a column is used for. */
@@ -58,6 +55,8 @@ final class CompoundYard {
     private final int[] roomiest = new int[2];
     private final IntArrayList doors = new IntArrayList();
     private int entrance;
+    /** The ways through it as it is; null until they are asked for. */
+    private YardWays ways;
 
     /** An object that found its place. */
     record Stand(PieceDraw.Option option, LayoutBounds plot, int x, int z, BlockFace front, int ward) {
@@ -67,6 +66,10 @@ final class CompoundYard {
 
         int columnZ(int ahead, int sideways) {
             return z + front.stepZ() * (row() + ahead) + front.turned(1).stepZ() * sideways;
+        }
+
+        Stand moved(int byX, int byZ) {
+            return new Stand(option, new LayoutBounds(plot.minX() + byX, plot.minZ() + byZ, plot.maxX() + byX, plot.maxZ() + byZ), x + byX, z + byZ, front, ward);
         }
 
         private int row() {
@@ -82,6 +85,15 @@ final class CompoundYard {
     /** Tells how well an object would stand somewhere, lower being better; {@link Double#MAX_VALUE} for not at all. */
     interface Taste {
         double cost(Stand stand);
+
+        /** What an object costs for sure wherever it is moved to from a stand, which takes less to find out. */
+        default Least least(Stand stand) {
+            return (x, z) -> cost(stand.moved(x, z));
+        }
+
+        interface Least {
+            double at(int x, int z);
+        }
     }
 
     CompoundYard(LayoutBounds area, LayoutTerrain terrain) {
@@ -149,6 +161,7 @@ final class CompoundYard {
 
     /** Puts a wall into the yard: a ward's worth of open columns behind it, and nothing free where it stands. */
     void enclose(WallPlanner wall, int ward, LayoutTerrain terrain, int lane) {
+        ways = null;
         for (int index = 0; index < uses.length; index++) {
             int x = x(index);
             int z = z(index);
@@ -176,30 +189,41 @@ final class CompoundYard {
     /** How far every one of the columns is from the nearest other one, counting diagonal steps as one; 0 for the others. */
     private int[] distances(Columns columns) {
         int[] distances = new int[uses.length];
-        IntArrayFIFOQueue next = new IntArrayFIFOQueue();
         for (int index = 0; index < uses.length; index++) {
-            if (columns.contains(index)) {
-                distances[index] = FAR;
-            } else {
-                next.enqueue(index);
-            }
+            distances[index] = columns.contains(index) ? FAR : 0;
         }
-        while (!next.isEmpty()) {
-            int at = next.dequeueInt();
-            for (int[] side : AROUND) {
-                int x = x(at) + side[0];
-                int z = z(at) + side[1];
-                if (area.contains(x, z) && distances[index(x, z)] > distances[at] + 1) {
-                    distances[index(x, z)] = distances[at] + 1;
-                    next.enqueue(index(x, z));
-                }
-            }
+        // A shortest way can take all its steps back in the array before those ahead, so once each way is enough.
+        for (int index = 0; index < uses.length; index++) {
+            closeIn(distances, index, -1);
+        }
+        for (int index = uses.length - 1; index >= 0; index--) {
+            closeIn(distances, index, 1);
         }
         return distances;
     }
 
+    /** Lets a column be one farther than the nearest of the four beside it that lie {@code ahead} of it in the array. */
+    private void closeIn(int[] distances, int index, int ahead) {
+        int least = distances[index] - 1;
+        if (least <= 0) {
+            return;
+        }
+        int row = index % depth;
+        int beside = index + ahead * depth;
+        if (row + ahead >= 0 && row + ahead < depth) {
+            least = Math.min(least, distances[index + ahead]);
+        }
+        if (beside >= 0 && beside < distances.length) {
+            least = Math.min(least, distances[beside]);
+            least = row > 0 ? Math.min(least, distances[beside - 1]) : least;
+            least = row < depth - 1 ? Math.min(least, distances[beside + 1]) : least;
+        }
+        distances[index] = least + 1;
+    }
+
     /** Keeps the way through a gate and the ground before its stairs free of buildings. */
     void openGate(WallPlanner wall, WallGate gate, IrisLayoutWall settings, int straight) {
+        ways = null;
         WallCorner inside = wall.inside(gate);
         WallCorner outside = wall.outside(gate);
         int first = GateDrawing.first(settings);
@@ -253,6 +277,7 @@ final class CompoundYard {
     /** Lets nobody walk over the column. */
     void bar(int x, int z) {
         uses[index(x, z)] = Use.BARRED;
+        ways = null;
     }
 
     boolean isOpen(LayoutBounds columns, int ward) {
@@ -277,41 +302,65 @@ final class CompoundYard {
 
     /** The best place in a ward for an object that leaves every door within reach; null when there is none. */
     Stand find(PieceDraw.Option option, int ward, int gap, Taste taste) {
-        int[] taken = summed(index -> uses[index] != Use.OPEN || kept[index] || wards[index] != ward);
-        int[] closed = summed(index -> uses[index] != Use.OPEN);
-        int[] built = summed(index -> uses[index] == Use.BUILT);
-        PieceSize size = option.size();
-        List<Rated> rated = new ArrayList<>();
-        for (int turn = 0; turn < 4; turn++) {
-            BlockFace front = BlockFace.SOUTH.turned(turn);
-            LayoutBounds plot = size.footprint(0, 0, front);
-            Stand here = new Stand(option, plot, 0, 0, front, ward);
-            LayoutBounds apron = apron(here);
-            for (int x = area.minX() - plot.minX(); x <= area.maxX() - plot.maxX(); x++) {
-                for (int z = area.minZ() - plot.minZ(); z <= area.maxZ() - plot.maxZ(); z++) {
-                    if (count(taken, plot, x, z, 0) > 0 || count(closed, apron, x, z, 0) > 0 || gap > 0 && count(built, plot, x, z, gap) > 0) {
-                        continue;
-                    }
-                    Stand stand = new Stand(option, new LayoutBounds(plot.minX() + x, plot.minZ() + z, plot.maxX() + x, plot.maxZ() + z), x, z, front, ward);
-                    double cost = taste.cost(stand);
-                    if (cost < Double.MAX_VALUE) {
-                        rated.add(new Rated(stand, cost));
-                    }
-                }
+        StandQueue stands = stands(option, ward, gap, taste);
+        Stand stand = stands.next();
+        for (int checks = 1; checks <= MAX_CHECKS && stand != null; checks++) {
+            if (leavesWays(stand)) {
+                return stand;
             }
-        }
-        rated.sort(Comparator.comparingDouble(Rated::cost));
-        int checks = 0;
-        for (int index = 0; index < rated.size() && checks < MAX_CHECKS; index += 1 + checks / 8) {
-            checks++;
-            if (leavesWays(rated.get(index).stand())) {
-                return rated.get(index).stand();
+            for (int skipped = 0; skipped <= checks / 8 && stand != null; skipped++) {
+                stand = stands.next();
             }
         }
         return null;
     }
 
-    private record Rated(Stand stand, double cost) {
+    /** Whether there is any such place, which nothing that is built or kept free later on makes room for. */
+    boolean hasRoom(PieceDraw.Option option, int ward, int gap, Taste taste) {
+        StandQueue stands = stands(option, ward, gap, taste);
+        for (Stand stand = stands.next(); stand != null; stand = stands.next()) {
+            if (leavesWays(stand)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Whether every door is still reached with the object there. */
+    private boolean leavesWays(Stand stand) {
+        return ways.leavesAll(stand.plot(), index(stand.columnX(1, 0), stand.columnZ(1, 0)), doors);
+    }
+
+    /** Every place in a ward that is free for an object; none when some door is not reached even without it. */
+    private StandQueue stands(PieceDraw.Option option, int ward, int gap, Taste taste) {
+        StandQueue stands = new StandQueue(taste);
+        ways = ways == null ? ways() : ways;
+        if (!ways.reachesAll(doors)) {
+            return stands;
+        }
+        int[] taken = summed(index -> uses[index] != Use.OPEN || kept[index] || wards[index] != ward);
+        int[] closed = summed(index -> uses[index] != Use.OPEN);
+        int[] built = gap > 0 ? summed(index -> uses[index] == Use.BUILT) : null;
+        for (int turn = 0; turn < 4; turn++) {
+            BlockFace front = BlockFace.SOUTH.turned(turn);
+            LayoutBounds plot = option.size().footprint(0, 0, front);
+            Stand here = new Stand(option, plot, 0, 0, front, ward);
+            LayoutBounds apron = apron(here);
+            int across = plot.width() * (depth + 1);
+            int along = plot.depth();
+            stands.turn(here);
+            for (int x = area.minX() - plot.minX(); x <= area.maxX() - plot.maxX(); x++) {
+                int first = (x + plot.minX() - area.minX()) * (depth + 1) + plot.minZ() - area.minZ();
+                for (int z = area.minZ() - plot.minZ(); z <= area.maxZ() - plot.maxZ(); z++) {
+                    int corner = first + z;
+                    if (taken[corner + across + along] - taken[corner + across] - taken[corner + along] + taken[corner] == 0
+                            && count(closed, apron, x, z, 0) == 0 && (gap == 0 || count(built, plot, x, z, gap) == 0)) {
+                        stands.add(x, z);
+                    }
+                }
+            }
+        }
+        return stands;
     }
 
     private static LayoutBounds apron(Stand stand) {
@@ -325,6 +374,9 @@ final class CompoundYard {
 
     void build(Stand stand, boolean entered) {
         cover(stand.plot(), Use.BUILT);
+        if (ways != null) {
+            ways.build(stand.plot());
+        }
         if (entered) {
             keep(apron(stand));
             doors.add(index(stand.columnX(1, 0), stand.columnZ(1, 0)));
@@ -344,51 +396,12 @@ final class CompoundYard {
         doors.add(index(x, z));
     }
 
-    /** Whether every door is still reached with the object there. */
-    boolean leavesWays(Stand stand) {
-        cover(stand.plot(), Use.BUILT);
-        boolean[] reached = reached();
-        cover(stand.plot(), Use.OPEN);
-        boolean leaves = isReached(reached, index(stand.columnX(1, 0), stand.columnZ(1, 0)));
-        for (int index = 0; index < doors.size(); index++) {
-            leaves &= isReached(reached, doors.getInt(index));
+    private YardWays ways() {
+        boolean[] open = new boolean[uses.length];
+        for (int index = 0; index < open.length; index++) {
+            open[index] = uses[index] == Use.OPEN;
         }
-        return leaves;
-    }
-
-    /** Walks two columns abreast, so no alley ends up too narrow. A place counts from its corner with the lowest x and z. */
-    private boolean[] reached() {
-        boolean[] reached = new boolean[uses.length];
-        IntArrayFIFOQueue next = new IntArrayFIFOQueue();
-        reached[entrance] = true;
-        next.enqueue(entrance);
-        while (!next.isEmpty()) {
-            int at = next.dequeueInt();
-            for (int[] side : SIDES) {
-                int x = x(at) + side[0];
-                int z = z(at) + side[1];
-                if (area.contains(x, z) && !reached[index(x, z)] && isWideEnough(x, z)) {
-                    reached[index(x, z)] = true;
-                    next.enqueue(index(x, z));
-                }
-            }
-        }
-        return reached;
-    }
-
-    private boolean isWideEnough(int x, int z) {
-        return use(x, z) == Use.OPEN && (passage[index(x, z)] || use(x + 1, z) == Use.OPEN && use(x, z + 1) == Use.OPEN && use(x + 1, z + 1) == Use.OPEN);
-    }
-
-    private boolean isReached(boolean[] reached, int door) {
-        for (int beside = 0; beside < 4; beside++) {
-            int x = x(door) - (beside & 1);
-            int z = z(door) - (beside >> 1);
-            if (area.contains(x, z) && reached[index(x, z)]) {
-                return true;
-            }
-        }
-        return false;
+        return new YardWays(area, open, passage, entrance);
     }
 
     /** Numbers of marked columns in every rectangle that starts at the area's first corner. */

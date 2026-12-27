@@ -38,7 +38,7 @@ public class HydrologyPlanCodecTest {
     private static final WindowKey LAND = new WindowKey(4, 4);
     private static final int FINGERPRINT_OFFSET = Integer.BYTES + 1;
     private static final String PINNED_WINDOW = """
-            4948595357000000000000000000000002fffffffd000000010000000000000029000000000000006100000000444b20
+            4948595457000000000000000000000002fffffffd000000010000000000000029000000000000006100000000444b20
             00444b200000000006000000004080000041000000414000004180000041a00000c1000000c0c00000c0800000c00000
             000000000040000000000000480000004700000046000000420000003f0000003e3f8000003fa000003fc000003fe000
             0040000000402000003f8000003f8000003fc0000040000000400000003f800000000102030405000000000000000400
@@ -48,7 +48,11 @@ public class HydrologyPlanCodecTest {
             ff000000010000000577617465720000001c000000060000000000000007020000004400000040ffffffec0000001042
             898000fffffffc0000000800000004000000000000000000000000000000000000002900000002000000046c617661ff
             ffffea0000000e000000000000000803000000500000003c00000040ffffffc042a10000fffffffc0000000800000004
-            000000000000000000000000ffffffffffffffff00000000ffffffff0000003cffffffc400000000
+            000000000000000000000000ffffffffffffffff00000000ffffffff0000003cffffffc4000000000000000100000000
+            0000006100000000000000000000000044610000446100000000000241a0000041c000004000000040c000000000003e
+            0000003d40200000404000003f8000003fa00000000200000000000000010000000000000009000000003d0000003a00
+            00001a0000000842760000fffffffc0000000800000004000000000000000000000000ffffffffffffffff00000000ff
+            ffffff0000001900000007
             """;
 
     @Test
@@ -71,7 +75,8 @@ public class HydrologyPlanCodecTest {
                     index == 0 ? NAN_PAYLOAD : 61.5f + index, mask(index), index == 1 ? -1L : 77L, index * 2, fluid(index),
                     -650 + index, 880 + index));
         }
-        WindowPlan window = new WindowPlan(new WindowKey(-3, 7), List.of(odd, plain), ponds);
+        WindowPlan window = new WindowPlan(new WindowKey(-3, 7), List.of(odd, plain), ponds, List.of(),
+                new OnwardCourses(List.of(plain, odd), ponds.subList(1, 3)));
         WindowPlan decodedWindow = HydrologyPlanCodec.decodeWindow(settings, HydrologyPlanCodec.encode(settings, window)).orElseThrow();
         assertBitExact(window, decodedWindow, tiers);
 
@@ -140,20 +145,19 @@ public class HydrologyPlanCodecTest {
                 new float[]{4f, 4f}, new ReachStyle[]{ReachStyle.RUN, ReachStyle.MOUTH}, 400000f);
     }
 
-    private static WaterCave.Arm arm(int mouth, int... level) {
-        float[] centre = {level[0], level[1], level[2] + 2f};
-        return new WaterCave.Arm(mouth, new float[]{1.5f, 5.25f, 9f}, new float[]{-2f, -3f, -4f}, level, centre, new float[]{6f, 7f, 5f},
-                new float[]{8f, 9f, 6f}, new float[]{3f, 4f, 3f});
+    private static WaterCave.Arm arm(int mouth) {
+        return new WaterCave.Arm(mouth, new float[]{1.5f, 5.25f, 9f}, new float[]{-2f, -3f, -4f}, new float[]{40f, 40f, 42f},
+                new float[]{6f, 7f, 5f}, new float[]{8f, 9f, 6f}, new float[]{3f, 4f, 3f});
     }
 
     @Test
     public void waterCavesRoundTripBitExact() {
         HydrologySettings settings = settings(new IrisHydrology());
-        WaterCave grotto = new WaterCave(99L, WaterCave.Kind.GROTTO, 0L, "water", "", 0.6f, List.of(arm(1, 40, 40, 40), arm(0, 40, 40, 40)),
+        WaterCave forked = new WaterCave(99L, 40, "", 0.6f, List.of(arm(1), arm(0)),
                 List.of(new WaterCave.Hole(5f, -3f, 2f, 70)), null, new long[]{274877906944L, 274877906945L});
-        WaterCave sinking = new WaterCave(98L, WaterCave.Kind.SINKING_RIVER, 5L, "lava", "caves/deep", 0.4f, List.of(arm(1, 90, 89, 62)), List.of(),
+        WaterCave leadingOn = new WaterCave(98L, 40, "caves/sea", 0.4f, List.of(arm(1)), List.of(),
                 new WaterCave.Tunnel(new float[]{9f, 14f}, new float[]{-4f, -9f}, new float[]{64f, 61f}, 2.25f, 4f), new long[0]);
-        WindowPlan window = new WindowPlan(new WindowKey(4, -2), List.of(), List.of(), List.of(sinking, grotto));
+        WindowPlan window = new WindowPlan(new WindowKey(4, -2), List.of(), List.of(), List.of(leadingOn, forked), OnwardCourses.NONE);
         WindowPlan decoded = HydrologyPlanCodec.decodeWindow(settings, HydrologyPlanCodec.encode(settings, window)).orElseThrow();
         assertEquals(window, decoded);
         assertEquals(window.hashCode(), decoded.hashCode());
@@ -238,12 +242,17 @@ public class HydrologyPlanCodecTest {
                 new Pond(6L, PondKind.SEEDED, 74, 71, 30, 8, 74.25f, mask(2), -1L, 1, "water", 28, 6),
                 new Pond(7L, PondKind.CHAINED, 68, 64, -20, 16, 68.75f, mask(0), 41L, 2, "lava", -22, 14),
                 new Pond(8L, PondKind.LAKE, 80, 60, 64, -64, 80.5f, mask(0), -1L, 0, null, 60, -60));
-        return new WindowPlan(new WindowKey(2, -3), List.of(reach), ponds);
+        Reach beyond = new Reach(97L, tier, 0L, new float[]{20f, 24f}, new float[]{2f, 6f}, new int[]{62, 61}, new float[]{2.5f, 3f},
+                new float[]{1f, 1.25f}, new ReachStyle[]{ReachStyle.RUN, ReachStyle.CASCADE}, 900f);
+        Pond outside = new Pond(9L, PondKind.NATURAL, 61, 58, 26, 8, 61.5f, mask(0), -1L, 0, null, 25, 7);
+        return new WindowPlan(new WindowKey(2, -3), List.of(reach), ponds, List.of(), new OnwardCourses(List.of(beyond), List.of(outside)));
     }
 
     private static void assertBitExact(WindowPlan expected, WindowPlan actual, List<HydrologyTier> tiers) {
         assertEquals(expected, actual);
         assertReachesBitExact(expected.reaches(), actual.reaches(), tiers);
+        assertReachesBitExact(expected.onward().reaches(), actual.onward().reaches(), tiers);
+        assertPondsBitExact(expected.onward().ponds(), actual.onward().ponds());
         assertPondsBitExact(expected.ponds(), actual.ponds());
     }
 

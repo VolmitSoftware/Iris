@@ -37,6 +37,14 @@ public class StructurePlacementMarkerTest {
     }
 
     @Test
+    public void ordinaryMarkersAreSeparatedFromStructureMarkers() {
+        assertTrue(StructurePlacementMarker.isObject("trees/oak@42"));
+        assertFalse(StructurePlacementMarker.isObject("@iris-structure:v1:dHJlZXMvb2Fr:42:bWluZWNyYWZ0Om1hbnNpb24"));
+        assertFalse(StructurePlacementMarker.isObject("not-a-marker"));
+        assertFalse(StructurePlacementMarker.isObject(null));
+    }
+
+    @Test
     public void aMarkerCarriesTheLootOfItsOwnContainer() {
         String structure = StructurePlacementMarker.encodeStructure("procedural/house#1", 7, "town/north");
         for (String plain : List.of("procedural/crypt#3@42", structure)) {

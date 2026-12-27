@@ -27,8 +27,6 @@ public final class WaterCaveCorridor {
     private static final double TOP_NOISE = 1.5D;
     private static final double TOP_WAVE = 7D;
     private static final long SALT_TOP = 0x57434F5252L;
-    /** The water behind the lip of a fall may stand this many stations further on, see {@link WaterCaveShape#head}. */
-    private static final int LIP_STATIONS = 2;
     private static final int COLUMNS = 256;
 
     private final int minY;
@@ -71,8 +69,8 @@ public final class WaterCaveCorridor {
             for (WaterCave.Arm arm : cave.arms()) {
                 for (int segment = 0; segment < arm.last(); segment++) {
                     Stretch stretch = new Stretch(arm.xs()[segment], arm.zs()[segment], arm.xs()[segment + 1], arm.zs()[segment + 1],
-                            wall(cave, arm, segment), wall(cave, arm, segment + 1), underside(cave, arm, segment), underside(cave, arm, segment + 1),
-                            level(arm, segment), cave);
+                            wall(cave, arm, segment), wall(cave, arm, segment + 1), underside(cave, arm, segment),
+                            underside(cave, arm, segment + 1), cave);
                     if (stretch.reaches(minX, minZ)) {
                         stretches.add(stretch);
                     }
@@ -83,7 +81,7 @@ public final class WaterCaveCorridor {
             // The last step of the way lies in the cave it leads to.
             for (int segment = 0; way != null && segment < way.xs().length - 2; segment++) {
                 Stretch stretch = new Stretch(way.xs()[segment], way.zs()[segment], way.xs()[segment + 1], way.zs()[segment + 1],
-                        wall, wall, way.floor()[segment], way.floor()[segment + 1], 0, null);
+                        wall, wall, way.floor()[segment], way.floor()[segment + 1], null);
                 if (stretch.reaches(minX, minZ)) {
                     stretches.add(stretch);
                 }
@@ -95,10 +93,10 @@ public final class WaterCaveCorridor {
     /**
      * The straight part of a passage between two stations.
      *
-     * @param water the cave whose water stands at {@code level}, or null in a dry tunnel, which only keeps the rock it runs on
+     * @param water the cave whose water the passage holds, or null in a dry tunnel, which only keeps the rock it runs on
      */
     private record Stretch(float startX, float startZ, float endX, float endZ, double startWall, double endWall, double startUnderside,
-                           double endUnderside, int level, WaterCave water) {
+                           double endUnderside, WaterCave water) {
         private double reach() {
             return water == null ? RIB_REACH : REACH;
         }
@@ -110,7 +108,7 @@ public final class WaterCaveCorridor {
         }
 
         private int highest() {
-            return (int) Math.floor(water == null ? Math.max(startUnderside, endUnderside) + 0.5D : level + 1D + TOP_NOISE);
+            return (int) Math.floor(water == null ? Math.max(startUnderside, endUnderside) + 0.5D : water.level() + 1D + TOP_NOISE);
         }
 
         private boolean close(float[] openness, int minY, int minX, int minZ) {
@@ -136,7 +134,7 @@ public final class WaterCaveCorridor {
                     underside = Math.round(underside);
                     top = (int) underside - 1;
                 } else {
-                    top = (int) Math.floor(level + 1D + topNoise(water, x, z));
+                    top = (int) Math.floor(water.level() + 1D + topNoise(water, x, z));
                 }
                 for (int y = Math.max(minY, (int) Math.floor(underside - reach())); y <= top; y++) {
                     double below = Math.max(0D, underside - y);
@@ -160,10 +158,6 @@ public final class WaterCaveCorridor {
 
     private static double underside(WaterCave cave, WaterCave.Arm arm, int station) {
         return arm.centre()[station] - arm.floor()[station] * (1D + FLOOR_ROUGH * cave.roughness());
-    }
-
-    private static int level(WaterCave.Arm arm, int segment) {
-        return arm.level()[Math.max(0, segment - LIP_STATIONS)];
     }
 
     private static double topNoise(WaterCave cave, int x, int z) {

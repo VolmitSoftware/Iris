@@ -28,17 +28,29 @@ import java.util.concurrent.CopyOnWriteArrayList;
  */
 public final class HeapHeadroomMonitor {
     private static final String ALLOCATION_STALL = "Allocation Stall";
+    // HotSpot's causes for a full collection that says nothing about how much heap is left.
+    private static final Set<String> NOT_THE_HEAP = Set.of("System.gc()", "Diagnostic Command", "Heap Inspection Initiated GC",
+            "Heap Dump Initiated GC", "JvmtiEnv ForceGarbageCollection", "Metadata GC Threshold", "Metadata GC Clear Soft References",
+            "CodeCache GC Threshold", "CodeCache GC Aggressive");
 
     /**
      * @param cycleLiveBytes the lowest post-collection heap over the last finished marking cycle and the current one:
      *                       the live set without the garbage a cycle's promotions leave until mixed collections reclaim
      *                       it
      * @param cycleEnded     whether a marking cycle, or a full collection in its place, finished with this collection
+     * @param cause          the collector's own name for what started it
      */
     public record Collection(long liveBytes, long maxBytes, long setpointBytes, long allocatedBytes, long survivedBytes,
-                             long pauseMillis, boolean full, long cycleLiveBytes, boolean cycleEnded) {
+                             long pauseMillis, boolean full, long cycleLiveBytes, boolean cycleEnded, String cause) {
         public long headroomBytes() {
             return setpointBytes - liveBytes;
+        }
+
+        /**
+         * Whether the heap ran out, as opposed to a full collection somebody asked for or class metadata forced.
+         */
+        public boolean heapExhausted() {
+            return full && !NOT_THE_HEAP.contains(cause);
         }
     }
 
@@ -191,7 +203,8 @@ public final class HeapHeadroomMonitor {
                 lowestThisCycle = afterBytes;
             }
             collection = new Collection(afterBytes, maxBytes, current.bytes(maxBytes, survivedBytes, promotedPerCycleBytes), allocatedBytes,
-                    survivedBytes, Math.max(0L, pauseMillis), full, Math.min(lowestLastCycle, lowestThisCycle), cycleEnded);
+                    survivedBytes, Math.max(0L, pauseMillis), full, Math.min(lowestLastCycle, lowestThisCycle), cycleEnded,
+                    Objects.requireNonNullElse(gcCause, ""));
         }
         for (Listener listener : listeners) {
             try {
@@ -270,8 +283,10 @@ public final class HeapHeadroomMonitor {
         }
         GarbageCollectionNotificationInfo info = GarbageCollectionNotificationInfo.from(data);
         GcInfo gc = info.getGcInfo();
-        // ZGC and Shenandoah report their concurrent cycles on separate "Cycles" collectors; only pauses stop the world.
-        long pauseMillis = info.getGcName().endsWith(" Cycles") ? 0L : gc.getDuration();
+        // ZGC and Shenandoah report their concurrent cycles on separate "Cycles" collectors. Threads run on through one,
+        // unless they stalled on an allocation and wait for it.
+        boolean concurrent = info.getGcName().endsWith(" Cycles") && !ALLOCATION_STALL.equals(info.getGcCause());
+        long pauseMillis = concurrent ? 0L : gc.getDuration();
         record(info.getGcName(), info.getGcCause(), gc.getMemoryUsageBeforeGc(), gc.getMemoryUsageAfterGc(), Installed.heapMax(),
                 pauseMillis);
     }

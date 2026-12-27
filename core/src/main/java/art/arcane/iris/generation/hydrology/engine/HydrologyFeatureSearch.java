@@ -40,8 +40,7 @@ final class HydrologyFeatureSearch {
     private static final int MAX_WINDOWS = 1089;
     private static final Set<HydrologyFeatureType> WINDOW_TYPES = EnumSet.of(HydrologyFeatureType.STREAM, HydrologyFeatureType.RIVER,
             HydrologyFeatureType.MAJOR_RIVER, HydrologyFeatureType.CASCADE, HydrologyFeatureType.WATERFALL, HydrologyFeatureType.MOUTH,
-            HydrologyFeatureType.POND, HydrologyFeatureType.DAM, HydrologyFeatureType.SEA_INLET, HydrologyFeatureType.GROTTO,
-            HydrologyFeatureType.SINKING_RIVER);
+            HydrologyFeatureType.POND, HydrologyFeatureType.DAM, HydrologyFeatureType.SEA_INLET, HydrologyFeatureType.GROTTO);
     private static final double TIDAL_LANDING_FROM = 0.5D;
     private static final double TIDAL_LANDING_TO = 0.9D;
     private static final long POLL_NANOS = TimeUnit.MILLISECONDS.toNanos(50L);
@@ -104,7 +103,6 @@ final class HydrologyFeatureSearch {
             case LAKE -> settings.lakes().enabled() ? null : "hydrology.lakes is disabled";
             case SEA_INLET -> settings.underground().seaInlets().enabled() ? null : "hydrology.underground.seaInlets is disabled";
             case GROTTO -> settings.underground().grottos().enabled() ? null : "hydrology.underground.grottos is disabled";
-            case SINKING_RIVER -> settings.underground().sinkingRivers().enabled() ? null : "hydrology.underground.sinkingRivers is disabled";
             case CAVE_POOL -> settings.underground().cavePools().enabled() ? null : "hydrology.underground.cavePools is disabled";
         };
         return Optional.ofNullable(reason);
@@ -224,9 +222,9 @@ final class HydrologyFeatureSearch {
                 pond(pond, type);
             }
         }
-        for (WaterCave cave : plan.caves()) {
-            if (types.contains(cave.kind().feature())) {
-                offer(cave.id(), cave.kind().feature(), cave.mouthX(), cave.mouthLevel(), cave.mouthZ());
+        if (types.contains(HydrologyFeatureType.GROTTO)) {
+            for (WaterCave cave : plan.caves()) {
+                offer(cave.id(), HydrologyFeatureType.GROTTO, cave.mouthX(), cave.level(), cave.mouthZ());
             }
         }
     }

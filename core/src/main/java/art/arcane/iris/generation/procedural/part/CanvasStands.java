@@ -1,10 +1,12 @@
 package art.arcane.iris.generation.procedural.part;
 
 import it.unimi.dsi.fastutil.ints.IntArrayList;
+import it.unimi.dsi.fastutil.longs.Long2IntMap;
+import it.unimi.dsi.fastutil.longs.Long2IntMaps;
+import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 
 import java.util.Arrays;
-import java.util.HashMap;
-import java.util.Map;
 
 /** The copies of a cluster that stand on the ground side by side, each of which a slope may raise or lower alone. */
 final class CanvasStands {
@@ -46,25 +48,28 @@ final class CanvasStands {
     }
 
     /** The copy every block is part of, without those of the object itself. */
-    Map<Long, Integer> blocks(PartCanvas canvas) {
+    Long2IntMap blocks(PartCanvas canvas) {
         if (joinedTo.size() == 1) {
-            return Map.of();
+            return Long2IntMaps.EMPTY_MAP;
         }
         int[] lowest = new int[joinedTo.size()];
         Arrays.fill(lowest, Integer.MAX_VALUE);
-        canvas.cells().forEach((key, cell) -> lowest[cell.stand()] = Math.min(lowest[cell.stand()], PartCanvas.y(key)));
+        for (Long2ObjectMap.Entry<PartCanvas.Cell> block : canvas.cells().long2ObjectEntrySet()) {
+            int stand = block.getValue().stand();
+            lowest[stand] = Math.min(lowest[stand], PartCanvas.y(block.getLongKey()));
+        }
         for (int stand = lowest.length - 1; stand > 0; stand--) {
             if (lowest[stand] > LOWEST_LAYERS) {
                 join(stand, hosts.getInt(stand));
             }
         }
-        Map<Long, Integer> blocks = new HashMap<>();
-        canvas.cells().forEach((key, cell) -> {
-            int stand = root(cell.stand());
+        Long2IntOpenHashMap blocks = new Long2IntOpenHashMap();
+        for (Long2ObjectMap.Entry<PartCanvas.Cell> block : canvas.cells().long2ObjectEntrySet()) {
+            int stand = root(block.getValue().stand());
             if (stand != 0) {
-                blocks.put(key, stand);
+                blocks.put(block.getLongKey(), stand);
             }
-        });
+        }
         return blocks;
     }
 }

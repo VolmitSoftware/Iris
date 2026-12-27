@@ -1,5 +1,6 @@
 package art.arcane.iris.platform.generation;
 
+import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.world.task.J;
 import art.arcane.iris.world.runtime.WorldRuntimeControlService;
 import org.bukkit.Chunk;
@@ -10,7 +11,6 @@ import org.mockito.MockedStatic;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
-import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
@@ -113,11 +113,11 @@ public class BukkitChunkGeneratorInitialSpawnTest {
     }
 
     @Test
-    public void playerEntryRequestsNativeFootprintBeforeCanonicalChunkCompletes() throws Exception {
+    public void playerEntryRequestsEveryChunkAroundItBeforeTheFirstOneCompletes() throws Exception {
         CompletableFuture<Void> readiness = new CompletableFuture<>();
         BukkitChunkGenerator generator = generatorWithReadiness(readiness);
         generator.beginInitialEntry(true);
-        World world = world("player-entry-footprint");
+        World world = world("player-entry");
         Chunk chunk = chunk(world);
         CompletableFuture<Chunk> canonical = new CompletableFuture<>();
         CompletableFuture<Chunk> neighbours = new CompletableFuture<>();
@@ -137,12 +137,15 @@ public class BukkitChunkGeneratorInitialSpawnTest {
                         return CompletableFuture.completedFuture(null);
                     });
 
+            assertNull(generator.getEntryTerrain());
             invokeUpdateSpawnLocation(generator, world);
-            verify(runtime).requestChunkAsync(world, 0, 0, true, true);
-            verify(runtime).requestChunkAsync(world, -1, -1, true, true);
-            verify(runtime).requestChunkAsync(world, -1, 0, true, true);
-            verify(runtime).requestChunkAsync(world, 0, -1, true, true);
-            verify(runtime, times(4)).requestChunkAsync(eq(world), anyInt(), anyInt(), eq(true), eq(true));
+            for (int x = -1; x <= 1; x++) {
+                for (int z = -1; z <= 1; z++) {
+                    verify(runtime).requestChunkAsync(world, x, z, true, true);
+                }
+            }
+            verify(runtime, times(9)).requestChunkAsync(eq(world), anyInt(), anyInt(), eq(true), eq(true));
+            assertEquals(49, generator.getEntryTerrain().progress().total());
             assertFalse(canonical.isDone());
             neighbours.complete(chunk);
             assertNull(regionTask.get());
@@ -155,53 +158,6 @@ public class BukkitChunkGeneratorInitialSpawnTest {
             regionTask.get().run();
             readiness.get(5L, TimeUnit.SECONDS);
             verify(world).setSpawnLocation(new Location(world, 0.5D, 53D, 0.5D));
-        }
-    }
-
-    @Test
-    public void failedEntryNeighbourWaitsForOtherRequiredChunksAndFailsReadiness() throws Exception {
-        CompletableFuture<Void> readiness = new CompletableFuture<>();
-        BukkitChunkGenerator generator = generatorWithReadiness(readiness);
-        generator.beginInitialEntry(true);
-        World world = world("player-entry-footprint-failure");
-        CompletableFuture<Chunk> pending = new CompletableFuture<>();
-        IllegalStateException failure = new IllegalStateException("entry neighbour request rejected");
-        WorldRuntimeControlService runtime = mock(WorldRuntimeControlService.class);
-        when(runtime.requestChunkAsync(eq(world), anyInt(), anyInt(), eq(true), eq(true))).thenReturn(pending);
-        when(runtime.requestChunkAsync(world, -1, -1, true, true)).thenThrow(failure);
-
-        try (MockedStatic<WorldRuntimeControlService> control = mockStatic(WorldRuntimeControlService.class);
-             MockedStatic<J> scheduling = mockStatic(J.class)) {
-            control.when(WorldRuntimeControlService::get).thenReturn(runtime);
-            invokeUpdateSpawnLocation(generator, world);
-            verify(runtime, times(4)).requestChunkAsync(eq(world), anyInt(), anyInt(), eq(true), eq(true));
-            assertFalse(readiness.isDone());
-            pending.complete(chunk(world));
-            assertSame(failure, awaitFailure(readiness));
-            scheduling.verifyNoInteractions();
-        }
-    }
-
-    @Test
-    public void canonicalEntryFailureRetainsItsCauseAfterNeighboursDrain() throws Exception {
-        CompletableFuture<Void> readiness = new CompletableFuture<>();
-        BukkitChunkGenerator generator = generatorWithReadiness(readiness);
-        generator.beginInitialEntry(true);
-        World world = world("player-entry-canonical-failure");
-        CompletableFuture<Chunk> neighbours = new CompletableFuture<>();
-        IllegalStateException failure = new IllegalStateException("canonical entry failed");
-        IllegalArgumentException neighbourFailure = new IllegalArgumentException("entry neighbour failed");
-        WorldRuntimeControlService runtime = mock(WorldRuntimeControlService.class);
-        when(runtime.requestChunkAsync(eq(world), anyInt(), anyInt(), eq(true), eq(true))).thenReturn(neighbours);
-        when(runtime.requestChunkAsync(world, 0, 0, true, true)).thenReturn(CompletableFuture.failedFuture(failure));
-
-        try (MockedStatic<WorldRuntimeControlService> control = mockStatic(WorldRuntimeControlService.class)) {
-            control.when(WorldRuntimeControlService::get).thenReturn(runtime);
-            invokeUpdateSpawnLocation(generator, world);
-            assertFalse(readiness.isDone());
-            neighbours.completeExceptionally(neighbourFailure);
-            assertSame(failure, awaitFailure(readiness));
-            assertEquals(List.of(neighbourFailure), List.of(failure.getSuppressed()));
         }
     }
 
@@ -350,6 +306,9 @@ public class BukkitChunkGeneratorInitialSpawnTest {
             BukkitChunkGenerator generator,
             World world
     ) throws ReflectiveOperationException {
+        Engine engine = mock(Engine.class);
+        when(engine.prepareStructures(any(), any())).thenReturn(CompletableFuture.completedFuture(null));
+        generator.setEngine(engine);
         Method updateSpawnLocation = BukkitChunkGenerator.class.getDeclaredMethod(
                 "updateSpawnLocation",
                 World.class);

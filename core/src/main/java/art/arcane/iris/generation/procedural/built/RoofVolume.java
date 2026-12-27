@@ -150,12 +150,10 @@ final class RoofVolume {
                 layers.get((int) half).andNot(hollow);
             }
         });
-        for (int half = lowest; half < 2 * firstY && half <= highest; half++) {
-            for (int x = area.minX(); layers.containsKey(half) && x <= area.maxX(); x++) {
-                for (int z = area.minZ(); z <= area.maxZ(); z++) {
-                    for (int corner = 0; walls.at(x, z) && corner < 4; corner++) {
-                        layers.get(half).clear(index(2 * x + (corner & 1), 2 * z + (corner >> 1)));
-                    }
+        for (int x = area.minX(); x <= area.maxX(); x++) {
+            for (int z = area.minZ(); z <= area.maxZ(); z++) {
+                if (walls.at(x, z)) {
+                    openBelowRoof(x, z);
                 }
             }
         }
@@ -168,6 +166,15 @@ final class RoofVolume {
         int passes = 0;
         while (passes < MOST_PASSES && joinBlocks()) {
             passes++;
+        }
+    }
+
+    private void openBelowRoof(int x, int z) {
+        for (int half = lowest; half < 2 * firstY && half <= highest; half++) {
+            BitSet layer = layers.get(half);
+            for (int corner = 0; layer != null && corner < 4; corner++) {
+                layer.clear(index(2 * x + (corner & 1), 2 * z + (corner >> 1)));
+            }
         }
     }
 

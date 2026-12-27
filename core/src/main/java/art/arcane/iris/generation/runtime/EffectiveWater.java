@@ -32,27 +32,23 @@ final class EffectiveWater {
         return column;
     }
 
+    /** Columns outside the grid are read only where a dry column inside it touches them. */
     static void settleGrid(int originX, int originZ, int width, int depth, Columns columns, long[] settled) {
-        int paddedWidth = width + 2;
-        int paddedDepth = depth + 2;
-        long[] pre = new long[paddedWidth * paddedDepth];
-        boolean[] rasterWet = new boolean[pre.length];
-        for (int pz = 0; pz < paddedDepth; pz++) {
-            for (int px = 0; px < paddedWidth; px++) {
-                boolean corner = (px == 0 || px == paddedWidth - 1) && (pz == 0 || pz == paddedDepth - 1);
-                int index = pz * paddedWidth + px;
-                int x = originX - 1 + px;
-                int z = originZ - 1 + pz;
-                pre[index] = corner ? column(0, DRY) : columns.pre(x, z);
-                rasterWet[index] = !corner && columns.rasterWet(x, z);
-            }
+        long[] pre = new long[width * depth];
+        for (int index = 0; index < pre.length; index++) {
+            pre[index] = columns.pre(originX + index % width, originZ + index / width);
         }
         for (int z = 0; z < depth; z++) {
             for (int x = 0; x < width; x++) {
-                int index = (z + 1) * paddedWidth + x + 1;
-                settled[z * width + x] = rasterWet[index]
-                        ? settle(pre[index], pre[index + 1], pre[index - 1], pre[index + paddedWidth], pre[index - paddedWidth])
-                        : pre[index];
+                int index = z * width + x;
+                long column = pre[index];
+                int blockX = originX + x;
+                int blockZ = originZ + z;
+                settled[index] = head(column) != DRY || !columns.rasterWet(blockX, blockZ) ? column : settle(column,
+                        x + 1 < width ? pre[index + 1] : columns.pre(blockX + 1, blockZ),
+                        x > 0 ? pre[index - 1] : columns.pre(blockX - 1, blockZ),
+                        z + 1 < depth ? pre[index + width] : columns.pre(blockX, blockZ + 1),
+                        z > 0 ? pre[index - width] : columns.pre(blockX, blockZ - 1));
             }
         }
     }

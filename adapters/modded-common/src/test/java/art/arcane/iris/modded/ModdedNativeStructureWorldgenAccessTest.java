@@ -342,6 +342,25 @@ public class ModdedNativeStructureWorldgenAccessTest {
     }
 
     @Test
+    public void neighboursThatAreNotLoadedAreReadAsTerrain() {
+        ChunkPos generationCenter = generationCenter();
+        RecordingDelegate recording = new RecordingDelegate();
+        recording.unloadedChunkX = generationCenter.x() + 1;
+        ModdedNativeStructureWorldgenAccess access = access(recording);
+        BlockPos beside = new BlockPos(
+                generationCenter.getMaxBlockX() + 1, FLOOR_FIRST_FREE_Y - 1, generationCenter.getMinBlockZ());
+
+        assertEquals(Blocks.STONE.defaultBlockState(), access.getBlockState(beside));
+        assertEquals(SURFACE_FIRST_FREE_Y, access.getHeight(Heightmap.Types.WORLD_SURFACE_WG, beside.getX(), beside.getZ()));
+        assertFalse(access.hasChunk(recording.unloadedChunkX, generationCenter.z()));
+        assertFalse(access.setBlock(beside, Blocks.DIRT.defaultBlockState(), 2));
+        assertEquals(0, recording.terrainReads);
+        assertEquals(0, recording.heightReads);
+        assertEquals(0, recording.mutations);
+        assertTrue(access.setBlock(beside.west(), Blocks.DIRT.defaultBlockState(), 2));
+    }
+
+    @Test
     public void statuslessChunkReadsPreserveWorldgenDelegateSemantics() {
         RecordingDelegate recording = new RecordingDelegate();
         ModdedNativeStructureWorldgenAccess access = access(recording);
@@ -413,6 +432,7 @@ public class ModdedNativeStructureWorldgenAccessTest {
         private int mutations;
         private int events;
         private boolean rejectDistantTerrainReads;
+        private int unloadedChunkX = Integer.MAX_VALUE;
 
         private RecordingDelegate() {
             this.biome = Holder.direct((Biome) null);
@@ -468,6 +488,9 @@ public class ModdedNativeStructureWorldgenAccessTest {
             if (name.equals("getFluidState")) {
                 terrainReads++;
                 return Blocks.WATER.defaultBlockState().getFluidState();
+            }
+            if (name.equals("hasChunk")) {
+                return (int) arguments[0] != unloadedChunkX;
             }
             if (name.equals("getChunk")) {
                 chunkReads++;

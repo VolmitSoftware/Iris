@@ -18,7 +18,9 @@
 
 package art.arcane.iris.structure.object;
 
+import art.arcane.iris.generation.block.B;
 import art.arcane.iris.generation.block.TileData;
+import art.arcane.iris.generation.decoration.IrisProceduralBlocks;
 
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.generation.runtime.Engine;
@@ -54,15 +56,25 @@ public interface IObjectPlacer {
     default void endTreeCanopy() {
     }
 
-    /**
-     * Until the matching end, what is written at this position is what the object would have there if the object
-     * in its place were removed. False when this placer does not keep that, and then nothing may be written.
-     */
-    default boolean beginCovered(BlockPosition position) {
-        return false;
+    /** Whether a block that is held by others may take this position: nothing stands there, or only water that it may stand in. */
+    default boolean isFree(int x, int y, int z, boolean entersWater) {
+        NativeBlockState existing = get(x, y, z);
+        return existing == null || B.isAir(existing) || entersWater && B.isWater(existing);
     }
 
-    default void endCovered() {
+    /**
+     * The state with the water it takes in at this position.
+     *
+     * @param entersWater whether it takes in water that it was not drawn with
+     */
+    default NativeBlockState waterlogged(int x, int y, int z, NativeBlockState state, boolean entersWater) {
+        return IrisProceduralBlocks.normalizeWaterlogging(state, get(x, y, z), entersWater);
+    }
+
+    /** What stays where an object empties this position and lets the water in: water where it stands, air everywhere else. */
+    default NativeBlockState emptied(int x, int y, int z) {
+        boolean flooded = B.isWater(get(x, y, z)) || isUnderwater(x, z) && y <= getFluidHeight(x, z);
+        return (flooded ? ObjectBlockPass.WATER : ObjectBlockPass.AIR).get();
     }
 
     boolean isPreventingDecay();

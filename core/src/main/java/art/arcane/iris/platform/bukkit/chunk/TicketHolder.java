@@ -5,6 +5,7 @@ import art.arcane.iris.generation.cache.Cache;
 import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.platform.bukkit.nms.INMSBinding;
 import art.arcane.volmlib.nativelib.terrain.NativeChunkRequest;
+import art.arcane.volmlib.nativelib.terrain.NativeSavedChunkRequest;
 import art.arcane.volmlib.util.collection.KMap;
 import lombok.NonNull;
 import org.bukkit.Chunk;
@@ -27,6 +28,11 @@ public class TicketHolder {
     public NativeChunkRequest request(int x, int z) {
         INMSBinding binding = INMS.get();
         return binding.holdsRequestedChunks() ? new OpenRequest(binding.requestChunk(world, x, z)) : new PluginTicketRequest(world, this, x, z);
+    }
+
+    /** Loads a finished chunk and holds it until the request is closed. Never makes one. */
+    public NativeSavedChunkRequest requestSaved(int x, int z) {
+        return new OpenSavedRequest(INMS.get().requestSavedChunk(world, x, z));
     }
 
     public void addTicket(int x, int z) {
@@ -64,7 +70,7 @@ public class TicketHolder {
     }
 
     /** The server forgets plugin tickets when the plugin ends, but not these. */
-    private final class OpenRequest implements NativeChunkRequest {
+    private class OpenRequest implements NativeChunkRequest {
         private final NativeChunkRequest request;
 
         private OpenRequest(NativeChunkRequest request) {
@@ -81,6 +87,20 @@ public class TicketHolder {
         public void close() {
             requests.remove(this);
             request.close();
+        }
+    }
+
+    private final class OpenSavedRequest extends OpenRequest implements NativeSavedChunkRequest {
+        private final NativeSavedChunkRequest request;
+
+        private OpenSavedRequest(NativeSavedChunkRequest request) {
+            super(request);
+            this.request = request;
+        }
+
+        @Override
+        public CompletableFuture<?> light() {
+            return request.light();
         }
     }
 }

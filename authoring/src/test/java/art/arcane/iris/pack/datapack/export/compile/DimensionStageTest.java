@@ -29,7 +29,7 @@ public class DimensionStageTest {
     public TemporaryFolder temporaryFolder = new TemporaryFolder();
 
     @Rule
-    public ExportTestPacks.BoundPlatform platform = new ExportTestPacks.BoundPlatform();
+    public ExportTestPacks.BoundPlatform platform = new ExportTestPacks.BoundPlatform("nexo:marble", "nexo:slime");
 
     @Test
     public void dimensionDefFollowsTheIrisDimension() throws Exception {

@@ -21,6 +21,7 @@ package art.arcane.iris.generation.procedural.part;
 import art.arcane.iris.generation.procedural.BlockFace;
 import art.arcane.iris.pack.PackLimits;
 import art.arcane.volmlib.util.math.RNG;
+import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -73,19 +74,21 @@ abstract class ClusterCopies {
         int role = cluster.on() == null || cluster.on().isBlank() ? -1 : canvas.role(cluster.on());
         List<Covered> open = new ArrayList<>();
         canvas.sample(canvas.cells().size());
-        canvas.cells().forEach((key, cell) -> {
+        for (Long2ObjectMap.Entry<PartCanvas.Cell> block : canvas.cells().long2ObjectEntrySet()) {
+            long key = block.getLongKey();
+            PartCanvas.Cell cell = block.getValue();
             int x = PartCanvas.x(key);
             int y = PartCanvas.y(key);
             int z = PartCanvas.z(key);
             if ((role >= 0 && cell.role() != role) || (cluster.radius() != null && Math.hypot(x - spot.origin()[0], z - spot.origin()[2]) > radius)) {
-                return;
+                continue;
             }
             for (BlockFace face : BlockFace.values()) {
                 if (cluster.face().covers(face) && !canvas.has(x + face.stepX(), y + face.stepY(), z + face.stepZ())) {
                     open.add(new Covered(x, y, z, face, cell.along(), PartNoise.hash(x, y, z, seed + face.ordinal())));
                 }
             }
-        });
+        }
         open.sort(Comparator.comparingDouble(Covered::order).thenComparingLong(Covered::key));
         List<Covered> chosen = new ArrayList<>();
         for (Covered candidate : open) {

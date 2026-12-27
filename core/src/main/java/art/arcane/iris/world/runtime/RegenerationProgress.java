@@ -28,6 +28,8 @@ public final class RegenerationProgress {
                 MessageArgument.trusted("applied", progress.applied()),
                 MessageArgument.trusted("total", progress.total()),
                 MessageArgument.trusted("skipped", progress.skipped()))
+                + (progress.structures() == 0 ? "" : IrisLanguage.plain(REGEN_STRUCTURES,
+                        MessageArgument.trusted("structures", progress.structures())))
                 + (progress.state() == RegenerationService.State.RUNNING ? " · /iris std regen-stop" : "");
     }
 }

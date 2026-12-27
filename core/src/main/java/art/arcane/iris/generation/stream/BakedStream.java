@@ -25,6 +25,9 @@ public final class BakedStream<T> extends BasicStream<T> implements ChunkFillabl
     public T get(double x, double z) {
         int blockX = (int) x;
         int blockZ = (int) z;
+        if (ChunkBakeCache.inSparseScope()) {
+            return (T) cache.passing(plane, blockX, blockZ, scalar);
+        }
         int index = ((blockZ & 15) << 4) | (blockX & 15);
         ChunkPlanes.Plane values = cache.readyPlane(plane, blockX >> 4, blockZ >> 4, index);
         if (values != null) {

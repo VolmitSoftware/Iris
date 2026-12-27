@@ -25,10 +25,13 @@ final class SuitedLand {
     private static final int CELL = LayoutTerrain.BIOME_STEP;
 
     private final ColumnTest test;
+    private final ColumnTest past;
     private final Long2BooleanOpenHashMap known = new Long2BooleanOpenHashMap();
 
-    SuitedLand(ColumnTest test) {
+    /** @param past whether the structure may reach over a column that does not suit it */
+    SuitedLand(ColumnTest test, ColumnTest past) {
         this.test = test;
+        this.past = past;
     }
 
     boolean at(int x, int z) {
@@ -41,6 +44,10 @@ final class SuitedLand {
         boolean suits = test.suits(cellX * CELL + CELL / 2, cellZ * CELL + CELL / 2);
         known.put(key, suits);
         return suits;
+    }
+
+    boolean atEdge(int x, int z) {
+        return at(x, z) || past.suits(x, z);
     }
 
     @FunctionalInterface

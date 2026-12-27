@@ -334,10 +334,9 @@ public class IrisDimensionReachableBiomesTest {
 
     @Test
     @SuppressWarnings("unchecked")
-    public void waterCavesBringTheirBiomesAlong() {
+    public void grottosBringTheirBiomeAlong() {
         IrisHydrology hydrology = new IrisHydrology().setEnabled(true);
         hydrology.getUnderground().getGrottos().setBiome("sea-cave");
-        hydrology.getUnderground().getSinkingRivers().setBiome("sink");
         IrisDimension dimension = new IrisDimension().setRegions(new KList<>()).setHydrology(hydrology);
         IrisData data = mock(IrisData.class);
         ResourceLoader<IrisRegion> regionLoader = mock(ResourceLoader.class);
@@ -345,12 +344,12 @@ public class IrisDimensionReachableBiomesTest {
         when(data.getRegionLoader()).thenReturn(regionLoader);
         when(data.getBiomeLoader()).thenReturn(biomeLoader);
         when(biomeLoader.load("sea-cave")).thenReturn(biome("sea-cave"));
-        when(biomeLoader.load("sink")).thenReturn(biome("sink"));
 
-        assertEquals(Set.of("sea-cave", "sink"), reachableKeys(dimension, data));
-        assertEquals(2, dimension.getReachableCaveBiomes(() -> data).size());
-        hydrology.getUnderground().getSinkingRivers().setEnabled(false);
         assertEquals(Set.of("sea-cave"), reachableKeys(dimension, data));
+        assertEquals(1, dimension.getReachableCaveBiomes(() -> data).size());
+        hydrology.getUnderground().getGrottos().setEnabled(false);
+        assertEquals(Set.of(), reachableKeys(dimension, data));
+        hydrology.getUnderground().getGrottos().setEnabled(true);
         hydrology.setEnabled(false);
         assertEquals(Set.of(), reachableKeys(dimension, data));
     }

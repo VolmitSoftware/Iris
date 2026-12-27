@@ -18,6 +18,7 @@
 
 package art.arcane.iris.generation.biome;
 
+import art.arcane.iris.generation.block.B;
 import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.generation.cave.IrisCaveProfileSampler;
 import art.arcane.iris.generation.noise.IrisGeneratorStyle;
@@ -30,6 +31,7 @@ import art.arcane.iris.pack.value.OverrideMode;
 import art.arcane.iris.structure.object.IrisObjectPlacement;
 import art.arcane.iris.structure.object.IrisObjectScale;
 
+import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.math.Rarity;
 
 import art.arcane.iris.pack.loading.IrisData;
@@ -62,6 +64,7 @@ import lombok.experimental.Accessors;
 public class IrisFloatingChildBiomes implements Rarity {
     private final transient AtomicCache<IrisBiome> resolvedBiome = new AtomicCache<>();
     private final transient AtomicCache<IrisObjectScale> shrinkScaleCache = new AtomicCache<>();
+    private final transient AtomicCache<NativeBlockState> resolvedFluid = new AtomicCache<>();
 
     public CNG getFootprintCng(long baseSeed, PackRuntime runtime) {
         return getFootprintStyle().create(baseSeed ^ 0xF007B17DL, runtime);
@@ -355,6 +358,14 @@ public class IrisFloatingChildBiomes implements Rarity {
             IrisObjectScale s = new IrisObjectScale();
             s.setSize(Math.max(0.01, Math.min(1.0, objectShrinkFactor)));
             return s;
+        });
+    }
+
+    /** The block of the water pool, which is water when the server does not know {@link #fluidBlock}. */
+    public NativeBlockState resolveFluid() {
+        return resolvedFluid.aquire(() -> {
+            NativeBlockState fluid = B.getStateOrNull(fluidBlock);
+            return fluid == null ? B.getState("minecraft:water") : fluid;
         });
     }
 

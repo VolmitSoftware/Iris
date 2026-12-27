@@ -8,8 +8,8 @@ import java.util.Objects;
 import java.util.function.Predicate;
 
 /**
- * Which regions to prepare while a pregeneration works on the ones before them. It starts with one and looks one farther
- * each time the pregeneration comes to a region that is not prepared yet.
+ * Which region a pregeneration works on next, and which ones to prepare meanwhile. It starts with one and looks one farther
+ * each time the next region in line is not prepared yet.
  */
 final class PregenRegionsAhead {
     private final Iterator<long[]> order;
@@ -32,23 +32,38 @@ final class PregenRegionsAhead {
         this.farthest = Math.max(1, farthest);
     }
 
+    /**
+     * The next region that is prepared, so that one slow plan holds up its own region alone, or simply the next one when
+     * none is. Null after the last.
+     */
     long[] next() {
-        if (!buffered.isEmpty()) {
-            current = buffered.pollFirst();
-            return current.region();
+        if (buffered.isEmpty()) {
+            current = order.hasNext() ? new Pending(order.next()) : null;
+        } else {
+            current = nextPrepared();
+            buffered.remove(current);
         }
-        current = order.hasNext() ? new Pending(order.next()) : null;
         return current == null ? null : current.region();
     }
 
-    List<long[]> starting() {
-        if (current == null || current.done(done)) {
-            return List.of();
+    private Pending nextPrepared() {
+        Pending nearest = buffered.getFirst();
+        if (nearest.done(done) || prepared.test(nearest.region())) {
+            return nearest;
         }
-        if (current.announced) {
-            if (depth < farthest && !prepared.test(current.region())) {
-                depth++;
+        if (depth < farthest) {
+            depth++;
+        }
+        for (Pending pending : buffered) {
+            if (pending.announced && prepared.test(pending.region())) {
+                return pending;
             }
+        }
+        return nearest;
+    }
+
+    List<long[]> starting() {
+        if (current == null || current.announced || current.done(done)) {
             return List.of();
         }
         current.announced = true;

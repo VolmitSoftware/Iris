@@ -23,7 +23,6 @@ import art.arcane.iris.generation.concurrent.MultiBurst;
 
 import java.time.Duration;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -42,7 +41,6 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
@@ -52,7 +50,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.startsWith;
-import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -80,8 +77,7 @@ public class MatterGeneratorConcurrencyTest {
     @Test
     public void externalWindowsBoundManagedBlockedComponentSubmissions() throws Exception {
         GeneratorFixture fixture = new GeneratorFixture(true);
-        int submitted = 2 * MatterGenerator.COMPONENT_SUBMISSION_LIMIT;
-        int pooled = Math.min(submitted, MatterGenerator.DISPATCHER.parallelism());
+        int pooled = MatterGenerator.DISPATCHER.parallelism();
         int maximum = pooled + 2;
         CountDownLatch admitted = new CountDownLatch(maximum);
         CountDownLatch excess = new CountDownLatch(1);
@@ -113,7 +109,8 @@ public class MatterGeneratorConcurrencyTest {
             assertFalse(excess.await(300L, TimeUnit.MILLISECONDS));
             assertEquals(maximum, started.get());
             assertEquals(pooled, startedOnDispatcher.get());
-            assertEquals(submitted + 2, activeClaims(fixture, 0, 4) + activeClaims(fixture, 32, 4));
+            int claimed = activeClaims(fixture, 0, 4) + activeClaims(fixture, 32, 4);
+            assertTrue("claimed " + claimed, claimed >= maximum && claimed <= maximum + pooled + 1);
             verify(fixture.mantle.getChunk(-4, -4), never()).release();
         } finally {
             release.countDown();
@@ -129,7 +126,7 @@ public class MatterGeneratorConcurrencyTest {
     public void externalWindowDefersSharedClaimsUntilItsOwnSubmissionsComplete() throws Exception {
         GeneratorFixture fixture = new GeneratorFixture(true);
         List<MatterGenerator.MatterComponentTask> shared = new ArrayList<>();
-        for (int z = -4; z < -4 + MatterGenerator.COMPONENT_SUBMISSION_LIMIT; z++) {
+        for (int z = -4; z < 4; z++) {
             MatterGenerator.MatterTaskKey key = new MatterGenerator.MatterTaskKey(
                     fixture.mantle, -4, z, ReservedFlag.OBJECT);
             MatterGenerator.MatterComponentTask task = new MatterGenerator.MatterComponentTask(key);
@@ -163,8 +160,7 @@ public class MatterGeneratorConcurrencyTest {
     public void failedSubmissionDrainsItsWritersBeforeReturning() throws Exception {
         GeneratorFixture fixture = new GeneratorFixture(true);
         CountDownLatch failed = new CountDownLatch(1);
-        CountDownLatch started = new CountDownLatch(
-                Math.min(MatterGenerator.COMPONENT_SUBMISSION_LIMIT, MatterGenerator.DISPATCHER.parallelism()) - 1);
+        CountDownLatch started = new CountDownLatch(MatterGenerator.DISPATCHER.parallelism() - 1);
         CountDownLatch release = new CountDownLatch(1);
         IllegalStateException failure = new IllegalStateException("Component rejected its input");
         RecordingComponent component = new RecordingComponent(ReservedFlag.OBJECT, 0, 64) {
@@ -185,10 +181,8 @@ public class MatterGeneratorConcurrencyTest {
         try {
             await(failed);
             await(started);
-            if (MatterGenerator.COMPONENT_SUBMISSION_LIMIT > 1) {
-                assertFalse(generation.isDone());
-                verify(fixture.mantle.getChunk(-4, -4), never()).release();
-            }
+            assertFalse(generation.isDone());
+            verify(fixture.mantle.getChunk(-4, -4), never()).release();
         } finally {
             release.countDown();
         }
@@ -202,6 +196,7 @@ public class MatterGeneratorConcurrencyTest {
     @Test
     public void aViewThatStopsEndsBetweenTwoChunksAndGivesItsClaimsBack() {
         GeneratorFixture fixture = new GeneratorFixture(true);
+        fixture.finish(new ChunkArea(-2, -4, 4, 4));
         AtomicInteger completed = new AtomicInteger();
         doAnswer(invocation -> {
             if (completed.get() >= 5) {
@@ -255,6 +250,7 @@ public class MatterGeneratorConcurrencyTest {
     @Test
     public void inlineWindowFinishesItsOwnChunksBeforeJoiningAClaimAnotherGenerationHolds() throws Exception {
         GeneratorFixture fixture = new GeneratorFixture(true);
+        fixture.finish(new ChunkArea(-1, -1, -1, 1));
         MantleChunk<Matter> held = fixture.mantle.getChunk(1, 0);
         CountDownLatch claimed = new CountDownLatch(1);
         CountDownLatch releaseClaim = new CountDownLatch(1);
@@ -276,14 +272,14 @@ public class MatterGeneratorConcurrencyTest {
         CompletableFuture<Void> generation = CompletableFuture.runAsync(
                 () -> generator.generateMatter(0, 0, false, fixture.context));
         try {
-            Await.until("the eight unclaimed chunks", Duration.ofSeconds(10L), () -> completed.size() == 8);
+            Await.until("the five unclaimed chunks", Duration.ofSeconds(10L), () -> completed.size() == 5);
             assertFalse(generation.isDone());
         } finally {
             releaseClaim.countDown();
         }
         holder.get(10L, TimeUnit.SECONDS);
         generation.get(10L, TimeUnit.SECONDS);
-        assertEquals(8, completed.size());
+        assertEquals(5, completed.size());
         assertTrue(held.isFlagged(ReservedFlag.OBJECT));
     }
 
@@ -425,14 +421,61 @@ public class MatterGeneratorConcurrencyTest {
     }
 
     @Test
-    public void onlyTheChunkThatHasToBuildADistantStartSharesItsWork() {
+    public void aPassWithOneComponentToRunDoesNotWakeTheDispatcher() {
         GeneratorFixture fixture = new GeneratorFixture(true);
-        ChunkArea touched = new ChunkArea(0, 0, 4, 3);
+        Set<Thread> threads = ConcurrentHashMap.newKeySet();
+        RecordingComponent first = recording(ReservedFlag.CARVED, threads);
+        RecordingComponent second = recording(ReservedFlag.OBJECT, threads);
+        TestMatterGenerator generator = fixture.generator(List.of(
+                new MantlePass(List.of(first), 0, 0), new MantlePass(List.of(second), 0, 0)));
+
+        generator.generateMatter(0, 0, true, fixture.context);
+
+        assertEquals(Set.of(Thread.currentThread()), threads);
+        assertEquals(0, activeClaims(fixture, 0, 0));
+    }
+
+    private static RecordingComponent recording(ReservedFlag flag, Set<Thread> threads) {
+        return new RecordingComponent(flag, 0, 0) {
+            @Override
+            public void generateLayer(MantleWriter writer, int x, int z, ChunkContext context) {
+                threads.add(Thread.currentThread());
+            }
+        };
+    }
+
+    @Test(timeout = 20000)
+    public void aSharedPassThatStopsStillFinishesEveryComponentItClaimed() {
+        GeneratorFixture fixture = new GeneratorFixture(true);
+        AtomicInteger asked = new AtomicInteger();
+        doAnswer(invocation -> {
+            if (asked.incrementAndGet() > 3) {
+                throw new GenerationStoppedException();
+            }
+            return null;
+        }).when(fixture.context).checkStopped();
+        AtomicInteger completed = new AtomicInteger();
+        RecordingComponent component = new RecordingComponent(ReservedFlag.OBJECT, 0, 16) {
+            @Override
+            public void generateLayer(MantleWriter writer, int x, int z, ChunkContext context) {
+                completed.incrementAndGet();
+            }
+        };
+        TestMatterGenerator generator = fixture.generator(List.of(new MantlePass(List.of(component), 1, 0)));
+
+        assertThrows(GenerationStoppedException.class, () -> generator.generateMatter(0, 0, true, fixture.context));
+
+        assertEquals(3, completed.get());
+        assertEquals(0, activeClaims(fixture, 0, 1));
+    }
+
+    @Test
+    public void onlyAChunkInNewLandSharesItsWork() {
+        GeneratorFixture fixture = new GeneratorFixture(true);
         Set<String> ground = ConcurrentHashMap.newKeySet();
-        List<String> starts = Collections.synchronizedList(new ArrayList<>());
         AtomicInteger dispatcherRuns = new AtomicInteger();
         CountDownLatch dispatched = new CountDownLatch(1);
-        RecordingComponent carving = new RecordingComponent(ReservedFlag.CARVED, 0, 0) {
+        RecordingComponent carving = new RecordingComponent(ReservedFlag.CARVED, 0, 48) {
             @Override
             public void generateLayer(MantleWriter writer, int x, int z, ChunkContext context) {
                 ground.add(x + "," + z);
@@ -444,36 +487,18 @@ public class MatterGeneratorConcurrencyTest {
                 }
             }
         };
-        RecordingComponent structures = new RecordingComponent(ReservedFlag.JIGSAW, 1, 0) {
-            @Override
-            public List<DistantInvocation> getDistantInvocations(int chunkX, int chunkZ) {
-                return List.of(new DistantInvocation(4, 0, touched));
-            }
-
-            @Override
-            public void generateLayer(MantleWriter writer, int x, int z, ChunkContext context) {
-                starts.add(x + "," + z);
-            }
-        };
-        TestMatterGenerator generator = fixture.generator(List.of(
-                new MantlePass(List.of(carving), 0, 0),
-                new MantlePass(List.of(structures), 0, 0)
-        ));
+        TestMatterGenerator generator = fixture.generator(List.of(new MantlePass(List.of(carving), 3, 0)));
 
         generator.generateMatter(0, 0, false, fixture.context);
 
-        assertEquals(20, ground.size());
-        assertEquals(Set.of("0,0", "4,0"), Set.copyOf(starts));
+        assertEquals(49, ground.size());
         int shared = dispatcherRuns.get();
         assertTrue(shared > 0);
-        clearInvocations(fixture.mantle);
 
-        generator.generateMatter(9, 9, false, fixture.context);
+        generator.generateMatter(1, 1, false, fixture.context);
 
-        assertEquals(21, ground.size());
-        assertEquals(List.of("9,9"), starts.subList(2, starts.size()));
+        assertEquals("a row and a column more", 49 + 13, ground.size());
         assertEquals(shared, dispatcherRuns.get());
-        verify(fixture.mantle, never()).useChunk(4, 0);
     }
 
     @Test
@@ -1158,6 +1183,15 @@ public class MatterGeneratorConcurrencyTest {
 
         private boolean runtimeBound() {
             return Thread.currentThread() == boundThread || runtimeDepth.get() > 0;
+        }
+
+        /** Leaves too few open chunks for a generation to share them. */
+        private void finish(ChunkArea area) {
+            for (int chunkX = area.minX(); chunkX <= area.maxX(); chunkX++) {
+                for (int chunkZ = area.minZ(); chunkZ <= area.maxZ(); chunkZ++) {
+                    mantle.getChunk(chunkX, chunkZ).flag(ReservedFlag.OBJECT, true);
+                }
+            }
         }
 
         private TestMatterGenerator generator(List<MantlePass> passes) {

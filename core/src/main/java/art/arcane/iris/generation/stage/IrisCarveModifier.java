@@ -55,7 +55,6 @@ import art.arcane.iris.generation.hydrology.cave.HydrologyCaveCell;
 import art.arcane.iris.generation.hydrology.cave.HydrologyCaveStorage;
 import art.arcane.iris.generation.hydrology.raster.ChunkWaterRaster;
 import art.arcane.iris.generation.chunk.ColumnExtent;
-import art.arcane.iris.generation.chunk.ColumnReadHunk;
 import art.arcane.iris.generation.context.ChunkContext;
 import art.arcane.iris.generation.context.IrisContext;
 import art.arcane.iris.generation.block.B;
@@ -343,10 +342,7 @@ public class IrisCarveModifier extends EngineAssignedModifier<NativeBlockState> 
     }
 
     private SubterrainSurfaceMaterials subterrainMaterials(SubterrainPlanner planner, int chunkX, int chunkZ) {
-        int blockX = chunkX << 4;
-        int blockZ = chunkZ << 4;
-        return new SubterrainSurfaceMaterials(planner,
-                planner.plansForBounds(blockX - 1, blockZ - 1, blockX + 16, blockZ + 16),
+        return new SubterrainSurfaceMaterials(planner, planner.candidates(chunkX, chunkZ),
                 getEngine().getDimension(), getComplex(), PackRuntime.of(getEngine()), rng, getEngine().getWorld().minHeight());
     }
 
@@ -494,7 +490,7 @@ public class IrisCarveModifier extends EngineAssignedModifier<NativeBlockState> 
                 if (!feature.solid() && context.caveCeilings() != null && y > context.caveCeilings()[columnIndex]) {
                     return;
                 }
-                context.output().setRaw(localX, y, localZ, SubterrainRasterizer.state(feature));
+                context.output().setRaw(localX, y, localZ, context.complex().getSubterrainPlanner().state(feature));
                 if (feature.carve()) {
                     context.columnMasks()[columnIndex].add(y);
                     if (!feature.room().biome().isEmpty()) {
@@ -1131,61 +1127,44 @@ public class IrisCarveModifier extends EngineAssignedModifier<NativeBlockState> 
         int depth = output.getDepth();
         int height = output.getHeight();
         ColumnExtent extent = output instanceof ColumnExtent columnExtent ? columnExtent : null;
-        SolidMemo solids = new SolidMemo();
-        ColumnWindow column = new ColumnWindow(output, height);
+        SolidColumn column = new SolidColumn(output);
         for (int localX = 0; localX < width; localX++) {
             for (int localZ = 0; localZ < depth; localZ++) {
                 int worldX = blockX + localX;
                 int worldZ = blockZ + localZ;
-                int floor = -1;
                 int top = extent == null ? height - 1 : extent.highestStoredY(localX, localZ);
-                column.begin(localX, localZ, top);
-                boolean previousKnown = false;
-                boolean previousSolid = false;
-                for (int y = 1; y < height; y++) {
-                    if (y > top) {
+                column.begin(localX, localZ, top, walls == null ? null : walls.solid(localX, localZ));
+                int floor = column.nextOpening(1);
+                while (floor < top) {
+                    int roof = column.nextSolid(floor + 1);
+                    if (roof > top) {
                         break;
                     }
-                    boolean solid = solids.test(column.get(y));
-                    boolean decorated = false;
-                    if (solid) {
+                    CaveZone zone = new CaveZone();
+                    zone.setFloor(floor);
+                    zone.setCeiling(roof - 1);
+                    SubterrainCell floorCell = zone.isValid(resolver.height)
+                            ? resolver.cells.cell(worldX, floor, worldZ) : null;
+                    if (floorCell != null && (floorCell.occupied()
+                            || !isNaturalTerrainOpening(resolver.complex, worldX, floor, worldZ, context))) {
+                        if (caveFloorMarkers && markerRoll(worldX, zone.floor, worldZ, 0xC2B2AE3D27D4EB4FL)) {
+                            mantle.set(worldX, zone.floor, worldZ, MarkerMatter.CAVE_FLOOR);
+                        }
+                        IrisBiome floorBiome = resolveCaveBoundaryBiome(terrain, localX, floor, localZ,
+                                worldX, worldZ, resolver, caveBiomes, customBiomes);
+                        IrisBiome ceilingBiome = resolveCaveBoundaryBiome(terrain, localX, roof - 1, localZ,
+                                worldX, worldZ, resolver, caveBiomes, customBiomes);
+                        decorateZone(output, zone, localX, localZ, worldX, worldZ,
+                                floorBiome, ceilingBiome, floorCell);
                         if (walls != null) {
-                            walls.addSolid(localX, y, localZ);
+                            walls.addColumn(localX, localZ, zone.getFloor(), zone.getCeiling());
                         }
-                        if (floor >= 0) {
-                            CaveZone zone = new CaveZone();
-                            zone.setFloor(floor);
-                            zone.setCeiling(y - 1);
-                            SubterrainCell floorCell = zone.isValid(resolver.height)
-                                    ? resolver.cells.cell(worldX, floor, worldZ) : null;
-                            if (floorCell != null && (floorCell.occupied()
-                                    || !isNaturalTerrainOpening(resolver.complex, worldX, floor, worldZ, context))) {
-                                if (caveFloorMarkers && markerRoll(worldX, zone.floor, worldZ, 0xC2B2AE3D27D4EB4FL)) {
-                                    mantle.set(worldX, zone.floor, worldZ, MarkerMatter.CAVE_FLOOR);
-                                }
-                                IrisBiome floorBiome = resolveCaveBoundaryBiome(terrain, localX, floor, localZ,
-                                        worldX, worldZ, resolver, caveBiomes, customBiomes);
-                                IrisBiome ceilingBiome = resolveCaveBoundaryBiome(terrain, localX, y - 1, localZ,
-                                        worldX, worldZ, resolver, caveBiomes, customBiomes);
-                                decorateZone(output, zone, localX, localZ, worldX, worldZ,
-                                        floorBiome, ceilingBiome, floorCell);
-                                decorated = true;
-                                if (walls != null) {
-                                    walls.addColumn(localX, localZ, zone.getFloor(), zone.getCeiling());
-                                }
-                                if (extent != null) {
-                                    top = extent.highestStoredY(localX, localZ);
-                                }
-                                column.begin(localX, localZ, top);
-                            }
-                            floor = -1;
+                        if (extent != null) {
+                            top = extent.highestStoredY(localX, localZ);
                         }
-                    } else if (floor < 0 && (previousKnown ? previousSolid
-                            : solids.test(column.get(y - 1)))) {
-                        floor = y;
+                        column.changed(top);
                     }
-                    previousSolid = solid;
-                    previousKnown = !decorated;
+                    floor = column.nextOpening(roof + 1);
                 }
             }
         }
@@ -1581,56 +1560,6 @@ public class IrisCarveModifier extends EngineAssignedModifier<NativeBlockState> 
     }
 
     private record CaveColumn(long key, IrisBiome surface, IrisBiome cave, int surfaceY, int minimumDepth) {
-    }
-
-    private static final class ColumnWindow {
-        private static final int ROWS = 16;
-
-        private final Hunk<NativeBlockState> output;
-        private final NativeBlockState[] states;
-        private int x;
-        private int z;
-        private int limit;
-        private int from;
-        private int to;
-
-        private ColumnWindow(Hunk<NativeBlockState> output, int height) {
-            this.output = output;
-            this.states = new NativeBlockState[height];
-        }
-
-        private void begin(int localX, int localZ, int top) {
-            x = localX;
-            z = localZ;
-            limit = Math.min(top, states.length - 1);
-            from = 0;
-            to = -1;
-        }
-
-        private NativeBlockState get(int y) {
-            if (y < from || y > to) {
-                if (y > limit) {
-                    return output.getRaw(x, y, z);
-                }
-                from = y;
-                to = Math.min(limit, y + ROWS - 1);
-                ColumnReadHunk.readColumn(output, x, z, from, to, states, from);
-            }
-            return states[y];
-        }
-    }
-
-    private static final class SolidMemo {
-        private NativeBlockState state;
-        private boolean solid;
-
-        private boolean test(NativeBlockState candidate) {
-            if (candidate != state) {
-                state = candidate;
-                solid = B.isSolid(candidate);
-            }
-            return solid;
-        }
     }
 
     @Data

@@ -18,13 +18,11 @@
 
 package art.arcane.iris.generation.runtime;
 
+import art.arcane.iris.generation.concurrent.BurstExecutor;
 import art.arcane.iris.generation.concurrent.MultiBurst;
 import art.arcane.iris.generation.context.IrisContext;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.CancellationException;
-import java.util.concurrent.CompletionException;
 
 /** Lets other threads help with answers one is about to ask for one after the other. */
 public final class WorkAhead {
@@ -47,23 +45,18 @@ public final class WorkAhead {
         IrisEngine scoped = engine instanceof IrisEngine iris && iris.hasGenerationRuntimeScope() ? iris : null;
         IrisEngine.GenerationRuntimeBinding runtime = scoped == null ? null : scoped.captureGenerationRuntimeBinding();
         IrisContext context = IrisContext.get();
-        List<MultiBurst.Claim> claims = new ArrayList<>(answers.size());
+        // The generation pool may be full of threads that wait for this very one.
+        BurstExecutor burst = MultiBurst.hydrology.burst(answers.size());
         for (Runnable answer : answers) {
-            // The generation pool may be full of threads that wait for this very one.
-            claims.add(MultiBurst.hydrology.claim(GenerationMeter.carried(() -> {
+            burst.queue(GenerationMeter.carried(() -> {
                 try (IrisEngine.GenerationRuntimeScope runtimeScope = scoped == null ? null : scoped.openGenerationRuntimeScope(runtime);
                      IrisContext.Scope contextScope = context == null ? null : IrisContext.open(context.getEngine(), context.getGenerationSessionId(), null)) {
                     answer.run();
+                } catch (Throwable ignored) {
+                    // It fails again where it is asked for.
                 }
-            })));
+            }));
         }
-        // The pool starts at the front, so this thread begins at the end.
-        for (MultiBurst.Claim claim : claims.reversed()) {
-            try {
-                claim.join();
-            } catch (CompletionException | CancellationException ignored) {
-                // It fails again where it is asked for.
-            }
-        }
+        burst.complete();
     }
 }

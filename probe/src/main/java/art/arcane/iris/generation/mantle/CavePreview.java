@@ -11,7 +11,6 @@ import art.arcane.iris.generation.hydrology.underground.WaterCave;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.runtime.IrisEngineMantle;
-import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.mantle.flag.ReservedFlag;
 import art.arcane.volmlib.util.mantle.runtime.MantleChunk;
 import art.arcane.volmlib.util.mantle.runtime.MantleHooks;
@@ -157,18 +156,14 @@ public final class CavePreview {
         }
     }
 
-    /** Standing water names the fluid of its river, and falling water is a block in an open cell. */
     private void fillWaterCaves(IrisComplex complex, MantleChunk<Matter> chunk, int ox, int oz, int low) {
         for (int x = Math.max(0, ox - x0); x <= Math.min(SIZE - 1, ox - x0 + 15); x++) {
             for (int z = Math.max(0, oz - z0); z <= Math.min(SIZE - 1, oz - z0 + 15); z++) {
                 int wx = x0 + x, wz = z0 + z;
                 for (int y = 0; y < SIZE && low + y < height; y++) {
                     HydrologyCaveCell cave = TerrainMatterView.get(chunk, wx, low + y, wz, HydrologyCaveCell.class);
-                    if (cave == null || !cave.carves()) continue;
-                    NativeBlockState fluid = cave.isWet() ? complex.resolveWaterFluid(cave.fluidProfileKey(), wx, wz)
-                            : TerrainMatterView.get(chunk, wx, low + y, wz, NativeBlockState.class);
-                    if (fluid == null) continue;
-                    cells[index(x, y, z)] = switch (IrisProceduralBlocks.materialKey(fluid)) {
+                    if (cave == null || !cave.isWet()) continue;
+                    cells[index(x, y, z)] = switch (IrisProceduralBlocks.materialKey(complex.resolveWaterFluid(cave.fluidProfileKey(), wx, wz))) {
                         case "minecraft:water" -> CaveCell.WATER;
                         case "minecraft:lava" -> CaveCell.LAVA;
                         default -> CaveCell.PALETTE;

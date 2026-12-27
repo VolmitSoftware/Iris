@@ -53,6 +53,7 @@ import java.util.function.Consumer;
 import art.arcane.volmlib.nativelib.terrain.NativeBiome;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.atomics.AtomicRollingSequence;
+import art.arcane.iris.generation.concurrent.GenerationCores;
 import art.arcane.iris.generation.context.ChunkContext;
 import art.arcane.iris.generation.context.GenerationStoppedException;
 import art.arcane.iris.generation.context.IrisContext;
@@ -352,12 +353,7 @@ public class IrisEngine implements Engine {
 
     void prepareGenerationCaches(InitializationMode mode, long phaseStartedAt) {
         switch (mode) {
-            case RUNTIME -> warmGenerationCaches(phaseStartedAt);
-            case PREVIEW -> {
-                // Its recipes are baked when a chunk needs them.
-                GenerationCacheWarmer.warmNoise(this);
-                generationCacheWarm.complete(null);
-            }
+            case RUNTIME, PREVIEW -> warmGenerationCaches(phaseStartedAt);
             case WORLD_CREATION, STUDIO -> startGenerationCacheWarm(phaseStartedAt);
         }
     }
@@ -428,40 +424,29 @@ public class IrisEngine implements Engine {
         if (!wanted.getAsBoolean()) {
             return;
         }
+        awaitGenerationCacheWarm();
         try (GenerationSessionLease lease = acquireGenerationLease("structure_look_ahead");
              GenerationRuntimeScope runtimeScope = threadState.open(binding);
              IrisContext.Scope context = IrisContext.open(this, lease.sessionId(), null)) {
             IrisStructureComponent structures = getMantle().getRegisteredComponents().get(ReservedFlag.JIGSAW)
                     instanceof IrisStructureComponent component ? component : null;
-            int radius = getMantle().getStructureQueryRadius();
-            ChunkArea own = chunks.grown(radius);
-            planStructures(structures, List.of(own), wanted);
-            if (structures != null) {
-                // A structure that reaches into the chunks is built with them, and before it the ground under all of it.
-                planStructures(structures, structures.reaching(chunks).stream().map(area -> area.grown(radius))
-                        .filter(area -> !own.union(area).equals(own)).toList(), wanted);
+            ChunkArea around = chunks.grown(getMantle().getStructureQueryRadius());
+            List<Runnable> unknown = new ArrayList<>();
+            Consumer<Runnable> found = answer -> unknown.add(() -> {
+                if (wanted.getAsBoolean()) {
+                    answer.run();
+                }
+            });
+            if (nativeStructureVolumeQueriesEnabled.get()) {
+                NativeStructureVolumeIndex.plan(this, around, wanted, found);
             }
+            if (structures != null) {
+                structures.plan(around, found);
+            }
+            WorkAhead.findAll(this, unknown);
         } catch (GenerationSessionException closed) {
             // The chunks find out for themselves, or are not asked for any more.
         }
-    }
-
-    private void planStructures(IrisStructureComponent structures, List<ChunkArea> areas, BooleanSupplier wanted) {
-        List<Runnable> unknown = new ArrayList<>();
-        Consumer<Runnable> found = answer -> unknown.add(() -> {
-            if (wanted.getAsBoolean()) {
-                answer.run();
-            }
-        });
-        for (ChunkArea area : areas) {
-            if (nativeStructureVolumeQueriesEnabled.get()) {
-                NativeStructureVolumeIndex.plan(this, area, wanted, found);
-            }
-            if (structures != null) {
-                structures.plan(area, found);
-            }
-        }
-        WorkAhead.findAll(this, unknown);
     }
 
     private void startGenerationCacheWarm(long phaseStartedAtNanos) {
@@ -1734,7 +1719,8 @@ public class IrisEngine implements Engine {
         if (platformHooks.shouldRefuseGeneration(this)) {
             refuseMaintenanceGeneration(x >> 4, z >> 4);
         }
-        try (GenerationHistoryRuntimeRouter.CoordinateScope historyScope =
+        try (GenerationCores.Scope core = GenerationCores.ofMachine().generating();
+             GenerationHistoryRuntimeRouter.CoordinateScope historyScope =
                      openGenerationHistoryCoordinateScope(x, z);
              GenerationSessionLease lease = acquireGenerationLease("chunk_generate");
              IrisContext.Scope generationScope = IrisContext.open(this, lease.sessionId(), null)) {

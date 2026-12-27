@@ -179,6 +179,7 @@ final class IrisLanguageGuide {
             Map.entry("status", "Current preview status text."),
             Map.entry("structure", "Name or identifier of the structure being located."),
             Map.entry("structureKey", "Requested structure's registry or pack identifier."),
+            Map.entry("structures", "Number of structures that could not be placed again."),
             Map.entry("summary", "Formatted results of the completed operation."),
             Map.entry("suppressed", "Number of native structures replaced by Iris placements."),
             Map.entry("surface", "Surface Y coordinate used in the suggested teleport command."),

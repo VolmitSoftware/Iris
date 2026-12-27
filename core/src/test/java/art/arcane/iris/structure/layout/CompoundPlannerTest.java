@@ -26,6 +26,7 @@ import art.arcane.volmlib.util.collection.KList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import org.junit.Test;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -43,6 +44,10 @@ public class CompoundPlannerTest {
     private static final int RADIUS = 96;
     private static final int SEEDS = 16;
     private static final LayoutBounds REACH = new LayoutBounds(-RADIUS, -RADIUS, RADIUS, RADIUS);
+    private static final String PLANS = """
+            91e9aa6b f6fef685 90badb4e 2ce71c2d 97b11d77 182f0c29 a4a60a49 44e5f99f a4ea47a9 98c70395 b713a9b8 419dc285 8eb36b7e 57084c7d fef8e8ca 9c62b6c4
+            5d14bbb7 4566344d ddc7d275 cd144048 5dcdc62f 67e4f459 7fa27a22 ab0cd534 fac1de58 c323193f 555c991e 611d736b 48db4a9c ed6e0066 350b2484 8b64f039
+            6acbb1c9 c0e09415 0c101e07 4ad5c599 53668e4f 7ecc8c29 b72e726a bcddd66e 6d0fb662 17677397 0033af38 6dca57d1 ac732b8d fd9cb454 81aabde0 32f08808""";
     private static final LongOpenHashSet NOTHING = new LongOpenHashSet();
     private static final String WALK_BLOCK = "minecraft:smooth_stone";
     private static final IrisMaterialPalette WALK = new IrisMaterialPalette().qclear().qadd(WALK_BLOCK);
@@ -57,6 +62,21 @@ public class CompoundPlannerTest {
             assertEquals(kind.getKey(), first, BuiltPlan.described(plan(kind.getValue(), SampleLand.hills(3), 5, 0.3)));
             assertNotEquals(kind.getKey(), first, BuiltPlan.described(plan(kind.getValue(), SampleLand.hills(3), 6, 0.3)));
         }
+    }
+
+    /** Planning may get faster, but a seed keeps its compound: every building, every column of the ground and every block of the walls. */
+    @Test
+    public void aSeedKeepsItsCompound() {
+        List<String> plans = new ArrayList<>();
+        for (long seed = 0; seed < SEEDS; seed++) {
+            LayoutTerrain[] lands = {land(seed), SampleLand.rolling(seed), SampleLand.foothills(seed)};
+            for (int kind = 0; kind < 3; kind++) {
+                IrisCompoundLayout layout = List.of(castle(), monastery(), fort()).get(kind);
+                layout.getWall().setHeight(4 + (int) (seed % 7)).getTowers().setSpacing(14 + (int) (seed % 5) * 4);
+                plans.add(BuiltPlan.digest(plan(layout, lands[(int) (seed + kind) % 3], seed, seed % 2 * 0.6)));
+            }
+        }
+        assertEquals(List.of(PLANS.split("\\s")), plans);
     }
 
     @Test

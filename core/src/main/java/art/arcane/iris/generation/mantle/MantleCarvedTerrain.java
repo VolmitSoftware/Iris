@@ -21,6 +21,7 @@ import art.arcane.iris.generation.terrain.Terrain3DColumn;
 import art.arcane.volmlib.nativelib.terrain.structure.NativeStructureVolume;
 import art.arcane.volmlib.util.mantle.flag.MantleFlag;
 import art.arcane.volmlib.util.mantle.runtime.MantleChunk;
+import art.arcane.volmlib.util.math.PowerOfTwoCoordinates;
 import art.arcane.volmlib.util.matter.Matter;
 import art.arcane.volmlib.util.matter.MatterCavern;
 
@@ -29,6 +30,7 @@ import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 final class MantleCarvedTerrain implements CarvedTerrain {
     private static final int SPAN = 48;
@@ -38,6 +40,8 @@ final class MantleCarvedTerrain implements CarvedTerrain {
     /** How far below a structure its foundations may still reach. */
     private static final int STRUCTURE_ROOM_BELOW = 16;
     private static final int IMPORTED_STRUCTURE_REACH = 32;
+    private static final int SECTION_WORDS = 4096 / Long.SIZE;
+    private static final long[] ROCK = new long[SECTION_WORDS];
 
     private final MantleWriter writer;
     private final IrisComplex complex;
@@ -58,6 +62,9 @@ final class MantleCarvedTerrain implements CarvedTerrain {
     private final WaterCaveSpace waterCaves;
     private final MantleChunk<Matter>[] chunks;
     private final boolean[] existing;
+    private final int sectionsPerChunk;
+    private final long[][] carved;
+    private final long[][] filled;
     private final int[] surfaces = new int[SPAN * SPAN];
     private final Terrain3DColumn[] columns;
     private final boolean[] columnsKnown;
@@ -88,6 +95,9 @@ final class MantleCarvedTerrain implements CarvedTerrain {
         this.terrain3D = complex.hasTerrain3D();
         this.chunks = new MantleChunk[9];
         this.existing = new boolean[9];
+        this.sectionsPerChunk = PowerOfTwoCoordinates.ceilDivPow2(height, 4);
+        this.carved = new long[chunks.length * sectionsPerChunk][];
+        this.filled = new long[chunks.length * sectionsPerChunk][];
         this.columns = terrain3D ? new Terrain3DColumn[SPAN * SPAN] : null;
         this.columnsKnown = terrain3D ? new boolean[SPAN * SPAN] : null;
         Arrays.fill(surfaces, UNKNOWN);
@@ -109,11 +119,45 @@ final class MantleCarvedTerrain implements CarvedTerrain {
                 return CaveVoxel.FOREIGN;
             }
         }
-        MatterCavern cavern = TerrainMatterView.get(chunk(x, z), x, y, z, MatterCavern.class);
-        if (cavern == null) {
+        int section = section(slot(x, z), y >> 4);
+        int position = ((z & 15) << 8) | ((y & 15) << 4) | (x & 15);
+        if (!marked(carved[section], position)) {
             return CaveVoxel.SOLID;
         }
-        return cavern.isWater() || cavern.isLava() || cavern.getLiquid() >= NamedCaveFluid.WATER || y <= caveLavaHeight ? CaveVoxel.FOREIGN : CaveVoxel.AIR;
+        return y <= caveLavaHeight || marked(filled[section], position) ? CaveVoxel.FOREIGN : CaveVoxel.AIR;
+    }
+
+    private static boolean marked(long[] marks, int position) {
+        return (marks[position / Long.SIZE] >>> position & 1L) != 0L;
+    }
+
+    /** The place of a section in {@link #carved} and {@link #filled}, which are filled here when it is first read. */
+    private int section(int slot, int y) {
+        int section = (slot * sectionsPerChunk) + y;
+        if (carved[section] == null) {
+            read(chunks[slot], y, section);
+        }
+        return section;
+    }
+
+    private void read(MantleChunk<Matter> chunk, int y, int section) {
+        long[] opened = ROCK;
+        long[] wet = ROCK;
+        synchronized (chunk) {
+            Matter matter = chunk.get(y);
+            if (matter != null) {
+                opened = new long[SECTION_WORDS];
+                wet = new long[SECTION_WORDS];
+                TerrainMatterView.markCaverns(matter, Objects::nonNull, opened);
+                TerrainMatterView.markCaverns(matter, MantleCarvedTerrain::holdsFluid, wet);
+            }
+        }
+        carved[section] = opened;
+        filled[section] = wet;
+    }
+
+    private static boolean holdsFluid(MatterCavern cavern) {
+        return cavern.isWater() || cavern.isLava() || cavern.getLiquid() >= NamedCaveFluid.WATER;
     }
 
     @Override

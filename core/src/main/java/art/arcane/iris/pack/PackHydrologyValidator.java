@@ -69,12 +69,6 @@ final class PackHydrologyValidator {
             new RangeField("underground.grottos.headroom", Floor.POSITIVE, true),
             new RangeField("underground.grottos.mouthWidth", Floor.POSITIVE, false),
             new RangeField("underground.grottos.length", Floor.POSITIVE, true),
-            new RangeField("underground.sinkingRivers.length", Floor.POSITIVE, true),
-            new RangeField("underground.sinkingRivers.drop", Floor.POSITIVE, true),
-            new RangeField("underground.sinkingRivers.radius", Floor.POSITIVE, false),
-            new RangeField("underground.sinkingRivers.headroom", Floor.POSITIVE, true),
-            new RangeField("underground.sinkingRivers.fallHeight", Floor.POSITIVE, true),
-            new RangeField("underground.sinkingRivers.hallRadius", Floor.POSITIVE, false),
             new RangeField("underground.cavePools.freeboard", Floor.NON_NEGATIVE, true)
     );
     private static final List<TierRange> TIER_RANGES = List.of(
@@ -281,10 +275,9 @@ final class PackHydrologyValidator {
                 errors.add(path + ".passages names '" + passages + "', which is not a tunnel or cavern under caves/.");
             }
         }
-        for (String biome : hydrology.waterCaveBiomes()) {
-            if (data.getBiomeLoader().load(biome, false) == null) {
-                errors.add(path + " paints its caves with the biome '" + biome + "', which does not exist.");
-            }
+        String biome = hydrology.grottoBiome();
+        if (!biome.isBlank() && data.getBiomeLoader().load(biome, false) == null) {
+            errors.add(path + " paints its caves with the biome '" + biome + "', which does not exist.");
         }
     }
 

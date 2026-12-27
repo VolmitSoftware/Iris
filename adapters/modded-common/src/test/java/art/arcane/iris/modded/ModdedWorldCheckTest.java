@@ -35,6 +35,18 @@ public class ModdedWorldCheckTest {
     }
 
     @Test
+    public void onlyVanillaStructuresThePackKeepsAreExpected() {
+        assertEquals(List.of(), WorldCheckStructureAudit.expected((String key) -> false));
+
+        List<WorldCheckStructureAudit.StructureCheck> kept = WorldCheckStructureAudit.expected(
+                (String key) -> key.equals("minecraft:stronghold") || key.equals("minecraft:village_plains"));
+
+        assertEquals(List.of("stronghold", "village"),
+                kept.stream().map(WorldCheckStructureAudit.StructureCheck::label).toList());
+        assertEquals(List.of("minecraft:village_plains"), kept.getLast().registryKeys());
+    }
+
+    @Test
     public void validStructureStartIsGenerationEvidence() {
         assertTrue(WorldCheckPredicates.hasNativeStructureEvidence(true, 0));
     }

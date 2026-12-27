@@ -10,6 +10,7 @@ import art.arcane.iris.generation.hydrology.water.ReachStyle;
 import art.arcane.iris.generation.mantle.EngineMantle;
 import art.arcane.iris.generation.mantle.MantleHydrologyComponent;
 import art.arcane.iris.generation.mantle.MantleWriter;
+import art.arcane.iris.generation.stream.ProvisionalSampling;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.spi.IrisPlatforms;
@@ -34,6 +35,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.IntBinaryOperator;
@@ -45,8 +47,6 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.Mockito.atLeastOnce;
-import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -111,7 +111,7 @@ public class EffectiveWaterTest {
     }
 
     @Test(timeout = 180_000L)
-    public void aChunkFetchesItsNeighbourRastersOnceAndItsColumnsNeverLookUpTheRuntime() throws Exception {
+    public void aChunkReadsItsOwnRasterOnceAndLeavesTheRastersAroundItAlone() throws Exception {
         try (HydrologyFixture fixture = fixture()) {
             HydrologyRuntime counted = spy(fixture.hydrology.runtime);
             IrisComplex complex = fixture.complex(counted);
@@ -127,36 +127,87 @@ public class EffectiveWaterTest {
                 }
             }
             assertTrue("wet columns " + wet, wet > 50);
-            verify(counted, times(9)).raster(anyInt(), anyInt());
+            verify(counted, times(1)).raster(anyInt(), anyInt());
             verify(counted, never()).rasterAt(anyInt(), anyInt());
         }
     }
 
     @Test(timeout = 180_000L)
-    public void columnsReadWhileANeighbourRasterIsProvisionalMatchTheChunkPath() throws Exception {
+    public void aProvisionalNeighbourDoesNotChangeColumnsThatDoNotDependOnIt() throws Exception {
         try (HydrologyFixture fixture = fixture()) {
             HydrologyRuntime counted = spy(fixture.hydrology.runtime);
             IrisComplex complex = fixture.complex(counted);
-            for (int[] chunk : new int[][]{{0, 0}, {1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
-                fixture.hydrology.runtime.raster(chunk[0], chunk[1]);
-            }
+            fixture.hydrology.runtime.raster(0, 0);
             fixture.hydrology.hold();
             fixture.mainThread.set(true);
 
-            List<String> perColumn = waterColumns(complex);
+            long revision = ProvisionalSampling.revision();
+            List<String> alone = waterColumns(complex);
+            assertEquals(revision, ProvisionalSampling.revision());
             assertTrue(fixture.hydrology.runtime.rasterSnapshot(-1, -1).provisional());
-            verify(counted, atLeastOnce()).rasterAt(anyInt(), anyInt());
 
             fixture.hydrology.release();
             for (int slot = 0; slot < 9; slot++) {
                 fixture.hydrology.awaitSnapshot(slot % 3 - 1, slot / 3 - 1);
             }
-            clearInvocations(counted);
-            List<String> perChunk = waterColumns(complex);
-            verify(counted, never()).rasterAt(anyInt(), anyInt());
+            fixture.mainThread.set(false);
+            IrisComplex planned = fixture.complex(fixture.hydrology.runtime);
+            planned.prepareGenerationWater(0, 0);
 
-            assertEquals(perChunk, perColumn);
-            assertTrue(perChunk.toString(), perChunk.stream().filter(column -> column.endsWith("POND")).count() > 50);
+            assertEquals(waterColumns(planned), alone);
+            verify(counted, never()).rasterAt(anyInt(), anyInt());
+            assertTrue(alone.toString(), alone.stream().filter(column -> column.endsWith("POND")).count() > 50);
+        }
+    }
+
+    @Test
+    public void settlingReadsOutsideTheGridOnlyBesideDryColumnsAndMatchesTheFullRule() {
+        Random random = new Random(4L);
+        int width = 6;
+        int depth = 5;
+        for (int round = 0; round < 400; round++) {
+            long[][] pre = new long[depth + 2][width + 2];
+            boolean[][] wet = new boolean[depth + 2][width + 2];
+            for (int z = 0; z < depth + 2; z++) {
+                for (int x = 0; x < width + 2; x++) {
+                    boolean dry = random.nextInt(4) != 0 == (round % 2 == 0);
+                    pre[z][x] = EffectiveWater.column(random.nextInt(8), dry ? DRY : random.nextInt(8));
+                    wet[z][x] = !dry || random.nextInt(3) == 0;
+                }
+            }
+            Set<String> outside = new HashSet<>();
+            long[] settled = new long[width * depth];
+            EffectiveWater.settleGrid(-3, 9, width, depth, new EffectiveWater.Columns() {
+                @Override
+                public long pre(int x, int z) {
+                    int gx = x + 4;
+                    int gz = z - 8;
+                    if (gx == 0 || gz == 0 || gx == width + 1 || gz == depth + 1) {
+                        outside.add(gx + "," + gz);
+                    }
+                    return pre[gz][gx];
+                }
+
+                @Override
+                public boolean rasterWet(int x, int z) {
+                    return wet[z - 8][x + 4];
+                }
+            }, settled);
+
+            Set<String> needed = new HashSet<>();
+            for (int z = 1; z <= depth; z++) {
+                for (int x = 1; x <= width; x++) {
+                    long expected = wet[z][x]
+                            ? EffectiveWater.settle(pre[z][x], pre[z][x + 1], pre[z][x - 1], pre[z + 1][x], pre[z - 1][x]) : pre[z][x];
+                    assertEquals(expected, settled[(z - 1) * width + x - 1]);
+                    if (wet[z][x] && EffectiveWater.head(pre[z][x]) == DRY) {
+                        for (int[] side : SIDES) {
+                            needed.add((x + side[0]) + "," + (z + side[1]));
+                        }
+                    }
+                }
+            }
+            assertTrue(needed + " " + outside, needed.containsAll(outside));
         }
     }
 

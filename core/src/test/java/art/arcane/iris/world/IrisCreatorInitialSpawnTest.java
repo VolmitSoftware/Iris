@@ -48,7 +48,7 @@ public class IrisCreatorInitialSpawnTest {
 
         CompletableFuture<Void> wait = CompletableFuture.runAsync(() -> {
             try {
-                IrisCreator.awaitInitialSpawnPreparation(generator, "test-world");
+                IrisCreator.awaitInitialSpawnPreparation(generator, "test-world", progress -> { });
             } catch (Throwable failure) {
                 throw new RuntimeException(failure);
             }
@@ -71,7 +71,7 @@ public class IrisCreatorInitialSpawnTest {
         when(generator.getInitialSpawnReady()).thenReturn(CompletableFuture.failedFuture(failure));
 
         try {
-            IrisCreator.awaitInitialSpawnPreparation(generator, "test-world");
+            IrisCreator.awaitInitialSpawnPreparation(generator, "test-world", progress -> { });
             fail("Expected initial spawn failure.");
         } catch (ExecutionException exception) {
             assertSame(failure, exception.getCause());
@@ -85,7 +85,7 @@ public class IrisCreatorInitialSpawnTest {
 
         NullPointerException failure = assertThrows(
                 NullPointerException.class,
-                () -> IrisCreator.awaitInitialSpawnPreparation(generator, "test-world"));
+                () -> IrisCreator.awaitInitialSpawnPreparation(generator, "test-world", progress -> { }));
 
         assertEquals("Initial spawn preparation future", failure.getMessage());
     }

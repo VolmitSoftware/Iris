@@ -23,22 +23,26 @@ import art.arcane.iris.generation.procedural.built.BuildBlock;
 import art.arcane.iris.pack.PackLimits;
 import art.arcane.iris.structure.object.ObjectFixture;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
+import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
+import it.unimi.dsi.fastutil.longs.Long2LongLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.longs.Long2LongMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectMaps;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.longs.LongSet;
+import it.unimi.dsi.fastutil.longs.LongSets;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 /**
  * The blocks the parts of one variant claim, before materials turn them into block data: each with the role of the
  * part that placed it, how far along that part it sits, and the axis a log there would follow.
  */
-final class PartCanvas {
+class PartCanvas {
     enum Axis {
         NONE, X, Y, Z;
 
@@ -68,23 +72,23 @@ final class PartCanvas {
     record CanvasAnchor(String name, long key, BlockFace facing) {
     }
 
-    private final Map<Long, Cell> cells = new HashMap<>();
+    private final Long2ObjectOpenHashMap<Cell> cells = new Long2ObjectOpenHashMap<>();
     private final List<Tip> tips = new ArrayList<>();
     private final List<String> roles = new ArrayList<>();
     private long remainingCells = PackLimits.MAX_PROCEDURAL_SAMPLES;
     /** The blocks to join to their neighbours, each with the point on the middle of its part it was drawn from. */
-    private final Map<Long, double[]> joined = new HashMap<>();
-    private final Map<Long, Integer> decorations = new HashMap<>();
-    private final Map<Long, Long> supports = new LinkedHashMap<>();
-    private final Map<Long, BuildBlock> built = new HashMap<>();
-    private final Map<Long, NativeBlockState> kept = new HashMap<>();
-    private final Map<Long, TileData> tiles = new HashMap<>();
-    private final Map<Long, ObjectFixture> held = new HashMap<>();
-    private final Set<Long> cleared = new LinkedHashSet<>();
+    private final Long2ObjectOpenHashMap<double[]> joined = new Long2ObjectOpenHashMap<>();
+    private final Long2IntOpenHashMap decorations = new Long2IntOpenHashMap();
+    private final Long2LongLinkedOpenHashMap supports = new Long2LongLinkedOpenHashMap();
+    private final Long2ObjectOpenHashMap<BuildBlock> built = new Long2ObjectOpenHashMap<>();
+    private final Long2ObjectOpenHashMap<NativeBlockState> kept = new Long2ObjectOpenHashMap<>();
+    private final Long2ObjectOpenHashMap<TileData> tiles = new Long2ObjectOpenHashMap<>();
+    private final Long2ObjectOpenHashMap<ObjectFixture> held = new Long2ObjectOpenHashMap<>();
+    private final LongLinkedOpenHashSet cleared = new LongLinkedOpenHashSet();
     private final List<CanvasAnchor> anchors = new ArrayList<>();
-    private final Set<Long> spared = new HashSet<>();
-    private final Set<Long> floating = new HashSet<>();
-    private final Set<Long> indoors = new HashSet<>();
+    private final LongOpenHashSet spared = new LongOpenHashSet();
+    private final LongOpenHashSet floating = new LongOpenHashSet();
+    private final LongOpenHashSet indoors = new LongOpenHashSet();
     private final List<List<Long>> corners = new ArrayList<>();
     private final CanvasStands stands = new CanvasStands();
 
@@ -99,9 +103,9 @@ final class PartCanvas {
     }
     void support(long key, long support) { supports.put(key, support); }
     int decoration(long key) { return decorations.getOrDefault(key, -1); }
-    Map<Long, Long> supports() { return supports; }
+    Long2LongMap supports() { return supports; }
     void join(long key, double[] middle) { joined.put(key, middle); }
-    Map<Long, double[]> joined() { return Collections.unmodifiableMap(joined); }
+    Long2ObjectMap<double[]> joined() { return Long2ObjectMaps.unmodifiable(joined); }
 
     /** Remembers how the block a built part placed is cut and what it holds. */
     void build(long key, BuildBlock block) {
@@ -113,8 +117,8 @@ final class PartCanvas {
         return built.get(key);
     }
 
-    Map<Long, BuildBlock> built() {
-        return Collections.unmodifiableMap(built);
+    Long2ObjectMap<BuildBlock> built() {
+        return Long2ObjectMaps.unmodifiable(built);
     }
 
     /** Fixes the block at a claimed position, whatever the material of its role. */
@@ -131,8 +135,8 @@ final class PartCanvas {
         tiles.put(key, tile);
     }
 
-    Map<Long, TileData> tiles() {
-        return Collections.unmodifiableMap(tiles);
+    Long2ObjectMap<TileData> tiles() {
+        return Long2ObjectMaps.unmodifiable(tiles);
     }
 
     /** Remembers what a decoration holds. */
@@ -141,13 +145,13 @@ final class PartCanvas {
     }
 
     /** What every block that is no plain block holds, whether a built part or a decoration placed it. */
-    Map<Long, ObjectFixture> held() {
-        Map<Long, ObjectFixture> all = new HashMap<>(held);
-        built.forEach((key, block) -> {
-            if (block.fixture() != null) {
-                all.put(key, block.fixture());
+    Long2ObjectMap<ObjectFixture> held() {
+        Long2ObjectOpenHashMap<ObjectFixture> all = new Long2ObjectOpenHashMap<>(held);
+        for (Long2ObjectMap.Entry<BuildBlock> block : built.long2ObjectEntrySet()) {
+            if (block.getValue().fixture() != null) {
+                all.put(block.getLongKey(), block.getValue().fixture());
             }
-        });
+        }
         return all;
     }
 
@@ -179,8 +183,8 @@ final class PartCanvas {
         spared.add(key);
     }
 
-    Set<Long> spared() {
-        return Collections.unmodifiableSet(spared);
+    LongSet spared() {
+        return LongSets.unmodifiable(spared);
     }
 
     /** Remembers that the block at a claimed position may touch nothing. */
@@ -188,8 +192,8 @@ final class PartCanvas {
         floating.add(key);
     }
 
-    Set<Long> floating() {
-        return Collections.unmodifiableSet(floating);
+    LongSet floating() {
+        return LongSets.unmodifiable(floating);
     }
 
     /** Remembers a spot in a room of a building. */
@@ -210,8 +214,8 @@ final class PartCanvas {
         return Collections.unmodifiableList(corners);
     }
 
-    Set<Long> cleared() {
-        return Collections.unmodifiableSet(cleared);
+    LongSet cleared() {
+        return LongSets.unmodifiable(cleared);
     }
 
     void anchor(CanvasAnchor anchor) {
@@ -235,6 +239,21 @@ final class PartCanvas {
         return roles.get(role);
     }
 
+    /** Whether only how far the parts reach is wanted, not their blocks. */
+    boolean measures() {
+        return false;
+    }
+
+    /** Notes that a part stays in a box. Only asked for where {@link #measures()}. */
+    void reach(int role, int fromX, int fromY, int fromZ, int toX, int toY, int toZ) {
+        throw new IllegalStateException("The blocks themselves are wanted here");
+    }
+
+    /** How far the parts reach. */
+    ReachedLayers reached() {
+        return ReachedLayers.of(cells);
+    }
+
     /** Whether the cell was put there: not where {@link PartMode#FILL} found another one, and never by {@link PartMode#CARVE}. */
     boolean place(int x, int y, int z, PartMode mode, Cell cell) {
         long key = key(x, y, z);
@@ -242,26 +261,21 @@ final class PartCanvas {
             remove(key);
             return false;
         }
-        Cell taken = cells.get(key);
+        Cell taken = mode == PartMode.FILL ? cells.putIfAbsent(key, cell) : cells.put(key, cell);
         if (taken != null) {
             stands.join(taken.stand(), cell.stand());
         }
         if (mode == PartMode.FILL && taken != null) {
             return false;
         }
-        put(key, cell);
+        forget(key);
+        cleared.remove(key);
         if (cells.size() > PackLimits.MAX_PROCEDURAL_BLOCKS) throw new IllegalArgumentException("Procedural object has too many blocks");
         return true;
     }
 
     CanvasStands stands() {
         return stands;
-    }
-
-    private void put(long key, Cell cell) {
-        cells.put(key, cell);
-        forget(key);
-        cleared.remove(key);
     }
 
     boolean has(int x, int y, int z) {
@@ -272,8 +286,8 @@ final class PartCanvas {
         return cells.get(key);
     }
 
-    Map<Long, Cell> cells() {
-        return Collections.unmodifiableMap(cells);
+    Long2ObjectMap<Cell> cells() {
+        return cells;
     }
 
     void addTip(Tip tip) {

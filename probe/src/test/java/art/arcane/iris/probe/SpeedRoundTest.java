@@ -1,11 +1,11 @@
 package art.arcane.iris.probe;
 
 import art.arcane.iris.generation.hydrology.plan.HydrologyPlanCache;
-import art.arcane.iris.generation.mantle.ChunkArea;
 import art.arcane.iris.generation.runtime.GenerationMeter;
 import art.arcane.iris.generation.runtime.GenerationMeter.Chunk;
 import art.arcane.iris.generation.runtime.GenerationMeter.Cost;
 import art.arcane.iris.generation.runtime.GenerationMeter.Part;
+import art.arcane.iris.generation.runtime.GenerationMeter.Plan;
 import art.arcane.iris.generation.runtime.GenerationMeter.Stage;
 import org.junit.Test;
 
@@ -23,8 +23,7 @@ public final class SpeedRoundTest {
 
     private final Map<Chunk, long[]> chunks = new HashMap<>();
     private final Map<Part, Cost> parts = new HashMap<>();
-    private final Map<Chunk, Integer> plans = new HashMap<>();
-    private final Map<Chunk, ChunkArea> structures = new HashMap<>();
+    private final Map<Plan, Integer> plans = new HashMap<>();
 
     private void spend(Chunk chunk, Stage stage, long nanos) {
         long[] stages = chunks.computeIfAbsent(chunk, ignored -> {
@@ -42,7 +41,7 @@ public final class SpeedRoundTest {
     }
 
     private SpeedRound round(SpeedSite... sites) {
-        return new SpeedRound(new GenerationMeter.Reading(chunks, parts, plans), List.of(sites), structures, null);
+        return new SpeedRound(new GenerationMeter.Reading(chunks, parts, plans), List.of(sites), null);
     }
 
     @Test
@@ -72,23 +71,28 @@ public final class SpeedRoundTest {
     }
 
     @Test
-    public void aStructureCountsLessTheMoreSitesWouldMeetIt() {
-        spend(new Chunk(-1, 0), Stage.STRUCTURES, 1_000L);
-        structures.put(new Chunk(-1, 0), new ChunkArea(-2, -1, 2, 1));
+    public void aStructurePlanCountsForAllItMayReach() {
+        for (Stage stage : new Stage[]{Stage.STRUCTURE_PLANS, Stage.STRUCTURE_PIECES}) {
+            spend(new Chunk(4, 0), stage, 810L);
+            plans.put(new Plan(stage, new Chunk(4, 0)), 4);
+            spend(new Chunk(90, 0), stage, 5_000L);
+            plans.put(new Plan(stage, new Chunk(90, 0)), 4);
 
-        // A site of 2 chunks meets an area of 5 by 3 from 6 by 4 places.
-        assertEquals(1_000.0 / 24.0, round(SITE).nanos(Stage.STRUCTURES), EXACT);
-        assertEquals(1_000.0 / 24.0 / 2.0, round(SITE, new SpeedSite(500, 0, 2)).nanos(Stage.STRUCTURES), EXACT);
+            assertEquals(810.0 / 100.0, round(SITE).nanos(stage), EXACT);
+            assertEquals(810.0 / 100.0 / 2.0, round(SITE, new SpeedSite(500, 0, 2)).nanos(stage), EXACT);
+        }
     }
 
     @Test
-    public void aStructurePlanCountsForAllItMayReach() {
-        spend(new Chunk(4, 0), Stage.STRUCTURE_PLANS, 810L);
-        plans.put(new Chunk(4, 0), 4);
-        spend(new Chunk(90, 0), Stage.STRUCTURE_PLANS, 5_000L);
-        plans.put(new Chunk(90, 0), 4);
+    public void aStructureMayReachFartherWithItsPlanThanWithItsPieces() {
+        Chunk start = new Chunk(4, 0);
+        spend(start, Stage.STRUCTURE_PLANS, 810L);
+        plans.put(new Plan(Stage.STRUCTURE_PLANS, start), 4);
+        spend(start, Stage.STRUCTURE_PIECES, 70L);
+        plans.put(new Plan(Stage.STRUCTURE_PIECES, start), 1);
 
         assertEquals(810.0 / 100.0, round(SITE).nanos(Stage.STRUCTURE_PLANS), EXACT);
+        assertEquals("too far away for its pieces", 0.0, round(SITE).nanos(Stage.STRUCTURE_PIECES), EXACT);
     }
 
     @Test
@@ -97,7 +101,7 @@ public final class SpeedRoundTest {
         parts.put(new Part(Stage.WATER_PLANS, HydrologyPlanCache.WINDOW), new Cost(2L * 1_024L * 5L, 2L));
 
         SpeedRound planned = round(SITE);
-        SpeedRound next = new SpeedRound(new GenerationMeter.Reading(chunks, Map.of(), plans), List.of(SITE), structures, planned);
+        SpeedRound next = new SpeedRound(new GenerationMeter.Reading(chunks, Map.of(), plans), List.of(SITE), planned);
 
         assertEquals(12.0, planned.nanos(Stage.WATER_PLANS), EXACT);
         assertEquals(12.0, next.nanos(Stage.WATER_PLANS), EXACT);
@@ -173,17 +177,21 @@ public final class SpeedRoundTest {
     }
 
     @Test
-    public void planningAStructureBelongsToItsCost() {
-        spend(new Chunk(0, 0), Stage.STRUCTURES, 1_800L);
-        structures.put(new Chunk(0, 0), new ChunkArea(0, 0, 1, 1));
-        spend(new Chunk(0, 0), Stage.STRUCTURE_PLANS, 900L);
-        plans.put(new Chunk(0, 0), 0);
-        parts.put(new Part(Stage.STRUCTURES, "tower"), new Cost(1_800L, 1L));
+    public void planningAStructureAndItsPiecesBelongsToItsCost() {
+        Chunk start = new Chunk(0, 0);
+        spend(0, Stage.STRUCTURES, 100L);
+        parts.put(new Part(Stage.STRUCTURES, "tower"), new Cost(400L, 4L));
+        spend(start, Stage.STRUCTURE_PLANS, 900L);
+        plans.put(new Plan(Stage.STRUCTURE_PLANS, start), 0);
         parts.put(new Part(Stage.STRUCTURE_PLANS, "tower"), new Cost(450L, 1L));
+        spend(start, Stage.STRUCTURE_PIECES, 1_800L);
+        plans.put(new Plan(Stage.STRUCTURE_PIECES, start), 1);
+        parts.put(new Part(Stage.STRUCTURE_PIECES, "tower"), new Cost(1_800L, 1L));
 
         SpeedReport.Thing tower = SpeedReport.of("overworld", List.of(round(SITE)), chunk -> Map.of(), chunk -> Map.of()).structures().getFirst();
 
-        assertEquals((1_800.0 / 9.0 + 450.0 / 4.0) / 1.0E6, tower.millis().getFirst(), EXACT);
-        assertEquals(2_250.0 / 1.0E6, tower.each().getFirst(), EXACT);
+        assertEquals((100.0 + 450.0 / 4.0 + 1_800.0 / 16.0) / 1.0E6, tower.millis().getFirst(), EXACT);
+        assertEquals((100.0 + 450.0 + 1_800.0) / 1.0E6, tower.each().getFirst(), EXACT);
+        assertEquals(1L, tower.count());
     }
 }

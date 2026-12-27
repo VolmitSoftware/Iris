@@ -15,12 +15,12 @@ final class CutCaves {
 
     private final Map<Long, WaterCaveRasterizer.Cells> chunks = new HashMap<>();
 
-    CutCaves(List<WaterCave> caves, WaterCaveRasterizer.Exclusion exclusion) {
+    CutCaves(List<WaterCave> caves, WaterCaveRasterizer.Blocked blocked) {
         for (WaterCave cave : caves) {
             int[] bounds = cave.bounds();
             for (int chunkZ = (bounds[1] >> 4) - 1; chunkZ <= (bounds[3] >> 4) + 1; chunkZ++) {
                 for (int chunkX = (bounds[0] >> 4) - 1; chunkX <= (bounds[2] >> 4) + 1; chunkX++) {
-                    WaterCaveRasterizer.Cells cells = WaterCaveRasterizer.cells(caves, chunkX, chunkZ, exclusion);
+                    WaterCaveRasterizer.Cells cells = WaterCaveRasterizer.cells(caves, chunkX, chunkZ, () -> blocked);
                     if (cells != null) {
                         chunks.put(key(chunkX, chunkZ), cells);
                     }
@@ -60,7 +60,7 @@ final class CutCaves {
         }
     }
 
-    /** Still water has water, rock kept shut or its own falling water on every side and below. */
+    /** Water has more water of its own cave or rock kept shut on every side and below. */
     void assertWalled() {
         long[] checked = new long[1];
         forEach((x, y, z, kind) -> {
@@ -73,8 +73,7 @@ final class CutCaves {
                 int ny = y + side[1];
                 int nz = z + side[2];
                 byte beside = at(nx, ny, nz);
-                boolean held = beside == WaterCaveRasterizer.GUARD
-                        || (beside == WaterCaveRasterizer.WET || beside == WaterCaveRasterizer.FALL && side[1] == 0) && owner(nx, ny, nz).equals(owner);
+                boolean held = beside == WaterCaveRasterizer.GUARD || beside == WaterCaveRasterizer.WET && owner(nx, ny, nz).equals(owner);
                 assertTrue("water at " + x + "," + y + "," + z + " has " + beside + " at " + nx + "," + ny + "," + nz, held);
                 checked[0]++;
             }

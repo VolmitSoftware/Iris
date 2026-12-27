@@ -109,7 +109,6 @@ public class TerrainComposedCavernTest {
 
         assertNull(TerrainMatterView.getComposedCavern(chunk, -1, 35, 18));
 
-        verify(chunk, times(1)).exists(2);
         verify(chunk, times(1)).get(2);
         verify(journal, times(1)).get(15, 3, 2);
         verify(hydrology, times(1)).get(15, 3, 2);

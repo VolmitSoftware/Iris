@@ -7,7 +7,7 @@ import org.mockito.MockedStatic;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.nio.channels.FileChannel;
+import java.nio.file.CopyOption;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
@@ -22,7 +22,6 @@ import java.util.concurrent.Future;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -31,9 +30,8 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
-import static org.mockito.AdditionalAnswers.delegatesTo;
-import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.mock;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mockStatic;
 
 public class GenerationPackCopyConcurrencyTest {
@@ -80,32 +78,23 @@ public class GenerationPackCopyConcurrencyTest {
     }
 
     @Test(timeout = 15000)
-    public void cancelledRunningFlushDrainsFileWorkBeforeReturning() throws Exception {
-        Path source = createPack("cancelled-flush-source", 1);
-        Path target = temporaryFolder.getRoot().toPath().resolve("cancelled-flush-target");
-        CountDownLatch flushing = new CountDownLatch(1);
+    public void cancelledRunningCopyDrainsFileWorkBeforeReturning() throws Exception {
+        Path source = createPack("cancelled-copy-source", 1);
+        Path target = temporaryFolder.getRoot().toPath().resolve("cancelled-copy-target");
+        CountDownLatch copying = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1);
         AtomicReference<Future<?>> submitted = new AtomicReference<>();
-        AtomicReference<FileChannel> opened = new AtomicReference<>();
-        AtomicBoolean flushed = new AtomicBoolean();
         ExecutorService workers = Executors.newSingleThreadExecutor();
         ExecutorService caller = Executors.newSingleThreadExecutor();
         Executor execution = command -> {
             submitted.set((Future<?>) command);
             workers.execute(() -> {
-                try (MockedStatic<FileChannel> ignored = mockStatic(FileChannel.class, invocation -> {
-                    FileChannel channel = (FileChannel) invocation.callRealMethod();
-                    opened.set(channel);
-                    FileChannel intercepted = mock(FileChannel.class, delegatesTo(channel));
-                    doAnswer(force -> {
-                        flushing.countDown();
+                try (MockedStatic<Files> files = mockStatic(Files.class, CALLS_REAL_METHODS)) {
+                    files.when(() -> Files.copy(any(Path.class), any(Path.class), any(CopyOption[].class))).thenAnswer(copy -> {
+                        copying.countDown();
                         awaitUninterruptibly(release);
-                        channel.force(true);
-                        flushed.set(true);
-                        return null;
-                    }).when(intercepted).force(true);
-                    return intercepted;
-                })) {
+                        return copy.callRealMethod();
+                    });
                     command.run();
                 }
             });
@@ -115,19 +104,16 @@ public class GenerationPackCopyConcurrencyTest {
                 GenerationPackRepository.copyPackTree(source, target, execution, 1);
                 return null;
             });
-            assertTrue(flushing.await(5, TimeUnit.SECONDS));
+            assertTrue(copying.await(5, TimeUnit.SECONDS));
 
             assertTrue(submitted.get().cancel(true));
 
             assertThrows(TimeoutException.class, () -> copy.get(100, TimeUnit.MILLISECONDS));
-            assertFalse(flushed.get());
-            assertTrue(opened.get().isOpen());
-            assertTrue(Files.exists(target.resolve("dimensions/0.json")));
+            assertFalse(Files.exists(target.resolve("dimensions/0.json")));
             release.countDown();
             ExecutionException failure = assertThrows(ExecutionException.class, () -> copy.get(5, TimeUnit.SECONDS));
             assertTrue(failure.getCause() instanceof CancellationException);
-            assertTrue(flushed.get());
-            assertFalse(opened.get().isOpen());
+            assertTrue(Files.exists(target.resolve("dimensions/0.json")));
         } finally {
             release.countDown();
             caller.shutdownNow();
@@ -152,13 +138,7 @@ public class GenerationPackCopyConcurrencyTest {
         ExecutorService workers = Executors.newFixedThreadPool(2);
         ExecutorService caller = Executors.newSingleThreadExecutor();
         Executor execution = command -> {
-            if (submitted.incrementAndGet() == 3) {
-                try {
-                    assertEquals(fingerprint(source), fingerprint(target));
-                } catch (IOException failure) {
-                    throw new UncheckedIOException(failure);
-                }
-            }
+            submitted.incrementAndGet();
             workers.execute(() -> {
                 started.countDown();
                 await(release);
@@ -174,7 +154,7 @@ public class GenerationPackCopyConcurrencyTest {
             assertFalse(copy.isDone());
             release.countDown();
             copy.get(5, TimeUnit.SECONDS);
-            assertEquals(4, submitted.get());
+            assertEquals(2, submitted.get());
             assertEquals(fingerprint(source), fingerprint(target));
             assertEquals(timestamp, Files.getLastModifiedTime(target.resolve("dimensions/0.json")));
             assertFalse(Files.exists(target.resolve(".iris")));

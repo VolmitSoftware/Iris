@@ -28,9 +28,11 @@ import org.bukkit.block.Biome;
  * Interned Bukkit adapter for a neutral biome handle.
  */
 public final class BukkitBiome implements NativeBiome {
+    // Read per column: handing the bookkeeping of the reads to a pool costs more than doing it here.
     private static final Cache<Biome, BukkitBiome> CACHE = Caffeine.newBuilder()
             .weakKeys()
             .maximumSize(4_096)
+            .executor(Runnable::run)
             .build();
 
     private final Biome biome;

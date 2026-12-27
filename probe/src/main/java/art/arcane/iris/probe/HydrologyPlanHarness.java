@@ -252,11 +252,6 @@ final class HydrologyPlanHarness {
         }
 
         @Override
-        public int worldBottom() {
-            return delegate.worldBottom();
-        }
-
-        @Override
         public CavePassages passages() {
             return delegate.passages();
         }

@@ -4,6 +4,7 @@ import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisDimensionRuntimeContract;
 import art.arcane.iris.world.IrisEnvironment;
+import art.arcane.volmlib.nativelib.terrain.BukkitTerrainBuffer;
 import art.arcane.volmlib.nativelib.terrain.NativeGenerationRegistry;
 import art.arcane.volmlib.nativelib.terrain.NativeTerrainAccess;
 import art.arcane.volmlib.nativelib.terrain.NativeTerrainSnapshots;
@@ -14,8 +15,11 @@ import org.bukkit.World;
 import org.junit.Test;
 
 import java.util.Locale;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Supplier;
 
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
@@ -36,6 +40,22 @@ public class BukkitBindingTest {
         Chunk chunk = mock(Chunk.class);
         fixture.binding.markUnsaved(chunk);
         verify(fixture.terrain).markUnsaved(chunk);
+        fixture.binding.resetBlockEntities(chunk);
+        verify(fixture.terrain).resetBlockEntities(chunk);
+        CompletableFuture<NativeTerrainAccess.ReferencedStructures> structures = new CompletableFuture<>();
+        when(fixture.terrain.referencedStructures(chunk)).thenReturn(structures);
+        assertSame(structures, fixture.binding.referencedStructures(chunk));
+        NativeTerrainAccess.ReferencedStructures references = mock(NativeTerrainAccess.ReferencedStructures.class);
+        NativeTerrainAccess.ReplacedSurroundings surroundings = mock(NativeTerrainAccess.ReplacedSurroundings.class);
+        fixture.binding.placeContent(references, surroundings);
+        verify(fixture.terrain).placeContent(references, surroundings);
+        Supplier<BukkitTerrainBuffer> terrain = () -> null;
+        fixture.binding.replacedGround(world, 2, 3, terrain);
+        verify(fixture.terrain).replacedGround(world, 2, 3, terrain);
+        fixture.binding.rememberBiomes(chunk);
+        verify(fixture.terrain).rememberBiomes(chunk);
+        fixture.binding.requestSavedChunk(world, 2, 3);
+        verify(fixture.terrain).requestSavedChunk(world, 2, 3);
     }
 
     @Test

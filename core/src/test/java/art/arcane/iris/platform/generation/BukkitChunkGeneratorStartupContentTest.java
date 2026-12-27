@@ -96,7 +96,6 @@ public class BukkitChunkGeneratorStartupContentTest {
         setField(generator, "world", irisWorld);
         setField(generator, "setup", new AtomicBoolean());
         setField(generator, "lock", new ReentrantLock());
-        setField(generator, "spawnChunks", new CompletableFuture<Integer>());
         setField(generator, "initialSpawnReady", new CompletableFuture<Void>());
         generator.deferStartup(target, contentReady);
 

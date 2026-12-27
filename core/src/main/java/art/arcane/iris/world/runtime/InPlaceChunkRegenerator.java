@@ -21,18 +21,20 @@ package art.arcane.iris.world.runtime;
 import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.localization.RuntimeProgressMessages;
 import art.arcane.iris.spi.IrisLogging;
+import art.arcane.iris.platform.bukkit.chunk.TicketHolder;
 import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.generation.chunk.TerrainChunk;
 import art.arcane.iris.generation.chunk.ChunkDataHunkView;
 import art.arcane.iris.generation.chunk.TerrainChunkBiomeHunkView;
+import art.arcane.iris.generation.context.IrisContext;
 import art.arcane.iris.platform.generation.EngineBukkitOps;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.IrisEngine;
-import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.world.history.RegenerationPass;
 import art.arcane.iris.world.task.J;
-import art.arcane.volmlib.nativelib.terrain.NativeBiome;
+import art.arcane.volmlib.nativelib.terrain.NativeSavedChunkRequest;
+import art.arcane.volmlib.nativelib.terrain.NativeTerrainAccess;
 import art.arcane.volmlib.nativelib.terrain.NativeTerrainReceiptStorage;
 import art.arcane.iris.configuration.IrisSettings;
 import org.bukkit.boss.BarColor;
@@ -45,17 +47,19 @@ import org.bukkit.Chunk;
 import org.bukkit.ChunkSnapshot;
 import org.bukkit.Material;
 import org.bukkit.World;
-import org.bukkit.block.Biome;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.generator.ChunkGenerator.ChunkData;
 
+import java.util.Objects;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
 
-public final class InPlaceChunkRegenerator implements RegenerationPass.Platform<TerrainChunk> {
-    private static final int BIOME_STEP = 4;
+public final class InPlaceChunkRegenerator implements RegenerationPass.Platform<InPlaceChunkRegenerator.Replacement, NativeTerrainAccess.ReplacedGround> {
     private final World world;
+    private final TicketHolder tickets;
     private final IrisEngine engine;
     private final VolmitSender sender;
     private final Player player;
@@ -65,8 +69,21 @@ public final class InPlaceChunkRegenerator implements RegenerationPass.Platform<
     private long lastUpdate;
     private BossBar progressBar;
 
-    public InPlaceChunkRegenerator(World world, Engine engine, VolmitSender sender, int centerChunkX, int centerChunkZ, int radius) {
+    static final class Replacement {
+        private final TerrainChunk terrain;
+        /** What the old chunk refers to, or null in a chunk that only shows its ground. */
+        private final NativeTerrainAccess.ReferencedStructures structures;
+        private NativeTerrainAccess.PlacedContent placed = NativeTerrainAccess.PlacedContent.NONE;
+
+        Replacement(TerrainChunk terrain, NativeTerrainAccess.ReferencedStructures structures) {
+            this.terrain = terrain;
+            this.structures = structures;
+        }
+    }
+
+    public InPlaceChunkRegenerator(World world, TicketHolder tickets, Engine engine, VolmitSender sender, int centerChunkX, int centerChunkZ, int radius) {
         this.world = world;
+        this.tickets = tickets;
         this.engine = (IrisEngine) engine;
         this.sender = sender;
         this.player = sender.player();
@@ -77,7 +94,7 @@ public final class InPlaceChunkRegenerator implements RegenerationPass.Platform<
 
     public void start() {
         if (RegenerationService.start(engine.getWorld().identity(), centerChunkX, centerChunkZ, radius,
-                () -> new RegenerationPass<>(engine, this), this::report)) {
+                area -> new RegenerationPass<>(engine, this, area), this::report)) {
             sender.sendMessage(IrisLanguage.text(RuntimeProgressMessages.REGEN_WARNING));
         } else {
             sender.sendMessage(RegenerationProgress.busy(world.getName()));
@@ -113,18 +130,70 @@ public final class InPlaceChunkRegenerator implements RegenerationPass.Platform<
     }
 
     @Override
-    public boolean exists(int x, int z) throws Exception {
-        var probe = BukkitPlatform.isPaperServer()
-                ? BukkitPlatform.chunkAtAsync(world, x, z, false)
-                : J.sfut(() -> BukkitPlatform.chunkAtAsync(world, x, z, false)).thenCompose(result -> result);
-        return probe.get(60, TimeUnit.SECONDS) != null;
+    public RegenerationPass.Held hold(int x, int z) {
+        NativeSavedChunkRequest request = tickets.requestSaved(x, z);
+        return new RegenerationPass.Held() {
+            @Override
+            public CompletableFuture<Boolean> loaded() {
+                return request.chunk().thenApply(Objects::nonNull);
+            }
+
+            @Override
+            public CompletableFuture<?> light() {
+                return request.light();
+            }
+
+            @Override
+            public void close() {
+                request.close();
+            }
+        };
     }
 
     @Override
-    public RegenerationPass.Buffer<TerrainChunk> buffer(int x, int z) throws Exception {
-        TerrainChunk buffer = RegenerationService.onOwner(task -> schedule(x, z, task), () -> TerrainChunk.create(world));
-        return new RegenerationPass.Buffer<>(buffer, new ChunkDataHunkView(buffer.getChunkData()),
-                new TerrainChunkBiomeHunkView(buffer));
+    public RegenerationPass.Buffer<Replacement> buffer(int x, int z) throws Exception {
+        CompletableFuture<Replacement> pending = RegenerationService.onOwner(task -> schedule(x, z, task), () -> {
+            TerrainChunk terrain = TerrainChunk.create(world);
+            return INMS.get().referencedStructures(world.getChunkAt(x, z, false))
+                    .thenApply(structures -> new Replacement(terrain, structures));
+        });
+        return view(pending.get(60, TimeUnit.SECONDS));
+    }
+
+    @Override
+    public RegenerationPass.Buffer<Replacement> buffer() {
+        return view(new Replacement(TerrainChunk.create(world), null));
+    }
+
+    @Override
+    public NativeTerrainAccess.ReplacedGround ground(int x, int z, Supplier<Replacement> terrain) {
+        return INMS.get().replacedGround(world, x, z, () -> terrain.get().terrain);
+    }
+
+    private static RegenerationPass.Buffer<Replacement> view(Replacement replacement) {
+        return new RegenerationPass.Buffer<>(replacement, new ChunkDataHunkView(replacement.terrain.getChunkData()),
+                new TerrainChunkBiomeHunkView(replacement.terrain));
+    }
+
+    @Override
+    public void content(int x, int z, Replacement buffer, RegenerationPass.Surroundings<NativeTerrainAccess.ReplacedGround> surroundings) {
+        inContext(() -> buffer.placed = INMS.get().placeContent(buffer.structures, new NativeTerrainAccess.ReplacedSurroundings() {
+            @Override
+            public NativeTerrainAccess.ReplacedGround ground(int x, int z) {
+                return surroundings.at(x, z);
+            }
+
+            @Override
+            public void within(int x, int z, Runnable work) {
+                surroundings.within(x, z, () -> inContext(work));
+            }
+        }));
+    }
+
+    private void inContext(Runnable work) {
+        try (IrisContext.Scope context = IrisContext.open(engine, engine.getGenerationSessionId(), null)) {
+            work.run();
+        }
     }
 
     @Override
@@ -133,17 +202,18 @@ public final class InPlaceChunkRegenerator implements RegenerationPass.Platform<
     }
 
     @Override
-    public boolean apply(int chunkX, int chunkZ, TerrainChunk buffer, RegenerationPass.Receipt receipt, Runnable install,
-                         IrisEngine.GenerationRuntimeBinding scratch) {
-        if (!world.isChunkLoaded(chunkX, chunkZ)) return false;
+    public void apply(int chunkX, int chunkZ, Replacement buffer, RegenerationPass.Receipt receipt, Runnable install,
+                      IrisEngine.GenerationRuntimeBinding scratch) {
         Chunk chunk = world.getChunkAt(chunkX, chunkZ, false);
-        if (chunk == null) return false;
-        ChunkSnapshot previous = chunk.getChunkSnapshot(false, true, false);
+        ChunkSnapshot previous = chunk.getChunkSnapshot(false, false, false);
+        Runnable restoreBiomes = INMS.get().rememberBiomes(chunk);
         Entity[] entities = chunk.getEntities();
         var tiles = chunk.getTileEntities();
         try {
-            applyTerrain(chunk, chunkX, chunkZ, buffer, previous);
+            INMS.get().resetBlockEntities(chunk);
+            applyTerrain(chunk, buffer.terrain, previous);
             install.run();
+            buffer.placed.writeTo(chunk);
             EngineBukkitOps.updateChunk(engine, chunk, engine.getMantle().getMantle());
             if (receipt != null) {
                 var data = chunk.getPersistentDataContainer();
@@ -154,47 +224,33 @@ public final class InPlaceChunkRegenerator implements RegenerationPass.Platform<
                 INMS.get().markUnsaved(chunk);
             }
         } catch (Throwable failure) {
+            INMS.get().resetBlockEntities(chunk);
             for (int x = 0; x < 16; x++) {
                 for (int z = 0; z < 16; z++) {
                     for (int y = world.getMinHeight(); y < world.getMaxHeight(); y++) {
                         chunk.getBlock(x, y, z).setBlockData(previous.getBlockData(x, y, z), false);
-                        if ((x | y | z) % 4 == 0) world.setBiome((chunkX << 4) + x, y, (chunkZ << 4) + z, previous.getBiome(x, y, z));
                     }
                 }
             }
+            restoreBiomes.run();
             for (var tile : tiles) tile.update(true, false);
             throw failure;
         }
         for (Entity entity : entities) {
             if (!(entity instanceof Player)) entity.remove();
         }
+        try {
+            buffer.placed.addEntities();
+        } catch (RuntimeException failure) {
+            IrisLogging.reportError("Entities of regenerated chunk " + chunkX + "," + chunkZ + " are missing", failure);
+        }
         world.refreshChunk(chunkX, chunkZ);
-        return true;
     }
 
-    private void applyTerrain(Chunk chunk, int chunkX, int chunkZ, TerrainChunk buffer, ChunkSnapshot previous) {
-        int minHeight = world.getMinHeight();
-        int maxHeight = world.getMaxHeight();
+    private void applyTerrain(Chunk chunk, TerrainChunk buffer, ChunkSnapshot previous) {
         if (!INMS.get().applyChunkBlocks(chunk, buffer)) {
-            applyBlockDiffs(chunk, previous, buffer.getChunkData(), minHeight, maxHeight);
+            applyBlockDiffs(chunk, previous, buffer.getChunkData(), world.getMinHeight(), world.getMaxHeight());
         }
-
-        int baseX = chunkX << 4;
-        int baseZ = chunkZ << 4;
-        for (int x = 0; x < 16; x += BIOME_STEP) {
-            for (int z = 0; z < 16; z += BIOME_STEP) {
-                for (int y = minHeight; y < maxHeight; y += BIOME_STEP) {
-                    NativeBiome biome = buffer.getBiome(x, y, z);
-                    if (biome != null) {
-                        Biome bukkitBiome = (Biome) biome.nativeHandle();
-                        if (world.getBiome(baseX + x, y, baseZ + z) != bukkitBiome) {
-                            world.setBiome(baseX + x, y, baseZ + z, bukkitBiome);
-                        }
-                    }
-                }
-            }
-        }
-
     }
 
     public static void applyBlockDiffs(

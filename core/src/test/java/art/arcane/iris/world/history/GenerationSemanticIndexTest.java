@@ -715,6 +715,70 @@ public final class GenerationSemanticIndexTest {
     }
 
     @Test
+    public void claimsAndStateChecksNeverReadAnEvictedRegionAgain() throws Exception {
+        Path dimensionRoot = temporaryFolder.newFolder("journal-evicted-claims").toPath();
+        GenerationSemanticIndex index = GenerationSemanticIndex.initialize(dimensionRoot);
+        isolateCache(index).limit(0L);
+        for (int chunk = 0; chunk < 100; chunk++) {
+            assertFalse(index.isSealed(chunk & 31, chunk >> 5));
+            assertTrue(index.claimAndPersist(sealedRegion(chunk & 31, chunk >> 5, 1L, "iris:temperate")));
+            assertTrue(index.isSealed(chunk & 31, chunk >> 5));
+            assertTrue(index.get(31, 31).isEmpty());
+        }
+        assertEquals(0L, index.regionDecodeCount());
+        assertEquals(100, index.recordCount());
+        assertEquals(Optional.of(sealedRegion(7, 1, 1L, "iris:temperate")), index.get(7, 1));
+        assertEquals(1L, index.regionDecodeCount());
+
+        assertFalse(index.claimAndPersist(sealedRegion(7, 1, 1L, "iris:temperate")));
+        assertThrows(IllegalStateException.class, () -> index.claimAndPersist(sealedRegion(7, 1, 1L, "iris:other")));
+        assertEquals(100, index.recordCount());
+        assertEquals(100, sealedClaims(index, 1L).size());
+    }
+
+    @Test
+    public void nearestQueriesSeeClaimsMadeWhileOnlyTheSummaryWasCached() throws Exception {
+        Path dimensionRoot = temporaryFolder.newFolder("journal-stale-summary").toPath();
+        GenerationSemanticIndex index = GenerationSemanticIndex.initialize(dimensionRoot);
+        MemoryBudget.Participant cache = isolateCache(index);
+        index.claimAndPersist(sealedRegion(-33, -1, 1L, "iris:first"));
+        requiredMatch(index, GenerationSemanticIndex.SemanticKind.REGION, "iris:first");
+        long both = cache.weightBytes();
+        cache.limit(both / 4L);
+        assertEquals(0, index.cachedRegionCount());
+        assertEquals(1, index.cachedSummaryCount());
+
+        index.claimAndPersist(sealedRegion(-34, -1, 1L, "iris:second"));
+
+        assertEquals("iris:second", requiredMatch(index, GenerationSemanticIndex.SemanticKind.REGION, "iris:second").key());
+        assertEquals("iris:first", requiredMatch(index, GenerationSemanticIndex.SemanticKind.REGION, "iris:first").key());
+    }
+
+    @Test
+    public void sealedStateSurvivesReopeningCompactionAndOrphanRemoval() throws Exception {
+        Path dimensionRoot = temporaryFolder.newFolder("sealed-state").toPath();
+        GenerationSemanticIndex index = GenerationSemanticIndex.initialize(dimensionRoot);
+        index.claimAndPersist(sealedRegion(0, 0, 1L, "iris:first"));
+        index.claimAndPersist(sealedRegion(1, 0, 1L, "iris:second"));
+        index.recordAndPersist(ChunkGenerationSemantics.builder(2, 0, 1L).addRegion("iris:staged").build());
+        assertTrue(index.isSealed(0, 0));
+        assertTrue(index.isSealed(1, 0));
+        assertFalse(index.isSealed(2, 0));
+
+        index.compactJournals();
+        GenerationSemanticIndex compacted = GenerationSemanticIndex.loadRequired(dimensionRoot);
+        assertTrue(compacted.isSealed(1, 0));
+        assertFalse(compacted.isSealed(2, 0));
+        assertFalse(compacted.isSealed(-1, 0));
+        assertEquals(1, compacted.discardUnstoredClaims(WorldChunkInventory.ofPackedChunks(
+                ChunkGenerationOwnership.packChunk(0, 0), ChunkGenerationOwnership.packChunk(2, 0)), java.util.Set.of(1L)));
+        assertTrue(compacted.isSealed(0, 0));
+        assertFalse(compacted.isSealed(1, 0));
+        assertTrue(compacted.claimAndPersist(sealedRegion(1, 0, 1L, "iris:again")));
+        assertTrue(compacted.isSealed(1, 0));
+    }
+
+    @Test
     public void keyedNearestLoadsOnlyRegionsInThatPosting() throws Exception {
         Path dimensionRoot = temporaryFolder.newFolder("keyed-nearest-lazy").toPath();
         GenerationSemanticIndex index = GenerationSemanticIndex.initialize(dimensionRoot);

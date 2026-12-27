@@ -18,7 +18,6 @@
 
 package art.arcane.iris.generation.mantle;
 
-import art.arcane.iris.generation.procedural.ProceduralObjectCatalog;
 import art.arcane.iris.generation.runtime.PackRuntime;
 import java.io.UncheckedIOException;
 import art.arcane.iris.pack.loading.IrisData;
@@ -52,12 +51,7 @@ import art.arcane.volmlib.util.math.BlockPosition;
 import art.arcane.volmlib.util.math.RNG;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.IdentityHashMap;
-import java.util.Map;
-import java.util.List;
-import java.util.Set;
 import java.util.function.BiConsumer;
 
 @ComponentFlag(ReservedFlag.FLOATING_OBJECT)
@@ -113,12 +107,16 @@ public class MantleFloatingObjectComponent extends IrisMantleComponent {
         for (int sourceX = sources.minX(); sourceX <= sources.maxX(); sourceX++) {
             for (int sourceZ = sources.minZ(); sourceZ <= sources.maxZ(); sourceZ++) {
                 ChunkArea reached = unfinished(area, ChunkArea.around(sourceX, sourceZ, reach), busy);
-                if (reached != null && complex.allowsNewGenerationChunk(sourceX, sourceZ) && islandChunks.has(complex, sourceX, sourceZ)) {
+                if (reached != null && mayPlace(complex, sourceX, sourceZ)) {
                     busy = busy == null ? reached : busy.union(reached);
                 }
             }
         }
         return busy;
+    }
+
+    private boolean mayPlace(IrisComplex complex, int chunkX, int chunkZ) {
+        return complex.allowsNewGenerationChunk(chunkX, chunkZ) && islandChunks.has(complex, chunkX, chunkZ);
     }
 
     /** The chunks both areas share that still lack their objects and are not in the known area, null when there are none. */
@@ -135,18 +133,6 @@ public class MantleFloatingObjectComponent extends IrisMantleComponent {
         return unfinished;
     }
 
-    static boolean hasIslands(IrisComplex complex, int chunkX, int chunkZ) {
-        for (int x = 0; x < 16; x++) {
-            for (int z = 0; z < 16; z++) {
-                IrisBiome biome = complex.getTrueBiomeStream().get((chunkX << 4) + x, (chunkZ << 4) + z);
-                if (biome != null && biome.getFloatingChildBiomes() != null && !biome.getFloatingChildBiomes().isEmpty()) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
     @Override
     public GenerationMeter.Stage getStage() {
         return GenerationMeter.Stage.FLOATING_OBJECTS;
@@ -156,7 +142,10 @@ public class MantleFloatingObjectComponent extends IrisMantleComponent {
     public void generateLayer(MantleWriter writer, int x, int z, ChunkContext context) {
         int radius = getRadius();
         if (radius > 0) {
-            sourcePlans.write(writer, x, z, radius, collisionRules, (plan, sourceX, sourceZ) -> placeObjects(plan, sourceX, sourceZ, context));
+            IrisComplex complex = context.getComplex();
+            int reach = MantleObjectComponent.sourceChunkRadius(radius);
+            sourcePlans.write(writer, x, z, radius, (sourceX, sourceZ) -> mayPlace(complex, sourceX, sourceZ) ? reach : ObjectSourcePlanCache.NOWHERE,
+                    collisionRules, (plan, sourceX, sourceZ) -> placeObjects(plan, sourceX, sourceZ, context));
         }
     }
 
@@ -687,18 +676,16 @@ public class MantleFloatingObjectComponent extends IrisMantleComponent {
     protected int computeRadius() {
         int maxObjectExtent = 0;
         collisionRules = false;
-        Map<String, List<PlacementReach.Extent>> extents = new HashMap<>();
-        Set<String> warnedLargeObjects = new HashSet<>();
+        IrisData data = getData();
+        FarthestReach farthest = new FarthestReach(data);
         try {
-            IrisData data = getData();
             for (IrisBiome biome : getDimension().getReachableBiomes(this::getData)) {
                 KList<IrisFloatingChildBiomes> entries = biome.getFloatingChildBiomes();
                 if (entries == null || entries.isEmpty()) {
                     continue;
                 }
                 for (IrisFloatingChildBiomes entry : entries) {
-                    PlacementScan scan = new PlacementScan(data, extents, warnedLargeObjects,
-                            entry.hasObjectShrink() ? entry.getShrinkScale().getMaxScale() : 1D);
+                    PlacementScan scan = new PlacementScan(farthest, entry.hasObjectShrink() ? entry.getShrinkScale().getMaxScale() : 1D);
                     maxObjectExtent = Math.max(maxObjectExtent, scan.radius(entry.getFloatingObjects(), false));
                     maxObjectExtent = Math.max(maxObjectExtent, scan.radius(entry.getExtraObjects(), true));
                     maxObjectExtent = Math.max(maxObjectExtent, scan.radius(entry.getTopObjectOverrides(), true));
@@ -723,23 +710,19 @@ public class MantleFloatingObjectComponent extends IrisMantleComponent {
             IrisLogging.reportError(e);
             maxObjectExtent = Math.max(maxObjectExtent, MINIMUM_PLACEMENT_RADIUS);
         }
-        return maxObjectExtent;
+        return farthest.find(getEngineMantle().getEngine(), new PlacementReach(maxObjectExtent, 0)).horizontal();
     }
 
     private final class PlacementScan {
-        private final IrisData data;
-        private final Map<String, List<PlacementReach.Extent>> extents;
-        private final Set<String> warnedLargeObjects;
+        private final FarthestReach farthest;
         private final double shrink;
 
-        private PlacementScan(IrisData data, Map<String, List<PlacementReach.Extent>> extents, Set<String> warnedLargeObjects,
-                              double shrink) {
-            this.data = data;
-            this.extents = extents;
-            this.warnedLargeObjects = warnedLargeObjects;
+        private PlacementScan(FarthestReach farthest, double shrink) {
+            this.farthest = farthest;
             this.shrink = shrink;
         }
 
+        /** Counts the objects of the placements and returns the least radius they need whatever their size. */
         private int radius(KList<IrisObjectPlacement> placements, boolean anchored) {
             if (placements == null) {
                 return MINIMUM_PLACEMENT_RADIUS;
@@ -747,7 +730,6 @@ public class MantleFloatingObjectComponent extends IrisMantleComponent {
             if (placements.isEmpty()) {
                 return 0;
             }
-            int radius = MINIMUM_PLACEMENT_RADIUS;
             for (IrisObjectPlacement placement : placements) {
                 if (placement == null || placement.getPlace() == null) {
                     continue;
@@ -757,33 +739,12 @@ public class MantleFloatingObjectComponent extends IrisMantleComponent {
                 }
                 PlacementReach.Profile profile = PlacementReach.profile(placement);
                 double scale = placement.getMaximumScale(getDimension());
-                for (String objectKey : placement.getPlace()) {
-                    try {
-                        for (PlacementReach.Extent extent : extents(objectKey)) {
-                            PlacementReach.Extent scaled = extent.scaled(scale).scaled(shrink);
-                            int reach = anchored ? profile.anchored(scaled).horizontal() : profile.of(scaled).horizontal();
-                            if (reach > 128 && warnedLargeObjects.add(objectKey)) {
-                                IrisLogging.warn("Floating object " + objectKey + " has a large placement reach (" + reach + " blocks) and may increase memory usage!");
-                            }
-                            radius = Math.max(radius, reach);
-                        }
-                    } catch (Throwable e) {
-                        GenerationFailures.rethrowEngineFailure(e);
-                        IrisLogging.reportError(e);
-                    }
-                }
+                farthest.add(placement, extent -> {
+                    PlacementReach.Extent scaled = extent.scaled(scale).scaled(shrink);
+                    return anchored ? profile.anchored(scaled) : profile.of(scaled);
+                });
             }
-            return radius;
-        }
-
-        private List<PlacementReach.Extent> extents(String objectKey) {
-            return extents.computeIfAbsent(objectKey, key -> {
-                if (ProceduralObjectCatalog.isProceduralKey(key)) {
-                    return data.objectVariants(key).stream().map(PlacementReach.Extent::of).toList();
-                }
-                IrisObject object = data.getObjectLoader().load(key);
-                return object == null ? List.of() : List.of(PlacementReach.Extent.of(object));
-            });
+            return MINIMUM_PLACEMENT_RADIUS;
         }
     }
 }

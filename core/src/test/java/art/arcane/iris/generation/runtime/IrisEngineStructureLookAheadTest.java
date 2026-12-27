@@ -62,22 +62,19 @@ public class IrisEngineStructureLookAheadTest {
     }
 
     @Test
-    public void theGroundAroundTheRegionAndUnderItsStructuresIsLookedAtToo() throws Exception {
+    public void theGroundAroundTheRegionIsLookedAtToo() throws Exception {
         tasks.openBackgroundTaskAdmission();
         List<ChunkArea> planned = new ArrayList<>();
         IrisEngine engine = engine(() -> {
         });
         when(engine.getMantle().getStructureQueryRadius()).thenReturn(3);
-        ChunkArea inside = new ChunkArea(4, 4, 6, 6);
-        ChunkArea across = new ChunkArea(30, 0, 40, 5);
         IrisStructureComponent structures = (IrisStructureComponent) engine.getMantle().getRegisteredComponents().get(ReservedFlag.JIGSAW);
-        when(structures.reaching(REGION)).thenReturn(List.of(inside, across));
         doAnswer(call -> planned.add(call.getArgument(0))).when(structures).plan(any(), any());
         try (MockedStatic<J> scheduler = scheduler()) {
             engine.prepareStructures(REGION, () -> true);
             queued.get().call();
         }
-        assertEquals(List.of(REGION.grown(3), across.grown(3)), planned);
+        assertEquals(List.of(REGION.grown(3)), planned);
     }
 
     @Test

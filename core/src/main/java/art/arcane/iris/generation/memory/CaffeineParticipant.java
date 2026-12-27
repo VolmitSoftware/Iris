@@ -4,6 +4,7 @@ import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Policy;
 
 import java.util.Objects;
+import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 
 /**
@@ -14,11 +15,18 @@ public final class CaffeineParticipant implements MemoryBudget.Participant {
     private final String name;
     private final Supplier<? extends Cache<?, ?>> cache;
     private final CacheMeter meter;
+    private final LongSupplier needed;
 
     public CaffeineParticipant(String name, Supplier<? extends Cache<?, ?>> cache, CacheMeter meter) {
+        this(name, cache, meter, () -> 0L);
+    }
+
+    /** @param needed the {@link #neededBytes} of the cache */
+    public CaffeineParticipant(String name, Supplier<? extends Cache<?, ?>> cache, CacheMeter meter, LongSupplier needed) {
         this.name = Objects.requireNonNull(name, "Cache name");
         this.cache = Objects.requireNonNull(cache, "Cache supplier");
         this.meter = Objects.requireNonNull(meter, "Cache meter");
+        this.needed = Objects.requireNonNull(needed, "Needed bytes");
     }
 
     @Override
@@ -40,6 +48,11 @@ public final class CaffeineParticipant implements MemoryBudget.Participant {
         current.cleanUp();
         Policy.Eviction<?, ?> eviction = current.policy().eviction().orElse(null);
         return eviction == null ? 0L : eviction.weightedSize().orElse(0L);
+    }
+
+    @Override
+    public long neededBytes() {
+        return needed.getAsLong();
     }
 
     @Override

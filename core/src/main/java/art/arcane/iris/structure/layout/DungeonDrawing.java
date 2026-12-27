@@ -36,6 +36,11 @@ record DungeonDrawing(DungeonSetting set, DungeonMap map, int surface, boolean t
     }
 
     @Override
+    public LayoutBounds ways() {
+        return mouths.stream().map(CaveWorks.Mouth::columns).reduce(LayoutBounds::union).orElse(null);
+    }
+
+    @Override
     public List<Integer> floors() {
         return map.rooms().stream().map(DungeonRoom::floor).distinct().sorted(Comparator.reverseOrder()).toList();
     }

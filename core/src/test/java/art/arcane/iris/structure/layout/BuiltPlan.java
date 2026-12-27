@@ -23,7 +23,10 @@ import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 
 /** What stands where in a plan, for tests that walk through it and check that it holds together. Objects are solid boxes. */
 final class BuiltPlan {
@@ -367,12 +370,25 @@ final class BuiltPlan {
             return "none";
         }
         List<String> lines = new ArrayList<>();
-        plan.pieces().forEach(piece -> lines.add(piece.toString()));
+        plan.pieces().forEach(piece -> lines.add(described(piece)));
         plan.ground().forEach((key, column) -> lines.add(key + " " + column.y() + " " + column.kind() + " " + column.headroom()
                 + " " + (column.surface().top() == null) + (column.fence() == null)));
         plan.ground().forEachRaised((key, runs) -> runs.forEach(run -> lines.add(key + " " + run.from() + ".." + run.to() + run.shape()
                 + run.blocks().getPalette())));
         lines.sort(null);
         return String.join("\n", lines);
+    }
+
+    /** Lists the width before the depth. A copied map swaps them in every other run of Java. */
+    private static String described(PlannedPiece piece) {
+        Map<String, Double> params = piece.inputs().params();
+        Map<String, Double> ordered = new TreeMap<>(Comparator.reverseOrder());
+        ordered.putAll(params);
+        return piece.toString().replace(params.toString(), ordered.toString());
+    }
+
+    /** A short name for what {@link #described} says but for the addresses of objects, to write down which plan a seed has. */
+    static String digest(LayoutPlan plan) {
+        return String.format("%08x", described(plan).replaceAll("@[0-9a-f]+", "").hashCode());
     }
 }

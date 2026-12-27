@@ -195,6 +195,26 @@ public class FixturePlacementTest {
     }
 
     @Test
+    public void aSunkenObjectHoldsNoWaterAboveTheSea() {
+        IrisObject tower = new IrisObject(1, 9, 1);
+        tower.setLoadKey(KEY);
+        tower.setLoader(data);
+        for (int y = -4; y <= 4; y++) {
+            put(tower, new Cell(0, y, 0), y == -4 ? "minecraft:stone" : "minecraft:water");
+        }
+        PlacedBlocks world = new PlacedBlocks();
+        world.seaLevel = 1;
+        world.blocks.put(new Cell(0, 3, 0), B.getState("minecraft:water"));
+        place(tower, IrisObjectRotation.of(0, 0, 0), world, new IrisObjectPlacement().setUnderwater(true));
+
+        for (int y = -3; y <= 1; y++) {
+            assertEquals("minecraft:water", world.key(new Cell(0, y, 0)));
+        }
+        assertEquals(Set.of(new Cell(0, 2, 0), new Cell(0, 4, 0)), world.emptied());
+        assertEquals("a river above the sea stays", "minecraft:water", world.key(new Cell(0, 3, 0)));
+    }
+
+    @Test
     public void aLootMarkerNamesThePlacementAndOneOfTheTables() {
         PlacedBlocks world = place(room(), IrisObjectRotation.of(0, 0, 0));
         StructurePlacementMarker.Decoded marker = StructurePlacementMarker.decode((String) world.datum(CHEST, String.class));

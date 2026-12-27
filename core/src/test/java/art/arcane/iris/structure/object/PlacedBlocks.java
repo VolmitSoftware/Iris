@@ -37,6 +37,7 @@ final class PlacedBlocks implements IObjectPlacer {
     final Map<Cell, NativeBlockState> blocks = new HashMap<>();
     final Map<Cell, TileData> tiles = new HashMap<>();
     final Map<Cell, Map<Class<?>, Object>> values = new HashMap<>();
+    int seaLevel = -1000;
 
     String key(Cell cell) {
         NativeBlockState state = blocks.get(cell);
@@ -133,7 +134,7 @@ final class PlacedBlocks implements IObjectPlacer {
 
     @Override
     public int getFluidHeight() {
-        return -1000;
+        return seaLevel;
     }
 
     @Override

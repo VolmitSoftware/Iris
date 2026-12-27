@@ -30,7 +30,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
@@ -125,6 +124,8 @@ public class IrisDepositModifierContextTest {
         try (Fixture fixture = new Fixture(mock(IrisEngine.class, RETURNS_DEEP_STUBS), true)) {
             GenerationClosedException firstWorker = new GenerationClosedException("first worker failure");
             RejectedExecutionException secondWorker = new RejectedExecutionException("second worker failure");
+            // Without a helper the slices fail one after the other.
+            fixture.executor.shutdownNow();
             when(fixture.dimensionDeposit.getMinPerChunk()).thenReturn(200);
             when(fixture.dimensionDeposit.getMaxPerChunk()).thenReturn(200);
             doThrow(firstWorker, secondWorker).when(fixture.dimensionDeposit).getClump(any(), any());
@@ -173,7 +174,6 @@ public class IrisDepositModifierContextTest {
         @SuppressWarnings("unchecked")
         private Fixture(Engine engine, boolean scoped) {
             this.engine = engine;
-            Thread caller = Thread.currentThread();
             when(context.getGenerationSessionId()).thenReturn(71L);
             MultiBurst pool = mock(MultiBurst.class);
             BurstExecutor burst = new BurstExecutor(executor, 3);
@@ -194,7 +194,6 @@ public class IrisDepositModifierContextTest {
                 when(irisEngine.captureGenerationRuntimeBinding()).thenReturn(binding);
                 IrisEngine.GenerationRuntimeScope scope = mock(IrisEngine.GenerationRuntimeScope.class);
                 when(irisEngine.openGenerationRuntimeScope(binding)).thenAnswer(invocation -> {
-                    assertNotSame(caller, Thread.currentThread());
                     workerRuntime.set(true);
                     return scope;
                 });
@@ -215,7 +214,6 @@ public class IrisDepositModifierContextTest {
                 when(generator.getHeightDistribution()).thenReturn(IrisDepositHeightDistribution.UNIFORM);
                 when(generator.matchesBiome(any(), any())).thenReturn(true);
                 doAnswer(invocation -> {
-                    assertNotSame(caller, Thread.currentThread());
                     assertEquals(scoped, workerRuntime.get());
                     assertSame(engine, IrisContext.require().getEngine());
                     assertSame(context, IrisContext.require().getChunkContext());
@@ -238,6 +236,7 @@ public class IrisDepositModifierContextTest {
                 assertEquals(19L, IrisContext.require().getGenerationSessionId());
             }
             assertEquals(11, completed.get());
+            assertFalse(workerRuntime.get());
             verify(chunk).release();
             executor.submit(() -> {
                 assertNull(IrisContext.get());

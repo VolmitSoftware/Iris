@@ -1,6 +1,7 @@
 package art.arcane.iris.generation.hydrology.engine;
 
 import art.arcane.iris.generation.hydrology.raster.ChunkWaterRaster;
+import art.arcane.iris.generation.memory.ChunksInFlight;
 import org.junit.Test;
 
 import java.util.concurrent.CompletableFuture;
@@ -70,6 +71,19 @@ public class RasterMemoryTest {
         memory.put(9L, ChunkWaterRaster.EMPTY);
         assertEquals(0L, memory.weightBytes());
         assertNull(memory.get(9L));
+    }
+
+    @Test
+    public void theRastersOfTheChunksInFlightFitTheNeededBytes() {
+        HydrologyRuntime.RasterMemory memory = filled(4 * ChunksInFlight.COUNT);
+
+        memory.limit(memory.neededBytes());
+
+        int kept = 0;
+        for (long key = 0L; key < 4L * ChunksInFlight.COUNT; key++) {
+            kept += memory.get(key) == null ? 0 : 1;
+        }
+        assertEquals(ChunksInFlight.COUNT, kept);
     }
 
     @Test

@@ -53,6 +53,28 @@ public final class CarvingCeiling {
         return y <= level + variation && y >= level - variation;
     }
 
+    /**
+     * Keeps the heights that lie like this one to the edge of a column with this {@link #offset}. Returns whether they look
+     * up their own band; the others all look up the same height.
+     */
+    boolean narrow(HeightBand band, int y, double offset) {
+        double roughness = variation * 0.32;
+        int surelyBelow = (int) edge(offset - roughness);
+        int surelyAbove = (int) edge(offset + roughness) + 1;
+        if (y <= surelyBelow) {
+            boolean own = y <= level;
+            band.narrow(own ? Integer.MIN_VALUE : level + 1, own ? Math.min(surelyBelow, level) : surelyBelow);
+            return own;
+        }
+        if (y < surelyAbove) {
+            band.narrow(y, y);
+            return false;
+        }
+        boolean own = y > level + variation;
+        band.narrow(own ? level + variation + 1 : surelyAbove, own ? Integer.MAX_VALUE : level + variation);
+        return own;
+    }
+
     /** {@link #lookupY(int, int, int)} at a height the edge {@link #reaches}, with the {@link #offset} of the column. */
     int lookupY(int x, int y, int z, double offset) {
         double roughness = variation * 0.32;

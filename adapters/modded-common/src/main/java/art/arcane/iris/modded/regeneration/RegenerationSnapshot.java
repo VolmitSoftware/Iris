@@ -19,21 +19,28 @@
 package art.arcane.iris.modded.regeneration;
 
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.ModdedPlatformWorld;
+import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeChunkRegeneration;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeTerrainReceipts;
 import art.arcane.volmlib.nativelib.terrain.NativeWorld;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.levelgen.Heightmap;
 
 import java.util.ArrayList;
 import java.util.List;
 
 public final class RegenerationSnapshot {
+    private final ServerLevel level;
     private final LevelChunk chunk;
     private final Runnable restoreSections;
     private final List<BlockEntity> tiles;
 
-    public RegenerationSnapshot(NativeWorld level, int x, int z) {
-        chunk = ((ModdedPlatformWorld) level).level().getChunk(x, z);
+    public RegenerationSnapshot(NativeWorld world, int x, int z) {
+        level = ((ModdedPlatformWorld) world).level();
+        chunk = level.getChunk(x, z);
         restoreSections = RegenerationSections.capture(chunk);
         tiles = new ArrayList<>(chunk.getBlockEntities().values());
     }
@@ -44,7 +51,10 @@ public final class RegenerationSnapshot {
     }
 
     public void restore() {
+        LevelChunkSection[] replaced = chunk.getSections().clone();
         restoreSections.run();
+        NativeChunkRegeneration.updatePois(level, chunk, replaced);
+        Heightmap.primeHeightmaps(chunk, ChunkStatus.FINAL_HEIGHTMAPS);
         for (var pos : new ArrayList<>(chunk.getBlockEntities().keySet())) {
             chunk.removeBlockEntity(pos);
         }

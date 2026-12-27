@@ -20,6 +20,9 @@ package art.arcane.iris.structure.placement;
 
 import art.arcane.iris.generation.hydrology.engine.HydrologyRuntime;
 import art.arcane.iris.generation.mantle.CaveForecast;
+import art.arcane.iris.generation.memory.CaffeineParticipant;
+import art.arcane.iris.generation.memory.ChunksInFlight;
+import art.arcane.iris.generation.memory.MemoryBudget;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.GenerationFailures;
 import art.arcane.iris.generation.runtime.IrisEngine;
@@ -33,6 +36,8 @@ import art.arcane.iris.structure.layout.LayoutSite;
 import art.arcane.iris.structure.layout.LayoutTerrain;
 import art.arcane.iris.structure.layout.NaturalGround;
 import art.arcane.iris.structure.layout.PackPieceCatalog;
+import art.arcane.iris.structure.layout.PieceCatalog;
+import art.arcane.iris.structure.layout.PieceSizes;
 import art.arcane.iris.structure.layout.PlannedPiece;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockPositionPredicate;
 import art.arcane.volmlib.nativelib.terrain.structure.NativeStructureVolume;
@@ -41,6 +46,9 @@ import com.github.benmanes.caffeine.cache.Caffeine;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.concurrent.atomic.LongAdder;
 import java.util.function.IntConsumer;
 import java.util.function.Supplier;
 
@@ -54,10 +62,8 @@ final class LayoutSiteIndex {
     private static final int CHUNK = 16;
     /** How far under the ground of a site another structure is out of its way. */
     private static final int DEEP = 8;
-    /** Shaped columns and objects kept, over all plans. */
-    private static final int MAX_CACHED_WEIGHT = 300_000;
-    private static final int PIECE_WEIGHT = 8;
-    private static final int PLAN_WEIGHT = 64;
+    /** A key, its answer and the entry that holds both. */
+    private static final long ENTRY_BYTES = 128L;
     private static final Cache<RuntimeKey, LayoutSiteIndex> INDEXES = Caffeine.newBuilder().build();
 
     private final Engine engine;
@@ -65,12 +71,18 @@ final class LayoutSiteIndex {
     private final CaveForecast caves;
     private final List<LayoutPlacement> placements;
     private final int reachChunks;
-    private final SharedAnswers<SiteKey, Planned> planned = new SharedAnswers<>(Caffeine.newBuilder().maximumWeight(MAX_CACHED_WEIGHT)
-            .weigher((SiteKey key, Planned plan) -> plan.weight()).build(), Planned::isFinal);
+    private final Cache<SiteKey, Planned> plans = Caffeine.newBuilder().maximumWeight(Long.MAX_VALUE)
+            .weigher((SiteKey key, Planned plan) -> (int) Math.min(Integer.MAX_VALUE, plan.bytes())).build();
+    private final SharedAnswers<SiteKey, Planned> planned = new SharedAnswers<>(plans, Planned::isFinal);
+    /** The sites found so far and what they weigh. Counted apart from the cache, which may hold none on a full heap. */
+    private final LongAdder fitting = new LongAdder();
+    private final LongAdder fittingBytes = new LongAdder();
+    private final CaffeineParticipant retained = new CaffeineParticipant("Structure sites", () -> plans, planned.meter(),
+            () -> ChunksInFlight.bytes(fittingBytes.sum(), fitting.sum()));
     private final SharedAnswers<SiteKey, Boolean> natural = new SharedAnswers<>(Caffeine.newBuilder().maximumSize(4_096).build(), answer -> true);
     private final Cache<SiteKey, Boolean> cleared = Caffeine.newBuilder().maximumSize(4_096).build();
     private final SharedAnswers<SearchedStart, Boolean> guessed = new SharedAnswers<>(Caffeine.newBuilder().maximumSize(4_096).build(), answer -> true);
-    private final Cache<SearchedStart, Boolean> refused = Caffeine.newBuilder().maximumSize(4_096).build();
+    private final Cache<SearchedStart, Optional<IrisStructureLocator.ResolvedStart>> looked = Caffeine.newBuilder().maximumSize(4_096).build();
 
     private LayoutSiteIndex(Engine engine) {
         this.engine = engine;
@@ -88,26 +100,32 @@ final class LayoutSiteIndex {
             }
         }
         this.reachChunks = reach;
+        MemoryBudget.get().register(retained);
     }
 
     static LayoutSiteIndex of(Engine engine) {
         if (engine.isClosed()) {
             return new LayoutSiteIndex(engine);
         }
-        RuntimeKey runtime = new RuntimeKey(engine, engine.getCacheID());
+        RuntimeKey runtime = RuntimeKey.of(engine);
         LayoutSiteIndex known = INDEXES.getIfPresent(runtime);
         if (known != null) {
             return known;
         }
         LayoutSiteIndex index = new LayoutSiteIndex(engine);
         LayoutSiteIndex first = INDEXES.asMap().putIfAbsent(runtime, index);
-        if (engine instanceof IrisEngine runtimes) {
-            runtimes.addGenerationRuntimeRetirementListener(new Retirement(engine));
-        }
+        releaseWithRuntimes(engine);
         if (engine.isClosed()) {
             invalidate(engine);
         }
         return first == null ? index : first;
+    }
+
+    /** Drops what is kept for a pack of the engine as soon as the engine is done with that pack. */
+    static void releaseWithRuntimes(Engine engine) {
+        if (engine instanceof IrisEngine runtimes) {
+            runtimes.addGenerationRuntimeRetirementListener(new Retirement(engine));
+        }
     }
 
     static void invalidate(Engine engine) {
@@ -122,17 +140,20 @@ final class LayoutSiteIndex {
         return natural.get(SiteKey.of(placement, chunkX, chunkZ), true, () -> {
             IrisStructureLocator.Start start = IrisStructureLocator.naturalStart(engine, placement, chunkX, chunkZ);
             return start == null || !IrisStructureLocator.isNaturallySubmerged(engine, placement, start)
-                    && plan(placement, chunkX, chunkZ, start, new NaturalGround(engine, start.key())) != null;
+                    && plan(placement, chunkX, chunkZ, start, new NaturalGround(engine, start.key()), new PieceSizes(pieces)) != null;
         });
     }
 
     /** Whether a search may expect one of the starts to stand, told from an outline of the water and without looking at its neighbours. */
-    boolean seemsToStand(String structure, int chunkX, int chunkZ, Supplier<List<IrisStructurePlacement>> starts) {
-        return guessed.get(new SearchedStart(structure, chunkX, chunkZ), true, () -> {
+    boolean seemsToStand(Set<String> structures, int chunkX, int chunkZ, Supplier<List<IrisStructurePlacement>> starts) {
+        return guessed.get(new SearchedStart(structures, chunkX, chunkZ), true, () -> {
             try (HydrologyRuntime.OutlineScope ignored = engine.getComplex().outlineWater(chunkX * CHUNK + CHUNK / 2, chunkZ * CHUNK + CHUNK / 2)) {
                 for (IrisStructurePlacement placement : starts.get()) {
+                    if (placement.isUnderground()) {
+                        return true;
+                    }
                     IrisStructureLocator.Start start = IrisStructureLocator.start(engine, placement, chunkX, chunkZ);
-                    if (start != null && plan(placement, chunkX, chunkZ, start, EngineLayoutTerrain.outlined(engine, start.key())) != null) {
+                    if (start != null && plan(placement, chunkX, chunkZ, start, EngineLayoutTerrain.outlined(engine, start.key()), new PieceSizes(pieces)) != null) {
                         return true;
                     }
                 }
@@ -141,13 +162,20 @@ final class LayoutSiteIndex {
         });
     }
 
-    /** Whether a search has looked at the chunk and found that the structure does not start there. */
-    boolean isRefused(String structure, int chunkX, int chunkZ) {
-        return refused.getIfPresent(new SearchedStart(structure, chunkX, chunkZ)) != null;
+    /** Whether a search has looked at the chunk and found that none of the structures starts there. */
+    boolean isRefused(Set<String> structures, int chunkX, int chunkZ) {
+        Optional<IrisStructureLocator.ResolvedStart> known = looked.getIfPresent(new SearchedStart(structures, chunkX, chunkZ));
+        return known != null && known.isEmpty();
     }
 
-    void refuse(String structure, int chunkX, int chunkZ) {
-        refused.put(new SearchedStart(structure, chunkX, chunkZ), true);
+    /** The start an earlier search has found in the chunk; null when it found none or did not look. */
+    IrisStructureLocator.ResolvedStart found(Set<String> structures, int chunkX, int chunkZ) {
+        Optional<IrisStructureLocator.ResolvedStart> known = looked.getIfPresent(new SearchedStart(structures, chunkX, chunkZ));
+        return known == null ? null : known.orElse(null);
+    }
+
+    void looked(Set<String> structures, int chunkX, int chunkZ, IrisStructureLocator.ResolvedStart found) {
+        looked.put(new SearchedStart(structures, chunkX, chunkZ), Optional.ofNullable(found));
     }
 
     /** The site the placement generates in the chunk; null when it does not fit there or another structure has the ground. */
@@ -160,7 +188,7 @@ final class LayoutSiteIndex {
         SiteKey key = SiteKey.of(placement, chunkX, chunkZ);
         Boolean wins = cleared.getIfPresent(key);
         if (wins == null) {
-            Rank rank = Rank.of(placement, start, chunkX, chunkZ, engine);
+            Rank rank = Rank.of(placement, start.structure(), chunkX, chunkZ, engine);
             wins = !meetsNativeStructure(site) && !losesToNeighbour(site, rank) && !isTooClose(start, rank);
             if (ProvisionalSampling.revision() == revision) {
                 cleared.put(key, wins);
@@ -180,16 +208,23 @@ final class LayoutSiteIndex {
         boolean mayWait = engine.getComplex() == null || !engine.getComplex().isPlatformMainThread();
         return planned.get(SiteKey.of(placement, chunkX, chunkZ), mayWait, () -> {
             long revision = ProvisionalSampling.revision();
-            LayoutSite site = plan(placement, chunkX, chunkZ, start, new EngineLayoutTerrain(engine, caves.forPlan(), start.key()));
+            EngineLayoutTerrain terrain = new EngineLayoutTerrain(engine, caves.forPlan(), start.key());
+            LayoutSite site = plan(placement, chunkX, chunkZ, start, terrain, pieces);
             boolean fits = site != null && IrisStructureLocator.allowsFootprint(engine, site.plan().bounds());
-            return new Planned(fits ? site : null, ProvisionalSampling.revision() == revision);
+            // A drawing asks the land again when it is baked, so it keeps it.
+            long bytes = !fits ? 0L : site.plan().heapBytes() + (site.plan().drawing() == null ? 0L : terrain.heapBytes());
+            if (fits) {
+                fitting.increment();
+                fittingBytes.add(bytes);
+            }
+            return new Planned(fits ? site : null, ProvisionalSampling.revision() == revision, ENTRY_BYTES + bytes);
         }).site();
     }
 
-    private LayoutSite plan(IrisStructurePlacement placement, int chunkX, int chunkZ, IrisStructureLocator.Start start, LayoutTerrain terrain) {
+    private LayoutSite plan(IrisStructurePlacement placement, int chunkX, int chunkZ, IrisStructureLocator.Start start, LayoutTerrain terrain, PieceCatalog catalog) {
         try {
             WorkAhead.find(engine, pieces.unmeasured(start.structure()));
-            return LayoutSite.plan(engine.getData(), start.structure(), pieces, terrain,
+            return LayoutSite.plan(engine.getData(), start.structure(), catalog, terrain,
                     start.x(), start.y(), start.z(), placement.isUnderground(), start.layoutSeed(),
                     placement.isAllowWater() || placement.isUnderwater()).site();
         } catch (RuntimeException failure) {
@@ -206,8 +241,9 @@ final class LayoutSiteIndex {
         LayoutBounds near = new LayoutBounds(chunkX * CHUNK, chunkZ * CHUNK, chunkX * CHUNK + CHUNK - 1, chunkZ * CHUNK + CHUNK - 1).grown(CHUNK);
         List<Volume> sites = new ArrayList<>();
         anyStartNear(near, 0, (other, startX, startZ) -> {
-            IrisStructureLocator.Start start = startThatReaches(other, startX, startZ, near);
-            LayoutSite site = start == null ? null : site(other.placement(), startX, startZ, start);
+            IrisStructureLocator.Drawn drawn = IrisStructureLocator.drawn(engine, other, startX, startZ);
+            IrisStructureLocator.Start start = drawn == null || !drawn.reaches(near) ? null : startAt(other, startX, startZ);
+            LayoutSite site = start == null ? null : site(other, startX, startZ, start);
             if (site != null && site.plan().bounds().intersects(near, 0)) {
                 sites.add(new Volume(site.plan().bounds(), site.plan().minY(), site.plan().maxY()));
             }
@@ -270,9 +306,13 @@ final class LayoutSiteIndex {
         int apart = start.structure().getLayout().getApart();
         LayoutBounds around = new LayoutBounds(start.x(), start.z(), start.x(), start.z()).grown(apart);
         return apart > 0 && anyStartNear(around, rank.radius(), (other, chunkX, chunkZ) -> {
-            IrisStructureLocator.Start rival = startThatReaches(other, chunkX, chunkZ, around);
-            return rival != null && Math.hypot(rival.x() - start.x(), rival.z() - start.z()) < Math.min(apart, rival.structure().getLayout().getApart())
-                    && Rank.of(other.placement(), rival, chunkX, chunkZ, engine).precedes(rank) && site(other.placement(), chunkX, chunkZ, rival) != null;
+            IrisStructureLocator.Drawn drawn = IrisStructureLocator.drawn(engine, other, chunkX, chunkZ);
+            if (drawn == null || Math.hypot(drawn.x() - start.x(), drawn.z() - start.z()) >= Math.min(apart, drawn.structure().requireLayout().getApart())
+                    || !Rank.of(other, drawn.structure(), chunkX, chunkZ, engine).precedes(rank)) {
+                return false;
+            }
+            IrisStructureLocator.Start rival = startAt(other, chunkX, chunkZ);
+            return rival != null && site(other, chunkX, chunkZ, rival) != null;
         });
     }
 
@@ -288,7 +328,7 @@ final class LayoutSiteIndex {
                 continue;
             }
             StructurePlacementGrid.forEachStart(other.placement(), minX, minZ, maxX, maxZ, seed,
-                    (x, z) -> found[0] = found[0] || test.passes(other, x, z));
+                    (x, z) -> found[0] = found[0] || test.passes(other.placement(), x, z));
             if (found[0]) {
                 return true;
             }
@@ -296,25 +336,22 @@ final class LayoutSiteIndex {
         return false;
     }
 
-    private boolean takesGround(LayoutPlacement neighbour, int chunkX, int chunkZ, LayoutSite site, Rank rank) {
-        IrisStructurePlacement other = neighbour.placement();
-        IrisStructureLocator.Start start = startThatReaches(neighbour, chunkX, chunkZ, site.plan().bounds());
-        if (start == null || !Rank.of(other, start, chunkX, chunkZ, engine).precedes(rank)) {
+    private boolean takesGround(IrisStructurePlacement other, int chunkX, int chunkZ, LayoutSite site, Rank rank) {
+        IrisStructureLocator.Drawn drawn = IrisStructureLocator.drawn(engine, other, chunkX, chunkZ);
+        if (drawn == null || !Rank.of(other, drawn.structure(), chunkX, chunkZ, engine).precedes(rank) || !drawn.reaches(site.plan().bounds())) {
             return false;
         }
-        LayoutSite rival = planned(other, chunkX, chunkZ, start);
+        IrisStructureLocator.Start start = startAt(other, chunkX, chunkZ);
+        LayoutSite rival = start == null ? null : planned(other, chunkX, chunkZ, start);
         return rival != null && rival.overlaps(site) && !meetsNativeStructure(rival);
     }
 
-    /** The layout the placement starts in the chunk; null when it starts none there or none that can get as far as the bounds. */
-    private IrisStructureLocator.Start startThatReaches(LayoutPlacement layout, int chunkX, int chunkZ, LayoutBounds bounds) {
-        int reach = (layout.radius() + 1) * CHUNK;
-        LayoutBounds farthest = new LayoutBounds(chunkX * CHUNK - reach, chunkZ * CHUNK - reach, chunkX * CHUNK + reach, chunkZ * CHUNK + reach);
-        if (!farthest.intersects(bounds, 0) || !isPlacedAt(layout.placement(), chunkX, chunkZ)
-                || engine.getComplex() != null && !engine.getComplex().allowsNewGenerationChunk(chunkX, chunkZ)) {
+    /** The start of the placement in the chunk; null when it starts nothing there. It may plan a layout, so ask what is drawn first. */
+    private IrisStructureLocator.Start startAt(IrisStructurePlacement placement, int chunkX, int chunkZ) {
+        if (!isPlacedAt(placement, chunkX, chunkZ) || engine.getComplex() != null && !engine.getComplex().allowsNewGenerationChunk(chunkX, chunkZ)) {
             return null;
         }
-        return IrisStructureLocator.start(engine, layout.placement(), chunkX, chunkZ);
+        return IrisStructureLocator.start(engine, placement, chunkX, chunkZ);
     }
 
     /** Compared by their settings, since a region or biome that is loaded again brings its placements as new objects. */
@@ -340,20 +377,26 @@ final class LayoutSiteIndex {
         return Math.max(1, structure.getMaxSizeChunks());
     }
 
-    private record RuntimeKey(Engine engine, int id) {
+    /** The pack an engine runs, which is an older one while it generates land an older pack began. */
+    record RuntimeKey(Engine engine, int id) {
+        static RuntimeKey of(Engine engine) {
+            return new RuntimeKey(engine, engine.getCacheID());
+        }
     }
 
     /** Drops the plans of a runtime that is gone. Equal for the same engine, so that adding it again changes nothing. */
     private record Retirement(Engine engine) implements IntConsumer {
         @Override
         public void accept(int runtimeId) {
-            INDEXES.invalidate(new RuntimeKey(engine, runtimeId));
+            RuntimeKey runtime = new RuntimeKey(engine, runtimeId);
+            INDEXES.invalidate(runtime);
+            IrisStructureLocator.forget(runtime);
         }
     }
 
     @FunctionalInterface
     private interface StartTest {
-        boolean passes(LayoutPlacement placement, int chunkX, int chunkZ);
+        boolean passes(IrisStructurePlacement placement, int chunkX, int chunkZ);
     }
 
     /** A placement of layouts, and the farthest any of them reaches in chunks. */
@@ -363,11 +406,9 @@ final class LayoutSiteIndex {
     /**
      * @param site    null when the layout does not fit there
      * @param isFinal false when it was planned before the rivers around it were known
+     * @param bytes   about how much memory it takes
      */
-    private record Planned(LayoutSite site, boolean isFinal) {
-        private int weight() {
-            return site == null ? 1 : PLAN_WEIGHT + site.plan().ground().size() + site.plan().pieces().size() * PIECE_WEIGHT;
-        }
+    private record Planned(LayoutSite site, boolean isFinal, long bytes) {
     }
 
     private record Volume(LayoutBounds bounds, int minY, int maxY) {
@@ -375,8 +416,8 @@ final class LayoutSiteIndex {
 
     /** What decides between two sites that want the same ground. */
     private record Rank(int radius, long priority, int chunkX, int chunkZ) {
-        static Rank of(IrisStructurePlacement placement, IrisStructureLocator.Start start, int chunkX, int chunkZ, Engine engine) {
-            return new Rank(LayoutSiteIndex.radius(start.structure()),
+        static Rank of(IrisStructurePlacement placement, IrisStructure structure, int chunkX, int chunkZ, Engine engine) {
+            return new Rank(LayoutSiteIndex.radius(structure),
                     StructurePlacementGrid.placementPriority(placement, chunkX, chunkZ, engine.getSeedManager().getMantle()), chunkX, chunkZ);
         }
 
@@ -393,7 +434,7 @@ final class LayoutSiteIndex {
     }
 
     /** What a search asks about, whichever placement answers. */
-    private record SearchedStart(String structure, int chunkX, int chunkZ) {
+    private record SearchedStart(Set<String> structures, int chunkX, int chunkZ) {
     }
 
     private record SiteKey(long placement, int settings, int chunkX, int chunkZ) {

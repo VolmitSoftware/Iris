@@ -39,8 +39,9 @@ final class CaveWalls implements IrisWallDecorator.Walls {
         }
     }
 
-    void addSolid(int x, int y, int z) {
-        solid[PowerOfTwoCoordinates.packLocal16(x, z)].add(y);
+    /** Takes the solid blocks of a column. */
+    CarveColumnMask solid(int x, int z) {
+        return solid[PowerOfTwoCoordinates.packLocal16(x, z)];
     }
 
     /** Columns of the same x and z must come in from the lowest to the highest. */

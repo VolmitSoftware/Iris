@@ -20,9 +20,10 @@ package art.arcane.iris.generation.procedural.part;
 
 import art.arcane.iris.generation.procedural.built.BlockForms;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
+import it.unimi.dsi.fastutil.longs.Long2IntMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
+import it.unimi.dsi.fastutil.longs.LongSet;
 
-import java.util.Map;
-import java.util.Set;
 import java.util.function.Predicate;
 
 /**
@@ -33,7 +34,7 @@ import java.util.function.Predicate;
  * @param wholeTops the highest masonry of every column before anything fell
  * @param keptOpen  positions people walk through or look out of
  */
-record RuinRoom(Map<Long, NativeBlockState> painted, Predicate<NativeBlockState> masonry, Map<Long, Integer> wholeTops, Set<Long> keptOpen,
+record RuinRoom(Long2ObjectMap<NativeBlockState> painted, Predicate<NativeBlockState> masonry, Long2IntMap wholeTops, LongSet keptOpen,
                 int groundY) implements Decorator.Room {
     /** How far away something has to have stood as high as a drift that lies there. */
     private static final int DRIFT_REACH = 2;

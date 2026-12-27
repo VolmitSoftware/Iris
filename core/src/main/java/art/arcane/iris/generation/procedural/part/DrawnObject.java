@@ -23,6 +23,7 @@ import art.arcane.iris.generation.procedural.built.BuildSite;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
+import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 
 import java.util.List;
 
@@ -54,8 +55,10 @@ public final class DrawnObject {
 
     /** Works out the blocks without making an object of them. */
     public void paint(IrisData data, List<ProceduralMaterial> materials, long seed, Painted visitor) {
-        new MaterialPainter(canvas, materials, new ObjectBuilder(data), seed, seed).paint().forEach((key, state) ->
-                visitor.at(PartCanvas.x(key), PartCanvas.y(key), PartCanvas.z(key), state));
+        for (Long2ObjectMap.Entry<NativeBlockState> block : new MaterialPainter(canvas, materials, new ObjectBuilder(data), seed, seed).paint().long2ObjectEntrySet()) {
+            long key = block.getLongKey();
+            visitor.at(PartCanvas.x(key), PartCanvas.y(key), PartCanvas.z(key), block.getValue());
+        }
     }
 
     public interface Painted {

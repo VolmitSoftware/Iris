@@ -17,7 +17,10 @@ import art.arcane.iris.testsupport.TestWaterCaves;
 import art.arcane.volmlib.util.matter.MatterCavern;
 import org.junit.Test;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
+import java.util.Set;
 
 import static org.junit.Assert.*;
 import static org.mockito.Mockito.*;
@@ -51,6 +54,29 @@ public class NamedCaveTest {
             assertTrue(weight > 0 && weight < last);
             assertEquals(1, NamedCaveCarving.edgeWeight(field, index, 3, shared), 0);
             last = weight;
+        }
+    }
+
+    @Test
+    public void cavesListedEverywhereHaveNoEdgeInAnyColumn() {
+        List<IrisCave> caves = List.of(cave("a", 0), cave("b", 1), cave("c", 2));
+        Random random = new Random(91L);
+        for (int run = 0; run < 40; run++) {
+            List<List<IrisCave>> lists = new ArrayList<>();
+            for (int list = 0; list < 3; list++) {
+                lists.add(new ArrayList<>(caves.stream().filter(cave -> random.nextInt(4) > 0).toList()));
+            }
+            List<List<IrisCave>> field = new ArrayList<>();
+            for (int cell = 0; cell < 22 * 22; cell++) field.add(lists.get(random.nextInt(60) < 58 ? 0 : 1 + random.nextInt(2)));
+            Set<String> everywhere = NamedCaveCarving.listedEverywhere(field);
+            for (IrisCave cave : caves) {
+                boolean listed = field.stream().allMatch(list -> list.contains(cave));
+                assertEquals(listed, everywhere.contains(cave.getLoadKey()));
+                for (int column = 0; listed && column < 256; column++) {
+                    int index = ((column >> 4) + 3) * 22 + (column & 15) + 3;
+                    assertEquals(1, NamedCaveCarving.edgeWeight(field, index, 3, cave), 0);
+                }
+            }
         }
     }
 

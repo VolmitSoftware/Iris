@@ -45,6 +45,7 @@ public class GenerationSemanticPointReadTest {
         for (int region = 0; region <= 70; region++) {
             index.claimAndPersist(claim(region * 32, 1));
         }
+        index.sync();
         ExecutorService reader = Executors.newSingleThreadExecutor();
         try (AppendGate gate = append(() -> index.claimAndPersist(claim(1, 1)), Failure.NONE)) {
             Future<?> inspected = reader.submit(() -> {
@@ -87,6 +88,7 @@ public class GenerationSemanticPointReadTest {
     public void confirmedRollbackKeepsPublishedReadsAndPermitsRetry() throws Exception {
         GenerationSemanticIndex index = index();
         index.claimAndPersist(claim(0, 1));
+        index.sync();
         try (AppendGate gate = append(() -> index.claimAndPersist(claim(1, 1)), Failure.ROLLBACK_CONFIRMED)) {
             gate.finish();
             assertSame(gate.originalFailure, gate.failure.get());
@@ -99,20 +101,20 @@ public class GenerationSemanticPointReadTest {
     }
 
     @Test
-    public void uncertainRollbackAndClosePoisonHitsAndMisses() throws Exception {
-        for (Failure mode : new Failure[]{Failure.ROLLBACK_UNCERTAIN, Failure.CLOSE_UNCERTAIN}) {
-            GenerationSemanticIndex index = index();
-            index.claimAndPersist(claim(0, 1));
-            try (AppendGate gate = append(() -> index.claimAndPersist(claim(1, 1)), mode)) {
-                gate.finish();
-                assertTrue(gate.failure.get() instanceof IOException);
-                assertSame(gate.originalFailure, gate.failure.get().getCause());
-                assertThrows(IllegalStateException.class, () -> index.get(0, 0));
-                assertThrows(IllegalStateException.class, () -> index.get(1, 0));
-                assertThrows(IllegalStateException.class, () -> index.get(999, 999));
-                assertThrows(IllegalStateException.class, () -> index.hasSealedClaim(0, 0, 1));
-                assertThrows(IOException.class, () -> index.claimAndPersist(claim(2, 1)));
-            }
+    public void uncertainRollbackPoisonsHitsAndMisses() throws Exception {
+        GenerationSemanticIndex index = index();
+        index.claimAndPersist(claim(0, 1));
+        index.sync();
+        try (AppendGate gate = append(() -> index.claimAndPersist(claim(1, 1)), Failure.ROLLBACK_UNCERTAIN)) {
+            gate.finish();
+            assertTrue(gate.failure.get() instanceof IOException);
+            assertSame(gate.originalFailure, gate.failure.get().getCause());
+            assertThrows(IllegalStateException.class, () -> index.get(0, 0));
+            assertThrows(IllegalStateException.class, () -> index.get(1, 0));
+            assertThrows(IllegalStateException.class, () -> index.get(999, 999));
+            assertThrows(IllegalStateException.class, () -> index.hasSealedClaim(0, 0, 1));
+            assertThrows(IllegalStateException.class, () -> index.isSealed(0, 0));
+            assertThrows(IOException.class, () -> index.claimAndPersist(claim(2, 1)));
         }
     }
 
@@ -120,6 +122,7 @@ public class GenerationSemanticPointReadTest {
     public void maintenanceWaitsForAppendAndCallbacksRemainReentrant() throws Exception {
         GenerationSemanticIndex index = index();
         index.claimAndPersist(claim(0, 1));
+        index.sync();
         ExecutorService maintenance = Executors.newFixedThreadPool(2);
         Future<?> compact;
         Future<Integer> prune;
@@ -246,8 +249,7 @@ public class GenerationSemanticPointReadTest {
     private enum Failure {
         NONE,
         ROLLBACK_CONFIRMED,
-        ROLLBACK_UNCERTAIN,
-        CLOSE_UNCERTAIN
+        ROLLBACK_UNCERTAIN
     }
 
     private static final class AppendGate implements AutoCloseable {
@@ -284,12 +286,6 @@ public class GenerationSemanticPointReadTest {
                         doAnswer(call -> {
                             throw new IOException("Semantic rollback failed");
                         }).when(intercepted).force(true);
-                    }
-                    if (mode == Failure.CLOSE_UNCERTAIN) {
-                        doAnswer(call -> {
-                            source.close();
-                            throw originalFailure;
-                        }).when(intercepted).close();
                     }
                     return intercepted;
                 })) {

@@ -30,6 +30,7 @@ import art.arcane.iris.structure.object.ObjectAnchor;
 import art.arcane.iris.structure.object.ObjectDetails;
 import art.arcane.iris.structure.placement.PlacedStructurePiece;
 import art.arcane.volmlib.util.collection.KList;
+import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 
 import java.util.EnumMap;
@@ -40,7 +41,7 @@ import java.util.Map;
 final class PieceBaker {
     private static final Map<BlockFace, Double> DEGREES = degrees();
     /** How many blocks before an entrance nothing grows. */
-    private static final int DOORWAY = 2;
+    static final int DOORWAY = 2;
     /** How far around a site no fire burns and nothing with thorns grows. */
     private static final int KEPT_REACH = 10;
 
@@ -109,7 +110,7 @@ final class PieceBaker {
         if (!SiteDrawing.isDrawnKey(piece.key()) && piece.y() > level.y() + 1) {
             return;
         }
-        LongOpenHashSet covered = stands == null || piece.level() != null ? new LongOpenHashSet() : covered(stands, level.y());
+        LongOpenHashSet covered = stands == null || piece.level() != null ? new LongOpenHashSet() : covered(stands, ground);
         for (int x = piece.plot().minX(); x <= piece.plot().maxX(); x++) {
             for (int z = piece.plot().minZ(); z <= piece.plot().maxZ(); z++) {
                 GroundColumn column = ground.at(x, z);
@@ -121,29 +122,33 @@ final class PieceBaker {
         }
     }
 
-    /** The columns an object has something in from a height up, or keeps clear, with those before its entrance. */
-    private static LongOpenHashSet covered(PlacedStructurePiece stands, int from) {
+    /** The columns an object has something in from their ground up, or keeps clear, with those before its entrance. */
+    private static LongOpenHashSet covered(PlacedStructurePiece stands, GroundWorks ground) {
         IrisObject object = stands.getObject();
         ObjectDetails details = object.getDetails();
-        LongOpenHashSet columns = new LongOpenHashSet();
+        Long2IntOpenHashMap highest = new Long2IntOpenHashMap();
         object.getBlocks().forEach((position, block) -> {
-            if (!block.isAir() && stands.getY() + position.getBlockY() >= from) {
-                columns.add(GroundWorks.key(position.getBlockX(), position.getBlockZ()));
+            if (!block.isAir()) {
+                highest.mergeInt(GroundWorks.key(position.getBlockX(), position.getBlockZ()), stands.getY() + position.getBlockY(), Math::max);
             }
         });
         if (details != null) {
-            details.cleared().stream().filter(position -> stands.getY() + position.getBlockY() >= from)
-                    .forEach(position -> columns.add(GroundWorks.key(position.getBlockX(), position.getBlockZ())));
+            details.cleared().forEach(position -> highest.mergeInt(GroundWorks.key(position.getBlockX(), position.getBlockZ()), stands.getY() + position.getBlockY(), Math::max));
             ObjectAnchor entrance = details.anchor(ObjectAnchor.ENTRANCE);
             for (int ahead = 1; entrance != null && ahead <= DOORWAY; ahead++) {
-                columns.add(GroundWorks.key(entrance.position().getBlockX() + entrance.facing().stepX() * ahead,
-                        entrance.position().getBlockZ() + entrance.facing().stepZ() * ahead));
+                highest.put(GroundWorks.key(entrance.position().getBlockX() + entrance.facing().stepX() * ahead,
+                        entrance.position().getBlockZ() + entrance.facing().stepZ() * ahead), Integer.MAX_VALUE);
             }
         }
-        LongOpenHashSet covered = new LongOpenHashSet(columns.size());
-        columns.forEach((long column) -> {
+        LongOpenHashSet covered = new LongOpenHashSet(highest.size());
+        highest.forEach((column, top) -> {
             IrisBlockVector turned = stands.getRotation().rotate(new IrisBlockVector(GroundWorks.x(column), 0, GroundWorks.z(column)));
-            covered.add(GroundWorks.key(stands.getX() + turned.getBlockX(), stands.getZ() + turned.getBlockZ()));
+            int x = stands.getX() + turned.getBlockX();
+            int z = stands.getZ() + turned.getBlockZ();
+            GroundColumn works = ground.at(x, z);
+            if (works != null && top >= works.y()) {
+                covered.add(GroundWorks.key(x, z));
+            }
         });
         return covered;
     }
@@ -196,7 +201,8 @@ final class PieceBaker {
                 && data.getObjectLoader() instanceof ObjectResourceLoader objects && objects.procedural().variants(piece.key()).isPresent();
     }
 
-    private static IrisObject object(IrisData data, PlannedPiece piece) {
+    /** The object of the piece; null when the pack has none or nothing is left of it. */
+    static IrisObject object(IrisData data, PlannedPiece piece) {
         if (!ProceduralObjectCatalog.isProceduralKey(piece.key())) {
             return data.load(IrisObject.class, piece.key(), false);
         }

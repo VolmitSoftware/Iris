@@ -18,9 +18,14 @@
 
 package art.arcane.iris.structure.layout;
 
+import art.arcane.iris.generation.cache.HeapBytes;
+import it.unimi.dsi.fastutil.Hash;
+import it.unimi.dsi.fastutil.HashCommon;
 import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.longs.LongSet;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -31,6 +36,9 @@ import java.util.function.BiConsumer;
  * the pads of buildings.
  */
 public final class GroundWorks {
+    private static final long COLUMN_BYTES = HeapBytes.object(2L * Integer.BYTES + HeapBytes.references(3L));
+    private static final long RUN_BYTES = HeapBytes.object(2L * Integer.BYTES + Double.BYTES + HeapBytes.references(3L));
+
     private final Long2ObjectLinkedOpenHashMap<GroundColumn> columns = new Long2ObjectLinkedOpenHashMap<>();
     private final Long2ObjectLinkedOpenHashMap<List<GroundRun>> runs = new Long2ObjectLinkedOpenHashMap<>();
     private final LongLinkedOpenHashSet kept = new LongLinkedOpenHashSet();
@@ -66,6 +74,37 @@ public final class GroundWorks {
         return columns.size();
     }
 
+    /** The columns anything is written in; null when there are none. */
+    public LayoutBounds bounds() {
+        if (columns.isEmpty() && runs.isEmpty()) {
+            return null;
+        }
+        int minX = Integer.MAX_VALUE;
+        int minZ = Integer.MAX_VALUE;
+        int maxX = Integer.MIN_VALUE;
+        int maxZ = Integer.MIN_VALUE;
+        for (LongSet keys : List.of(columns.keySet(), runs.keySet(), kept)) {
+            for (long key : keys) {
+                minX = Math.min(minX, x(key));
+                minZ = Math.min(minZ, z(key));
+                maxX = Math.max(maxX, x(key));
+                maxZ = Math.max(maxZ, z(key));
+            }
+        }
+        return new LayoutBounds(minX, minZ, maxX, maxZ);
+    }
+
+    /** The chunks anything is written in, each by the {@link #key} of its position. */
+    public LongSet chunks() {
+        LongSet chunks = new LongOpenHashSet();
+        for (LongSet keys : List.of(columns.keySet(), runs.keySet(), kept)) {
+            for (long key : keys) {
+                chunks.add(key(x(key) >> 4, z(key) >> 4));
+            }
+        }
+        return chunks;
+    }
+
     /** Every column in the order it was first set, its key read with {@link #x} and {@link #z}. */
     public void forEach(BiConsumer<Long, GroundColumn> visitor) {
         for (Long2ObjectMap.Entry<GroundColumn> entry : columns.long2ObjectEntrySet()) {
@@ -91,25 +130,66 @@ public final class GroundWorks {
         });
     }
 
-    /** Every column kept beside the shaped ones. The height is near the ground, not exactly on it. */
-    public void forEachKept(KeptVisitor visitor) {
-        if (kept.isEmpty()) {
-            return;
-        }
-        int y = columns.get(columns.firstLongKey()).y();
-        kept.forEach((long key) -> visitor.visit(x(key), y, z(key)));
+    /** Whether the column is kept beside the shaped ones. */
+    boolean isKept(int x, int z) {
+        return kept.contains(key(x, z));
+    }
+
+    /** A height near the ground of the kept columns, not exactly on it. */
+    int keptY() {
+        return columns.get(columns.firstLongKey()).y();
     }
 
     /** The blocks that have to be free of trees and objects before the works are written, column by column. */
     public void forEachCleared(LayoutTerrain terrain, ClearedVisitor visitor) {
         forEach((key, column) -> {
             int ground = terrain.ground(x(key), z(key));
-            int bottom = column.kind() == GroundColumn.Kind.DECK ? column.y() : Math.min(ground, column.y()) + 1;
-            int top = Math.max(column.y() + column.headroom(), column.y() == ground ? ground : Math.max(ground, column.y()) + 1);
-            visitor.visit(x(key), z(key), Math.max(bottom, terrain.minY()), Math.min(top, terrain.maxY()));
+            visitor.visit(x(key), z(key), Math.max(clearedFrom(column, ground), terrain.minY()), Math.min(clearedTo(column, ground), terrain.maxY()));
         });
         forEachRaised((key, raised) -> raised.forEach(run ->
                 visitor.visit(x(key), z(key), Math.max(run.from(), terrain.minY()), Math.min(run.to(), terrain.maxY()))));
+    }
+
+    /** Whether the block is one of those of {@link #forEachCleared}. */
+    public boolean clears(LayoutTerrain terrain, int x, int y, int z) {
+        if (y < terrain.minY() || y > terrain.maxY()) {
+            return false;
+        }
+        GroundColumn column = at(x, z);
+        if (column != null) {
+            int ground = terrain.ground(x, z);
+            if (y >= clearedFrom(column, ground) && y <= clearedTo(column, ground)) {
+                return true;
+            }
+        }
+        for (GroundRun run : raised(x, z)) {
+            if (run.covers(y)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static int clearedFrom(GroundColumn column, int ground) {
+        return column.kind() == GroundColumn.Kind.DECK ? column.y() : Math.min(ground, column.y()) + 1;
+    }
+
+    private static int clearedTo(GroundColumn column, int ground) {
+        return Math.max(column.y() + column.headroom(), column.y() == ground ? ground : Math.max(ground, column.y()) + 1);
+    }
+
+    /** About how much memory the works take. */
+    public long heapBytes() {
+        long bytes = table(columns.size()) + columns.size() * COLUMN_BYTES + table(kept.size()) + table(runs.size());
+        for (List<GroundRun> raised : runs.values()) {
+            bytes += HeapBytes.list(raised.size()) + raised.size() * RUN_BYTES;
+        }
+        return bytes;
+    }
+
+    /** Keys, links and values of a linked map. */
+    private static long table(int size) {
+        return size == 0 ? 0L : 3L * HeapBytes.longs(HashCommon.arraySize(size, Hash.DEFAULT_LOAD_FACTOR));
     }
 
     public GroundWorks copy() {
@@ -130,11 +210,6 @@ public final class GroundWorks {
 
     public static int z(long key) {
         return (int) key;
-    }
-
-    @FunctionalInterface
-    public interface KeptVisitor {
-        void visit(int x, int y, int z);
     }
 
     @FunctionalInterface

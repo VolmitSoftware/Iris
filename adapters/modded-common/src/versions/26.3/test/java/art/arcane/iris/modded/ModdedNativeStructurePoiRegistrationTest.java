@@ -36,8 +36,10 @@ import org.junit.BeforeClass;
 import org.junit.Test;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Deque;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -48,8 +50,9 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 public class ModdedNativeStructurePoiRegistrationTest {
@@ -85,13 +88,17 @@ public class ModdedNativeStructurePoiRegistrationTest {
         ServerLevel level = mock(ServerLevel.class);
         WorldGenLevel world = mock(WorldGenLevel.class);
         when(world.getLevel()).thenReturn(level);
+        List<PoiChange> changes = new ArrayList<>();
+        // The stage hands over one position that it moves on.
+        doAnswer(call -> changes.add(new PoiChange(call.<BlockPos>getArgument(0).immutable(), call.getArgument(1), call.getArgument(2))))
+                .when(level).updatePOIOnBlockStateChange(any(), any(), any());
         NativeModdedStructureStage<Object, StructureStartPlan, Ownership> stage = new NativeModdedStructureStage<>(
                 new NativeModdedStructureStage.Options<>(null, null, mock(NativeModdedStructureStage.Policy.class),
                         mock(NativeLandStructures.class)));
 
         stage.placeVanillaStructures(world, chunk, mock(StructureManager.class));
 
-        verify(level).updatePOIOnBlockStateChange(position, Blocks.AIR.defaultBlockState(), Blocks.BARREL.defaultBlockState());
+        assertEquals(List.of(new PoiChange(position, Blocks.AIR.defaultBlockState(), Blocks.BARREL.defaultBlockState())), changes);
     }
 
     @Test
@@ -137,6 +144,8 @@ public class ModdedNativeStructurePoiRegistrationTest {
     }
 
     private interface Ownership extends StructureOwnershipRecordView<Ownership> { }
+
+    private record PoiChange(BlockPos position, BlockState previous, BlockState current) { }
 
     private static void queuePoiTransition(Deque<Runnable> serverQueue,
                                            PoiSection section,

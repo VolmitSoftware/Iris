@@ -22,6 +22,7 @@ import art.arcane.iris.world.entity.IrisSpawnerCooldowns;
 
 import art.arcane.iris.generation.cache.Cache;
 import art.arcane.volmlib.util.collection.KMap;
+import art.arcane.volmlib.util.collection.KSet;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
@@ -31,6 +32,8 @@ public class IrisEngineData extends IrisSpawnerCooldowns {
     private IrisEngineStatistics statistics = new IrisEngineStatistics();
     private KMap<Long, IrisSpawnerCooldowns> chunks = new KMap<>();
     private Long seed = null;
+    /** The chunks of structures a map already leads to, so that the next map leads to another one. */
+    private KSet<Long> mapped = new KSet<>();
 
     public IrisSpawnerCooldowns getChunk(int x, int z) {
         return chunks.computeIfAbsent(Cache.key(x, z), k -> new IrisSpawnerCooldowns());

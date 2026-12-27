@@ -9,6 +9,7 @@ import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.generation.mantle.EngineMantle;
 import art.arcane.volmlib.util.mantle.runtime.Mantle;
+import art.arcane.volmlib.util.mantle.runtime.MantleChunk;
 import art.arcane.volmlib.util.matter.Matter;
 import org.junit.Test;
 import org.mockito.MockedStatic;
@@ -359,6 +360,9 @@ public final class GenerationHistoryRuntimeRouterRoutingTest extends GenerationH
         EngineMantle engineMantle = mock(EngineMantle.class);
         @SuppressWarnings("unchecked")
         Mantle<Matter> mantle = mock(Mantle.class);
+        @SuppressWarnings("unchecked")
+        MantleChunk<Matter> chunk = mock(MantleChunk.class);
+        when(mantle.useChunk(4, -3)).thenReturn(chunk);
         when(engine.getComplex()).thenReturn(complex);
         when(engine.getMantle()).thenReturn(engineMantle);
         when(engineMantle.getMantle()).thenReturn(mantle);
@@ -383,6 +387,7 @@ public final class GenerationHistoryRuntimeRouterRoutingTest extends GenerationH
             assertTrue(route.claimGeneratedSemantics());
             assertFalse(route.claimGeneratedSemantics());
         }
+        verify(chunk).release();
         route.close();
 
         ChunkGenerationSemantics semantics = history.semantics(4, -3).orElseThrow();

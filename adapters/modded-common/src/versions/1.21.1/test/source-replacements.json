@@ -370,6 +370,10 @@
         "replacement": ".getChunkFutureMainThread(anyInt(), anyInt(), any(), anyBoolean())"
       },
       {
+        "pattern": "verify\\(chunks\\)\\.addTicketAndLoadWithRadius\\(any\\(\\), eq\\(new ChunkPos\\(0, 0\\)\\), eq\\(1\\)\\)",
+        "replacement": "verify(chunks, org.mockito.Mockito.times(9)).getChunkFutureMainThread(anyInt(), anyInt(), any(), anyBoolean())"
+      },
+      {
         "pattern": "import static org.mockito.ArgumentMatchers.anyInt;",
         "replacement": "import static org.mockito.ArgumentMatchers.anyInt;\nimport static org.mockito.ArgumentMatchers.anyBoolean;"
       }
@@ -458,10 +462,6 @@
     ],
     "art/arcane/volmlib/nativelib/minecraft26_2/modded/NativeChunkRegenerationTest.java": [
       {
-        "pattern": "\\.markUnsaved\\(\\)",
-        "replacement": ".setUnsaved(true)"
-      },
-      {
         "pattern": "\\.updatePOIOnBlockStateChange\\(",
         "replacement": ".onBlockStateChange("
       }
@@ -518,6 +518,38 @@
       {
         "pattern": "registries\\.lookupOrThrow\\(",
         "replacement": "registries.registryOrThrow("
+      }
+    ],
+    "art/arcane/volmlib/nativelib/minecraft26_2/modded/NativeRegenerationRegionTest.java": [
+      {
+        "pattern": "world\\.level\\.palettedContainerFactory\\(\\)",
+        "replacement": "world.level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME)"
+      },
+      {
+        "pattern": "\\.updatePOIOnBlockStateChange\\(",
+        "replacement": ".onBlockStateChange("
+      },
+      {
+        "pattern": "\\.postProcessGeneration\\((?:any\\(\\)|world\\.level)\\)",
+        "replacement": ".postProcessGeneration()"
+      },
+      {
+        "pattern": "\\.markPosForPostProcessing\\(",
+        "replacement": ".markPosForPostprocessing("
+      }
+    ],
+    "art/arcane/volmlib/nativelib/minecraft26_2/modded/RegenerationFixture.java": [
+      {
+        "pattern": "level\\.getMaxY\\(\\)\\)\\.thenReturn\\(15\\)",
+        "replacement": "level.getMaxBuildHeight()).thenReturn(16)"
+      },
+      {
+        "pattern": "import net\\.minecraft\\.world\\.level\\.chunk\\.PalettedContainerFactory;\\n",
+        "replacement": ""
+      },
+      {
+        "pattern": "        (?:PalettedContainerFactory containers|when\\(level\\.palettedContainerFactory).*\\n",
+        "replacement": ""
       }
     ]
   }

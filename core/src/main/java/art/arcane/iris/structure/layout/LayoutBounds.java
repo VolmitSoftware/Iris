@@ -51,6 +51,11 @@ public record LayoutBounds(int minX, int minZ, int maxX, int maxZ) {
         return new LayoutBounds(minX - blocks, minZ - blocks, maxX + blocks, maxZ + blocks);
     }
 
+    /** The columns both have; null when there are none. */
+    public LayoutBounds shared(LayoutBounds other) {
+        return !intersects(other, 0) ? null : new LayoutBounds(Math.max(minX, other.minX), Math.max(minZ, other.minZ), Math.min(maxX, other.maxX), Math.min(maxZ, other.maxZ));
+    }
+
     public LayoutBounds union(LayoutBounds other) {
         return new LayoutBounds(Math.min(minX, other.minX), Math.min(minZ, other.minZ), Math.max(maxX, other.maxX), Math.max(maxZ, other.maxZ));
     }

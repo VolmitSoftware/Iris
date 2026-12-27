@@ -4,6 +4,7 @@ import art.arcane.iris.generation.concurrent.MultiBurst;
 import art.arcane.iris.pack.AtomicDirectoryPublisher;
 import art.arcane.iris.pack.PackDirectoryResolver;
 import art.arcane.iris.spi.IrisPlatforms;
+import art.arcane.iris.world.storage.Durability;
 
 import java.io.File;
 import java.io.IOException;
@@ -18,14 +19,16 @@ import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.Executor;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.ForkJoinPool;
+import java.util.concurrent.Future;
 import java.util.concurrent.RecursiveAction;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -34,19 +37,24 @@ import java.util.stream.Stream;
 
 public final class GenerationPackRepository {
     private static final Pattern SHA_256 = Pattern.compile("[0-9a-f]{64}");
-    private static final int MAXIMUM_COPY_WORKERS = 4;
 
     private final Path dimensionRoot;
     private final Path generationRoot;
     private final Path epochsRoot;
+    private final boolean unpublished;
 
     public GenerationPackRepository(Path dimensionRoot) {
+        this(dimensionRoot, false);
+    }
+
+    GenerationPackRepository(Path dimensionRoot, boolean unpublished) {
         Path root = Objects.requireNonNull(dimensionRoot, "dimensionRoot")
                 .toAbsolutePath()
                 .normalize();
         this.dimensionRoot = root;
         generationRoot = root.resolve("iris").resolve("generation");
         epochsRoot = generationRoot.resolve("epochs");
+        this.unpublished = unpublished;
     }
 
     public Path generationRoot() {
@@ -79,7 +87,7 @@ public final class GenerationPackRepository {
         }
     }
 
-    /** Consumes only the private Studio copy. The caller syncs the epoch before publishing its manifest. */
+    /** Consumes only the private Studio copy. */
     synchronized Path publishStudioSnapshot(String epochId, String fingerprint, Path snapshot) throws IOException {
         requireDigest(epochId, "epochId");
         requireDigest(fingerprint, "packFingerprint");
@@ -100,8 +108,6 @@ public final class GenerationPackRepository {
             }
             // Both directories live under generation/. Never fall back to a partially visible copy.
             Files.move(source, target, StandardCopyOption.ATOMIC_MOVE);
-            forceDirectory(epoch);
-            forceDirectory(stage);
             return target;
         }
     }
@@ -123,6 +129,9 @@ public final class GenerationPackRepository {
             Files.delete(stage);
             copyPackTree(source, stage);
             requireFingerprint(stage, packFingerprint, packFingerprintVersion);
+            if (!unpublished) {
+                forceTree(stage, GenerationPackRepository::forceEntry);
+            }
             try (AtomicDirectoryPublisher.Publication publication =
                          AtomicDirectoryPublisher.publishAbsent(stage, target)) {
                 publication.commit();
@@ -184,7 +193,7 @@ public final class GenerationPackRepository {
         requireSafeDirectory(epoch, "Generation epoch path is not a safe directory");
     }
 
-    private static Path ensureChildDirectory(Path parent, String name) throws IOException {
+    private Path ensureChildDirectory(Path parent, String name) throws IOException {
         Path child = parent.resolve(name);
         if (Files.exists(child, LinkOption.NOFOLLOW_LINKS)) {
             requireSafeDirectory(child, "Generation epoch ancestor is not a safe directory");
@@ -217,27 +226,63 @@ public final class GenerationPackRepository {
         }
     }
 
-    private static void forceDirectory(Path directory) throws IOException {
-        if (File.separatorChar == '\\') {
+    private void forceDirectory(Path directory) throws IOException {
+        if (!unpublished) {
+            forceEntry(directory);
+        }
+    }
+
+    /**
+     * Writes a finished copy through to the disk. The drive answers every request that waits at the same moment with one
+     * flush, so they all wait together: one after the other a pack takes seconds.
+     */
+    static void forceTree(Path root, FileAction force) throws IOException {
+        if (!Durability.enabled()) {
             return;
         }
-        try (FileChannel channel = FileChannel.open(directory, StandardOpenOption.READ)) {
-            channel.force(true);
+        List<Path> entries;
+        try (Stream<Path> walk = Files.walk(root)) {
+            entries = walk.toList();
+        }
+        List<Future<Void>> forces = new ArrayList<>(entries.size());
+        try (ExecutorService waiting = Executors.newVirtualThreadPerTaskExecutor()) {
+            for (Path entry : entries) {
+                forces.add(waiting.submit(() -> {
+                    force.run(entry);
+                    return null;
+                }));
+            }
+        }
+        for (Future<Void> finished : forces) {
+            if (finished.state() != Future.State.SUCCESS) {
+                throw new IOException("Generation epoch pack cannot be written through to the disk: " + root,
+                        finished.state() == Future.State.FAILED ? finished.exceptionNow() : null);
+            }
+        }
+    }
+
+    private static void forceEntry(Path entry) throws IOException {
+        boolean directory = Files.isDirectory(entry, LinkOption.NOFOLLOW_LINKS);
+        // Windows has no way to ask this for a folder. NTFS journals its entries.
+        if (directory && File.separatorChar == '\\') {
+            return;
+        }
+        try (FileChannel channel = FileChannel.open(entry, directory ? StandardOpenOption.READ : StandardOpenOption.WRITE)) {
+            Durability.force(channel);
         } catch (UnsupportedOperationException exception) {
-            throw new IOException("Generation epoch directory cannot be durability-synced: " + directory, exception);
+            throw new IOException("Generation epoch entry cannot be durability-synced: " + entry, exception);
         }
     }
 
     public static void copyPackTree(Path source, Path target) throws IOException {
         Executor executor = IrisPlatforms.isBound() ? MultiBurst.ioBurst : ForkJoinPool.commonPool();
-        int workers = Math.max(1, Math.min(MAXIMUM_COPY_WORKERS, Runtime.getRuntime().availableProcessors()));
-        copyPackTree(source, target, executor, workers);
+        copyPackTree(source, target, executor, Runtime.getRuntime().availableProcessors());
     }
 
     static void copyPackTree(Path source, Path target, Executor executor, int workers) throws IOException {
         Objects.requireNonNull(executor, "executor");
-        if (workers < 1 || workers > MAXIMUM_COPY_WORKERS) {
-            throw new IllegalArgumentException("Pack copy workers must be between 1 and " + MAXIMUM_COPY_WORKERS + ".");
+        if (workers < 1) {
+            throw new IllegalArgumentException("Pack copy needs a worker.");
         }
         Path sourcePath = Objects.requireNonNull(source, "source").toAbsolutePath().normalize();
         if (Files.isSymbolicLink(sourcePath)) {
@@ -295,45 +340,12 @@ public final class GenerationPackRepository {
                 throw new IOException("Unable to copy pack entry: " + file, failure);
             }
         });
-        executeFilePhase(sourceFiles, executor, workers, sourceFile ->
+        copyFiles(sourceFiles, executor, workers, sourceFile ->
                 Files.copy(sourceFile, copyDestination(normalizedSource, normalizedTarget, sourceFile),
                         StandardCopyOption.COPY_ATTRIBUTES));
-        executeFilePhase(sourceFiles, executor, workers, sourceFile ->
-                forceFile(copyDestination(normalizedSource, normalizedTarget, sourceFile)));
     }
 
-    static void forceDirectoryTree(Path root, FileAction force) throws IOException {
-        Executor executor = IrisPlatforms.isBound() ? MultiBurst.ioBurst : ForkJoinPool.commonPool();
-        int workers = Math.max(1, Math.min(MAXIMUM_COPY_WORKERS, Runtime.getRuntime().availableProcessors()));
-        forceDirectoryTree(root, executor, workers, force);
-    }
-
-    static void forceDirectoryTree(Path root, Executor executor, int workers, FileAction force) throws IOException {
-        Objects.requireNonNull(executor, "executor");
-        Objects.requireNonNull(force, "force");
-        if (workers < 1 || workers > MAXIMUM_COPY_WORKERS) {
-            throw new IllegalArgumentException("Directory sync workers must be between 1 and " + MAXIMUM_COPY_WORKERS + ".");
-        }
-        List<Path> directories;
-        try (Stream<Path> entries = Files.walk(root)) {
-            directories = entries
-                    .filter(path -> Files.isDirectory(path, LinkOption.NOFOLLOW_LINKS))
-                    .sorted(Comparator.comparingInt(Path::getNameCount).reversed())
-                    .toList();
-        }
-        int start = 0;
-        while (start < directories.size()) {
-            int end = start + 1;
-            int depth = directories.get(start).getNameCount();
-            while (end < directories.size() && directories.get(end).getNameCount() == depth) {
-                end++;
-            }
-            executeFilePhase(directories.subList(start, end), executor, workers, force);
-            start = end;
-        }
-    }
-
-    private static void executeFilePhase(
+    private static void copyFiles(
             List<Path> files, Executor executor, int workers, FileAction action
     ) throws IOException {
         FileWork work = new FileWork(files, action, new AtomicInteger(), new AtomicBoolean());
@@ -356,12 +368,6 @@ public final class GenerationPackRepository {
         int index;
         while (!work.failed().get() && (index = work.next().getAndIncrement()) < work.files().size()) {
             work.action().run(work.files().get(index));
-        }
-    }
-
-    private static void forceFile(Path file) throws IOException {
-        try (FileChannel channel = FileChannel.open(file, StandardOpenOption.WRITE)) {
-            channel.force(true);
         }
     }
 

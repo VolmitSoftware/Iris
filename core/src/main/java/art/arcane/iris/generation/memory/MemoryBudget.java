@@ -18,7 +18,8 @@ import java.util.function.LongSupplier;
  * plus what the caches already hold. Entries that were just dropped stay in the old generation until the next marking
  * cycle and look like less room, so the budget is the most room seen over the last two windows, not the latest. Under
  * budget the free room is split evenly, so the limits never sum past the budget. Over budget, bytes nothing used over
- * those windows go first, then the caches whose retained bytes saved the least rebuild work.
+ * those windows go first, then the caches whose retained bytes saved the least rebuild work. A cache in use keeps what the
+ * chunks in flight read from it even when that is more than its part of the budget.
  */
 public final class MemoryBudget {
     /**
@@ -47,6 +48,21 @@ public final class MemoryBudget {
         }
 
         /**
+         * Whether giving bytes back means writing them to disk. The other participants do not wait for that.
+         */
+        default boolean writesWhatItDrops() {
+            return false;
+        }
+
+        /**
+         * What the chunks being generated right now read from this cache. While the cache is in use no limit goes below it,
+         * not even on a full heap.
+         */
+        default long neededBytes() {
+            return 0L;
+        }
+
+        /**
          * Keep retained weight at or under {@code bytes}, evicting now if it is over.
          */
         void limit(long bytes);
@@ -62,11 +78,15 @@ public final class MemoryBudget {
         private final WeakReference<Participant> participant;
         private long hitsBeforeLastWindow;
         private long hitsBeforeWindow;
+        private long missesBeforeLastWindow;
+        private long missesBeforeWindow;
 
         private Registration(Participant participant) {
             this.participant = new WeakReference<>(participant);
             this.hitsBeforeWindow = participant.meter().hits();
             this.hitsBeforeLastWindow = hitsBeforeWindow;
+            this.missesBeforeWindow = participant.meter().misses();
+            this.missesBeforeLastWindow = missesBeforeWindow;
         }
     }
 
@@ -93,7 +113,8 @@ public final class MemoryBudget {
             }
         }
         registrations.add(new Registration(participant));
-        participant.limit(saturatedAdd(Math.max(0L, participant.weightBytes()), Math.max(0L, headroom.getAsLong()) / registrations.size()));
+        long share = saturatedAdd(Math.max(0L, participant.weightBytes()), Math.max(0L, headroom.getAsLong()) / registrations.size());
+        participant.limit(Math.max(share, participant.neededBytes()));
     }
 
     public synchronized void unregister(Participant participant) {
@@ -134,6 +155,8 @@ public final class MemoryBudget {
             if (participant != null) {
                 registration.hitsBeforeLastWindow = registration.hitsBeforeWindow;
                 registration.hitsBeforeWindow = participant.meter().hits();
+                registration.missesBeforeLastWindow = registration.missesBeforeWindow;
+                registration.missesBeforeWindow = participant.meter().misses();
                 participant.startWindow();
             }
         }
@@ -149,6 +172,7 @@ public final class MemoryBudget {
 
     public synchronized void rebalance() {
         List<Sample> samples = new ArrayList<>(registrations.size());
+        List<Long> needed = new ArrayList<>(registrations.size());
         long total = 0L;
         Iterator<Registration> iterator = registrations.iterator();
         while (iterator.hasNext()) {
@@ -161,20 +185,32 @@ public final class MemoryBudget {
             long windowHits = Math.max(0L, participant.meter().hits() - registration.hitsBeforeLastWindow);
             long weight = Math.max(0L, participant.weightBytes());
             total += weight;
+            boolean used = windowHits > 0L || participant.meter().misses() > registration.missesBeforeLastWindow;
+            needed.add(used ? participant.neededBytes() : 0L);
             samples.add(new Sample(participant, weight, Math.clamp(participant.idleBytes(), 0L, weight), participant.savedNanos(windowHits)));
         }
         roomThisWindow = Math.max(roomThisWindow, total + headroom.getAsLong());
         long budget = Math.max(0L, Math.max(roomLastWindow, roomThisWindow));
         long[] limits = plan(samples, budget);
+        for (int index = 0; index < limits.length; index++) {
+            limits[index] = Math.max(limits[index], needed.get(index));
+        }
+        retainedBytes = apply(samples, limits, false) + apply(samples, limits, true);
+        budgetBytes = budget;
+    }
+
+    private static long apply(List<Sample> samples, long[] limits, boolean writing) {
         long retained = 0L;
         for (int index = 0; index < samples.size(); index++) {
             Sample sample = samples.get(index);
+            if (sample.participant().writesWhatItDrops() != writing) {
+                continue;
+            }
             sample.participant().limit(limits[index]);
             // Weighing walks every entry, so only a cache that was cut is weighed again.
             retained += limits[index] < sample.weightBytes() ? Math.max(0L, sample.participant().weightBytes()) : sample.weightBytes();
         }
-        retainedBytes = retained;
-        budgetBytes = budget;
+        return retained;
     }
 
     static long[] plan(List<Sample> samples, long budgetBytes) {

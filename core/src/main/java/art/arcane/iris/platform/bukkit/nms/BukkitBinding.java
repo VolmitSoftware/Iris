@@ -132,9 +132,6 @@ public final class BukkitBinding implements INMSBinding {
         return generation.missingDimensionTypes(Arrays.stream(keys).map(key -> new NamespacedKey("iris", key)).toList());
     }
 
-    @Override
-    public int getSpawnChunkCount(World world) { return 0; }
-
     private static void validateDimension(Engine engine, World world, NativeWorldGeneration.Dimension dimension) {
         IrisDimensionRuntimeContract expected = IrisDimensionRuntimeContract.expected(engine.getDimension(), "iris");
         IrisDimensionRuntimeContract actual = new IrisDimensionRuntimeContract(dimension.key(), dimension.minimumY(), dimension.height(), dimension.logicalHeight());

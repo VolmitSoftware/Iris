@@ -19,6 +19,7 @@ import java.lang.reflect.Method;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.Assert.assertEquals;
@@ -226,16 +227,18 @@ public class IrisComplexBoundsBiomeCacheTest {
     public void roundBlendsRememberNoFailedLookup() throws Exception {
         IrisInterpolator interpolator = new IrisInterpolator().setFunction(InterpolationMethod.ROUND).setHorizontalScale(12D);
         IrisBiome first = biome(interpolator, -10, 20);
-        AtomicInteger failures = new AtomicInteger();
+        AtomicBoolean broken = new AtomicBoolean(true);
         ProceduralStream<IrisBiome> stream = ProceduralStream.of((x, z) -> {
-            if (failures.getAndIncrement() < 5) {
+            if (broken.get() && x > 10D) {
                 throw new IllegalStateException("biome lookup");
             }
             return first;
         }, Interpolated.of(value -> 0D, value -> first));
         Fixture fixture = new Fixture(stream, first, first);
 
-        assertTrue(fixture.sample(0, 0).max() < 20D);
+        double blended = fixture.sample(0, 0).max();
+        assertTrue(blended > 0D && blended < 20D);
+        broken.set(false);
         assertBits(new NoiseBounds(-10D, 20D), fixture.sample(0, 0));
     }
 

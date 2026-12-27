@@ -2,10 +2,12 @@ package art.arcane.iris.generation.bake;
 
 import art.arcane.iris.generation.cache.ConcurrentClockCache;
 import art.arcane.iris.generation.memory.CacheMeter;
+import art.arcane.iris.generation.memory.ChunksInFlight;
 import art.arcane.iris.generation.memory.ClockCacheParticipant;
 import art.arcane.iris.generation.memory.MemoryBudget;
 import art.arcane.iris.generation.runtime.ThreadSlots;
 import art.arcane.iris.generation.stream.ProvisionalSampling;
+import art.arcane.volmlib.util.stream.ProceduralStream;
 
 import java.util.Arrays;
 import java.util.Objects;
@@ -19,13 +21,14 @@ public final class ChunkBakeCache {
     private final CacheMeter meter = new CacheMeter();
     private final ClockCacheParticipant<ChunkPlanes> participant;
     private final ThreadSlots<Recent> recent = new ThreadSlots<>(Recent::new);
+    private final ThreadSlots<Passing> passing = new ThreadSlots<>(Passing::new);
     private volatile int generation;
 
     public ChunkBakeCache(PlaneSource source) {
         this.source = Objects.requireNonNull(source, "Bake plane source");
         this.entries = new ConcurrentClockCache<>(ConcurrentClockCache.WAYS);
         this.participant = new ClockCacheParticipant<>("Chunk bake planes", entries, ChunkPlanes::weightBytes,
-                ChunkPlanes.allPlanesBytes(), meter);
+                ChunkPlanes.allPlanesBytes(), ChunksInFlight.COUNT, meter);
     }
 
     /**
@@ -86,6 +89,32 @@ public final class ChunkBakeCache {
         return planes.planeIfPresent(plane);
     }
 
+    /**
+     * A column of an object plane inside a sparse scope. It fills no plane, but the thread keeps the last columns, because
+     * whoever asks about a place asks several questions that need its region and biome.
+     */
+    public Object passing(BakePlane plane, int blockX, int blockZ, ProceduralStream<?> scalar) {
+        Passing last = passing.get();
+        int current = generation;
+        long key = key(blockX, blockZ);
+        int slot = Passing.slot(key);
+        Object known = last.get(plane, key, slot, current);
+        if (known != null) {
+            return known;
+        }
+        int index = ((blockZ & 15) << 4) | (blockX & 15);
+        ChunkPlanes.Plane values = readyPlane(plane, blockX >> 4, blockZ >> 4, index);
+        if (values != null) {
+            return values.objectAt(index);
+        }
+        long revision = ProvisionalSampling.revision();
+        Object value = scalar.get(blockX, blockZ);
+        if (revision == ProvisionalSampling.revision()) {
+            last.remember(plane, key, slot, value, current);
+        }
+        return value;
+    }
+
     public ChunkPlanes.Plane plane(BakePlane plane, int chunkX, int chunkZ) {
         return planes(chunkX, chunkZ).plane(plane);
     }
@@ -131,10 +160,17 @@ public final class ChunkBakeCache {
         return existing != null ? existing : entries.putIfAbsent(key, new ChunkPlanes(chunkX, chunkZ));
     }
 
+    /** The thread's own planes of a chunk go first: the shared cache may have dropped them, and with them the columns baked so far. */
     private ChunkPlanes remembered(int chunkX, int chunkZ) {
+        long key = key(chunkX, chunkZ);
+        int slot = Recent.slot(chunkX, chunkZ);
+        Recent last = recent.get();
         int current = generation;
-        ChunkPlanes planes = planes(chunkX, chunkZ);
-        recent.get().remember(key(chunkX, chunkZ), Recent.slot(chunkX, chunkZ), planes, current);
+        ChunkPlanes planes = last.get(key, slot, current);
+        if (planes == null) {
+            planes = planes(chunkX, chunkZ);
+            last.remember(key, slot, planes, current);
+        }
         return planes;
     }
 
@@ -174,6 +210,37 @@ public final class ChunkBakeCache {
             }
             keys[slot] = key;
             planes[slot] = value;
+        }
+    }
+
+    private static final class Passing {
+        private static final int SLOT_BITS = 10;
+
+        private final long[][] keys = new long[BakePlane.PLANES.length][];
+        private final Object[][] values = new Object[BakePlane.PLANES.length][];
+        private int generation = -1;
+
+        private static int slot(long key) {
+            return (int) (key * 0x9E3779B97F4A7C15L >>> Long.SIZE - SLOT_BITS);
+        }
+
+        private Object get(BakePlane plane, long key, int slot, int generation) {
+            long[] known = this.generation == generation ? keys[plane.ordinal()] : null;
+            return known != null && known[slot] == key ? values[plane.ordinal()][slot] : null;
+        }
+
+        private void remember(BakePlane plane, long key, int slot, Object value, int generation) {
+            if (this.generation != generation) {
+                Arrays.fill(keys, null);
+                Arrays.fill(values, null);
+                this.generation = generation;
+            }
+            if (keys[plane.ordinal()] == null) {
+                keys[plane.ordinal()] = new long[1 << SLOT_BITS];
+                values[plane.ordinal()] = new Object[1 << SLOT_BITS];
+            }
+            keys[plane.ordinal()][slot] = key;
+            values[plane.ordinal()][slot] = value;
         }
     }
 }

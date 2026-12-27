@@ -99,6 +99,14 @@ final class WallSteps {
 
     /** The cheapest way around over all the axes the wall may come in and go on along at every stop. */
     private List<WallCorner> corners() {
+        Way[][][] between = new Way[stops.size()][2][2];
+        for (int index = 0; index < stops.size(); index++) {
+            for (int leave = 0; leave < 2; leave++) {
+                for (int next = 0; next < 2; next++) {
+                    between[index][leave][next] = way(index, leave, next);
+                }
+            }
+        }
         List<WallCorner> best = List.of();
         double least = Double.MAX_VALUE;
         for (int first = 0; first < 2; first++) {
@@ -110,7 +118,7 @@ final class WallSteps {
                 List<List<WallCorner>> longer = new ArrayList<>(ways);
                 for (int leave = 0; leave < 2; leave++) {
                     for (int next = 0; next < 2; next++) {
-                        Way way = way(index, leave, next);
+                        Way way = between[index][leave][next];
                         for (int arrive = 0; arrive < 2; arrive++) {
                             double cost = costs[arrive] == Double.MAX_VALUE ? Double.MAX_VALUE : costs[arrive] + turning(index, arrive, leave) + way.cost();
                             if (cost < further[next]) {

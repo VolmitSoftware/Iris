@@ -1,6 +1,7 @@
 package art.arcane.iris.generation.hydrology.underground;
 
 import art.arcane.iris.generation.hydrology.grid.CellHash;
+import it.unimi.dsi.fastutil.longs.Long2ByteOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
@@ -20,6 +21,8 @@ final class CavePoolCutter {
     private static final int SURFACE_DEPTH = 6;
     private static final int SMALLEST_IN_FLIGHT = 8;
     private static final int UNKNOWN = Integer.MIN_VALUE;
+    private static final byte FLUID_MATCHES = 1;
+    private static final byte FLUID_DIFFERS = 2;
     private static final LongOpenHashSet NOTHING = new LongOpenHashSet(0);
     private static final double SHORE_WOBBLE = 0.36D;
     private static final double MOST_STRETCH = 0.35D;
@@ -48,6 +51,7 @@ final class CavePoolCutter {
     private final double[] distances;
     private final LongOpenHashSet taken = new LongOpenHashSet();
     private final Long2IntOpenHashMap roofs = new Long2IntOpenHashMap();
+    private final Long2ByteOpenHashMap fluidMatches = new Long2ByteOpenHashMap();
 
     CavePoolCutter(CarvedTerrain carved, CavePolicy.Pools style, CaveRunoff.Fluid fluids, String fluid, int siteX, int siteZ, int reach, long seed) {
         this.carved = carved;
@@ -250,12 +254,21 @@ final class CavePoolCutter {
     private boolean sameFluidBeside(int x, int level, int z) {
         int bottom = Math.max(1, level - style.maxDepth());
         for (int side = 0; side < 4; side++) {
-            if (!fluid.equals(fluids.at(carved, x + DX[side], level, z + DZ[side]))
-                    || !fluid.equals(fluids.at(carved, x + DX[side], bottom, z + DZ[side]))) {
+            if (!sameFluid(x + DX[side], level, z + DZ[side]) || !sameFluid(x + DX[side], bottom, z + DZ[side])) {
                 return false;
             }
         }
-        return fluid.equals(fluids.at(carved, x, level, z)) && fluid.equals(fluids.at(carved, x, bottom, z));
+        return sameFluid(x, level, z) && sameFluid(x, bottom, z);
+    }
+
+    private boolean sameFluid(int x, int y, int z) {
+        long cell = CavePos.pack(x, y, z);
+        byte known = fluidMatches.get(cell);
+        if (known == 0) {
+            known = fluid.equals(fluids.at(carved, x, y, z)) ? FLUID_MATCHES : FLUID_DIFFERS;
+            fluidMatches.put(cell, known);
+        }
+        return known == FLUID_MATCHES;
     }
 
     private long[] walls(LongOpenHashSet wet) {

@@ -46,6 +46,29 @@ public class IrisCarveScratchTest {
     }
 
     @Test
+    public void rowsAddedTogetherAreTheSameAsOneByOne() {
+        Random random = new Random(11L);
+        for (int round = 0; round < 200; round++) {
+            CarveColumnMask together = new CarveColumnMask();
+            CarveColumnMask apart = new CarveColumnMask();
+            for (int part = 0; part < 4; part++) {
+                int firstY = random.nextInt(900);
+                long rows = random.nextLong() & random.nextLong() & (-1L >>> random.nextInt(64));
+                together.add(firstY, rows);
+                for (int row = 0; row < 64; row++) {
+                    if ((rows >>> row & 1L) != 0L) {
+                        apart.add(firstY + row);
+                    }
+                }
+            }
+            for (int y = 0; y < 1100; y++) {
+                assertEquals(apart.contains(y), together.contains(y));
+                assertEquals(apart.nextSetBit(y), together.nextSetBit(y));
+            }
+        }
+    }
+
+    @Test
     public void resetClearsReusableState() {
         IrisCarveScratch scratch = new IrisCarveScratch();
         MatterCavern cavern = new MatterCavern(true, "cave", (byte) 0);

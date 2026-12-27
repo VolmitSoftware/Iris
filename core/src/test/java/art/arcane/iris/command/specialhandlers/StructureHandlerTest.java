@@ -169,7 +169,7 @@ public class StructureHandlerTest {
         editable.setLoadKey("iris:editable");
         IrisStructure replacement = new IrisStructure();
         replacement.setLoadKey("iris:replacement");
-        replacement.setVanillaSource("minecraft:replacement");
+        replacement.getStandsInFor().add("minecraft:replacement");
         KList<IrisStructurePlacement> placements = new KList<>();
         placements.add(editablePlacement("iris:editable_definition"));
         placements.add(editablePlacement("iris:replacement_definition"));

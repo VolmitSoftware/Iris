@@ -21,12 +21,11 @@ package art.arcane.iris.generation.procedural.part;
 import art.arcane.iris.generation.procedural.ProceduralBlocks;
 import art.arcane.iris.generation.procedural.ObjectBuilder;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
-
-import java.util.ArrayDeque;
-import java.util.HashMap;
-import java.util.LinkedHashSet;
-import java.util.Map;
-import java.util.Set;
+import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
+import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
+import it.unimi.dsi.fastutil.longs.LongArrayList;
+import it.unimi.dsi.fastutil.objects.Reference2BooleanOpenHashMap;
 
 /**
  * Gives leaves the state vanilla decay expects: every leaf is told its distance to wood. Leaves farther from wood than
@@ -36,23 +35,24 @@ final class LeafDecay {
     private static final int UNREACHED_DISTANCE = ProceduralBlocks.UNREACHED_LEAF_DISTANCE;
     private static final int[][] NEIGHBORS = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
 
-    private final Map<Long, NativeBlockState> blocks;
+    private final Long2ObjectMap<NativeBlockState> blocks;
     private final ObjectBuilder builder;
-    private final Set<Long> leaves = new LinkedHashSet<>();
+    private final LongArrayList leaves = new LongArrayList();
+    private final Reference2BooleanOpenHashMap<NativeBlockState> leafStates = new Reference2BooleanOpenHashMap<>();
 
-    private LeafDecay(Map<Long, NativeBlockState> blocks, ObjectBuilder builder) {
+    private LeafDecay(Long2ObjectMap<NativeBlockState> blocks, ObjectBuilder builder) {
         this.blocks = blocks;
         this.builder = builder;
         // Breadth first distances are independent of the order of the starting leaves.
-        for (long key : blocks.keySet()) {
-            if (isLeaf(blocks.get(key))) {
-                leaves.add(key);
+        for (Long2ObjectMap.Entry<NativeBlockState> block : blocks.long2ObjectEntrySet()) {
+            if (isLeaf(block.getValue())) {
+                leaves.add(block.getLongKey());
             }
         }
     }
 
     /** Leaves that decay naturally, except those too far from wood, which are kept persistent. */
-    static void supportLeaves(Map<Long, NativeBlockState> blocks, ObjectBuilder builder) {
+    static void supportLeaves(Long2ObjectMap<NativeBlockState> blocks, ObjectBuilder builder) {
         LeafDecay decay = new LeafDecay(blocks, builder);
         if (decay.leaves.isEmpty()) {
             return;
@@ -61,59 +61,58 @@ final class LeafDecay {
     }
 
     /** Leaves that never decay. */
-    static void persistLeaves(Map<Long, NativeBlockState> blocks, ObjectBuilder builder) {
+    static void persistLeaves(Long2ObjectMap<NativeBlockState> blocks, ObjectBuilder builder) {
         LeafDecay decay = new LeafDecay(blocks, builder);
-        for (long leaf : decay.leaves) {
-            decay.setLeafState(leaf, true, 1);
+        for (int index = 0; index < decay.leaves.size(); index++) {
+            decay.setLeafState(decay.leaves.getLong(index), true, 1);
         }
     }
 
     private void markDistances() {
-        Map<Long, Integer> distance = distances();
-        for (long leaf : leaves) {
-            Integer d = distance.get(leaf);
-            if (d != null && d < UNREACHED_DISTANCE) {
-                setLeafState(leaf, false, Math.max(1, d));
-            } else {
-                setLeafState(leaf, true, UNREACHED_DISTANCE);
-            }
+        Long2IntOpenHashMap distances = distances();
+        for (int index = 0; index < leaves.size(); index++) {
+            long leaf = leaves.getLong(index);
+            int distance = distances.get(leaf);
+            setLeafState(leaf, distance == UNREACHED_DISTANCE, distance);
         }
     }
 
     /** How many leaf steps each leaf is from wood, up to the farthest vanilla tracks. */
-    private Map<Long, Integer> distances() {
-        Map<Long, Integer> distance = new HashMap<>();
-        ArrayDeque<Long> queue = new ArrayDeque<>();
-        for (long leaf : leaves) {
-            for (int[] n : NEIGHBORS) {
-                NativeBlockState neighbor = blocks.get(PartCanvas.key(PartCanvas.x(leaf) + n[0], PartCanvas.y(leaf) + n[1], PartCanvas.z(leaf) + n[2]));
+    private Long2IntOpenHashMap distances() {
+        Long2IntOpenHashMap distances = new Long2IntOpenHashMap(leaves.size());
+        distances.defaultReturnValue(UNREACHED_DISTANCE);
+        LongArrayFIFOQueue queue = new LongArrayFIFOQueue();
+        for (int index = 0; index < leaves.size(); index++) {
+            long leaf = leaves.getLong(index);
+            for (int[] step : NEIGHBORS) {
+                NativeBlockState neighbor = blocks.get(beside(leaf, step));
                 if (neighbor != null && builder.isLog(neighbor)) {
-                    distance.put(leaf, 1);
-                    queue.add(leaf);
+                    distances.put(leaf, 1);
+                    queue.enqueue(leaf);
                     break;
                 }
             }
         }
         while (!queue.isEmpty()) {
-            long leaf = queue.poll();
-            int d = distance.get(leaf);
-            if (d >= UNREACHED_DISTANCE) {
+            long leaf = queue.dequeueLong();
+            int next = distances.get(leaf) + 1;
+            if (next >= UNREACHED_DISTANCE) {
                 continue;
             }
-            for (int[] n : NEIGHBORS) {
-                long next = PartCanvas.key(PartCanvas.x(leaf) + n[0], PartCanvas.y(leaf) + n[1], PartCanvas.z(leaf) + n[2]);
-                NativeBlockState state = blocks.get(next);
-                if (state == null || !isLeaf(state)) {
-                    continue;
-                }
-                Integer known = distance.get(next);
-                if (known == null || known > d + 1) {
-                    distance.put(next, d + 1);
-                    queue.add(next);
+            for (int[] step : NEIGHBORS) {
+                long beside = beside(leaf, step);
+                NativeBlockState state = blocks.get(beside);
+                if (state != null && isLeaf(state) && distances.get(beside) > next) {
+                    distances.put(beside, next);
+                    queue.enqueue(beside);
                 }
             }
         }
-        return distance;
+        return distances;
+    }
+
+    private static long beside(long key, int[] step) {
+        return PartCanvas.key(PartCanvas.x(key) + step[0], PartCanvas.y(key) + step[1], PartCanvas.z(key) + step[2]);
     }
 
     private void setLeafState(long leaf, boolean persistent, int distance) {
@@ -122,7 +121,10 @@ final class LeafDecay {
         blocks.put(leaf, builder.withPropertyIfAccepted(state, "distance", String.valueOf(distance)));
     }
 
-    private static boolean isLeaf(NativeBlockState state) {
-        return ProceduralBlocks.hasProperty(state, "persistent") && ProceduralBlocks.hasProperty(state, "distance");
+    private boolean isLeaf(NativeBlockState state) {
+        if (!leafStates.containsKey(state)) {
+            leafStates.put(state, ProceduralBlocks.hasProperty(state, "persistent") && ProceduralBlocks.hasProperty(state, "distance"));
+        }
+        return leafStates.getBoolean(state);
     }
 }

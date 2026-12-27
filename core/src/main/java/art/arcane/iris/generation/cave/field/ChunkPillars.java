@@ -29,11 +29,15 @@ final class ChunkPillars {
     private static final double TOUCHING_BLOCKS = 1.75D;
     /** How far off the floor or ceiling at a pillar's middle its painted ground may lie on a slope. */
     private static final double GROUND_SLOPE_BLOCKS = 4D;
+    private static final double ROUNDING_SLACK = 1E-6D;
 
     private PillarStands stands;
     private int originX;
     private int originZ;
     private PillarStand[] near;
+    /** Per pillar, the heights of the layer of cells being carved, and how far from its middle a block of each can still matter, squared. */
+    private PillarStand.Level[] levels;
+    private double[] farthest;
     private int words;
     private long[] standsByColumn = new long[0];
     private final boolean[] columnIsRead = new boolean[CHUNK_COLUMNS];
@@ -45,13 +49,21 @@ final class ChunkPillars {
         this.near = null;
     }
 
+    /** What a pillar makes of a block of an open room. A pillar is rock which other caves may not carve away either. */
+    enum Cut {
+        OPEN,
+        OPEN_BY_PILLAR,
+        PILLAR,
+        PILLAR_FOOT
+    }
+
     /** What the pillars leave of a block of an open room. */
-    LatticeShape.Cut cutAt(int column, int y) {
+    Cut cutAt(int column, int y) {
         if (near == null) {
             find();
         }
         if (near.length == 0) {
-            return LatticeShape.Cut.OPEN;
+            return Cut.OPEN;
         }
         double x = originX + (column >> 4);
         double z = originZ + (column & 15);
@@ -59,13 +71,20 @@ final class ChunkPillars {
             readColumn(column, x, z);
         }
         double unevenness = Double.NaN;
-        double farthestThatCounts = stands.painted() ? margin() : 0D;
         boolean beside = false;
         for (int word = 0; word < words; word++) {
             for (long left = standsByColumn[(column * words) + word]; left != 0L; left &= left - 1L) {
-                PillarStand stand = near[(word * Long.SIZE) + Long.numberOfTrailingZeros(left)];
-                double smooth = stand.smoothOutside(x, y, z);
-                if (smooth - stand.grain() > farthestThatCounts) {
+                int index = (word * Long.SIZE) + Long.numberOfTrailingZeros(left);
+                int slot = slotOf(index, y);
+                PillarStand.Level level = levels[slot];
+                double offX = x - level.axisX();
+                double offZ = z - level.axisZ();
+                if ((offX * offX) + (offZ * offZ) > farthest[slot]) {
+                    continue;
+                }
+                PillarStand stand = near[index];
+                double smooth = stand.smoothOutside(x, z, level);
+                if (smooth - stand.grain() > farthestThatCounts()) {
                     continue;
                 }
                 double outside = smooth;
@@ -76,12 +95,30 @@ final class ChunkPillars {
                     outside = smooth + (unevenness * stand.grain());
                 }
                 if (outside <= 0D) {
-                    return stand.bears(x, y, z) ? LatticeShape.Cut.PILLAR : LatticeShape.Cut.PILLAR_FOOT;
+                    return stand.bears(x, y, z) ? Cut.PILLAR : Cut.PILLAR_FOOT;
                 }
                 beside |= stands.painted() && paints(stand, outside, y);
             }
         }
-        return beside ? LatticeShape.Cut.OPEN_BY_PILLAR : LatticeShape.Cut.OPEN;
+        return beside ? Cut.OPEN_BY_PILLAR : Cut.OPEN;
+    }
+
+    private int slotOf(int index, int y) {
+        int slot = (index * ChunkLattice.CELL_BLOCKS) + (y & (ChunkLattice.CELL_BLOCKS - 1));
+        PillarStand.Level level = levels[slot];
+        if (level == null || level.y() != y) {
+            PillarStand stand = near[index];
+            level = stand.level(y);
+            levels[slot] = level;
+            double blocks = stand.farthest(level, farthestThatCounts() + stand.grain()) + ROUNDING_SLACK;
+            farthest[slot] = blocks < 0D ? -1D : blocks * blocks;
+        }
+        return slot;
+    }
+
+    /** How far outside its rock a pillar may change a block. */
+    private double farthestThatCounts() {
+        return stands.painted() ? margin() : 0D;
     }
 
     private boolean paints(PillarStand stand, double outside, double y) {
@@ -96,6 +133,8 @@ final class ChunkPillars {
     private void find() {
         List<PillarStand> found = stands.near(originX, originZ, CHUNK_BLOCKS, margin());
         near = found.toArray(new PillarStand[0]);
+        levels = new PillarStand.Level[near.length * ChunkLattice.CELL_BLOCKS];
+        farthest = new double[levels.length];
         words = (near.length + Long.SIZE - 1) / Long.SIZE;
         if (standsByColumn.length < words * CHUNK_COLUMNS) {
             standsByColumn = new long[words * CHUNK_COLUMNS];

@@ -2,6 +2,8 @@ package art.arcane.iris.world.history;
 
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.runtime.IrisEngine;
+import art.arcane.iris.generation.runtime.IrisEngineMantle;
+import art.arcane.iris.generation.runtime.SubterrainChunkCells;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.EnginePlatformHooks;
 import art.arcane.iris.generation.runtime.DimensionStackContext;
@@ -35,11 +37,14 @@ import art.arcane.iris.generation.hydrology.water.ReachStyle;
 import art.arcane.iris.testsupport.FakeHydrology;
 import art.arcane.iris.testsupport.WaterScene;
 import art.arcane.iris.generation.mantle.EngineMantle;
+import art.arcane.iris.world.storage.matter.IrisMatterSupport;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.generation.block.B;
 import art.arcane.volmlib.util.function.Consumer4;
 import art.arcane.volmlib.util.mantle.runtime.Mantle;
+import art.arcane.volmlib.util.mantle.runtime.MantleChunk;
+import art.arcane.volmlib.util.mantle.runtime.MantleHooks;
 import art.arcane.volmlib.util.matter.Matter;
 import art.arcane.volmlib.util.matter.MatterCavern;
 import art.arcane.volmlib.util.matter.MatterStructurePOI;
@@ -85,6 +90,7 @@ public final class GenerationSemanticCaptureTest {
             blocks.when(() -> B.getState("AIR")).thenReturn(air);
             Class.forName(EngineMantle.class.getName());
         }
+        IrisMatterSupport.ensureRegistered();
     }
 
     @Test
@@ -110,21 +116,13 @@ public final class GenerationSemanticCaptureTest {
         when(fixture.engine.getWorld()).thenReturn(IrisWorld.builder().minHeight(-64).maxHeight(320).build());
         when(fixture.engine.getCaveBiome(anyInt(), anyInt(), anyInt(), any(IrisDimensionCarvingResolver.State.class)))
                 .thenAnswer(invocation -> (int) invocation.getArgument(1) <= 16 ? configured : fallback);
-        doAnswer(invocation -> {
-            Consumer4<Integer, Integer, Integer, MatterCavern> consumer = invocation.getArgument(3);
-            for (int y = 0; y < 64; y++) {
-                consumer.accept(1, y, 2, new MatterCavern(true, y == 3 ? "iris:explicit" : null, (byte) 0));
-            }
-            return null;
-        }).when(fixture.mantle).iterateChunk(eq(-2), eq(3), eq(MatterCavern.class), any());
+        for (int y = 0; y < 64; y++) {
+            fixture.put(MatterCavern.class, 1, y, 2, new MatterCavern(true, y == 3 ? "iris:explicit" : null, (byte) 0));
+        }
         HydrologyCaveCell duplicate = mock(HydrologyCaveCell.class);
         when(duplicate.fluidProfileKey()).thenReturn("iris:river");
         when(duplicate.isWet()).thenReturn(true);
-        doAnswer(invocation -> {
-            Consumer4<Integer, Integer, Integer, HydrologyCaveCell> consumer = invocation.getArgument(3);
-            consumer.accept(1, 4, 2, duplicate);
-            return null;
-        }).when(fixture.mantle).iterateChunk(eq(-2), eq(3), eq(HydrologyCaveCell.class), any());
+        fixture.put(HydrologyCaveCell.class, 1, 4, 2, duplicate);
         GenerationHistory.GenerationStage stage = mock(GenerationHistory.GenerationStage.class);
         GenerationActivation activation = mock(GenerationActivation.class);
         when(activation.activationId()).thenReturn(5L);
@@ -198,18 +196,14 @@ public final class GenerationSemanticCaptureTest {
             }
         }
         heightSamples.set(0);
-        doAnswer(invocation -> {
-            Consumer4<Integer, Integer, Integer, MatterCavern> consumer = invocation.getArgument(3);
-            for (int x = 0; x < 16; x++) {
-                for (int z = 0; z < 16; z++) {
-                    int index = (x << 4) | z;
-                    int y = 40 + index % 8 - index % 10;
-                    consumer.accept(x, y, z, new MatterCavern(true, null, (byte) 0));
-                    consumer.accept(x, y + 1, z, new MatterCavern(true, null, (byte) 0));
-                }
+        for (int x = 0; x < 16; x++) {
+            for (int z = 0; z < 16; z++) {
+                int index = (x << 4) | z;
+                int y = 40 + index % 8 - index % 10;
+                fixture.put(MatterCavern.class, x, y, z, new MatterCavern(true, null, (byte) 0));
+                fixture.put(MatterCavern.class, x, y + 1, z, new MatterCavern(true, null, (byte) 0));
             }
-            return null;
-        }).when(fixture.mantle).iterateChunk(eq(-2), eq(3), eq(MatterCavern.class), any());
+        }
 
         ChunkGenerationSemantics captured = GenerationSemanticCapture.captureScoped(engine, stage(), (x, y, z) -> true);
 
@@ -233,18 +227,16 @@ public final class GenerationSemanticCaptureTest {
         when(capturedComplex.getCaveBiomeStream()).thenReturn(ProceduralStream.of((x, z) -> biome("captured:cave", 5), Interpolated.of(value -> 0D, value -> null)));
         when(capturedComplex.getHeightStream()).thenReturn(ProceduralStream.of((x, z) -> 40D, Interpolated.DOUBLE));
         IrisComplex changedComplex = mock(IrisComplex.class);
-        doAnswer(invocation -> {
-            Consumer4<Integer, Integer, Integer, MatterCavern> consumer = invocation.getArgument(3);
-            consumer.accept(0, 40, 0, new MatterCavern(true, null, (byte) 0));
+        fixture.put(MatterCavern.class, 0, 40, 0, new MatterCavern(true, null, (byte) 0));
+        fixture.put(MatterCavern.class, 0, 35, 0, new MatterCavern(true, null, (byte) 0));
+        fixture.put(MatterCavern.class, 15, 20, 15, new MatterCavern(true, null, (byte) 0));
+
+        ChunkGenerationSemantics captured = GenerationSemanticCapture.captureScoped(engine, stage(), (x, y, z) -> {
             when(engine.getComplex()).thenReturn(changedComplex);
             when(engine.getDimension()).thenReturn(new IrisDimension());
             when(engine.getData()).thenReturn(mock(IrisData.class));
-            consumer.accept(0, 35, 0, new MatterCavern(true, null, (byte) 0));
-            consumer.accept(15, 20, 15, new MatterCavern(true, null, (byte) 0));
-            return null;
-        }).when(fixture.mantle).iterateChunk(eq(-2), eq(3), eq(MatterCavern.class), any());
-
-        ChunkGenerationSemantics captured = GenerationSemanticCapture.captureScoped(engine, stage(), (x, y, z) -> true);
+            return true;
+        });
 
         assertEquals(Set.of("captured:surface", "captured:cave"), captured.caveBiomeKeys());
         verify(changedComplex, never()).getCaveBiomeStream();
@@ -274,15 +266,37 @@ public final class GenerationSemanticCaptureTest {
     }
 
     @Test
+    public void scopedCaptureRecordsTheBiomeOfEachOpenHeightInAColumn() {
+        IrisEngine engine = mock(IrisEngine.class);
+        Fixture fixture = new Fixture(engine);
+        IrisComplex complex = engine.getComplex();
+        when(engine.getPlatformHooks()).thenReturn(mock(EnginePlatformHooks.class));
+        when(engine.hasGenerationRuntimeScope()).thenReturn(true);
+        when(engine.getDimension()).thenReturn(new IrisDimension());
+        when(engine.getData()).thenReturn(mock(IrisData.class));
+        when(engine.getWorld()).thenReturn(IrisWorld.builder().minHeight(-64).maxHeight(320).build());
+        when(complex.getTrueBiomeStream()).thenReturn(ProceduralStream.of((x, z) -> biome("surface:" + column(x, z), 0), Interpolated.of(value -> 0D, value -> null)));
+        when(complex.getCaveBiomeStream()).thenReturn(ProceduralStream.of((x, z) -> biome("cave:" + column(x, z), 9), Interpolated.of(value -> 0D, value -> null)));
+        when(complex.getHeightStream()).thenReturn(ProceduralStream.of((x, z) -> 40D, Interpolated.DOUBLE));
+        for (int y = 0; y < 60; y++) {
+            fixture.put(MatterCavern.class, 0, y, 1, new MatterCavern(true, y == 5 ? "custom:first" : y == 6 ? "custom:solid" : null, (byte) 0));
+            fixture.put(MatterCavern.class, 0, y, 2, new MatterCavern(true, null, (byte) 0));
+            fixture.put(MatterCavern.class, 0, y, 3, new MatterCavern(true, null, (byte) 0));
+        }
+
+        // Column 2 is open only below its cave biome's highest place at 31, column 3 only above it.
+        ChunkGenerationSemantics captured = GenerationSemanticCapture.captureScoped(engine, stage(),
+                (x, y, z) -> z == 1 && y != 6 || z == 2 && y <= 31 || z == 3 && y > 31);
+
+        assertEquals(Set.of("custom:first", "surface:1", "cave:1", "cave:2", "surface:3"), captured.caveBiomeKeys());
+    }
+
+    @Test
     public void unscopedCapturePreservesCustomThreeArgumentCaveBiomeDispatch() {
         Fixture fixture = new Fixture();
         IrisBiome custom = biome("custom:cave", 0);
         doReturn(custom).when(fixture.engine).getCaveBiome(-31, 20, 50);
-        doAnswer(invocation -> {
-            Consumer4<Integer, Integer, Integer, MatterCavern> consumer = invocation.getArgument(3);
-            consumer.accept(1, 20, 2, new MatterCavern(true, null, (byte) 0));
-            return null;
-        }).when(fixture.mantle).iterateChunk(eq(-2), eq(3), eq(MatterCavern.class), any());
+        fixture.put(MatterCavern.class, 1, 20, 2, new MatterCavern(true, null, (byte) 0));
         clearInvocations(fixture.engine);
 
         ChunkGenerationSemantics captured = GenerationSemanticCapture.capture(fixture.engine, -2, 3, 5L);
@@ -295,16 +309,8 @@ public final class GenerationSemanticCaptureTest {
     @Test
     public void captureKeepsWorldPoiCoordinatesAndInternalHeight() {
         Fixture fixture = new Fixture();
-        doAnswer(invocation -> {
-            Consumer4<Integer, Integer, Integer, MatterStructurePOI> consumer = invocation.getArgument(3);
-            consumer.accept(2, 70, 3, MatterStructurePOI.BURIED_TREASURE);
-            return null;
-        }).when(fixture.mantle).iterateChunk(eq(-2), eq(3), eq(MatterStructurePOI.class), any());
-        doAnswer(invocation -> {
-            Consumer4<Integer, Integer, Integer, String> consumer = invocation.getArgument(3);
-            consumer.accept(2, 70, 3, StructurePlacementMarker.encodeStructure("iris:old_chest", 3, "iris:ruin"));
-            return null;
-        }).when(fixture.mantle).iterateChunk(eq(-2), eq(3), eq(String.class), any());
+        fixture.put(MatterStructurePOI.class, 2, 70, 3, MatterStructurePOI.BURIED_TREASURE);
+        fixture.put(String.class, 2, 70, 3, StructurePlacementMarker.encodeStructure("iris:old_chest", 3, "iris:ruin"));
 
         ChunkGenerationSemantics captured = GenerationSemanticCapture.capture(fixture.engine, -2, 3, 5L);
 
@@ -317,18 +323,10 @@ public final class GenerationSemanticCaptureTest {
     @Test
     public void caveSpaceRejectsCavesAndHydrologyFactsWhereReconciledTerrainIsSolid() {
         Fixture fixture = new Fixture();
-        doAnswer(invocation -> {
-            Consumer4<Integer, Integer, Integer, MatterCavern> consumer = invocation.getArgument(3);
-            consumer.accept(1, 10, 2, new MatterCavern(true, "iris:open", (byte) 0));
-            consumer.accept(3, 11, 4, new MatterCavern(true, "iris:filled", (byte) 0));
-            return null;
-        }).when(fixture.mantle).iterateChunk(eq(-2), eq(3), eq(MatterCavern.class), any());
+        fixture.put(MatterCavern.class, 1, 10, 2, new MatterCavern(true, "iris:open", (byte) 0));
+        fixture.put(MatterCavern.class, 3, 11, 4, new MatterCavern(true, "iris:filled", (byte) 0));
         HydrologyCaveCell filled = mock(HydrologyCaveCell.class);
-        doAnswer(invocation -> {
-            Consumer4<Integer, Integer, Integer, HydrologyCaveCell> consumer = invocation.getArgument(3);
-            consumer.accept(5, 12, 6, filled);
-            return null;
-        }).when(fixture.mantle).iterateChunk(eq(-2), eq(3), eq(HydrologyCaveCell.class), any());
+        fixture.put(HydrologyCaveCell.class, 5, 12, 6, filled);
         GenerationHistory.GenerationStage stage = mock(GenerationHistory.GenerationStage.class);
         GenerationActivation activation = mock(GenerationActivation.class);
         when(activation.activationId()).thenReturn(5L);
@@ -364,19 +362,15 @@ public final class GenerationSemanticCaptureTest {
         TransitionDisplacementField seam = mock(TransitionDisplacementField.class);
         when(seam.seamWeight(anyInt(), anyInt())).thenReturn(0.5D);
         when(fixture.complex.getTransitionDisplacement()).thenReturn(seam);
-        doAnswer(invocation -> {
-            Consumer4<Integer, Integer, Integer, HydrologyCaveCell> consumer = invocation.getArgument(3);
-            for (int x = 2; x <= 4; x++) {
-                for (int y = 40; y <= 42; y++) {
-                    consumer.accept(x, y, 6, water);
-                }
+        for (int x = 2; x <= 4; x++) {
+            for (int y = 40; y <= 42; y++) {
+                fixture.put(HydrologyCaveCell.class, x, y, 6, water);
             }
-            consumer.accept(1, 40, 6, guard);
-            consumer.accept(10, 20, 12, lava);
-            consumer.accept(11, 20, 12, lava);
-            consumer.accept(14, 30, 1, inlet);
-            return null;
-        }).when(fixture.mantle).iterateChunk(eq(-2), eq(3), eq(HydrologyCaveCell.class), any());
+        }
+        fixture.put(HydrologyCaveCell.class, 1, 40, 6, guard);
+        fixture.put(HydrologyCaveCell.class, 10, 20, 12, lava);
+        fixture.put(HydrologyCaveCell.class, 11, 20, 12, lava);
+        fixture.put(HydrologyCaveCell.class, 14, 30, 1, inlet);
 
         ChunkGenerationSemantics captured = GenerationSemanticCapture.capture(fixture.engine, -2, 3, 5L);
 
@@ -408,32 +402,24 @@ public final class GenerationSemanticCaptureTest {
             biome.setLoadKey(x + ":" + y + ":" + z);
             return biome;
         });
-        doAnswer(invocation -> {
-            Consumer4<Integer, Integer, Integer, MatterCavern> consumer = invocation.getArgument(3);
-            for (int x = 0; x < 16; x++) {
-                for (int z = 0; z < 16; z++) {
-                    for (int y : heights) {
-                        consumer.accept(x, y, z, new MatterCavern(true, null, (byte) 0));
-                        expected.add((x - 32) + ":" + y + ":" + (z + 48));
-                    }
+        for (int x = 0; x < 16; x++) {
+            for (int z = 0; z < 16; z++) {
+                for (int y : heights) {
+                    fixture.put(MatterCavern.class, x, y, z, new MatterCavern(true, null, (byte) 0));
+                    expected.add((x - 32) + ":" + y + ":" + (z + 48));
                 }
             }
-            return null;
-        }).when(fixture.mantle).iterateChunk(eq(-2), eq(3), eq(MatterCavern.class), any());
+        }
         HydrologyCaveCell duplicate = mock(HydrologyCaveCell.class);
         when(duplicate.fluidProfileKey()).thenReturn("iris:river");
         when(duplicate.isWet()).thenReturn(true);
-        doAnswer(invocation -> {
-            Consumer4<Integer, Integer, Integer, HydrologyCaveCell> consumer = invocation.getArgument(3);
-            for (int x = 0; x < 16; x++) {
-                for (int z = 0; z < 16; z++) {
-                    for (int y : heights) {
-                        consumer.accept(x, y, z, duplicate);
-                    }
+        for (int x = 0; x < 16; x++) {
+            for (int z = 0; z < 16; z++) {
+                for (int y : heights) {
+                    fixture.put(HydrologyCaveCell.class, x, y, z, duplicate);
                 }
             }
-            return null;
-        }).when(fixture.mantle).iterateChunk(eq(-2), eq(3), eq(HydrologyCaveCell.class), any());
+        }
 
         ChunkGenerationSemantics captured = GenerationSemanticCapture.capture(fixture.engine, -2, 3, 5L);
 
@@ -560,12 +546,8 @@ public final class GenerationSemanticCaptureTest {
         when(fixture.engine.getDimension()).thenReturn(new IrisDimension());
         when(fixture.engine.getData()).thenReturn(mock(IrisData.class));
         when(fixture.engine.getWorld()).thenReturn(IrisWorld.builder().minHeight(-64).maxHeight(320).build());
-        doAnswer(invocation -> {
-            Consumer4<Integer, Integer, Integer, HydrologyCaveCell> consumer = invocation.getArgument(3);
-            consumer.accept(1, 4, 2, new HydrologyCaveCell(HydrologyCaveAction.WET_SOURCE, HydrologyCaveCell.SEA_FLUID));
-            consumer.accept(1, 5, 2, new HydrologyCaveCell(HydrologyCaveAction.WET_SOURCE, "iris:river"));
-            return null;
-        }).when(fixture.mantle).iterateChunk(eq(-2), eq(3), eq(HydrologyCaveCell.class), any());
+        fixture.put(HydrologyCaveCell.class, 1, 4, 2, new HydrologyCaveCell(HydrologyCaveAction.WET_SOURCE, HydrologyCaveCell.SEA_FLUID));
+        fixture.put(HydrologyCaveCell.class, 1, 5, 2, new HydrologyCaveCell(HydrologyCaveAction.WET_SOURCE, "iris:river"));
         GenerationHistory.GenerationStage stage = mock(GenerationHistory.GenerationStage.class);
         GenerationActivation activation = mock(GenerationActivation.class);
         when(activation.activationId()).thenReturn(5L);
@@ -654,6 +636,7 @@ public final class GenerationSemanticCaptureTest {
         private final IrisComplex complex = mock(IrisComplex.class);
         @SuppressWarnings("unchecked")
         private final Mantle<Matter> mantle = mock(Mantle.class);
+        private final MantleChunk<Matter> chunk = new MantleChunk<>(256, -2 & 31, 3, IrisEngineMantle.createRuntimeDataAdapter(null), MantleHooks.NONE);
 
         private Fixture() {
             this(mock(Engine.class));
@@ -668,6 +651,15 @@ public final class GenerationSemanticCaptureTest {
             when(engine.getComplex()).thenReturn(complex);
             when(engine.getMantle()).thenReturn(engineMantle);
             when(engineMantle.getMantle()).thenReturn(mantle);
+            when(mantle.useChunk(anyInt(), anyInt())).thenAnswer(invocation -> chunk.use());
+            if (engine instanceof IrisEngine irisEngine) {
+                when(irisEngine.subterrainChunkCells(anyInt(), anyInt())).thenReturn(SubterrainChunkCells.delegated(engine));
+            }
+        }
+
+        private <T> void put(Class<T> type, int x, int y, int z, T value) {
+            Matter section = chunk.getOrCreate(y >> 4);
+            section.<T>slice(type).set(x, y & 15, z, value);
         }
 
         private void water(HydrologyRuntime runtime) {

@@ -2,8 +2,9 @@ package art.arcane.iris.world.history;
 
 import art.arcane.iris.generation.hydrology.query.HydrologyFeatureType;
 import art.arcane.iris.spi.IrisLogging;
-import art.arcane.iris.world.storage.DeferredDurability;
+import art.arcane.iris.world.storage.AppendFiles;
 import art.arcane.iris.world.storage.Durability;
+import art.arcane.iris.world.storage.UncertainAppendException;
 import art.arcane.iris.generation.cache.HeapBytes;
 import art.arcane.iris.generation.memory.CacheMeter;
 import art.arcane.iris.generation.memory.MemoryBudget;
@@ -20,7 +21,7 @@ import java.io.DataOutputStream;
 import java.io.EOFException;
 import java.io.File;
 import java.io.IOException;
-import java.io.RandomAccessFile;
+import java.io.InputStream;
 import java.math.BigInteger;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
@@ -50,6 +51,7 @@ import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
@@ -102,20 +104,18 @@ public final class GenerationSemanticIndex {
     private long cachedBytes;
     private long cacheLimitBytes = Long.MAX_VALUE;
     private final Long2ObjectOpenHashMap<String> shardHashes;
-    private final Long2IntOpenHashMap journalEntries;
+    private final Long2LongOpenHashMap journalBytes;
     private final Long2IntOpenHashMap regionRecordCounts;
+    private final ConcurrentHashMap<Long, RecordedChunks> recordedChunks;
     private final ReentrantReadWriteLock lock;
     private final ReentrantLock publicationLock;
     private final ShardPublisher publisher;
     private final PointerPublisher pointerPublisher;
     private final CatalogPublisher catalogPublisher;
-    private final boolean unpublished;
-    private final DeferredDurability durability;
+    private final AppendFiles journalFiles;
     private final AtomicLong riverRevision = new AtomicLong();
     private long regionDecodeCount;
     private volatile IOException journalFailure;
-    private long appendingRegionKey;
-    private RegionShard appendingBase;
     private boolean journalStorageReady;
 
     private GenerationSemanticIndex(
@@ -132,16 +132,16 @@ public final class GenerationSemanticIndex {
         regionBytes = new Long2LongOpenHashMap();
         summaryBytes = new Long2LongOpenHashMap();
         shardHashes = new Long2ObjectOpenHashMap<>();
-        journalEntries = new Long2IntOpenHashMap();
+        journalBytes = new Long2LongOpenHashMap();
         regionRecordCounts = new Long2IntOpenHashMap();
+        recordedChunks = new ConcurrentHashMap<>();
         lock = new ReentrantReadWriteLock();
         publicationLock = new ReentrantLock();
         this.publisher = publisher;
         this.pointerPublisher = pointerPublisher;
         this.catalogPublisher = catalogPublisher;
-        this.unpublished = unpublished;
-        this.durability = new DeferredDurability(
-                DeferredDurability.DEFAULT_FLUSH_DELAY_MILLIS, failure -> journalFailure = failure);
+        this.journalFiles = new AppendFiles(unpublished ? AppendFiles.Forcing.NEVER : AppendFiles.Forcing.ON_SYNC,
+                AppendFiles.DEFAULT_FLUSH_DELAY_MILLIS, failure -> journalFailure = failure);
         this.cacheParticipant = new CacheParticipant();
         MemoryBudget.get().register(cacheParticipant);
     }
@@ -215,115 +215,114 @@ public final class GenerationSemanticIndex {
     }
 
     public boolean claimAndPersist(ChunkGenerationSemantics claim) throws IOException {
-        ChunkGenerationSemantics requiredClaim = Objects.requireNonNull(claim, "claim");
-        if (!requiredClaim.sealed()) {
+        return claimAndPersist(claim, () -> {
+        });
+    }
+
+    /**
+     * Claims of different regions run side by side, and maintenance waits for all of them. The admission check runs where no
+     * maintenance can slip in between it and the record.
+     */
+    boolean claimAndPersist(ChunkGenerationSemantics claim, Runnable admission) throws IOException {
+        ChunkGenerationSemantics update = Objects.requireNonNull(claim, "claim");
+        if (!update.sealed()) {
             throw new IllegalArgumentException("Generation semantic claims must be sealed.");
         }
-        Claim pending = new Claim(requiredClaim);
-        claimAndPersistBatch(List.of(pending));
-        return pending.result();
+        ByteBuffer entry = SemanticJournal.encodeEntry(update);
+        int index = RegionShard.localIndex(update.chunkX(), update.chunkZ());
+        long regionKey = packRegion(update.chunkX() >> 5, update.chunkZ() >> 5);
+        lock.readLock().lock();
+        try {
+            requireJournalUsable();
+            admission.run();
+            RecordedChunks recorded = recordedChunks(regionKey);
+            synchronized (recorded) {
+                ChunkGenerationSemantics existing = record(update.chunkX(), update.chunkZ());
+                if (existing != null) {
+                    update = existing.merge(update);
+                    if (update.equals(existing)) {
+                        return false;
+                    }
+                    entry = SemanticJournal.encodeEntry(update);
+                }
+                long end = appendToJournal(regionKey, entry);
+                publishClaim(regionKey, existing, update, end);
+                recorded.add(index, true);
+                return true;
+            }
+        } finally {
+            lock.readLock().unlock();
+        }
     }
 
-    void claimAndPersistBatch(List<Claim> claims) {
-        lock.writeLock().lock();
+    private long appendToJournal(long regionKey, ByteBuffer entry) throws IOException {
+        Path journal = directory.resolve(journalFileName(regionX(regionKey), regionZ(regionKey)));
+        int length = entry.remaining();
+        prepareJournal(regionKey, journal);
+        try {
+            return journalFiles.append(journal, entry, MAX_JOURNAL_BYTES) + length;
+        } catch (UncertainAppendException failure) {
+            journalFailure = failure;
+            throw failure;
+        } catch (RuntimeException | Error failure) {
+            journalFailure = new IOException("Generation semantic claim failed unexpectedly.", failure);
+            throw failure;
+        }
+    }
+
+    private void prepareJournal(long regionKey, Path journal) throws IOException {
         publicationLock.lock();
         try {
-            requireJournalUsable();
-            Map<Long, List<Claim>> batches = new LinkedHashMap<>();
-            for (Claim pending : claims) {
-                if (!pending.update.sealed()) {
-                    pending.fail(new IllegalArgumentException("Generation semantic claims must be sealed."));
-                    continue;
-                }
-                long regionKey = packRegion(pending.update.chunkX() >> 5, pending.update.chunkZ() >> 5);
-                batches.computeIfAbsent(regionKey, ignored -> new ArrayList<>()).add(pending);
-            }
-            for (Map.Entry<Long, List<Claim>> batch : batches.entrySet()) {
-                persistClaimBatch(batch.getKey(), batch.getValue());
-            }
-        } catch (IOException failure) {
-            for (Claim pending : claims) {
-                pending.fail(failure);
-            }
-        } catch (RuntimeException | Error failure) {
-            journalFailure = new IOException("Generation semantic batch failed unexpectedly.", failure);
-            for (Claim pending : claims) {
-                pending.fail(failure);
-            }
-            throw failure;
-        } finally {
-            publicationLock.unlock();
-            lock.writeLock().unlock();
-        }
-    }
-
-    private void persistClaimBatch(long regionKey, List<Claim> claims) {
-        try {
-            requireJournalUsable();
-            int regionX = regionX(regionKey);
-            int regionZ = regionZ(regionKey);
-            RegionShard baseRegion = loadRegionLocked(regionKey, regionX, regionZ);
-            RegionShard nextRegion = baseRegion;
-            List<ChunkGenerationSemantics> updates = new ArrayList<>(claims.size());
-            boolean water = false;
-            for (Claim pending : claims) {
-                ChunkGenerationSemantics update = pending.update;
-                ChunkGenerationSemantics existing = nextRegion.get(update.chunkX(), update.chunkZ());
-                ChunkGenerationSemantics merged;
-                try {
-                    merged = existing == null ? update : existing.merge(update);
-                } catch (IllegalArgumentException | IllegalStateException failure) {
-                    pending.fail(failure);
-                    continue;
-                }
-                if (merged == existing || merged.equals(existing)) {
-                    pending.completed = existing == baseRegion.get(update.chunkX(), update.chunkZ());
-                    continue;
-                }
-                nextRegion = nextRegion.withRecord(merged);
-                updates.add(merged);
-                water |= waterChanged(existing, merged);
-                pending.persisted = true;
-            }
-            if (updates.isEmpty()) {
+            if (journalBytes.containsKey(regionKey)) {
                 return;
             }
-            ensureJournalStorage();
-            boolean existingJournal = journalEntries.containsKey(regionKey);
-            appendingRegionKey = regionKey;
-            appendingBase = baseRegion;
+            if (!journalStorageReady) {
+                ensureStorageDirectory();
+                journalStorageReady = true;
+            }
+            if (Files.isRegularFile(journal, LinkOption.NOFOLLOW_LINKS)) {
+                return;
+            }
+            FileChannel.open(journal, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE).close();
+            journalFiles.linked(directory);
+        } finally {
             publicationLock.unlock();
-            try {
-                SemanticJournal.append(directory, regionX, regionZ, updates, unpublished, durability, existingJournal);
-            } catch (JournalAppendFailure failure) {
-                journalFailure = failure;
-                throw failure;
-            } catch (RuntimeException | Error failure) {
-                journalFailure = new IOException("Generation semantic batch failed unexpectedly.", failure);
-                throw failure;
-            } finally {
-                publicationLock.lock();
-                appendingBase = null;
-            }
-            cacheRegion(regionKey, nextRegion);
-            regionRecordCounts.put(regionKey, nextRegion.recordCount());
-            journalEntries.addTo(regionKey, updates.size());
-            if (water) {
-                riverRevision.incrementAndGet();
-            }
-            for (Claim pending : claims) {
-                pending.completed = true;
-            }
-        } catch (IOException failure) {
-            for (Claim pending : claims) {
-                pending.fail(failure);
-            }
         }
     }
 
+    private void publishClaim(
+            long regionKey,
+            ChunkGenerationSemantics existing,
+            ChunkGenerationSemantics update,
+            long journalEnd
+    ) {
+        publicationLock.lock();
+        try {
+            RegionShard region = regions.get(regionKey);
+            if (region == null && !regionRecordCounts.containsKey(regionKey)) {
+                region = new RegionShard(regionX(regionKey), regionZ(regionKey));
+            }
+            if (region == null) {
+                forgetSummary(regionKey);
+            } else {
+                cacheRegion(regionKey, region.withRecord(update));
+            }
+            if (existing == null) {
+                regionRecordCounts.addTo(regionKey, 1);
+            }
+            journalBytes.put(regionKey, journalEnd);
+            if (waterChanged(existing, update)) {
+                riverRevision.incrementAndGet();
+            }
+        } finally {
+            publicationLock.unlock();
+        }
+    }
+
+    /** Forces every claim written so far and closes the journals. */
     public void sync() throws IOException {
         try {
-            durability.sync();
+            journalFiles.sync();
         } catch (IOException failure) {
             journalFailure = failure;
             throw failure;
@@ -393,10 +392,7 @@ public final class GenerationSemanticIndex {
                 persistRecord(replacement, true);
             } else {
                 RegionShard previous = loadRegionLocked(key, x >> 5, z >> 5);
-                RegionShard next = previous.withRecord(existing);
-                next.records[RegionShard.localIndex(x, z)] = null;
-                next.recordCount--;
-                replaceRegionLocked(key, previous, next);
+                replaceRegionLocked(key, previous, previous.withoutRecord(RegionShard.localIndex(x, z)));
                 riverRevision.incrementAndGet();
             }
         } finally {
@@ -418,6 +414,7 @@ public final class GenerationSemanticIndex {
         pointerPublisher.publish(directory, regionX, regionZ, hash);
         String previousHash = shardHashes.put(regionKey, hash);
         regionRecordCounts.put(regionKey, replacement.recordCount());
+        recordedChunks.remove(regionKey);
         cacheRegion(regionKey, replacement);
         deleteUnreferencedShard(regionX, regionZ, previousHash, hash);
         return count;
@@ -428,7 +425,7 @@ public final class GenerationSemanticIndex {
         publicationLock.lock();
         try {
             requireJournalUsable();
-            ArrayList<Long> regionKeys = new ArrayList<>(journalEntries.keySet());
+            ArrayList<Long> regionKeys = new ArrayList<>(journalBytes.keySet());
             regionKeys.sort(GenerationSemanticIndex::compareRegionKeys);
             for (long regionKey : regionKeys) {
                 compactJournal(regionKey);
@@ -521,6 +518,7 @@ public final class GenerationSemanticIndex {
             }
 
             cacheRegion(regionKey, nextRegion);
+            recordedChunks.remove(regionKey);
             if (existing == null) {
                 regionRecordCounts.addTo(regionKey, 1);
             }
@@ -537,12 +535,54 @@ public final class GenerationSemanticIndex {
     }
 
     public Optional<ChunkGenerationSemantics> get(int chunkX, int chunkZ) {
-        publicationLock.lock();
         try {
-            return Optional.ofNullable(getRecordLocked(chunkX, chunkZ));
+            return Optional.ofNullable(record(chunkX, chunkZ));
         } catch (IOException error) {
             throw new IllegalStateException("Unable to load generation semantics for chunk "
                     + chunkX + "," + chunkZ + ".", error);
+        }
+    }
+
+    private ChunkGenerationSemantics record(int chunkX, int chunkZ) throws IOException {
+        requireJournalUsable();
+        RecordedChunks known = recordedChunks.get(packRegion(chunkX >> 5, chunkZ >> 5));
+        if (known != null && !known.isRecorded(RegionShard.localIndex(chunkX, chunkZ))) {
+            return null;
+        }
+        publicationLock.lock();
+        try {
+            return getRecordLocked(chunkX, chunkZ);
+        } finally {
+            publicationLock.unlock();
+        }
+    }
+
+    /** Whether a chunk already has its final record. Generation asks this for every chunk, so it never reads the record. */
+    public boolean isSealed(int chunkX, int chunkZ) {
+        try {
+            requireJournalUsable();
+            return recordedChunks(packRegion(chunkX >> 5, chunkZ >> 5)).isSealed(RegionShard.localIndex(chunkX, chunkZ));
+        } catch (IOException error) {
+            throw new IllegalStateException("Unable to tell whether chunk " + chunkX + "," + chunkZ
+                    + " has generation semantics.", error);
+        }
+    }
+
+    private RecordedChunks recordedChunks(long regionKey) throws IOException {
+        RecordedChunks known = recordedChunks.get(regionKey);
+        if (known != null) {
+            return known;
+        }
+        publicationLock.lock();
+        try {
+            known = recordedChunks.get(regionKey);
+            if (known == null) {
+                known = regionRecordCounts.containsKey(regionKey)
+                        ? loadRegionLocked(regionKey, regionX(regionKey), regionZ(regionKey)).recordedChunks()
+                        : new RecordedChunks();
+                recordedChunks.put(regionKey, known);
+            }
+            return known;
         } finally {
             publicationLock.unlock();
         }
@@ -1012,18 +1052,18 @@ public final class GenerationSemanticIndex {
             int regionZ = regionZ(regionKey);
             RegionShard region = readBaseRegion(regionKey, regionX, regionZ);
             Path journal = journals.get(regionKey);
-            if (journal != null) {
-                SemanticJournal.Replay replay = SemanticJournal.replay(journal, regionX, regionZ);
-                region = replayClaims(journal, region, replay.claims());
-                if (replay.entryCount() > 0) {
-                    journalEntries.put(regionKey, replay.entryCount());
-                }
-                if (replay.entryCount() >= JOURNAL_COMPACTION_ENTRIES
-                        || replay.validBytes() >= JOURNAL_COMPACTION_BYTES) {
-                    compact.add(regionKey);
-                }
+            SemanticJournal.Replay replay = SemanticJournal.recover(journal, regionX, regionZ);
+            replayClaims(journal, region, replay.claims());
+            if (!replay.claims().isEmpty()) {
+                journalBytes.put(regionKey, replay.validBytes());
             }
-            installLoadedRegion(regionKey, region);
+            if (replay.claims().size() >= JOURNAL_COMPACTION_ENTRIES
+                    || replay.validBytes() >= JOURNAL_COMPACTION_BYTES) {
+                compact.add(regionKey);
+            }
+            regionRecordCounts.put(regionKey, region.recordCount());
+            recordedChunks.put(regionKey, region.recordedChunks());
+            cacheRegion(regionKey, region);
         }
         for (long regionKey : compact) {
             compactJournal(regionKey);
@@ -1031,12 +1071,11 @@ public final class GenerationSemanticIndex {
         regionDecodeCount = 0L;
     }
 
-    private RegionShard replayClaims(
+    private static void replayClaims(
             Path file,
-            RegionShard base,
+            RegionShard region,
             List<ChunkGenerationSemantics> claims
     ) throws IOException {
-        RegionShard region = base;
         for (ChunkGenerationSemantics claim : claims) {
             ChunkGenerationSemantics existing = region.get(claim.chunkX(), claim.chunkZ());
             ChunkGenerationSemantics merged;
@@ -1045,18 +1084,12 @@ public final class GenerationSemanticIndex {
             } catch (IllegalStateException | IllegalArgumentException error) {
                 throw new IOException("Generation semantic journal conflicts with existing truth: " + file, error);
             }
-            region = region.withRecord(merged);
+            region.put(RegionShard.localIndex(claim.chunkX(), claim.chunkZ()), merged);
         }
-        return region;
-    }
-
-    private void installLoadedRegion(long regionKey, RegionShard region) throws IOException {
-        regionRecordCounts.put(regionKey, region.recordCount());
-        cacheRegion(regionKey, region);
     }
 
     private void compactJournal(long regionKey) throws IOException {
-        if (!journalEntries.containsKey(regionKey)) {
+        if (!journalBytes.containsKey(regionKey)) {
             return;
         }
         int regionX = regionX(regionKey);
@@ -1075,10 +1108,11 @@ public final class GenerationSemanticIndex {
         }
         shardHashes.put(regionKey, shardHash);
         Path journal = directory.resolve(journalFileName(regionX, regionZ));
+        journalFiles.release(journal);
         if (Files.deleteIfExists(journal)) {
             RegionShard.forceDirectory(directory);
         }
-        journalEntries.remove(regionKey);
+        journalBytes.remove(regionKey);
         deleteUnreferencedShard(regionX, regionZ, previousHash, shardHash);
     }
 
@@ -1093,9 +1127,6 @@ public final class GenerationSemanticIndex {
 
     private RegionShard loadRegionLocked(long regionKey, int regionX, int regionZ) throws IOException {
         requireJournalUsable();
-        if (appendingBase != null && appendingRegionKey == regionKey) {
-            return appendingBase;
-        }
         RegionShard cached = regions.get(regionKey);
         if (cached != null) {
             cacheParticipant.meter.hit();
@@ -1103,10 +1134,9 @@ public final class GenerationSemanticIndex {
         }
         long started = System.nanoTime();
         RegionShard region = readBaseRegion(regionKey, regionX, regionZ);
-        if (journalEntries.containsKey(regionKey)) {
+        if (journalBytes.containsKey(regionKey)) {
             Path journal = directory.resolve(journalFileName(regionX, regionZ));
-            SemanticJournal.Replay replay = SemanticJournal.replay(journal, regionX, regionZ);
-            region = replayClaims(journal, region, replay.claims());
+            replayClaims(journal, region, SemanticJournal.replay(journal, regionX, regionZ, journalBytes.get(regionKey)));
         }
         regionDecodeCount++;
         cacheParticipant.meter.miss(System.nanoTime() - started);
@@ -1127,7 +1157,7 @@ public final class GenerationSemanticIndex {
             cacheSummary(regionKey, summary);
             return summary;
         }
-        if (journalEntries.containsKey(regionKey)) {
+        if (journalBytes.containsKey(regionKey)) {
             RegionShard region = loadRegionLocked(regionKey, regionX(regionKey), regionZ(regionKey));
             return region.summary();
         }
@@ -1373,14 +1403,6 @@ public final class GenerationSemanticIndex {
             throw new IOException("Generation semantic index path is not a safe directory: " + path);
         }
         return true;
-    }
-
-    private void ensureJournalStorage() throws IOException {
-        if (journalStorageReady) {
-            return;
-        }
-        ensureStorageDirectory();
-        journalStorageReady = true;
     }
 
     private void ensureStorageDirectory() throws IOException {
@@ -2109,114 +2131,12 @@ public final class GenerationSemanticIndex {
         void publish(Path directory, Set<Long> regionKeys) throws IOException;
     }
 
-    static final class Claim {
-        final ChunkGenerationSemantics update;
-        boolean persisted;
-        boolean completed;
-        private Throwable failure;
-
-        Claim(ChunkGenerationSemantics update) {
-            this.update = update;
-        }
-
-        boolean fail(Throwable failure) {
-            if (!completed) {
-                this.failure = failure;
-                persisted = false;
-                completed = true;
-                return true;
-            }
-            return this.failure == failure;
-        }
-
-        boolean result() throws IOException {
-            if (failure instanceof IOException ioFailure) {
-                throw ioFailure;
-            }
-            if (failure instanceof RuntimeException runtimeFailure) {
-                throw runtimeFailure;
-            }
-            if (failure instanceof Error error) {
-                throw error;
-            }
-            return persisted;
-        }
-    }
-
     private static final class SemanticJournal {
         private static final int ENTRY_MAGIC = 0x4953574C;
         private static final int HEADER_BYTES = Integer.BYTES * 2;
 
-        private static void append(
-                Path directory,
-                int regionX,
-                int regionZ,
-                List<ChunkGenerationSemantics> claims,
-                boolean unpublished,
-                DeferredDurability durability,
-                boolean existing
-        ) throws IOException {
-            Path file = directory.resolve(journalFileName(regionX, regionZ));
-            boolean created = !existing && !Files.exists(file, LinkOption.NOFOLLOW_LINKS);
-            if (!existing && !created && !Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS)) {
-                throw invalid(file, "path is not a regular file");
-            }
-            FileChannel opened = existing
-                    ? FileChannel.open(file, StandardOpenOption.WRITE)
-                    : FileChannel.open(file, StandardOpenOption.CREATE, StandardOpenOption.WRITE);
-            boolean uncertain = created;
-            boolean restored = false;
-            try (FileChannel channel = opened) {
-                long size = channel.size();
-                if (size > MAX_JOURNAL_BYTES) {
-                    throw invalid(file, "journal exceeds its size limit");
-                }
-                uncertain = true;
-                try {
-                    channel.position(size);
-                    long written = size;
-                    for (ChunkGenerationSemantics claim : claims) {
-                        ByteBuffer entry = encodeEntry(regionX, regionZ, claim);
-                        if (written > MAX_JOURNAL_BYTES - entry.remaining()) {
-                            throw invalid(file, "journal exceeds its size limit");
-                        }
-                        written += entry.remaining();
-                        while (entry.hasRemaining()) {
-                            channel.write(entry);
-                        }
-                    }
-                    if (!unpublished) {
-                        durability.written(file);
-                    }
-                    if (created) {
-                        durability.linked(directory);
-                    }
-                } catch (IOException failure) {
-                    try {
-                        channel.truncate(size);
-                        if (!unpublished) {
-                            Durability.force(channel);
-                        }
-                        if (created) {
-                            RegionShard.forceDirectory(directory);
-                        }
-                        restored = true;
-                    } catch (IOException rollback) {
-                        failure.addSuppressed(rollback);
-                    }
-                    throw failure;
-                }
-            } catch (IOException failure) {
-                if (uncertain && !restored) {
-                    throw new JournalAppendFailure(file, failure);
-                }
-                throw failure;
-            }
-        }
-
-        private static ByteBuffer encodeEntry(int regionX, int regionZ, ChunkGenerationSemantics claim) throws IOException {
-            RegionShard single = new RegionShard(regionX, regionZ).withRecord(claim);
-            byte[] payload = single.encode();
+        private static ByteBuffer encodeEntry(ChunkGenerationSemantics claim) throws IOException {
+            byte[] payload = new RegionShard(claim.chunkX() >> 5, claim.chunkZ() >> 5).withRecord(claim).encode();
             CRC32 checksum = new CRC32();
             checksum.update(payload);
             ByteBuffer entry = ByteBuffer.allocate(HEADER_BYTES + payload.length + CHECKSUM_BYTES);
@@ -2228,119 +2148,101 @@ public final class GenerationSemanticIndex {
             return entry;
         }
 
-        private static Replay replay(Path file, int expectedRegionX, int expectedRegionZ) throws IOException {
+        /** Reads a journal another run left behind and cuts off an entry that a crash left incomplete. */
+        private static Replay recover(Path file, int regionX, int regionZ) throws IOException {
             long size = Files.size(file);
-            if (size > MAX_JOURNAL_BYTES) {
-                throw invalid(file, "journal exceeds its size limit");
-            }
-            ArrayList<ChunkGenerationSemantics> claims = new ArrayList<>();
-            long validBytes = 0L;
-            try (RandomAccessFile input = new RandomAccessFile(file.toFile(), "rw")) {
-                while (validBytes < size) {
-                    long entryStart = validBytes;
-                    long remaining = size - entryStart;
-                    if (remaining < HEADER_BYTES) {
-                        truncateTail(input, entryStart);
-                        break;
-                    }
-                    input.seek(entryStart);
-                    int magic = input.readInt();
-                    int payloadLength = input.readInt();
-                    if (magic != ENTRY_MAGIC || payloadLength <= 0 || payloadLength > MAX_FILE_BYTES) {
-                        if (hasLaterEntryMagic(input, entryStart + 1L, size)) {
-                            throw invalid(file, "corrupt interior entry header at byte " + entryStart);
-                        }
-                        truncateTail(input, entryStart);
-                        break;
-                    }
-                    long entryLength = HEADER_BYTES + (long) payloadLength + CHECKSUM_BYTES;
-                    if (entryLength > remaining) {
-                        if (hasLaterEntryMagic(input, entryStart + HEADER_BYTES, size)) {
-                            throw invalid(file, "corrupt interior entry length at byte " + entryStart);
-                        }
-                        truncateTail(input, entryStart);
-                        break;
-                    }
-                    byte[] payload = new byte[payloadLength];
-                    input.readFully(payload);
-                    int expectedChecksum = input.readInt();
-                    CRC32 checksum = new CRC32();
-                    checksum.update(payload);
-                    long entryEnd = entryStart + entryLength;
-                    if ((int) checksum.getValue() != expectedChecksum) {
-                        if (entryEnd < size) {
-                            throw invalid(file, "checksum mismatch in interior entry at byte " + entryStart);
-                        }
-                        truncateTail(input, entryStart);
-                        break;
-                    }
-                    RegionShard decoded;
-                    try {
-                        decoded = RegionShard.decode(file, payload);
-                    } catch (IOException error) {
-                        if (entryEnd < size) {
-                            throw invalid(file, "invalid interior entry at byte " + entryStart, error);
-                        }
-                        truncateTail(input, entryStart);
-                        break;
-                    }
-                    if (decoded.regionX() != expectedRegionX
-                            || decoded.regionZ() != expectedRegionZ
-                            || decoded.recordCount != 1) {
-                        throw invalid(file, "entry belongs to a different region");
-                    }
-                    claims.add(decoded.records().getFirst());
-                    validBytes = entryEnd;
+            Replay replay = read(file, regionX, regionZ, size);
+            if (replay.validBytes() < size) {
+                try (FileChannel channel = FileChannel.open(file, StandardOpenOption.WRITE)) {
+                    channel.truncate(replay.validBytes());
+                    Durability.force(channel);
                 }
             }
-            return new Replay(List.copyOf(claims), claims.size(), validBytes);
+            return replay;
         }
 
-        private static boolean hasLaterEntryMagic(
-                RandomAccessFile input,
-                long start,
-                long fileSize
-        ) throws IOException {
-            if (fileSize - start < Integer.BYTES) {
-                return false;
+        /** Reads the claims this index wrote. The file may be longer when another claim is being added right now. */
+        private static List<ChunkGenerationSemantics> replay(Path file, int regionX, int regionZ, long length) throws IOException {
+            Replay replay = read(file, regionX, regionZ, length);
+            if (replay.validBytes() != length) {
+                throw invalid(file, "claims end at byte " + replay.validBytes() + " instead of " + length);
             }
-            input.seek(start);
-            int window = 0;
-            int loaded = 0;
-            for (long position = start; position < fileSize; position++) {
-                window = (window << Byte.SIZE) | input.readUnsignedByte();
-                loaded++;
-                if (loaded >= Integer.BYTES && window == ENTRY_MAGIC) {
+            return replay.claims();
+        }
+
+        private static Replay read(Path file, int regionX, int regionZ, long length) throws IOException {
+            if (length > MAX_JOURNAL_BYTES) {
+                throw invalid(file, "journal exceeds its size limit");
+            }
+            byte[] journal;
+            try (InputStream input = Files.newInputStream(file)) {
+                journal = input.readNBytes((int) length);
+            }
+            if (journal.length != length) {
+                throw invalid(file, "journal ends at byte " + journal.length + " instead of " + length);
+            }
+            ByteBuffer input = ByteBuffer.wrap(journal);
+            ArrayList<ChunkGenerationSemantics> claims = new ArrayList<>();
+            int start = 0;
+            while (journal.length - start >= HEADER_BYTES) {
+                int magic = input.getInt(start);
+                int payloadLength = input.getInt(start + Integer.BYTES);
+                if (magic != ENTRY_MAGIC || payloadLength <= 0 || payloadLength > MAX_FILE_BYTES) {
+                    if (hasLaterEntryMagic(input, start + 1)) {
+                        throw invalid(file, "corrupt interior entry header at byte " + start);
+                    }
+                    break;
+                }
+                int payloadStart = start + HEADER_BYTES;
+                if (journal.length - payloadStart < payloadLength + (long) CHECKSUM_BYTES) {
+                    if (hasLaterEntryMagic(input, payloadStart)) {
+                        throw invalid(file, "corrupt interior entry length at byte " + start);
+                    }
+                    break;
+                }
+                int payloadEnd = payloadStart + payloadLength;
+                int end = payloadEnd + CHECKSUM_BYTES;
+                CRC32 checksum = new CRC32();
+                checksum.update(journal, payloadStart, payloadLength);
+                if ((int) checksum.getValue() != input.getInt(payloadEnd)) {
+                    if (end < journal.length) {
+                        throw invalid(file, "checksum mismatch in interior entry at byte " + start);
+                    }
+                    break;
+                }
+                RegionShard decoded;
+                try {
+                    decoded = RegionShard.decode(file, Arrays.copyOfRange(journal, payloadStart, payloadEnd));
+                } catch (IOException error) {
+                    if (end < journal.length) {
+                        throw new IOException("Invalid generation semantic journal " + file
+                                + ": invalid interior entry at byte " + start, error);
+                    }
+                    break;
+                }
+                if (decoded.regionX() != regionX || decoded.regionZ() != regionZ || decoded.recordCount != 1) {
+                    throw invalid(file, "entry belongs to a different region");
+                }
+                claims.add(decoded.records().getFirst());
+                start = end;
+            }
+            return new Replay(claims, start);
+        }
+
+        private static boolean hasLaterEntryMagic(ByteBuffer journal, int start) {
+            for (int position = start; position <= journal.limit() - Integer.BYTES; position++) {
+                if (journal.getInt(position) == ENTRY_MAGIC) {
                     return true;
                 }
             }
             return false;
         }
 
-        private static void truncateTail(RandomAccessFile file, long length) throws IOException {
-            file.setLength(length);
-            Durability.force(file.getFD());
-        }
-
         private static IOException invalid(Path file, String reason) {
             return new IOException("Invalid generation semantic journal " + file + ": " + reason);
         }
 
-        private static IOException invalid(Path file, String reason, Throwable cause) {
-            return new IOException("Invalid generation semantic journal " + file + ": " + reason, cause);
-        }
-
-        private record Replay(
-                List<ChunkGenerationSemantics> claims,
-                int entryCount,
-                long validBytes
-        ) {
-        }
-    }
-
-    private static final class JournalAppendFailure extends IOException {
-        private JournalAppendFailure(Path file, IOException cause) {
-            super("Generation semantic journal could not confirm a durable append or rollback: " + file, cause);
+        private record Replay(List<ChunkGenerationSemantics> claims, long validBytes) {
         }
     }
 
@@ -2529,6 +2431,7 @@ public final class GenerationSemanticIndex {
         private final int regionZ;
         private final ChunkGenerationSemantics[] records;
         private int recordCount;
+        private long recordBytes;
         private RegionSummary summary;
 
         private RegionShard(int regionX, int regionZ) {
@@ -2743,13 +2646,18 @@ public final class GenerationSemanticIndex {
         }
 
         private long retainedBytes() {
-            long bytes = HeapBytes.object(2L * HeapBytes.REFERENCE + 3L * Integer.BYTES) + HeapBytes.array(records.length, HeapBytes.REFERENCE);
-            for (ChunkGenerationSemantics semantics : records) {
-                if (semantics != null) {
-                    bytes += recordBytes(semantics);
+            return HeapBytes.object(2L * HeapBytes.REFERENCE + 3L * Integer.BYTES + Long.BYTES)
+                    + HeapBytes.array(records.length, HeapBytes.REFERENCE) + recordBytes;
+        }
+
+        private RecordedChunks recordedChunks() {
+            RecordedChunks recorded = new RecordedChunks();
+            for (int index = 0; index < records.length; index++) {
+                if (records[index] != null) {
+                    recorded.add(index, records[index].sealed());
                 }
             }
-            return bytes;
+            return recorded;
         }
 
         private RegionSummary summary() {
@@ -2772,8 +2680,7 @@ public final class GenerationSemanticIndex {
                 ChunkGenerationSemantics record = records[index];
                 if (record != null && (!activationIds.contains(record.activationId())
                         || stored.contains(record.chunkX(), record.chunkZ()))) {
-                    replacement.records[index] = record;
-                    replacement.recordCount++;
+                    replacement.put(index, record);
                 }
             }
             return replacement;
@@ -2783,24 +2690,38 @@ public final class GenerationSemanticIndex {
             if ((semantics.chunkX() >> 5) != regionX || (semantics.chunkZ() >> 5) != regionZ) {
                 throw new IllegalArgumentException("Chunk does not belong to generation semantic shard");
             }
-            int index = localIndex(semantics.chunkX(), semantics.chunkZ());
             RegionShard replacement = new RegionShard(regionX, regionZ);
             System.arraycopy(records, 0, replacement.records, 0, records.length);
             replacement.recordCount = recordCount;
-            if (replacement.records[index] == null) {
-                replacement.recordCount++;
-            }
-            replacement.records[index] = semantics;
+            replacement.recordBytes = recordBytes;
+            replacement.put(localIndex(semantics.chunkX(), semantics.chunkZ()), semantics);
             return replacement;
+        }
+
+        private RegionShard withoutRecord(int index) {
+            RegionShard replacement = withRecord(records[index]);
+            replacement.recordBytes -= recordBytes(records[index]);
+            replacement.recordCount--;
+            replacement.records[index] = null;
+            return replacement;
+        }
+
+        private void put(int index, ChunkGenerationSemantics semantics) {
+            if (records[index] == null) {
+                recordCount++;
+            } else {
+                recordBytes -= recordBytes(records[index]);
+            }
+            records[index] = semantics;
+            recordBytes += recordBytes(semantics);
+            summary = null;
         }
 
         private void addLoaded(int index, ChunkGenerationSemantics semantics) {
             if (records[index] != null) {
                 throw new IllegalArgumentException("Duplicate generation semantic chunk record");
             }
-            records[index] = semantics;
-            recordCount++;
-            summary = null;
+            put(index, semantics);
         }
 
         private List<ChunkGenerationSemantics> records() {

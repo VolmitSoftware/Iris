@@ -177,6 +177,7 @@
 #   {status}  Testo dello stato attuale dell’anteprima.
 #   {structure}  Nome o identificatore della struttura cercata.
 #   {structureKey}  Identificatore di registro o del pacchetto della struttura richiesta.
+#   {structures}  Numero di strutture che non è stato possibile posizionare di nuovo.
 #   {summary}  Risultati formattati dell’operazione completata.
 #   {suppressed}  Numero di strutture native sostituite da posizionamenti Iris.
 #   {surface}  Coordinata Y della superficie usata nel comando di teletrasporto suggerito.
@@ -1194,18 +1195,20 @@ ready_progress = "§6Studio §aPRONTO§7 100%"
 "stage.prepare_world_pack" = "Preparazione pack del mondo"
 "stage.install_datapacks" = "Installazione datapack"
 "stage.create_world" = "Creazione mondo"
-"stage.apply_world_rules" = "Applicazione regole del mondo"
 "stage.prepare_generator" = "Preparazione generatore"
 "stage.teleport_player" = "Teletrasporto"
 "stage.finalize_open" = "Finalizzazione"
-"stage.cleanup" = "Pulizia"
+
+[iris.runtime.entry]
+plan_structures = "Pianificazione strutture"
+generate_chunks = "Generazione di {done} / {total} chunk"
 
 [iris.runtime.world_create]
 teleport_failed = "§eIl mondo è stato creato, ma il teletrasporto automatico non è riuscito. Prova /iris teleport world={world}"
-"lifecycle.action" = "{bar}§7 §e{percent}%§7 | §f{stage}{detail}§8 {elapsed}"
-"lifecycle.action.failed" = "{bar}§7 §cNON RIUSCITO§7 | §f{stage}{detail}§8 {elapsed}"
+"lifecycle.action" = "{bar}§7 §e{percent}%§7 | §f{stage}§8 {elapsed}"
+"lifecycle.action.failed" = "{bar}§7 §cNON RIUSCITO§7 | §f{stage}§8 {elapsed}"
 "lifecycle.action.ready" = "{bar}§7 §a100%§7 | §aMondo pronto§8 {elapsed}"
-"lifecycle.console" = "§6Mondo §b{world} {bar} §e{percent}%§7 {stage}{detail}§8 ({elapsed})"
+"lifecycle.console" = "§6Mondo §b{world} {bar} §e{percent}%§7 {stage}§8 ({elapsed})"
 "lifecycle.console.failed" = "§6Mondo §b{world}§7 | §ccreazione non riuscita§8 dopo {elapsed}"
 "lifecycle.console.ready" = "§6Mondo §b{world}§7 | §apronto§8 in {elapsed}"
 "stage.initializing" = "Inizializzazione"
@@ -1214,7 +1217,7 @@ teleport_failed = "§eIl mondo è stato creato, ma il teletrasporto automatico n
 "stage.prepare_world_pack" = "Preparazione del pack del mondo"
 "stage.install_datapacks" = "Installazione dei datapack"
 "stage.prepare_generator" = "Preparazione del generatore"
-"stage.create_world" = "Generazione dello spawn"
+"stage.create_world" = "Creazione mondo"
 "stage.register_world" = "Registrazione del mondo"
 "stage.teleport_player" = "Ingresso nel mondo"
 "stage.pregenerate" = "Pregenerazione"
@@ -1246,6 +1249,7 @@ progress = "§eSostituzione di {world}: {stage} ({elapsed}s trascorsi)"
 "regen.failed" = "Rigenerazione fallita"
 "regen.radius" = "Raggio da 0 a 64 chunk"
 "regen.counts" = "{applied}/{total} rigenerati, {skipped} saltati"
+"regen.structures" = ", strutture non posizionate: {structures}"
 "title.delete" = "Cancella"
 "title.golden_hash" = "GoldenHash"
 "stage.preparing" = "Preparazione"

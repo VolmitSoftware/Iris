@@ -31,6 +31,7 @@ import art.arcane.iris.generation.runtime.SeedManager;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.pack.loading.IrisData;
+import art.arcane.iris.pack.value.IrisPosition;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.structure.layout.GroundWorks;
 import art.arcane.iris.structure.layout.IrisLayoutPiece;
@@ -47,6 +48,7 @@ import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.iris.structure.object.IrisStaticObjectLayer;
 import art.arcane.iris.structure.placement.IrisStructureLocator.LocateResult;
 import art.arcane.iris.structure.placement.IrisStructureLocator.ResolvedPlacement;
+import art.arcane.iris.structure.placement.IrisStructureLocator.StandIn;
 import art.arcane.iris.testsupport.MockPackData;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockPositionPredicate;
 import art.arcane.volmlib.nativelib.terrain.feature.NativeImportedFeaturePolicy;
@@ -71,6 +73,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BiPredicate;
 import java.util.function.IntBinaryOperator;
 import java.util.function.IntConsumer;
+import java.util.stream.Collectors;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -93,6 +96,11 @@ public class LayoutPlacementTest {
     private static final String CAMP = "camp";
     private static final int AREA = 4;
     private static final int WIDE_AREA = 8;
+    /** The sites of {@link #theSameSitesStandAmongManyRivals}. */
+    private static final String CROWDED = "camp -124 -124, camp -115 59, circle -127 128, camp -61 -91, camp -57 -29, camp -64 22, camp -58 129, camp -25 16, circle -8 55, "
+            + "circle 13 16, camp 24 -59, circle 45 68, camp 35 126, camp 91 0, camp 84 74, circle 85 115, camp 124 -70, camp 128 94, circle 135 131";
+    private static final String APART = "camp -124 -124, camp -115 59, circle -127 128, camp -57 -29, camp -58 129, circle -8 55, circle 13 16, camp 24 -59, camp 91 0, camp 84 74, "
+            + "circle 85 115, camp 124 -70, circle 135 131";
     private static final IrisStructureLocator.CandidateFilter ANYWHERE = (chunkX, chunkZ) -> true;
 
     @Before
@@ -294,6 +302,133 @@ public class LayoutPlacementTest {
         assertTrue(found.originX() >> 4 >= farthest);
     }
 
+    /** The asked keys, the radius in cells of nine chunks and the starts that are out of the question. */
+    private static StandIn standIn(Engine engine, Set<String> keys, int radius, long nearerThan, IrisStructureLocator.CandidateFilter filter) {
+        return IrisStructureLocator.locateStandIn(engine, keys, 0, 0, radius, nearerThan, filter, (structures, chunks) -> List.of(), 60_000);
+    }
+
+    @Test
+    public void aSearchForAStructureOfMinecraftLeadsToTheNearestOneThatStandsInForIt() {
+        Engine engine = engine(spread(), spread().setStructures(new KList<>(CAMP)).setSalt(5));
+        LocateResult circle = IrisStructureLocator.locate(engine, CIRCLE, 0, 0, 100, ANYWHERE, 60_000);
+        LocateResult camp = IrisStructureLocator.locate(engine, CAMP, 0, 0, 100, ANYWHERE, 60_000);
+
+        assertNull("asks for neither", standIn(engine, Set.of("minecraft:mansion"), 100, Long.MAX_VALUE, ANYWHERE));
+        StandIn stronghold = standIn(engine, Set.of("minecraft:stronghold"), 100, Long.MAX_VALUE, ANYWHERE);
+        StandIn village = standIn(engine, Set.of("minecraft:village_plains", "minecraft:mansion"), 100, Long.MAX_VALUE, ANYWHERE);
+        assertEquals("minecraft:stronghold", stronghold.key());
+        assertEquals("minecraft:village_plains", village.key());
+        assertTrue(planAt(engine, CIRCLE, stronghold).bounds().contains(circle.originX(), circle.originZ()));
+        assertTrue(planAt(engine, CAMP, village).bounds().contains(camp.originX(), camp.originZ()));
+        assertEquals("the middle of the site", middle(planAt(engine, CIRCLE, stronghold)), List.of(stronghold.goal().getX(), stronghold.goal().getZ()));
+
+        StandIn nearest = Math.hypot(circle.originX(), circle.originZ()) < Math.hypot(camp.originX(), camp.originZ()) ? stronghold : village;
+        assertEquals(nearest, standIn(engine, Set.of("minecraft:village_plains", "minecraft:stronghold"), 100, Long.MAX_VALUE, ANYWHERE));
+        assertEquals("/iris goto knows it by that name too", circle, IrisStructureLocator.locate(engine, "minecraft:stronghold", 0, 0, 100, ANYWHERE, 60_000));
+    }
+
+    @Test
+    public void aSearchForAStandInKeepsToItsRadiusAndToWhatIsNearerThanTheOneAlreadyKnown() {
+        Engine engine = engine(spread());
+        Set<String> asked = Set.of("minecraft:stronghold");
+        IrisStructureLocator.CandidateFilter far = (chunkX, chunkZ) -> chunkX >= 30;
+
+        assertNull("three cells are 27 chunks", standIn(engine, asked, 3, Long.MAX_VALUE, far));
+        StandIn beyond = standIn(engine, asked, 6, Long.MAX_VALUE, far);
+        assertTrue(beyond.chunkX() >= 30 && beyond.chunkX() <= 54);
+
+        LocateResult known = IrisStructureLocator.locate(engine, CIRCLE, 0, 0, 100, ANYWHERE, 60_000);
+        long distance = (long) known.originX() * known.originX() + (long) known.originZ() * known.originZ();
+        assertNull(standIn(engine, asked, 100, distance, ANYWHERE));
+        assertNotNull(standIn(engine, asked, 100, distance + 1, ANYWHERE));
+    }
+
+    @Test
+    public void aGridWithNothingNearHoldsUpNoOther() {
+        int empty = 60;
+        IrisStructurePlacement circles = spread();
+        IrisStructurePlacement camps = spread().setStructures(new KList<>(CAMP)).setSalt(5);
+        double[] farthest = new double[1];
+        Engine engine = engine((x, z) -> {
+            farthest[0] = Math.max(farthest[0], Math.hypot(x, z));
+            return false;
+        }, new CountDownLatch(0), circles, camps);
+        long seed = engine.getSeedManager().getMantle();
+
+        StandIn found = standIn(engine, Set.of("minecraft:stronghold", "minecraft:village_plains"), 100, Long.MAX_VALUE, (chunkX, chunkZ) ->
+                Math.max(Math.abs(chunkX), Math.abs(chunkZ)) >= empty || !StructurePlacementGrid.startsInChunk(circles, chunkX, chunkZ, seed));
+
+        assertEquals("minecraft:village_plains", found.key());
+        assertTrue("looked " + farthest[0] + " blocks away", farthest[0] < 16 * empty / 2);
+    }
+
+    @Test
+    public void aStartInTheLandOfAnOlderPackAnswersWhenItIsTheNearest() {
+        Engine engine = engine(spread());
+        IrisStructureLocator.OlderStart older = new IrisStructureLocator.OlderStart(CIRCLE, 0, 0, new IrisPosition(3, 90, 4));
+
+        StandIn found = IrisStructureLocator.locateStandIn(engine, Set.of("minecraft:stronghold"), 0, 0, 10, Long.MAX_VALUE, ANYWHERE, (structures, chunks) -> {
+            assertEquals(Set.of(CIRCLE), structures);
+            assertEquals(90, chunks);
+            return List.of(older);
+        }, 60_000);
+
+        assertEquals(new StandIn("minecraft:stronghold", 0, 0, older.known()), found);
+    }
+
+    @Test
+    public void aStartThatASearchHasFoundIsNotPlannedAgain() {
+        AtomicInteger asked = new AtomicInteger();
+        Engine engine = engine((x, z) -> {
+            asked.incrementAndGet();
+            return false;
+        }, new CountDownLatch(0), spread());
+        StandIn found = standIn(engine, Set.of("minecraft:stronghold"), 100, Long.MAX_VALUE, ANYWHERE);
+        int first = asked.getAndSet(0);
+
+        assertEquals(found, standIn(engine, Set.of("minecraft:stronghold"), 100, Long.MAX_VALUE, ANYWHERE));
+        assertTrue(first > 0);
+        assertEquals(0, asked.get());
+    }
+
+    @Test(timeout = 120_000)
+    public void aSearchForAStandInGoesOnAfterItsTimeIsUp() throws InterruptedException {
+        LocateResult nearest = IrisStructureLocator.locate(engine(spread()), CIRCLE, 0, 0, 100, ANYWHERE, 60_000);
+        Set<String> asked = Set.of("minecraft:stronghold");
+        CountDownLatch ground = new CountDownLatch(1);
+        AtomicInteger looks = new AtomicInteger();
+        Engine slow = engine(spread());
+        when(slow.getHeight(anyInt(), anyInt(), anyBoolean())).thenAnswer(call -> {
+            ground.await();
+            looks.incrementAndGet();
+            int x = call.getArgument(0);
+            return near(nearest, x, call.getArgument(1)) ? 80 + 3 * x : 80;
+        });
+        Set<Thread> before = Thread.getAllStackTraces().keySet();
+
+        assertNull(IrisStructureLocator.locateStandIn(slow, asked, 0, 0, 100, Long.MAX_VALUE, ANYWHERE, (structures, chunks) -> List.of(), 200));
+        ground.countDown();
+        for (Thread search : Thread.getAllStackTraces().keySet()) {
+            if (!before.contains(search) && search.getName().equals("Iris Structure Search")) {
+                search.join();
+            }
+        }
+
+        assertTrue(looks.getAndSet(0) > 0);
+        assertNotNull(standIn(slow, asked, 100, Long.MAX_VALUE, ANYWHERE));
+        assertEquals("the next search knows all of it", 0, looks.get());
+    }
+
+    private static List<Integer> middle(LayoutPlan plan) {
+        return List.of(Math.floorDiv(plan.bounds().minX() + plan.bounds().maxX(), 2), Math.floorDiv(plan.bounds().minZ() + plan.bounds().maxZ(), 2));
+    }
+
+    private static LayoutPlan planAt(Engine engine, String structure, StandIn found) {
+        IrisStructurePlacement placement = StructurePlacementScope.startsAt(engine, found.chunkX(), found.chunkZ(),
+                candidate -> candidate.getStructures().contains(structure)).getFirst();
+        return IrisStructureLocator.resolvePlacement(engine, placement, found.chunkX(), found.chunkZ()).site().plan();
+    }
+
     private static long chunkOf(int chunkX, int chunkZ) {
         return (long) chunkX << 32 | chunkZ & 0xFFFFFFFFL;
     }
@@ -410,6 +545,70 @@ public class LayoutPlacementTest {
             boolean onEdge = Math.max(Math.abs(site.x()), Math.abs(site.z())) > WIDE_AREA * 16 - 60;
             assertTrue(site.x() + "," + site.z() + " gave way to nobody", onEdge || spread.stream().anyMatch(other -> away(site, other) < 60));
         }
+    }
+
+    /** Rivals are ruled out as early as they can be, which leaves the same sites standing. */
+    @Test
+    public void theSameSitesStandAmongManyRivals() {
+        IrisStructurePlacement either = everywhere(0.2).setStructures(new KList<>(CIRCLE, CAMP));
+        Engine engine = engine(either, everywhere(0.1), everywhere(0.04).setStructures(new KList<>(CAMP)));
+        String crowded = described(starts(engine));
+        when(engine.getCacheID()).thenReturn(8);
+        engine.getData().load(IrisStructure.class, CIRCLE, false).getLayout().setApart(40);
+        engine.getData().load(IrisStructure.class, CAMP, false).getLayout().setApart(70);
+
+        assertEquals(CROWDED, crowded);
+        assertEquals(APART, described(starts(engine)));
+    }
+
+    @Test
+    public void whatAPlacementDrawsIsWhatItStarts() {
+        IrisStructurePlacement land = everywhere(1).setStructures(new KList<>(CIRCLE, CAMP));
+        IrisStructurePlacement deep = everywhere(1).setStructures(new KList<>(CIRCLE, CAMP)).setAnchor(IrisStructureAnchorMode.HEIGHT_BAND).setMinHeight(-40).setMaxHeight(20);
+        Engine engine = engine(land, deep);
+        for (IrisStructurePlacement placement : List.of(land, deep)) {
+            Set<String> found = new HashSet<>();
+            for (int[] chunk : chunks()) {
+                IrisStructureLocator.Drawn drawn = IrisStructureLocator.drawn(engine, placement, chunk[0], chunk[1]);
+                IrisStructureLocator.Start start = IrisStructureLocator.start(engine, placement, chunk[0], chunk[1]);
+                assertEquals(List.of(start.structure(), start.x(), start.z()), List.of(drawn.structure(), drawn.x(), drawn.z()));
+                found.add(start.key());
+            }
+            assertEquals(Set.of(CIRCLE, CAMP), found);
+        }
+    }
+
+    @Test
+    public void aLargerSiteThatIsInNobodysWayIsNotPlanned() {
+        IrisStructurePlacement circles = spread().setSpacing(40).setSeparation(20);
+        IrisStructurePlacement camps = everywhere(0.02).setStructures(new KList<>(CAMP));
+        Engine engine = engine(circles, camps);
+        engine.getData().load(IrisStructure.class, CIRCLE, false).getLayout().setApart(200);
+        List<int[]> asked = new ArrayList<>();
+        addNaturalLand(engine, (x, z) -> {
+            asked.add(new int[]{x, z});
+            return 80;
+        });
+        int circleReach = 2 * 16;
+        int campReach = 3 * 16;
+        int standing = 0;
+        for (int[] chunk : chunks(60)) {
+            asked.clear();
+            if (!StructurePlacementGrid.startsInChunk(circles, chunk[0], chunk[1], engine.getSeedManager().getMantle())) {
+                continue;
+            }
+            standing += IrisStructureLocator.resolvePlacement(engine, circles, chunk[0], chunk[1]) == null ? 0 : 1;
+            IrisStructureLocator.Start start = IrisStructureLocator.start(engine, circles, chunk[0], chunk[1]);
+            for (int[] column : asked) {
+                assertTrue("a camp that keeps no distance was planned at " + column[0] + "," + column[1] + " for " + start.x() + "," + start.z(),
+                        Math.max(Math.abs(column[0] - start.x()), Math.abs(column[1] - start.z())) <= circleReach + 2 * campReach);
+            }
+        }
+        assertTrue("circles " + standing, standing > 2);
+    }
+
+    private static String described(List<IrisStructureLocator.Start> starts) {
+        return starts.stream().map(start -> start.key() + " " + start.x() + " " + start.z()).collect(Collectors.joining(", "));
     }
 
     private static double away(IrisStructureLocator.Start site, IrisStructureLocator.Start other) {
@@ -751,7 +950,9 @@ public class LayoutPlacementTest {
             stone.setUnsigned(1, y, 1, B.getState("minecraft:stone"));
         }
         IrisStructure circle = ring(CIRCLE, 2, 6);
+        circle.getStandsInFor().add("minecraft:stronghold");
         IrisStructure camp = ring(CAMP, 3, 16);
+        camp.getStandsInFor().addAll(List.of("minecraft:village_plains", "minecraft:village_desert"));
         IrisData data = MockPackData.stubOnly();
         when(data.load(IrisStructure.class, CIRCLE, false)).thenReturn(circle);
         when(data.load(IrisStructure.class, CAMP, false)).thenReturn(camp);

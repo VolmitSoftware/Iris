@@ -9,6 +9,8 @@ import art.arcane.iris.generation.stream.ProvisionalAnswerException;
 import art.arcane.iris.generation.stream.ProvisionalSampling;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.pack.loading.IrisData;
+import art.arcane.iris.structure.layout.CaveWorks;
+import art.arcane.iris.structure.layout.IrisDungeonLayout;
 import art.arcane.iris.structure.layout.IrisStructureLayout;
 import art.arcane.iris.structure.placement.IrisStructure;
 import art.arcane.iris.structure.placement.IrisStructureAnchorMode;
@@ -28,7 +30,6 @@ import org.junit.Test;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -39,6 +40,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.DoubleFunction;
+import java.util.function.Function;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -46,13 +48,13 @@ import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.mockingDetails;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 public class StructureStartReachTest {
@@ -74,28 +76,22 @@ public class StructureStartReachTest {
             int[] start = start(town, cell, -cell);
             IrisStructureComponent component = component(engine(town), town, 6);
             for (int[] side : SIDES) {
-                assertTrue(component.touches(start[0] + side[0] * 6, start[1] + side[1] * 6));
-                assertFalse(component.touches(start[0] + side[0] * 7, start[1] + side[1] * 7));
-                assertTrue(component.touches(start[0] + side[0] * 2, start[1] + side[1] * 2));
+                assertTrue(isTouched(component, start[0] + side[0] * 6, start[1] + side[1] * 6));
+                assertFalse(isTouched(component, start[0] + side[0] * 7, start[1] + side[1] * 7));
+                assertTrue(isTouched(component, start[0] + side[0] * 2, start[1] + side[1] * 2));
             }
-            assertTrue(component.touches(start[0], start[1]));
-            assertEquals(6 * 16, component.getOutputRadius());
+            assertTrue(isTouched(component, start[0], start[1]));
         }
     }
 
     @Test
-    public void aStartTellsHowFarDownItBuildsWhereItTouches() {
+    public void aStartTellsHowFarDownItBuildsWhereItCouldTouch() {
         IrisStructurePlacement town = town("town", 64);
         int[] start = start(town, 0, 0);
         ChunkArea site = ChunkArea.around(start[0], start[1], 2);
         StructureStartReach planned = reach(engine(town), town, (placement, chunkX, chunkZ, possible) -> new StructureStartReach.Footprint() {
             @Override
             public ChunkArea widest() {
-                return possible;
-            }
-
-            @Override
-            public ChunkArea exact() {
                 return site;
             }
 
@@ -112,18 +108,6 @@ public class StructureStartReachTest {
     }
 
     @Test
-    public void aChunkNeedsTheStartsThatTouchItAndItsOwn() {
-        IrisStructurePlacement town = town("town", 64);
-        int[] start = start(town, -2, 1);
-        IrisStructureComponent component = component(engine(town), town, 6);
-        List<DistantInvocation> invocation = List.of(new DistantInvocation(start[0], start[1], ChunkArea.around(start[0], start[1], 6)));
-
-        assertEquals(invocation, component.getDistantInvocations(start[0], start[1]));
-        assertEquals(invocation, component.getDistantInvocations(start[0] - 6, start[1] + 2));
-        assertEquals(List.of(), component.getDistantInvocations(start[0] - 7, start[1] + 2));
-    }
-
-    @Test
     public void aSiteTouchesItsOwnGroundWhereverItMovedAndNothingElse() {
         IrisStructurePlacement town = town("town", 64);
         int[] start = start(town, 0, 0);
@@ -132,11 +116,9 @@ public class StructureStartReachTest {
 
         for (int x = start[0] - 8; x <= start[0] + 8; x++) {
             for (int z = start[1] - 8; z <= start[1] + 8; z++) {
-                assertEquals(x + "," + z, site.contains(x, z), reach.isTouched(x, z));
+                assertEquals(x + "," + z, site.contains(x, z), isTouched(reach, x, z));
             }
         }
-        assertEquals(List.of(new DistantInvocation(start[0], start[1], site)), reach.touching(start[0], start[1]));
-        assertEquals(List.of(), reach.touching(start[0] + 1, start[1]));
     }
 
     @Test
@@ -149,9 +131,8 @@ public class StructureStartReachTest {
             return null;
         });
 
-        assertEquals(List.of(), reach.touching(start[0], start[1]));
-        assertFalse(reach.isTouched(start[0] + 1, start[1]));
-        assertFalse(reach.isAwaited(start[0], start[1], (x, z) -> false));
+        assertEquals(List.of(), reach.building(start[0], start[1]));
+        assertFalse(isTouched(reach, start[0] + 1, start[1]));
         assertEquals(1, asked.get());
     }
 
@@ -160,7 +141,6 @@ public class StructureStartReachTest {
         IrisStructurePlacement town = town("town", 64);
         int[] start = start(town, 0, 0);
         ChunkArea site = ChunkArea.around(start[0], start[1], 1);
-        ChunkArea possible = ChunkArea.around(start[0], start[1], 6);
         List<StructureStartReach.Footprints> unsure = List.of((placement, chunkX, chunkZ, farthest) -> {
             ProvisionalSampling.mark();
             return null;
@@ -175,11 +155,10 @@ public class StructureStartReachTest {
             StructureStartReach reach = reach(engine(town), town,
                     (placement, chunkX, chunkZ, farthest) -> answer.get().of(placement, chunkX, chunkZ, farthest));
 
-            assertTrue(reach.isTouched(start[0] + 6, start[1]));
-            assertEquals(List.of(new DistantInvocation(start[0], start[1], possible)), reach.touching(start[0] + 6, start[1]));
+            assertTrue(isTouched(reach, start[0] + 6, start[1]));
             answer.set((placement, chunkX, chunkZ, farthest) -> StructureStartReach.Footprint.of(site));
-            assertFalse(reach.isTouched(start[0] + 6, start[1]));
-            assertTrue(reach.isTouched(start[0] + 1, start[1]));
+            assertFalse(isTouched(reach, start[0] + 6, start[1]));
+            assertTrue(isTouched(reach, start[0] + 1, start[1]));
         }
     }
 
@@ -191,8 +170,8 @@ public class StructureStartReachTest {
         IrisStructureComponent component = component(engine(hut, fortress), Map.of("hut", structure(2), "fortress", structure(8)),
                 Map.of(ReservedFlag.OBJECT, pass(ReservedFlag.OBJECT, 20), ReservedFlag.FLOATING_OBJECT, pass(ReservedFlag.FLOATING_OBJECT, 9)));
 
-        assertTrue(component.touches(start[0] + 5, start[1]));
-        assertFalse(component.touches(start[0] + 6, start[1]));
+        assertTrue(isTouched(component, start[0] + 5, start[1]));
+        assertFalse(isTouched(component, start[0] + 6, start[1]));
     }
 
     @Test
@@ -202,9 +181,38 @@ public class StructureStartReachTest {
         IrisStructureComponent component = component(engine(town), Map.of("town", structure(6)),
                 Map.of(ReservedFlag.OBJECT, pass(ReservedFlag.OBJECT, 20)));
 
-        assertEquals(6 * 16 + 40, component.getOutputRadius());
-        assertTrue(component.touches(start[0] - 9, start[1]));
-        assertFalse(component.touches(start[0] - 10, start[1]));
+        assertTrue(isTouched(component, start[0] - 9, start[1]));
+        assertFalse(isTouched(component, start[0] - 10, start[1]));
+    }
+
+    @Test
+    public void aDungeonReachesTheEndOfTheWayIntoACave() {
+        IrisStructurePlacement dungeon = town("dungeon", 64);
+        int[] start = start(dungeon, 0, 0);
+        IrisStructure buried = structure(2).setLayout(new IrisStructureLayout().setDungeon(new IrisDungeonLayout()));
+        IrisStructureComponent component = component(engine(dungeon), Map.of("dungeon", buried), Map.of());
+        int farthest = 2 + Math.ceilDiv(CaveWorks.WAY_REACH, 16);
+
+        assertTrue(isTouched(component, start[0] + farthest, start[1]));
+        assertFalse(isTouched(component, start[0] + farthest + 1, start[1]));
+    }
+
+    @Test(timeout = 60_000L)
+    public void theStructureFilesAreReadSideBySide() {
+        IrisStructurePlacement hut = town("hut", 64);
+        IrisStructurePlacement fortress = elsewhere("fortress");
+        CountDownLatch reading = new CountDownLatch(2);
+        IrisStructureComponent component = component(engine(hut, fortress), (String key) -> {
+            reading.countDown();
+            try {
+                assertTrue("the other file waits for this one", reading.await(30, TimeUnit.SECONDS));
+            } catch (InterruptedException interruption) {
+                throw new IllegalStateException(interruption);
+            }
+            return structure(key.equals("hut") ? 2 : 8);
+        }, Map.of());
+
+        assertEquals("none of them opens into a cave", 0, component.getInputRadius());
     }
 
     @Test
@@ -215,42 +223,8 @@ public class StructureStartReachTest {
                 Map.of("vault", structure(2).setLayout(new IrisStructureLayout())),
                 Map.of(ReservedFlag.OBJECT, pass(ReservedFlag.OBJECT, 20)));
 
-        assertTrue(component.touches(start[0] + 5, start[1]));
-        assertFalse(component.touches(start[0] + 6, start[1]));
-    }
-
-    @Test
-    public void onlyAChunkInDoubtTakesTheCloserLook() {
-        IrisStructurePlacement town = town("town", 64);
-        int[] start = start(town, 0, 0);
-        ChunkArea widest = ChunkArea.around(start[0], start[1], 3);
-        ChunkArea exact = ChunkArea.around(start[0], start[1], 1);
-        AtomicInteger looks = new AtomicInteger();
-        AtomicBoolean unsure = new AtomicBoolean(true);
-        StructureStartReach reach = reach(engine(town), town, (placement, chunkX, chunkZ, possible) -> new StructureStartReach.Footprint() {
-            @Override
-            public ChunkArea widest() {
-                return widest;
-            }
-
-            @Override
-            public ChunkArea exact() {
-                looks.incrementAndGet();
-                if (unsure.get()) {
-                    ProvisionalSampling.mark();
-                }
-                return exact;
-            }
-        });
-
-        assertFalse(reach.isTouched(start[0] + 4, start[1]));
-        assertEquals(0, looks.get());
-        assertTrue(reach.isTouched(start[0] + 3, start[1]));
-        unsure.set(false);
-        assertFalse(reach.isTouched(start[0] + 3, start[1]));
-        assertTrue(reach.isTouched(start[0] + 1, start[1]));
-        assertEquals(List.of(new DistantInvocation(start[0], start[1], exact)), reach.touching(start[0], start[1] - 1));
-        assertEquals(2, looks.get());
+        assertTrue(isTouched(component, start[0] + 5, start[1]));
+        assertFalse(isTouched(component, start[0] + 6, start[1]));
     }
 
     @Test
@@ -270,17 +244,13 @@ public class StructureStartReachTest {
         assertEquals(List.of(), looked);
         unknown.forEach(Runnable::run);
         assertEquals(List.of(near[0] + "," + near[1]), looked);
-        assertTrue(reach.isTouched(near[0] + 1, near[1]));
+        assertTrue(isTouched(reach, near[0] + 1, near[1]));
         assertEquals(1, looked.size());
-
-        assertEquals(List.of(ChunkArea.around(near[0], near[1], 1)), reach.reaching(ahead));
-        assertEquals(List.of(), reach.reaching(ChunkArea.around(near[0] + 3, near[1], 1)));
-        assertEquals(List.of(), reach.reaching(ChunkArea.around(far[0], far[1], 1)));
 
         List<Runnable> again = new ArrayList<>();
         reach.plan(ahead, again::add);
         assertEquals(List.of(), again);
-        assertTrue(reach.isTouched(far[0], far[1]));
+        assertTrue(isTouched(reach, far[0], far[1]));
         assertEquals(2, looked.size());
     }
 
@@ -293,7 +263,7 @@ public class StructureStartReachTest {
 
         for (int x = -60; x <= 60; x++) {
             for (int z = -60; z <= 60; z++) {
-                assertEquals(x + "," + z, isCovered(town, 7, x, z) || isCovered(hut, 1, x, z), reach.isTouched(x, z));
+                assertEquals(x + "," + z, isCovered(town, 7, x, z) || isCovered(hut, 1, x, z), isTouched(reach, x, z));
             }
         }
     }
@@ -316,8 +286,50 @@ public class StructureStartReachTest {
             return StructureStartReach.Footprint.of(ChunkArea.around(chunkX, chunkZ, 1));
         });
 
-        assertEquals(List.of(new DistantInvocation(one[0], one[1], ChunkArea.around(one[0], one[1], 1))), reach.touching(one[0], one[1]));
-        assertEquals(List.of(new DistantInvocation(other[0], other[1], ChunkArea.around(other[0], other[1], 1))), reach.touching(other[0], other[1]));
+        assertEquals(List.of(town), placements(reach.building(one[0], one[1])));
+        assertEquals(List.of(castle), placements(reach.building(other[0], other[1])));
+    }
+
+    @Test(timeout = 60_000L)
+    public void aThreadGoesOnToTheNextStartWhileAnotherIsAtTheFirst() throws InterruptedException {
+        IrisStructurePlacement town = town("town", 64);
+        IrisStructurePlacement castle = town("castle", 64);
+        ChunkArea everywhere = ChunkArea.around(start(town, 0, 0)[0], start(town, 0, 0)[1], 1).union(ChunkArea.around(start(castle, 0, 0)[0], start(castle, 0, 0)[1], 1));
+        CountDownLatch atTheFirst = new CountDownLatch(1);
+        CountDownLatch othersDone = new CountDownLatch(1);
+        List<String> looked = Collections.synchronizedList(new ArrayList<>());
+        StructureStartReach reach = new StructureStartReach(engine(town, castle), 0, List.of(town, castle), (IrisStructurePlacement ignored) -> 40 * 16, (placement, chunkX, chunkZ, possible) -> {
+            looked.add(chunkX + "," + chunkZ);
+            if (atTheFirst.getCount() > 0) {
+                atTheFirst.countDown();
+                try {
+                    assertTrue(othersDone.await(30, TimeUnit.SECONDS));
+                } catch (InterruptedException interruption) {
+                    throw new IllegalStateException(interruption);
+                }
+            }
+            return StructureStartReach.Footprint.of(possible);
+        });
+        List<Runnable> one = new ArrayList<>();
+        reach.plan(everywhere, one::add);
+        List<Runnable> other = new ArrayList<>();
+        reach.plan(everywhere, other::add);
+        assertTrue(one.size() > 1);
+        AtomicReference<Throwable> failure = new AtomicReference<>();
+        Thread first = new Thread(() -> one.getFirst().run());
+        first.setUncaughtExceptionHandler((Thread ignored, Throwable thrown) -> failure.set(thrown));
+        first.start();
+        assertTrue(atTheFirst.await(30, TimeUnit.SECONDS));
+
+        other.forEach(Runnable::run);
+        assertEquals(other.size(), looked.size());
+        othersDone.countDown();
+        first.join();
+        assertEquals(null, failure.get());
+        List<Runnable> left = new ArrayList<>();
+        reach.plan(everywhere, left::add);
+        assertEquals("known once the first thread is done", List.of(), left);
+        assertEquals(Set.copyOf(looked).size(), looked.size());
     }
 
     @Test
@@ -337,9 +349,9 @@ public class StructureStartReachTest {
         when(engine.getComplex()).thenReturn(complex);
         StructureStartReach reach = reach(engine, town, POSSIBLE);
 
-        assertTrue(reach.isTouched(placed[0] + 4, placed[1]));
-        assertFalse(reach.isTouched(skipped[0] + 4, skipped[1]));
-        assertEquals(List.of(), reach.touching(skipped[0], skipped[1]));
+        assertTrue(isTouched(reach, placed[0] + 4, placed[1]));
+        assertFalse(isTouched(reach, skipped[0] + 4, skipped[1]));
+        assertEquals(List.of(), reach.building(skipped[0], skipped[1]));
     }
 
     @Test
@@ -351,13 +363,13 @@ public class StructureStartReachTest {
         when(engine.getComplex()).thenReturn(complex);
         StructureStartReach reach = reach(engine, town, POSSIBLE);
 
-        reach.isTouched(start[0] + 7, start[1]);
-        verify(engine, never()).getComplex();
-        reach.isTouched(start[0] + 6, start[1]);
-        verify(engine, atLeastOnce()).getComplex();
-        clearInvocations(engine);
-        reach.isTouched(start[0] - 6, start[1]);
-        verify(engine, never()).getComplex();
+        isTouched(reach, start[0] + 7, start[1]);
+        verifyNoInteractions(complex);
+        isTouched(reach, start[0] + 6, start[1]);
+        assertFalse(mockingDetails(complex).getInvocations().isEmpty());
+        clearInvocations(complex);
+        isTouched(reach, start[0] - 6, start[1]);
+        verifyNoInteractions(complex);
     }
 
     @Test
@@ -369,20 +381,83 @@ public class StructureStartReachTest {
         when(engine.getCacheID()).thenAnswer(call -> revision.get());
         IrisStructureComponent component = component(engine, town, 6);
 
-        assertTrue(component.touches(start[0] + 6, start[1]));
+        assertTrue(isTouched(component, start[0] + 6, start[1]));
         engine.getDimension().setStructures(new KList<>());
         revision.incrementAndGet();
-        assertFalse(component.touches(start[0] + 6, start[1]));
+        assertFalse(isTouched(component, start[0] + 6, start[1]));
     }
 
     @Test
-    public void aChunkOutOfRangeRunsThePassesOfAWorldWithoutTheStructure() {
+    public void everyChunkOfTwoStructuresWritesThemInTheSameOrder() {
+        IrisStructurePlacement town = town("town", 64);
+        IrisStructurePlacement hut = town("hut", 64);
+        int[] first = start(town, 0, 0);
+        int[] other = start(hut, 0, 0);
+        StructureStartReach reach = new StructureStartReach(engine(town, hut), 0, List.of(town, hut), (IrisStructurePlacement ignored) -> 64 * 16,
+                (placement, chunkX, chunkZ, possible) -> {
+                    int[] own = placement == town ? first : other;
+                    return chunkX == own[0] && chunkZ == own[1] ? StructureStartReach.Footprint.of(ChunkArea.around(first[0], first[1], placement == town ? 2 : 1)) : null;
+                });
+
+        List<StructureStart> both = reach.building(first[0], first[1]);
+        assertEquals(2, both.size());
+        for (int[] side : SIDES) {
+            assertEquals(both, reach.building(first[0] + side[0], first[1] + side[1]));
+            assertEquals(List.of(town), placements(reach.building(first[0] + 2 * side[0], first[1] + 2 * side[1])));
+            assertEquals(List.of(), reach.building(first[0] + 3 * side[0], first[1] + 3 * side[1]));
+        }
+    }
+
+    @Test
+    public void aStructureHasBlocksWhereItIsBuiltNotWhereItClearsTrees() {
+        IrisStructurePlacement town = town("town", 64);
+        int[] start = start(town, 0, 0);
+        ChunkArea built = ChunkArea.around(start[0], start[1], 1);
+        StructureStartReach reach = reach(engine(town), town, (placement, chunkX, chunkZ, possible) -> new StructureStartReach.Footprint() {
+            @Override
+            public ChunkArea widest() {
+                return ChunkArea.around(chunkX, chunkZ, 4);
+            }
+
+            @Override
+            public ChunkArea blocks() {
+                return built;
+            }
+        });
+
+        for (int x = start[0] - 5; x <= start[0] + 5; x++) {
+            assertEquals(built.contains(x, start[1]) ? List.of(town) : List.of(), placements(reach.building(x, start[1])));
+        }
+        assertTrue(isTouched(reach, start[0] + 3, start[1]));
+    }
+
+    @Test
+    public void aStartThatIsNotFinalIsStillAskedForItsBlocks() {
+        IrisStructurePlacement town = town("town", 64);
+        int[] start = start(town, 0, 0);
+        AtomicBoolean unsure = new AtomicBoolean(true);
+        StructureStartReach reach = reach(engine(town), town, (placement, chunkX, chunkZ, possible) -> {
+            if (unsure.get()) {
+                ProvisionalSampling.mark();
+            }
+            return StructureStartReach.Footprint.of(ChunkArea.around(chunkX, chunkZ, 1));
+        });
+
+        assertEquals(List.of(town), placements(reach.building(start[0] + 6, start[1])));
+        unsure.set(false);
+        assertEquals(List.of(), reach.building(start[0] + 6, start[1]));
+        assertEquals(List.of(town), placements(reach.building(start[0] + 1, start[1])));
+    }
+
+    /** A structure asks for nothing but the chunk that is generated, wherever it starts and however large it is. */
+    @Test
+    public void aChunkOfAStructureRunsThePassesOfAWorldWithoutIt() {
         IrisStructurePlacement town = town("town", 64);
         for (int cell : new int[]{-2, 1}) {
             int[] start = start(town, cell, cell);
-            for (int[] side : SIDES) {
-                int x = start[0] + side[0] * 7;
-                int z = start[1] + side[1] * 7;
+            for (int distance : new int[]{0, 1, 6, 7}) {
+                int x = start[0] + distance;
+                int z = start[1] - distance;
                 Passes without = generate(engine(), component(engine(), null, 0), x, z);
                 Engine engine = engine(town);
                 Passes with = generate(engine, component(engine, town, 6), x, z);
@@ -391,87 +466,34 @@ public class StructureStartReachTest {
                 assertEquals(without.objects.visited, with.objects.visited);
                 assertEquals(without.floating.visited, with.floating.visited);
                 assertEquals(Set.of(x + "," + z), with.structures.visited);
+                assertTrue(with.order.indexOf("structures") > with.order.lastIndexOf("floating"));
             }
         }
     }
 
     @Test
-    public void aCoveredChunkRunsTheStartAndFinishesItsFootprintFirst() {
+    public void aDungeonReadsTheCavesItMayOpenInto() {
         IrisStructurePlacement town = town("town", 64);
-        for (int cell : new int[]{-2, 1}) {
-            int[] start = start(town, cell, cell);
-            for (int[] side : SIDES) {
-                for (int distance : new int[]{0, 1, 6}) {
-                    Engine engine = engine(town);
-                    Passes passes = generate(engine, component(engine, town, 6),
-                            start[0] + side[0] * distance, start[1] + side[1] * distance);
+        IrisStructurePlacement dungeon = town("dungeon", 64);
+        IrisStructure buried = structure(6).setLayout(new IrisStructureLayout().setDungeon(new IrisDungeonLayout()));
+        IrisStructureComponent component = component(engine(town, dungeon), Map.of("town", structure(6), "dungeon", buried), Map.of());
 
-                    assertTrue(passes.structures.visited.contains(start[0] + "," + start[1]));
-                    int floating = Math.ceilDiv(FLOATING_BLOCKS, 16);
-                    assertCovers(passes.objects.visited, start, 6);
-                    assertCovers(passes.floating.visited, start, 6 + floating);
-                    assertCovers(passes.carving.visited, start, 6 + Math.ceilDiv(OBJECT_SOURCE_BLOCKS, 16));
-                    assertTrue(passes.order.indexOf("floating") > passes.order.lastIndexOf("objects"));
-                    assertTrue(passes.order.indexOf("structures") > passes.order.lastIndexOf("floating"));
-                }
-            }
-        }
+        assertEquals(0, component.getOutputRadius());
+        assertEquals(CaveWorks.REACH, component.getInputRadius());
+        assertEquals("only where one is near", 0, component.getEagerInputRadius(component.getInputRadius()));
+        assertEquals(0, component(engine(town), town, 6).getInputRadius());
     }
 
-    @Test
-    public void aStartAddsTheChunksItTouchesAndNotTheGroundBetween() {
-        IrisStructurePlacement town = town("town", 64);
-        int[] start = start(town, 1, -2);
-        int x = start[0] + 6;
-        int z = start[1];
-        Engine engine = engine(town);
-        Passes passes = generate(engine, component(engine, town, 6), x, z);
-        int floating = Math.ceilDiv(FLOATING_BLOCKS, 16);
-        int carving = Math.ceilDiv(CARVE_BLOCKS + OBJECT_SOURCE_BLOCKS + FLOATING_BLOCKS, 16);
-
-        assertEquals(both(start, 0, x, z, 0), passes.structures.visited);
-        assertEquals(both(start, 6 + floating, x, z, floating), passes.floating.visited);
-        assertEquals(both(start, 6 + floating, x, z, floating), passes.objects.visited);
-        assertEquals(both(start, 6 + carving, x, z, carving), passes.carving.visited);
+    private static List<IrisStructurePlacement> placements(List<StructureStart> starts) {
+        return starts.stream().map(StructureStart::placement).toList();
     }
 
-    @Test
-    public void aChunkIsAwaitedWhileAStartThatWritesIntoItIsNotBuilt() {
-        IrisStructurePlacement town = town("town", 64);
-        for (int cell : new int[]{-3, 0, 2}) {
-            int[] start = start(town, cell, -cell);
-            Set<String> built = new LinkedHashSet<>();
-            IrisStructureComponent component = component(engine(town), town, 6);
-            Mantle<Matter> mantle = flagged(ReservedFlag.JIGSAW, built);
-            when(component.getEngineMantle().getMantle()).thenReturn(mantle);
-            for (int[] side : SIDES) {
-                assertTrue(component.awaits(start[0] + side[0] * 6, start[1] + side[1] * 6));
-                assertFalse(component.awaits(start[0] + side[0] * 7, start[1] + side[1] * 7));
-            }
-            assertTrue(component.awaits(start[0], start[1]));
-
-            built.add(start[0] + "," + start[1]);
-            for (int[] side : SIDES) {
-                assertFalse(component.awaits(start[0] + side[0] * 6, start[1] + side[1] * 6));
-            }
-        }
+    private static boolean isTouched(IrisStructureComponent component, int chunkX, int chunkZ) {
+        return component.lowestTouching(chunkX, chunkZ) != Integer.MAX_VALUE;
     }
 
-    @Test
-    public void onlyTheStructuresThatReachAChunkCountPastTheCommonRadius() {
-        IrisStructurePlacement town = town("town", 64);
-        IrisStructureComponent component = component(engine(town), town, 6);
-
-        assertEquals(6 * 16, component.getOutputRadius());
-        assertEquals(0, component.getCommonOutputRadius());
-    }
-
-    @SuppressWarnings("unchecked")
-    private static Mantle<Matter> flagged(MantleFlag flag, Set<String> chunks) {
-        Mantle<Matter> mantle = mock(Mantle.class);
-        when(mantle.hasLoadedFlag(anyInt(), anyInt(), eq(flag)))
-                .thenAnswer(call -> chunks.contains(call.getArgument(0) + "," + call.getArgument(1)));
-        return mantle;
+    private static boolean isTouched(StructureStartReach reach, int chunkX, int chunkZ) {
+        return reach.lowestTouching(chunkX, chunkZ) != Integer.MAX_VALUE;
     }
 
     private static StructureStartReach reach(Engine engine, IrisStructurePlacement placement, StructureStartReach.Footprints footprints) {
@@ -487,30 +509,6 @@ public class StructureStartReachTest {
             }
         }
         return false;
-    }
-
-    private static Set<String> both(int[] start, int aroundStart, int chunkX, int chunkZ, int aroundChunk) {
-        Set<String> chunks = square(start[0], start[1], aroundStart);
-        chunks.addAll(square(chunkX, chunkZ, aroundChunk));
-        return chunks;
-    }
-
-    private static Set<String> square(int chunkX, int chunkZ, int chunks) {
-        Set<String> square = new LinkedHashSet<>();
-        for (int x = chunkX - chunks; x <= chunkX + chunks; x++) {
-            for (int z = chunkZ - chunks; z <= chunkZ + chunks; z++) {
-                square.add(x + "," + z);
-            }
-        }
-        return square;
-    }
-
-    private static void assertCovers(Set<String> visited, int[] start, int chunks) {
-        for (int x = start[0] - chunks; x <= start[0] + chunks; x++) {
-            for (int z = start[1] - chunks; z <= start[1] + chunks; z++) {
-                assertTrue(x + "," + z, visited.contains(x + "," + z));
-            }
-        }
     }
 
     private static IrisStructurePlacement town(String key, int spacing) {
@@ -563,13 +561,17 @@ public class StructureStartReachTest {
 
     private static RecordingStructures component(Engine engine, Map<String, IrisStructure> structures,
                                                  Map<MantleFlag, MantleComponent> passes) {
+        return component(engine, structures::get, passes);
+    }
+
+    private static RecordingStructures component(Engine engine, Function<String, IrisStructure> structures,
+                                                 Map<MantleFlag, MantleComponent> passes) {
         EngineMantle engineMantle = mock(EngineMantle.class);
         when(engineMantle.getEngine()).thenReturn(engine);
         when(engineMantle.getRegisteredComponents()).thenReturn(passes);
         IrisData data = mock(IrisData.class);
         when(engineMantle.getData()).thenReturn(data);
-        structures.forEach((String key, IrisStructure structure) ->
-                when(data.load(eq(IrisStructure.class), eq(key), eq(false))).thenReturn(structure));
+        when(data.load(eq(IrisStructure.class), anyString(), eq(false))).thenAnswer(call -> structures.apply(call.getArgument(1)));
         return new RecordingStructures(engineMantle);
     }
 

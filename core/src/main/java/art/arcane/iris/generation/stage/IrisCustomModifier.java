@@ -14,6 +14,9 @@ import art.arcane.volmlib.util.mantle.runtime.MantleChunk;
 import art.arcane.volmlib.util.matter.Matter;
 
 public class IrisCustomModifier extends EngineAssignedModifier<NativeBlockState> {
+    /** Whole mantle sections, so no two tasks write into one. */
+    private static final int LAYERS_PER_TASK = 64;
+
     public IrisCustomModifier(Engine engine) {
         super(engine, "Custom");
     }
@@ -26,35 +29,18 @@ public class IrisCustomModifier extends EngineAssignedModifier<NativeBlockState>
             return;
         }
 
-        BurstExecutor burst = MultiBurst.burst.burst(output.getHeight());
+        int height = output.getHeight();
+        BurstExecutor burst = MultiBurst.burst.burst(Math.ceilDiv(height, LAYERS_PER_TASK));
         burst.setMulticore(multicore);
         // complete() must run before release() even when queueing throws — detached burst
         // tasks must never write into a released chunk, and a lost permit wedges close().
         try {
-            for (int y = 0; y < output.getHeight(); y++) {
-                int finalY = y;
+            for (int lowest = 0; lowest < height; lowest += LAYERS_PER_TASK) {
+                int first = lowest;
+                int last = Math.min(height, first + LAYERS_PER_TASK);
                 burst.queue(() -> {
-                    for (int rX = 0; rX < output.getWidth(); rX++) {
-                        for (int rZ = 0; rZ < output.getDepth(); rZ++) {
-                            NativeBlockState b = output.get(rX, finalY, rZ);
-                            if (b == null || !b.isCustom()) {
-                                continue;
-                            }
-                            try {
-                                String placementKey = b.deferredPlacementKey();
-                                NativeBlockState baseState = b.placementBaseState();
-                                if (placementKey == null || baseState == null) {
-                                    continue;
-                                }
-
-                                mc.getOrCreate(finalY >> 4)
-                                        .slice(Identifier.class)
-                                        .set(rX, finalY & 15, rZ, Identifier.fromString(placementKey));
-                                output.set(rX, finalY, rZ, baseState);
-                            } catch (Throwable e) {
-                                GenerationFailures.skipPlacement(e, "custom block", b.key(), x + rX, finalY, z + rZ, "none");
-                            }
-                        }
+                    for (int y = first; y < last; y++) {
+                        modifyLayer(x, y, z, output, mc);
                     }
                 });
             }
@@ -63,6 +49,31 @@ public class IrisCustomModifier extends EngineAssignedModifier<NativeBlockState>
                 burst.complete();
             } finally {
                 mc.release();
+            }
+        }
+    }
+
+    private static void modifyLayer(int x, int y, int z, Hunk<NativeBlockState> output, MantleChunk<Matter> mc) {
+        for (int rX = 0; rX < output.getWidth(); rX++) {
+            for (int rZ = 0; rZ < output.getDepth(); rZ++) {
+                NativeBlockState b = output.get(rX, y, rZ);
+                if (b == null || !b.isCustom()) {
+                    continue;
+                }
+                try {
+                    String placementKey = b.deferredPlacementKey();
+                    NativeBlockState baseState = b.placementBaseState();
+                    if (placementKey == null || baseState == null) {
+                        continue;
+                    }
+
+                    mc.getOrCreate(y >> 4)
+                            .slice(Identifier.class)
+                            .set(rX, y & 15, rZ, Identifier.fromString(placementKey));
+                    output.set(rX, y, rZ, baseState);
+                } catch (Throwable e) {
+                    GenerationFailures.skipPlacement(e, "custom block", b.key(), x + rX, y, z + rZ, "none");
+                }
             }
         }
     }

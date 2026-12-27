@@ -26,8 +26,8 @@ public class WaterCaveCorridorTest {
     private static final int CLEAR_ABOVE = LEVEL + 3;
 
     /** A straight passage along X at z = 8, one station every 4 blocks. */
-    private static WaterCave passage(long id, int fromX, int stations, float roughness, int... levels) {
-        return cave(id, roughness, straight(fromX, 8f, stations, levels));
+    private static WaterCave passage(long id, int fromX, int stations, float roughness, int level) {
+        return cave(id, roughness, straight(fromX, 8f, stations, level));
     }
 
     private final Map<List<WaterCave>, Map<Long, WaterCaveCorridor>> corridors = new IdentityHashMap<>();
@@ -104,31 +104,16 @@ public class WaterCaveCorridorTest {
     }
 
     @Test
-    public void fallKeepsRockUpToItsUpperLevel() {
-        int lower = LEVEL - 12;
-        // The water drops at x = 8, between the stations at 4 and 8.
-        List<WaterCave> caves = List.of(passage(1L, -12, 16, 0f, LEVEL, LEVEL, LEVEL, LEVEL, LEVEL, lower));
-        for (int y = lower + 3; y <= LEVEL + 1; y++) {
-            for (int x = 8; x <= 12; x++) {
-                assertEquals("beside the fall at " + x + ", " + y, 0D, at(caves, x, y, 8 + 9), 0D);
-            }
-        }
-        assertEquals("over the lower water", 1D, at(caves, 40, lower + 3, 8), 0D);
-        assertEquals(0D, at(caves, 40, lower + 1, 8), 0D);
-        assertEquals("over the upper water", 1D, at(caves, 0, CLEAR_ABOVE, 8), 0D);
-    }
-
-    @Test
     public void neighbouringChunksContinueOneAnother() {
         WaterCave.Arm along = straight(-30, 14.3f, 20, LEVEL);
         WaterCave.Arm across = new WaterCave.Arm(0, new float[]{3.2f, 14.9f, 25.1f}, new float[]{-6.4f, 9.7f, 33.6f},
-                new int[]{LEVEL, LEVEL, LEVEL - 9}, new float[]{LEVEL, LEVEL + 1.5f, LEVEL - 9}, new float[]{4f, 9f, 3.5f},
+                new float[]{LEVEL, LEVEL + 1.5f, LEVEL}, new float[]{4f, 9f, 3.5f},
                 new float[]{5f, 9f, 4f}, new float[]{4f, 8f, 3f});
         List<WaterCave> caves = List.of(cave(7L, 0.6f, along, across));
         // Openness changes by at most 1.5 / 8 per block of distance, a little more where the walls widen. A seam would be a larger step.
         double steepest = 1.4D * 1.5D / 8D;
         for (int z = -40; z < 56; z++) {
-            for (int y = 30; y <= LEVEL - 9; y++) {
+            for (int y = 30; y <= LEVEL; y++) {
                 for (int border = -16; border <= 32; border += 16) {
                     assertEquals(at(caves, border - 1, y, z), at(caves, border, y, z), steepest);
                     assertEquals(at(caves, z, y, border - 1), at(caves, z, y, border), steepest);
@@ -139,7 +124,7 @@ public class WaterCaveCorridorTest {
 
     @Test
     public void everyChunkInReachSeesTheCave() {
-        WaterCave cave = cave(7L, 0.6f, straight(3, 14.3f, 5, LEVEL, LEVEL, LEVEL, LEVEL - 9));
+        WaterCave cave = cave(7L, 0.6f, straight(3, 14.3f, 5, LEVEL));
         int[] bounds = cave.bounds();
         int reach = WaterCaveCorridor.REACH;
         for (int chunkX = -4; chunkX <= 5; chunkX++) {
@@ -155,7 +140,7 @@ public class WaterCaveCorridorTest {
     public void orderOfTheCavesDoesNotMatter() {
         List<WaterCave> caves = new ArrayList<>(List.of(
                 passage(1L, -40, 24, 0.3f, LEVEL),
-                cave(2L, 0.8f, straight(-20, 20f, 16, LEVEL + 6, LEVEL + 6, LEVEL + 1), straight(-8, 1f, 8, LEVEL - 14)),
+                cave(2L, 0.8f, straight(-20, 20f, 16, LEVEL + 6), straight(-8, 1f, 8, LEVEL + 6)),
                 cave(3L, 0f, straight(-60, 5f, 30, LEVEL - 20))));
         float[] expected = field(caves);
         Random random = new Random(11L);
@@ -178,8 +163,8 @@ public class WaterCaveCorridorTest {
 
     /** A cave whose water is far away and whose dry tunnel runs along z = 8. */
     private static WaterCave tunnelled(WaterCave.Tunnel tunnel) {
-        return new WaterCave(1L, WaterCave.Kind.SINKING_RIVER, 5L, "river", "", 0.5f, List.of(straight(200, 8f, 6, LEVEL)),
-                List.of(new WaterCave.Hole(8f, 8f, 3f, 90)), tunnel, new long[0]);
+        return new WaterCave(1L, LEVEL, "", 0.5f, List.of(straight(200, 8f, 6, LEVEL)), List.of(new WaterCave.Hole(8f, 8f, 3f, 90)), tunnel,
+                new long[0]);
     }
 
     @Test

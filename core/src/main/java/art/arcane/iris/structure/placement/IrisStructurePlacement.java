@@ -52,7 +52,7 @@ public class IrisStructurePlacement {
     @Description("A name for this placement. Set it when several placements use the same structure and settings. Iris structures in different regions and biomes may share one, with the same spacing and salt: they then share one grid across borders, and a biome's placement replaces the one of its region, which replaces the one of the dimension. When empty, Iris derives the name from the settings, so reordering the list does not move structures.")
     private String placementId = "";
 
-    @Description("Controls native replacement for this placement. REPLACE_SOURCE suppresses each selected Iris structure's vanillaSource or registered native source, and is honored only for dimension-level placements. NONE leaves native generation untouched.")
+    @Description("Controls native replacement for this placement. REPLACE_SOURCE suppresses the structures in each selected Iris structure's standsInFor or the registered native source, and is honored only for dimension-level placements. NONE leaves native generation untouched.")
     private NativeStructureSuppression nativeSuppression = NativeStructureSuppression.NONE;
 
     @Description("How start positions are scattered.")

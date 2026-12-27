@@ -39,6 +39,7 @@ public final class BukkitGeneratorContext extends BukkitGenerationPolicy impleme
     private final Options options;
     private final BukkitChunkGenerator generator;
     private final BukkitStructureStagePolicy structures;
+    private final BukkitStructureStagePolicy replacedStructures;
     private final IrisStructurePolicy injection;
 
     public BukkitGeneratorContext(Options options) {
@@ -46,6 +47,7 @@ public final class BukkitGeneratorContext extends BukkitGenerationPolicy impleme
         this.options = options;
         this.generator = options.world().getGenerator() instanceof BukkitChunkGenerator generator ? generator : null;
         this.structures = new BukkitStructureStagePolicy(options.engine());
+        this.replacedStructures = new BukkitReplacedStructurePolicy(options.engine());
         this.injection = new IrisStructurePolicy(options.engine());
     }
 
@@ -80,6 +82,9 @@ public final class BukkitGeneratorContext extends BukkitGenerationPolicy impleme
 
     @Override
     public BukkitStructureStagePolicy structures() { return structures; }
+
+    @Override
+    public BukkitStructureStagePolicy replacedStructures() { return replacedStructures; }
 
     @Override
     public BukkitStructureStagePolicy structureCache() { return structures; }

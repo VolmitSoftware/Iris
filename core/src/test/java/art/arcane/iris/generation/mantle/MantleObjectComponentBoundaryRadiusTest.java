@@ -21,6 +21,7 @@ import art.arcane.iris.generation.decoration.IrisProceduralObjects;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.generation.decoration.IrisVacuumSettings;
 import art.arcane.iris.generation.noise.NoiseStyle;
+import art.arcane.iris.generation.procedural.PooledVariant;
 import art.arcane.iris.structure.object.ObjectPlaceMode;
 import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.spi.IrisPlatforms;
@@ -39,18 +40,20 @@ import org.junit.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.IntPredicate;
 import java.util.stream.IntStream;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.assertFalse;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
@@ -187,20 +190,17 @@ public class MantleObjectComponentBoundaryRadiusTest {
     }
 
     @Test
-    public void eagerInputRadiusCoversEverySourceChunkPlusOneChunkOfFootprint() {
-        assertEquals(129, MantleObjectComponent.calculateEagerInputRadius(103, false));
-        assertEquals(65, MantleObjectComponent.calculateEagerInputRadius(33, false));
-        assertEquals(113, MantleObjectComponent.calculateEagerInputRadius(33, true));
-        assertEquals(27, MantleObjectComponent.calculateEagerInputRadius(10, false));
-        assertEquals(1, MantleObjectComponent.calculateEagerInputRadius(0, false));
-        for (int radius = 0; radius < 300; radius++) {
-            for (boolean collisions : new boolean[]{false, true}) {
-                assertTrue(MantleObjectComponent.calculateEagerInputRadius(radius, collisions)
-                        <= MantleObjectComponent.calculateInputRadius(radius, radius, collisions));
-            }
+    public void terrainIsMadeAheadForTheNearestSourcesAndTheirFootprint() {
+        IrisData data = mock(IrisData.class);
+        IrisObjectPlacement placement = new IrisObjectPlacement().setPlace(new KList<>(RECIPE)).setRotation(IrisObjectRotation.of(0, 0, 0));
+        Map<Integer, Integer> eagerByWidth = new TreeMap<>(Map.of(1, 1, 21, 27, 33, 33, 131, 33));
+        for (Map.Entry<Integer, Integer> eager : eagerByWidth.entrySet()) {
+            List<PooledVariant> variants = List.of(TestVariants.of(eager.getKey(), 9, eager.getKey()));
+            when(data.pooledVariants(RECIPE)).thenReturn(variants);
+            MantleObjectComponent component = scattering(data, placement);
+            assertEquals("width " + eager.getKey(), eager.getValue().intValue(), component.getEagerInputRadius(component.getInputRadius()));
         }
-        assertEquals(Integer.MAX_VALUE,
-                MantleObjectComponent.calculateEagerInputRadius(Integer.MAX_VALUE, true));
+        assertEquals("no more than is read at all", 20, scattering(data, placement).getEagerInputRadius(20));
     }
 
     @Test
@@ -210,7 +210,8 @@ public class MantleObjectComponentBoundaryRadiusTest {
                 .setRotation(IrisObjectRotation.of(90, 0, 0))
                 .setTranslate(new IrisObjectTranslate().setX(3).setY(4));
         IrisData data = mock(IrisData.class);
-        when(data.objectVariants(RECIPE)).thenReturn(List.of(new IrisObject(5, 48, 7)));
+        List<PooledVariant> variants = List.of(TestVariants.of(5, 48, 7));
+        when(data.pooledVariants(RECIPE)).thenReturn(variants);
 
         assertEquals(27, scattering(data, placement).getRadius());
     }
@@ -220,10 +221,12 @@ public class MantleObjectComponentBoundaryRadiusTest {
         IrisObjectPlacement placement = new IrisObjectPlacement().setPlace(new KList<>(RECIPE))
                 .setRotation(IrisObjectRotation.of(0, 0, 0)).setHeadroom(new IrisHeadroom(8, 40));
         IrisData data = mock(IrisData.class);
-        when(data.objectVariants(RECIPE)).thenReturn(List.of(new IrisObject(9, 9, 9)));
+        List<PooledVariant> variants = List.of(TestVariants.of(9, 9, 9));
+        List<PooledVariant> rooms = IntStream.rangeClosed(0, 256).mapToObj(height -> TestVariants.of(height, height, height)).toList();
+        when(data.pooledVariants(RECIPE)).thenReturn(variants);
         when(data.roomVariants(eq(RECIPE), any())).thenAnswer(call -> {
             IntPredicate allowed = call.getArgument(1);
-            return IntStream.rangeClosed(1, 256).filter(allowed).mapToObj(height -> new IrisObject(height, height, height)).toList();
+            return IntStream.rangeClosed(1, 256).filter(allowed).mapToObj(rooms::get).toList();
         });
 
         assertEquals("on the surface", 4, scattering(data, placement).getRadius());
@@ -236,8 +239,10 @@ public class MantleObjectComponentBoundaryRadiusTest {
         IrisObjectPlacement broken = new IrisObjectPlacement().setPlace(new KList<>("procedural/broken"));
         IrisObjectPlacement sound = new IrisObjectPlacement().setPlace(new KList<>(RECIPE)).setRotation(IrisObjectRotation.of(0, 0, 0));
         IrisData data = mock(IrisData.class);
-        when(data.objectVariants("procedural/broken")).thenThrow(new IllegalArgumentException("Stem radius too large"));
-        when(data.objectVariants(RECIPE)).thenReturn(List.of(new IrisObject(9, 9, 9)));
+        List<PooledVariant> wrong = List.of(TestVariants.broken());
+        List<PooledVariant> variants = List.of(TestVariants.of(9, 9, 9));
+        when(data.pooledVariants("procedural/broken")).thenReturn(wrong);
+        when(data.pooledVariants(RECIPE)).thenReturn(variants);
 
         assertEquals(4, scattering(data, broken, sound).getRadius());
     }
@@ -355,11 +360,16 @@ public class MantleObjectComponentBoundaryRadiusTest {
             directOrigins.incrementAndGet();
             return null;
         }).when(component).generateOrigin(any(), anyInt(), anyInt(), any());
+        doReturn(32).when(component).reachOf(anyInt(), anyInt(), any());
+        IrisComplex complex = mock(IrisComplex.class);
+        when(complex.allowsNewGenerationChunk(anyInt(), anyInt())).thenReturn(true);
+        ChunkContext context = mock(ChunkContext.class);
+        when(context.getComplex()).thenReturn(complex);
 
-        component.generateLayer(directWriter, 0, 0, mock(ChunkContext.class));
+        component.generateLayer(directWriter, 0, 0, context);
 
         assertEquals(25, directOrigins.get());
-        component.generateLayer(directWriter, 0, 0, mock(ChunkContext.class));
+        component.generateLayer(directWriter, 0, 0, context);
         assertEquals(25, directOrigins.get());
 
         List<String> generatedChunks = new ArrayList<>();

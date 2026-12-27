@@ -9,9 +9,6 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 
-import java.util.ArrayList;
-import java.util.List;
-
 @Accessors(chain = true)
 @NoArgsConstructor
 @Description("Water for this dimension: rivers and streams that follow the drainage of the terrain, ponds and lakes at every height, and underground water.")
@@ -74,20 +71,9 @@ public class IrisHydrology {
     @Description("Saves finished water plans with the world, so they are not planned again after a restart.")
     private boolean persist = true;
 
-    /** Biomes that paint the grottos and the caves of sinking rivers. */
-    public List<String> waterCaveBiomes() {
-        List<String> biomes = new ArrayList<>(2);
-        if (!enabled || underground == null) {
-            return biomes;
-        }
-        IrisGrottos grottos = underground.getGrottos();
-        if (grottos != null && grottos.isEnabled() && !grottos.getBiome().isBlank()) {
-            biomes.add(grottos.getBiome());
-        }
-        IrisSinkingRivers sinking = underground.getSinkingRivers();
-        if (sinking != null && sinking.isEnabled() && !sinking.getBiome().isBlank()) {
-            biomes.add(sinking.getBiome());
-        }
-        return biomes;
+    /** Key of the biome that paints the grottos, or empty where they take the biomes around them. */
+    public String grottoBiome() {
+        IrisGrottos grottos = enabled && underground != null ? underground.getGrottos() : null;
+        return grottos != null && grottos.isEnabled() ? grottos.getBiome() : "";
     }
 }

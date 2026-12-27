@@ -41,6 +41,7 @@ import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.chunk.PalettedContainerRO;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
@@ -178,7 +179,7 @@ public class ModdedPlacementContainmentTest {
         when(level.getHeight()).thenReturn(384);
         when(level.getBiome(any())).thenReturn(biomeHolder);
         when(level.getBiomeManager()).thenReturn(new BiomeManager((x, y, z) -> biomeHolder, 7L));
-        when(level.getChunk(anyInt(), anyInt())).thenReturn(chunk);
+        when(level.getChunk(anyInt(), anyInt(), any(ChunkStatus.class))).thenReturn(chunk);
         when(chunk.getPos()).thenReturn(new ChunkPos(0, 0));
         when(chunk.getSections()).thenReturn(new LevelChunkSection[]{section});
         when(section.getBiomes()).thenReturn(biomes);

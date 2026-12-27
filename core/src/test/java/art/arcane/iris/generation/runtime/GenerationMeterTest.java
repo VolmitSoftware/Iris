@@ -65,6 +65,25 @@ public final class GenerationMeterTest {
     }
 
     @Test
+    public void sharesNameTheLargestKindOfWorkFirst() {
+        assertEquals("", meter.take().shares());
+        try (GenerationMeter.Section water = meter.open(GenerationMeter.Stage.WATER, 0, 0)) {
+            clock.addAndGet(30L);
+        }
+        try (GenerationMeter.Section plans = meter.openShared(GenerationMeter.Stage.WATER_PLANS, "a region")) {
+            clock.addAndGet(20L);
+        }
+        try (GenerationMeter.Section caves = meter.open(GenerationMeter.Stage.CAVES, 0, 0)) {
+            clock.addAndGet(40L);
+        }
+        try (GenerationMeter.Section loading = meter.openShared(GenerationMeter.Stage.LOADING, "")) {
+            clock.addAndGet(10L);
+        }
+
+        assertEquals("Water 50%, Caves 40%, Loading 10%", meter.take().shares());
+    }
+
+    @Test
     public void aPartOutsideOfAStageIsNotCounted() {
         assertNull(meter.openPart(GenerationMeter.Stage.OBJECTS, "trees/oak"));
         assertTrue(meter.take().parts().isEmpty());
@@ -103,7 +122,7 @@ public final class GenerationMeterTest {
     @Test
     public void aPlanCountsForItsOwnChunkAndRemembersItsReach() {
         for (int reach : new int[]{4, 9}) {
-            try (GenerationMeter.Section plan = meter.openPlan(7, 8, reach)) {
+            try (GenerationMeter.Section plan = meter.openPlan(GenerationMeter.Stage.STRUCTURE_PLANS, 7, 8, reach)) {
                 clock.addAndGet(30L);
             }
         }
@@ -111,7 +130,7 @@ public final class GenerationMeterTest {
         GenerationMeter.Reading reading = meter.take();
 
         assertEquals(60L, reading.nanos(7, 8, GenerationMeter.Stage.STRUCTURE_PLANS));
-        assertEquals(Map.of(new GenerationMeter.Chunk(7, 8), 9), reading.plans());
+        assertEquals(Map.of(new GenerationMeter.Plan(GenerationMeter.Stage.STRUCTURE_PLANS, new GenerationMeter.Chunk(7, 8)), 9), reading.plans());
     }
 
     @Test

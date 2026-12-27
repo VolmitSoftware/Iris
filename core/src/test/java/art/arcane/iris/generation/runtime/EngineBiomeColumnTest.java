@@ -20,6 +20,7 @@ import art.arcane.volmlib.util.mantle.runtime.MantleDataAdapter;
 import art.arcane.volmlib.util.math.Position2;
 import art.arcane.volmlib.util.matter.Matter;
 import art.arcane.volmlib.util.matter.MatterCavern;
+import art.arcane.volmlib.util.matter.MatterSlice;
 import art.arcane.volmlib.util.stream.ProceduralStream;
 import art.arcane.volmlib.util.stream.interpolation.Interpolated;
 import org.junit.BeforeClass;
@@ -42,7 +43,7 @@ import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.withSettings;
 
 public class EngineBiomeColumnTest {
-    private static final int SAMPLES = 96;
+    private static final int HEIGHT = 384;
     private static MantleDataAdapter<Matter> chunkAdapter;
     private static final EnginePlatformHooks PLATFORM_HOOKS = new EnginePlatformHooks() {};
 
@@ -64,12 +65,15 @@ public class EngineBiomeColumnTest {
             for (int column = 0; column < 24; column++) {
                 int x = random.nextInt(4096) - 2048;
                 int z = random.nextInt(4096) - 2048;
-                IrisBiome[] biomes = new IrisBiome[SAMPLES];
-                IrisRegion[] regions = new IrisRegion[SAMPLES];
-                engine.getBiomeOrMantleColumn(x, z, 4, SubterrainChunkCells.of(engine, x >> 4, z >> 4), biomes, regions);
-                for (int index = 0; index < SAMPLES; index++) {
-                    assertSame(engine.getBiomeOrMantle(x, index * 4, z), biomes[index]);
-                    assertSame(engine.getRegion(x, index * 4, z), regions[index]);
+                int step = column % 2 == 0 ? 4 : 1;
+                IrisBiome[] biomes = new IrisBiome[HEIGHT / step];
+                IrisRegion[] regions = new IrisRegion[HEIGHT / step];
+                SubterrainChunkCells rooms = column % 3 == 0 ? SubterrainChunkCells.of(engine, x >> 4, z >> 4)
+                        : SubterrainChunkCells.planned(engine, null, x >> 4, z >> 4, -64);
+                engine.getBiomeOrMantleColumn(x, z, step, rooms, biomes, regions);
+                for (int index = 0; index < biomes.length; index++) {
+                    assertSame(x + "," + index * step + "," + z, engine.getBiomeOrMantle(x, index * step, z), biomes[index]);
+                    assertSame(engine.getRegion(x, index * step, z), regions[index]);
                 }
             }
         }
@@ -164,10 +168,15 @@ public class EngineBiomeColumnTest {
         }
 
         @Override
-        public <T> T get(int x, int y, int z, Class<T> type) {
-            return type == MatterCavern.class
-                    ? type.cast(cavern(salt, coordinates.getX() * 16 + x, y, coordinates.getZ() * 16 + z))
-                    : null;
+        public Matter get(int section) {
+            if (withoutCaverns(salt, section)) {
+                return null;
+            }
+            MatterSlice<?> caverns = (MatterSlice<?>) Proxy.newProxyInstance(MatterSlice.class.getClassLoader(), new Class<?>[]{MatterSlice.class},
+                    (proxy, method, arguments) -> cavern(salt, coordinates.getX() * 16 + (int) arguments[0], section * 16 + (int) arguments[1],
+                            coordinates.getZ() * 16 + (int) arguments[2]));
+            return (Matter) Proxy.newProxyInstance(Matter.class.getClassLoader(), new Class<?>[]{Matter.class},
+                    (proxy, method, arguments) -> arguments[0] == MatterCavern.class ? caverns : null);
         }
     }
 
@@ -176,8 +185,12 @@ public class EngineBiomeColumnTest {
                 : Terrain3DColumn.fromOccupancy(200D, 384, (int y) -> pick(salt, x * 31 + (y >> 3), z, 5, 4) != 0);
     }
 
+    private static boolean withoutCaverns(long salt, int section) {
+        return pick(salt, section, 0, 9, 2) == 0;
+    }
+
     private static MatterCavern cavern(long salt, int x, int y, int z) {
-        return switch (pick(salt, x * 17 + y, z, 6, 12)) {
+        return withoutCaverns(salt, y >> 4) ? null : switch (pick(salt, x * 17 + y, z, 6, 12)) {
             case 0 -> new MatterCavern(true, "iris:custom_cave", (byte) 0);
             case 1 -> new MatterCavern(true, "iris:missing_cave", (byte) 1);
             case 2 -> new MatterCavern(true, "", (byte) 0);

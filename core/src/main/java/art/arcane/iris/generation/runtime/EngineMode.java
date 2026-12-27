@@ -39,6 +39,7 @@ import art.arcane.volmlib.util.matter.Matter;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 
@@ -136,67 +137,22 @@ public interface EngineMode extends Staged {
     }
 
     /**
-     * Runs {@code parallel} on the burst pool while {@code inline} runs on the calling thread, then
-     * waits for all of them, running the parallel stages here if no worker has picked them up. Matter generation is the inline stage: on the calling thread its
-     * mantle window fans out across the pool, and biome and terrain overlap with it instead of
-     * following it. Without multicore every stage simply runs here, parallel stages first.
+     * Runs {@code first} on the calling thread, where its mantle window fans out across the pool, while free workers take
+     * the {@code others}. Without multicore every stage simply runs here, the others before it.
      */
-    default EngineStage burstAround(EngineStage inline, EngineStage... parallel) {
-        EngineStage fanOut = burst(parallel);
+    default EngineStage burstAround(EngineStage first, EngineStage... others) {
+        List<EngineStage> together = new ArrayList<>(others.length + 1);
+        together.add(first);
+        together.addAll(List.of(others));
+        EngineStage spread = burst(together.toArray(new EngineStage[0]));
+        EngineStage alone = burst(others);
         return (x, z, blocks, biomes, multicore, ctx) -> {
-            if (!multicore) {
-                fanOut.generate(x, z, blocks, biomes, false, ctx);
-                inline.generate(x, z, blocks, biomes, false, ctx);
+            if (multicore) {
+                spread.generate(x, z, blocks, biomes, true, ctx);
                 return;
             }
-            if (burst().ownsCurrentThread()) {
-                // A pool worker that queued the parallel stages and then waited on them could wait on work no free
-                // worker is left to run, since the pool does not grow past its parallelism.
-                fanOut.generate(x, z, blocks, biomes, true, ctx);
-                inline.generate(x, z, blocks, biomes, true, ctx);
-                return;
-            }
-            IrisEngine generationEngine = getEngine() instanceof IrisEngine irisEngine ? irisEngine : null;
-            IrisEngine.GenerationRuntimeBinding generationRuntime = generationEngine == null
-                    ? null
-                    : generationEngine.captureGenerationRuntimeBinding();
-            MultiBurst.Claim background = burst().claim(() -> {
-                try (IrisEngine.GenerationRuntimeScope runtimeScope = generationEngine == null
-                        ? null
-                        : generationEngine.openGenerationRuntimeScope(generationRuntime)) {
-                    fanOut.generate(x, z, blocks, biomes, true, ctx);
-                }
-            });
-            Throwable inlineFailure = null;
-            try {
-                inline.generate(x, z, blocks, biomes, true, ctx);
-            } catch (Throwable t) {
-                inlineFailure = t;
-            }
-            try {
-                background.join();
-            } catch (java.util.concurrent.CompletionException e) {
-                if (inlineFailure == null) {
-                    Throwable cause = e.getCause() == null ? e : e.getCause();
-                    if (cause instanceof Error error) {
-                        throw error;
-                    }
-                    if (cause instanceof RuntimeException runtimeException) {
-                        throw runtimeException;
-                    }
-                    throw new IllegalStateException("Burst stage failure during chunk generation", cause);
-                }
-                inlineFailure.addSuppressed(e);
-            }
-            if (inlineFailure != null) {
-                if (inlineFailure instanceof Error error) {
-                    throw error;
-                }
-                if (inlineFailure instanceof RuntimeException runtimeException) {
-                    throw runtimeException;
-                }
-                throw new IllegalStateException("Inline stage failure during chunk generation", inlineFailure);
-            }
+            alone.generate(x, z, blocks, biomes, false, ctx);
+            first.generate(x, z, blocks, biomes, false, ctx);
         };
     }
 

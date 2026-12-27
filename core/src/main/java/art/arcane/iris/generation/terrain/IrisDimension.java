@@ -652,7 +652,7 @@ public class IrisDimension extends IrisRegistrant implements CaveHost {
         addReachableBiomeKeys(pending, ShoreBiomeLineages.placed(this, regions, g));
         addReachableBiomeKeys(pending, getImageMapBiomeKeys(g));
         if (getHydrology() != null) {
-            addReachableBiomeKeys(pending, getHydrology().waterCaveBiomes());
+            addReachableBiomeKey(pending, getHydrology().grottoBiome());
         }
 
         KList<IrisDimensionCarvingEntry> carvingEntries = getCarving();
@@ -675,7 +675,13 @@ public class IrisDimension extends IrisRegistrant implements CaveHost {
 
         Set<String> visited = new HashSet<>();
         Map<String, IrisDimensionCarvingEntry> carvingEntryIndex = getCarvingEntryIndex();
+        int readAhead = 0;
         while (!pending.isEmpty()) {
+            if (readAhead == 0) {
+                data.getBiomeLoader().loadTogether(pending);
+                readAhead = pending.size();
+            }
+            readAhead--;
             String biomeKey = pending.removeFirst();
             if (!visited.add(biomeKey)) {
                 continue;
@@ -739,11 +745,10 @@ public class IrisDimension extends IrisRegistrant implements CaveHost {
             }
         }
         if (getHydrology() != null) {
-            for (String key : getHydrology().waterCaveBiomes()) {
-                IrisBiome biome = data.getBiomeLoader().load(key);
-                if (biome != null) {
-                    biomes.putIfAbsent(biome.getLoadKey(), biome);
-                }
+            String key = getHydrology().grottoBiome();
+            IrisBiome biome = key.isBlank() ? null : data.getBiomeLoader().load(key);
+            if (biome != null) {
+                biomes.putIfAbsent(biome.getLoadKey(), biome);
             }
         }
         return new KList<>(biomes.values());

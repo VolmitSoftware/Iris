@@ -41,7 +41,7 @@ import it.unimi.dsi.fastutil.ints.IntArrayList;
 public class IrisPerfectionModifier extends EngineAssignedModifier<NativeBlockState> {
     private static final int SOLID = 1;
     private static final int SPIKE = 2;
-    private static final int SLICE_TASKS = 16;
+    private static final int SLICE_TASKS = 4;
     private static final List<String> SIDES = List.of("north", "east", "south", "west");
     private static final BoundBlockState AIR = BoundBlockState.of("AIR");
     private static final BoundBlockState WATER = BoundBlockState.of("WATER");
@@ -252,18 +252,21 @@ public class IrisPerfectionModifier extends EngineAssignedModifier<NativeBlockSt
     private void hideOres(Hunk<NativeBlockState> output, boolean multicore) {
         BurstExecutor burst = burst().burst(multicore);
         int height = output.getHeight();
-        for (int i = 0; i < 16; i++) {
-            int finalI = i;
+        int slicesPerTask = 16 / SLICE_TASKS;
+        for (int firstSlice = 0; firstSlice < 16; firstSlice += slicesPerTask) {
+            int first = firstSlice;
             burst.queue(() -> {
-                for (int j = 0; j < 16; j++) {
-                    for (int k = height - 1; k >= 0; k--) {
-                        NativeBlockState block = output.get(finalI, k, j);
-                        if (block == null) {
-                            continue;
-                        }
-                        BoundBlockState base = ORE_BASES.get(baseKey(block));
-                        if (base != null) {
-                            output.set(finalI, k, j, base.get());
+                for (int i = first; i < first + slicesPerTask; i++) {
+                    for (int j = 0; j < 16; j++) {
+                        for (int k = height - 1; k >= 0; k--) {
+                            NativeBlockState block = output.get(i, k, j);
+                            if (block == null) {
+                                continue;
+                            }
+                            BoundBlockState base = ORE_BASES.get(baseKey(block));
+                            if (base != null) {
+                                output.set(i, k, j, base.get());
+                            }
                         }
                     }
                 }

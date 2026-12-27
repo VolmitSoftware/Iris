@@ -138,7 +138,7 @@ final class LayoutStructures {
         int below = 0;
         int above = 0;
         for (long seed = 1; seed <= ATTEMPTS && templates.size() < SITES; seed++) {
-            LayoutSite planned = LayoutPlacer.sample(context.data(), structure, terrain, RADIUS, seed).site();
+            LayoutSite planned = LayoutPlacer.sample(context.data(), structure, terrain, underground, RADIUS, seed).site();
             LayoutCanvas.Site site = planned == null ? null : build(structure, planned, terrain, underground, seed, lost);
             if (site == null || site.reach() > MAX_REACH) {
                 continue;

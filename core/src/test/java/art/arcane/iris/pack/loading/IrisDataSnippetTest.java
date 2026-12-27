@@ -22,6 +22,7 @@ import java.util.List;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertNull;
 import static org.mockito.Mockito.mock;
 
@@ -147,6 +148,43 @@ public class IrisDataSnippetTest {
         write("snippet/rate/many.json", "[{\"amount\":1},{\"amount\":2}]");
 
         assertNull(rateOf("\"snippet/many\""));
+    }
+
+    @Test
+    public void aSnippetIsReadOnceUntilThePackIsLoadedAgain() throws IOException {
+        write("snippet/rate/slow.json", "{\"amount\":3}");
+        IrisRate first = rateOf("\"snippet/slow\"");
+        write("snippet/rate/slow.json", "{\"amount\":4}");
+
+        IrisRate second = rateOf("\"snippet/rate/slow\"");
+
+        assertEquals(3, first.getAmount());
+        assertEquals(3, second.getAmount());
+        assertNotSame(first, second);
+        data().dump();
+        assertEquals(4, rateOf("\"snippet/slow\"").getAmount());
+        write("snippet/rate/slow.json", "{\"amount\":5}");
+        data().clearLists();
+        assertEquals(5, rateOf("\"snippet/slow\"").getAmount());
+    }
+
+    @Test
+    public void aSnippetThatAppearsIsFoundOnceThePackIsLoadedAgain() throws IOException {
+        write("snippet/rate/other.json", "{\"amount\":1}");
+        assertNull(rateOf("\"snippet/late\""));
+        write("snippet/rate/late.json", "{\"amount\":2}");
+
+        data().clearLists();
+
+        assertEquals(2, rateOf("\"snippet/late\"").getAmount());
+    }
+
+    @Test
+    public void aLongSnippetIsReadLikeAnyOther() throws IOException {
+        write("snippet/rate/long.json", "{\"amount\":6" + " ".repeat(40_000) + "}");
+
+        assertEquals(6, rateOf("\"snippet/long\"").getAmount());
+        assertEquals(6, rateOf("\"snippet/long\"").getAmount());
     }
 
     @Test

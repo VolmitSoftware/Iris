@@ -65,9 +65,9 @@ public class ContourProfileTest {
         ContourProfile.Site site = site(tier(IrisBedShape.SHALLOW, STILL, BARS), 1D);
         ContourProfile.Land land = new ContourProfile.Land(HEAD + 8D, 0.1D, HEAD + 8D);
         double width = profile.barWidth(site);
-        double middle = profile.bank(site, width / 2D, land, 0D, REACH);
-        assertTrue("no rise from the water", middle > profile.bank(site, 0D, land, 0D, REACH) + 0.5D);
-        assertTrue("no dip behind the bar", middle > profile.bank(site, width, land, 0D, REACH));
+        double middle = bank(site, width / 2D, land, 0D, REACH);
+        assertTrue("no rise from the water", middle > bank(site, 0D, land, 0D, REACH) + 0.5D);
+        assertTrue("no dip behind the bar", middle > bank(site, width, land, 0D, REACH));
     }
 
     @Test
@@ -76,8 +76,8 @@ public class ContourProfileTest {
         ContourProfile.Land land = new ContourProfile.Land(HEAD + 12D, 0.2D, HEAD + 12D);
         int steps = 0;
         for (int x = 0; x < 1000; x++) {
-            steps += Math.round(profile.bank(site(tier, 0D, x), 1D, land, 0D, REACH)) > HEAD ? 1 : 0;
-            assertTrue("outer bank slides into the water at " + x, Math.round(profile.bank(site(tier, -1D, x), 1D, land, 0D, REACH)) > HEAD);
+            steps += Math.round(bank(site(tier, 0D, x), 1D, land, 0D, REACH)) > HEAD ? 1 : 0;
+            assertTrue("outer bank slides into the water at " + x, Math.round(bank(site(tier, -1D, x), 1D, land, 0D, REACH)) > HEAD);
         }
         assertTrue("steps along " + steps + " of 1000 blocks", steps > 200 && steps < 800);
     }
@@ -95,7 +95,7 @@ public class ContourProfileTest {
         ContourProfile.Land land = new ContourProfile.Land(HEAD + 12D, 0.3D, HEAD + 12D);
         double previous = HEAD;
         for (double gap = 0D; gap <= REACH; gap += 0.5D) {
-            double ground = profile.bank(site, gap, land, 0D, REACH);
+            double ground = bank(site, gap, land, 0D, REACH);
             assertTrue("dips at " + gap, ground >= previous - EXACT);
             assertTrue("above the natural ground at " + gap, ground <= land.exact() + EXACT);
             previous = ground;
@@ -107,8 +107,8 @@ public class ContourProfileTest {
     public void outerBankIsSteeperThanTheInnerBank() {
         HydrologyTier tier = contoured(IrisBedShape.SHALLOW);
         ContourProfile.Land land = new ContourProfile.Land(HEAD + 12D, 0.4D, HEAD + 12D);
-        double inner = profile.bank(site(tier, 1D), 4D, land, 0D, REACH);
-        double outer = profile.bank(site(tier, -1D), 4D, land, 0D, REACH);
+        double inner = bank(site(tier, 1D), 4D, land, 0D, REACH);
+        double outer = bank(site(tier, -1D), 4D, land, 0D, REACH);
         assertTrue("inner " + inner + " outer " + outer, outer > inner + 1D);
     }
 
@@ -173,6 +173,10 @@ public class ContourProfileTest {
         assertEquals(1, profile.bedCut(shallow, depth, 1D, 0, 0));
         assertEquals(Math.round(depth), profile.bedCut(shallow, depth, 0D, 0, 0));
         assertTrue(profile.bedCut(bowl, 8D, 0.75D, 0, 0) > profile.bedCut(shallow, 8D, 0.75D, 0, 0));
+    }
+
+    private double bank(ContourProfile.Site site, double gap, ContourProfile.Land land, double floodplain, double reach) {
+        return profile.bank(site, gap, land, profile.valley(site, gap, land, floodplain), reach);
     }
 
     private static ContourProfile.Site site(HydrologyTier tier, double inside) {

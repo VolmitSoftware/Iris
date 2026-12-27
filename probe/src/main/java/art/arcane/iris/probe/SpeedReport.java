@@ -33,7 +33,7 @@ record SpeedReport(String dimension, int chunks, List<Double> total, List<Double
                 rounds.stream().map(round -> round.nanos() / NANOS).toList(),
                 rounds.stream().map(round -> round.loadingNanos() / NANOS).toList(),
                 stages(rounds), places(rounds, biomes), places(rounds, regions),
-                parts(rounds, Stage.OBJECTS, Stage.FLOATING_OBJECTS), parts(rounds, Stage.STRUCTURES, Stage.STRUCTURE_PLANS));
+                parts(rounds, Stage.OBJECTS, Stage.FLOATING_OBJECTS), parts(rounds, Stage.STRUCTURES, Stage.STRUCTURE_PLANS, Stage.STRUCTURE_PIECES));
     }
 
     private static List<Line> stages(List<SpeedRound> rounds) {
@@ -76,7 +76,8 @@ record SpeedReport(String dimension, int chunks, List<Double> total, List<Double
                     Cost cost = measured.parts().get(part.getKey());
                     millis.computeIfAbsent(name, ignored -> new double[rounds.size()])[round] += part.getValue() / NANOS;
                     each.computeIfAbsent(name, ignored -> new double[rounds.size()])[round] += cost.nanos() / NANOS / cost.count();
-                    counts.merge(name, cost.count(), Math::max);
+                    // A structure counts once here, not for each chunk it lies in.
+                    counts.merge(name, stage == Stage.STRUCTURES ? 0L : cost.count(), Math::max);
                 }
             }
         }
@@ -107,7 +108,7 @@ record SpeedReport(String dimension, int chunks, List<Double> total, List<Double
      *
      * @param count  how often a round placed it
      * @param millis what it adds to every chunk of the world
-     * @param each   what placing it once costs
+     * @param each   what placing it once costs, for a structure its plan and what it has in one chunk
      */
     record Thing(String name, long count, List<Double> millis, List<Double> each) {
     }

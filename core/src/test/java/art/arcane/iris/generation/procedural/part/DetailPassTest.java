@@ -29,11 +29,12 @@ import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import com.google.gson.Gson;
+import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -44,7 +45,7 @@ public class DetailPassTest {
     private static final PartCanvas.Cell CELL = new PartCanvas.Cell(0, 0, PartCanvas.Axis.NONE, 0);
 
     private final PartCanvas canvas = new PartCanvas();
-    private final Map<Long, NativeBlockState> painted = new HashMap<>();
+    private final Long2ObjectMap<NativeBlockState> painted = new Long2ObjectOpenHashMap<>();
     private ObjectBuilder blocks;
 
     @Before

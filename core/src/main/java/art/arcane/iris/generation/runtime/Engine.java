@@ -42,11 +42,11 @@ import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.land.LandPlan;
 import art.arcane.iris.generation.land.LandRuntime;
 import art.arcane.iris.generation.terrain.IrisDimension;
+import art.arcane.iris.generation.terrain.HeightBand;
 import art.arcane.iris.generation.terrain.IrisDimensionCarvingResolver;
 import art.arcane.iris.structure.layout.SiteDrawing;
 import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.iris.structure.object.IrisObjectPlacement;
-import art.arcane.iris.pack.value.IrisPosition;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.structure.placement.IrisStructure;
 import art.arcane.iris.world.IrisWorld;
@@ -61,18 +61,12 @@ import art.arcane.iris.generation.block.DataProvider;
 import art.arcane.iris.generation.block.B;
 import art.arcane.volmlib.util.documentation.BlockCoordinates;
 import art.arcane.volmlib.util.documentation.ChunkCoordinates;
-import art.arcane.volmlib.util.function.Function2;
 import art.arcane.volmlib.util.hunk.Hunk;
-import art.arcane.volmlib.util.mantle.runtime.Mantle;
 import art.arcane.volmlib.util.mantle.runtime.MantleChunk;
 import art.arcane.volmlib.util.mantle.flag.MantleFlag;
-import art.arcane.volmlib.util.math.M;
-import art.arcane.volmlib.util.math.RNG;
 import art.arcane.volmlib.util.matter.Matter;
 import art.arcane.volmlib.util.matter.MatterCavern;
-import art.arcane.iris.generation.concurrent.BurstExecutor;
 import art.arcane.iris.generation.concurrent.MultiBurst;
-import art.arcane.volmlib.util.stream.ProceduralStream;
 import org.jetbrains.annotations.Nullable;
 
 import java.nio.file.Path;
@@ -81,9 +75,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.AtomicLong;
-import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
@@ -387,13 +378,6 @@ public interface Engine extends DataProvider, BlockUpdater, Hotloadable {
         return null;
     }
 
-    private MantleChunk<Matter> useCavernChunk(int x, int z) {
-        Mantle<Matter> mantle = getMantle().getMantle();
-        int chunkX = x >> 4;
-        int chunkZ = z >> 4;
-        return mantle.hasTectonicPlate(chunkX >> 5, chunkZ >> 5) ? mantle.useChunk(chunkX, chunkZ) : null;
-    }
-
     /**
      * Fills {@code biomes[i]} with {@link #getBiomeOrMantle(int, int, int)} and {@code regions[i]} with
      * {@link #getRegion(int, int, int)} at y = i * step of one column, resolving what does not vary along it once.
@@ -422,55 +406,58 @@ public interface Engine extends DataProvider, BlockUpdater, Hotloadable {
         int minimumY = getWorld().minHeight();
         IrisRegion region = getRegion(x, 0, z);
         IrisBiome surface = null;
-        boolean cavernChunkResolved = false;
-        MantleChunk<Matter> cavernChunk = null;
-        int cavernHeight = 0;
         IrisDimensionCarvingResolver.Snapshot carving = null;
+        HeightBand rooms = subterrain.rooms(x, z);
+        HeightBand carvedBand = null;
+        IrisBiome carvedBiome = null;
         boolean caveColumnResolved = false;
         IrisBiome caveBase = null;
         IrisBiome caveSurface = null;
-        int caveSurfaceY = 0;
-        try {
-            for (int index = 0; index < biomes.length; index++) {
+        int highestCaveY = 0;
+        Arrays.fill(regions, region);
+        try (CavernBiomeColumn caverns = new CavernBiomeColumn(this, x, z)) {
+            for (int index = 0; index < biomes.length; ) {
                 int y = index * step;
-                regions[index] = region;
-                IrisBiome featureBiome = subterrain.biome(x, y, z);
-                if (featureBiome != null) {
-                    biomes[index] = featureBiome;
-                    continue;
-                }
-                if (y > caveTop || terrain != null && terrain.isSurface(y)) {
+                // The highest block above y that is sure to share its biome.
+                int last = rooms.contains(y) ? y : rooms.lastOutside(y);
+                IrisBiome biome = rooms.contains(y) ? subterrain.biome(x, y, z) : null;
+                if (biome == null && (y > caveTop || terrain != null && terrain.isSurface(y))) {
                     if (surface == null) {
                         surface = getSurfaceBiome(x, z);
                     }
-                    biomes[index] = surface;
-                    continue;
-                }
-                if (!cavernChunkResolved) {
-                    cavernChunk = useCavernChunk(x, z);
-                    cavernHeight = cavernChunk == null ? 0 : getMantle().getMantle().getWorldHeight();
-                    carving = IrisDimensionCarvingResolver.snapshot(this);
-                    cavernChunkResolved = true;
-                }
-                IrisBiome biome = y >= cavernHeight ? null : customCaveBiome(cavernChunk.get(x & 15, y, z & 15, MatterCavern.class));
-                if (biome == null) {
-                    biome = carving.resolveBiome(x, y + minimumY, z);
-                }
-                if (biome == null) {
-                    if (!caveColumnResolved) {
-                        boolean naturalFallback = answersFromNaturalTerrain(x, z);
-                        caveSurface = caveDepthSurfaceBiome(x, z, naturalFallback);
-                        caveSurfaceY = caveDepthSurfaceY(x, z, naturalFallback);
-                        caveBase = getCaveBiome(x, z);
-                        caveColumnResolved = true;
+                    biome = surface;
+                    last = y > caveTop ? last : y;
+                } else if (biome == null) {
+                    last = Math.min(last, terrain == null ? caveTop : y < terrain.minY() ? Math.min(caveTop, terrain.minY() - 1) : y);
+                    last = Math.min(last, caverns.lastLike(y));
+                    biome = caverns.biomeAt(y);
+                    if (biome == null) {
+                        if (carvedBand == null || !carvedBand.contains(y + minimumY)) {
+                            if (carving == null) {
+                                carving = IrisDimensionCarvingResolver.snapshot(this);
+                            }
+                            carvedBand = new HeightBand();
+                            carvedBiome = carving.resolveBiome(x, y + minimumY, z, carvedBand);
+                        }
+                        biome = carvedBiome;
+                        last = Math.min(last, carvedBand.highestAbove(minimumY));
                     }
-                    biome = depthCaveBiome(caveBase, y, caveSurface, caveSurfaceY);
+                    if (biome == null) {
+                        if (!caveColumnResolved) {
+                            boolean naturalFallback = answersFromNaturalTerrain(x, z);
+                            caveSurface = caveDepthSurfaceBiome(x, z, naturalFallback);
+                            caveBase = getCaveBiome(x, z);
+                            highestCaveY = caveBase == null ? Integer.MIN_VALUE
+                                    : caveDepthSurfaceY(x, z, naturalFallback) - Math.max(1, caveBase.getCaveMinDepthBelowSurface());
+                            caveColumnResolved = true;
+                        }
+                        biome = y <= highestCaveY ? caveBase : caveSurface;
+                        last = y <= highestCaveY ? Math.min(last, highestCaveY) : last;
+                    }
                 }
-                biomes[index] = biome;
-            }
-        } finally {
-            if (cavernChunk != null) {
-                cavernChunk.release();
+                int end = last >= biomes.length * step ? biomes.length : last / step + 1;
+                Arrays.fill(biomes, index, end, biome);
+                index = end;
             }
         }
     }
@@ -740,33 +727,6 @@ public interface Engine extends DataProvider, BlockUpdater, Hotloadable {
     int getGenerated();
 
     CompletableFuture<Long> getHash32();
-
-    default <T> IrisPosition lookForStreamResult(T find, ProceduralStream<T> stream, Function2<T, T, Boolean> matcher, long timeout) {
-        AtomicInteger checked = new AtomicInteger();
-        AtomicLong time = new AtomicLong(M.ms());
-        AtomicReference<IrisPosition> r = new AtomicReference<>();
-        BurstExecutor b = burst().burst();
-
-        while (M.ms() - time.get() < timeout && r.get() == null) {
-            b.queue(() -> {
-                for (int i = 0; i < 1000; i++) {
-                    if (M.ms() - time.get() > timeout) {
-                        return;
-                    }
-
-                    int x = RNG.r.i(-29999970, 29999970);
-                    int z = RNG.r.i(-29999970, 29999970);
-                    checked.incrementAndGet();
-                    if (matcher.apply(stream.get(x, z), find)) {
-                        r.set(new IrisPosition(x, 120, z));
-                        time.set(0);
-                    }
-                }
-            });
-        }
-
-        return r.get();
-    }
 
     double getGeneratedPerSecond();
 

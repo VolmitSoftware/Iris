@@ -251,7 +251,8 @@ public final class WallPlanner {
 
     /** Whether the land is so steep that some of the wall or of its towers would stand much taller than it should to get down to the ground. */
     boolean isTooTall() {
-        return !tooSteep().isEmpty() || !tooTall(plain(heights())).isEmpty();
+        Heights heights = heights();
+        return !tooSteep(heights).isEmpty() || !tooTall(plain(heights)).isEmpty();
     }
 
     /**
@@ -262,8 +263,9 @@ public final class WallPlanner {
     boolean endAtCliffs() {
         LongOpenHashSet cliffs = new LongOpenHashSet();
         for (int pass = 0; pass < CLIFF_PASSES; pass++) {
-            List<WallLevels.Stretch> steep = tooSteep();
-            LongOpenHashSet edges = edges(steep.isEmpty() ? tall() : steep);
+            Heights heights = heights();
+            List<WallLevels.Stretch> steep = tooSteep(heights);
+            LongOpenHashSet edges = edges(steep.isEmpty() ? tall(heights) : steep);
             if (edges.isEmpty() || settle(cliffs)) {
                 return cliffs.isEmpty() || openShare() <= MOST_OPEN;
             }
@@ -275,8 +277,9 @@ public final class WallPlanner {
 
     /** The gates that stand too tall, which the wall can not end beside as it does at other cliffs. */
     List<WallGate> steepGates() {
-        LongOpenHashSet tall = tooTall(plain(heights()));
-        List<WallLevels.Stretch> steep = tooSteep();
+        Heights heights = heights();
+        LongOpenHashSet tall = tooTall(plain(heights));
+        List<WallLevels.Stretch> steep = tooSteep(heights);
         return trace.gates().stream().filter(spot -> {
             int span = trace.span(spot.step());
             return steep.stream().anyMatch(stretch -> stretch.contains(spot.step(), trace.line().length()))
@@ -299,16 +302,15 @@ public final class WallPlanner {
     }
 
     /** The stretches where no walk is both high enough over the yard and low enough over the foot. */
-    private List<WallLevels.Stretch> tooSteep() {
-        Heights heights = heights();
+    private List<WallLevels.Stretch> tooSteep(Heights heights) {
         return WallLevels.tooSteep(heights.lowest(), heights.highest(), trace.spans(), trace.open());
     }
 
     /** The stretches where the wall stands too tall. */
-    private List<WallLevels.Stretch> tall() {
+    private List<WallLevels.Stretch> tall(Heights heights) {
         int length = trace.line().length();
         boolean[] steps = new boolean[length];
-        for (long column : tooTall(plain(heights()))) {
+        for (long column : tooTall(plain(heights))) {
             steps[trace.step(GroundWorks.x(column), GroundWorks.z(column))] = true;
         }
         List<WallLevels.Stretch> stretches = new ArrayList<>();

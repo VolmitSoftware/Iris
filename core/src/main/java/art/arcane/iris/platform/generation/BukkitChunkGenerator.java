@@ -75,7 +75,9 @@ import art.arcane.iris.generation.context.IrisContext;
 import art.arcane.volmlib.util.io.ReactiveFolder;
 import art.arcane.iris.generation.runtime.StudioPackWatcher;
 import art.arcane.iris.world.task.J;
-import art.arcane.iris.world.runtime.WorldRuntimeControlService;
+import art.arcane.iris.world.runtime.EntryArea;
+import art.arcane.iris.world.runtime.EntryChunkRequests;
+import art.arcane.iris.world.runtime.EntryTerrain;
 import art.arcane.volmlib.util.scheduling.Looper;
 import io.papermc.lib.PaperLib;
 import lombok.Data;
@@ -96,8 +98,6 @@ import java.io.File;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.IdentityHashMap;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
@@ -120,21 +120,19 @@ public class BukkitChunkGenerator extends ChunkGenerator implements PlatformChun
     private static final int LOAD_LOCKS = Runtime.getRuntime().availableProcessors() * 4;
     private static final long HOTLOAD_LOOP_DELAY_MS = StudioPackWatcher.POLL_MILLIS;
     private static final long HOTLOAD_MAINTENANCE_DELAY_MS = 4000L;
-    private static final int PLAYER_ENTRY_MOVE_PADDING = 3;
     private static final int SPAWN_HYDROLOGY_REACH = 256;
     private final GenerationStageGate loadLock;
     private final IrisWorld world;
     private final File dataLocation;
     private final String dimensionKey;
     private final @Nullable GenerationHistory generationHistory;
-    private final ReactiveFolder folder;
+    private final @Nullable ReactiveFolder folder;
     private final ReentrantLock lock = new ReentrantLock();
     private final KList<BlockPopulator> populators;
     private final AtomicBoolean setup;
     private final boolean studio;
     private final AtomicBoolean studioEntryBootstrapActive;
     private final AtomicInteger a = new AtomicInteger(0);
-    private final CompletableFuture<Integer> spawnChunks = new CompletableFuture<>();
     private final CompletableFuture<Void> initialSpawnReady = new CompletableFuture<>();
     private final AtomicCache<EngineTarget> targetCache = new AtomicCache<>();
     private final AtomicReference<CompletableFuture<Void>> closeFuture = new AtomicReference<>();
@@ -152,6 +150,7 @@ public class BukkitChunkGenerator extends ChunkGenerator implements PlatformChun
     private volatile boolean closing;
     private volatile boolean initialEntryPending;
     private volatile boolean initialPlayerEntryPending;
+    private volatile @Nullable EntryTerrain entryTerrain;
 
     public BukkitChunkGenerator(
             IrisWorld world,
@@ -170,7 +169,7 @@ public class BukkitChunkGenerator extends ChunkGenerator implements PlatformChun
         this.dataLocation = dataLocation;
         this.dimensionKey = dimensionKey;
         this.generationHistory = generationHistory;
-        this.folder = new StudioPackWatcher(dataLocation, this::hotloadFromWatcher);
+        this.folder = studio ? new StudioPackWatcher(dataLocation, this::hotloadFromWatcher) : null;
         this.initializationFailure = null;
         this.validatedDimension = null;
         this.validatedWorldContract = null;
@@ -223,7 +222,6 @@ public class BukkitChunkGenerator extends ChunkGenerator implements PlatformChun
             }
             if (failure != null) {
                 initializationFailure = failure;
-                spawnChunks.completeExceptionally(failure);
                 initialSpawnReady.completeExceptionally(failure);
                 startupReady.completeExceptionally(failure);
                 IrisLogging.reportError("External block providers did not become available for Iris world '"
@@ -237,7 +235,6 @@ public class BukkitChunkGenerator extends ChunkGenerator implements PlatformChun
             startupReady.complete(null);
         } catch (RuntimeException | Error initializationError) {
             initializationFailure = initializationError;
-            spawnChunks.completeExceptionally(initializationError);
             initialSpawnReady.completeExceptionally(initializationError);
             startupReady.completeExceptionally(initializationError);
             Bukkit.shutdown();
@@ -300,7 +297,6 @@ public class BukkitChunkGenerator extends ChunkGenerator implements PlatformChun
             }
         } catch (Throwable e) {
             initializationFailure = e;
-            spawnChunks.completeExceptionally(e);
             initialSpawnReady.completeExceptionally(e);
             IrisLogging.reportError(e);
             IrisLogging.error("Failed to initialize Iris generator for " + world.getName());
@@ -312,7 +308,6 @@ public class BukkitChunkGenerator extends ChunkGenerator implements PlatformChun
             }
             throw new IllegalStateException("Failed to initialize Iris for world '" + world.getName() + "'", e);
         }
-        spawnChunks.complete(INMS.get().getSpawnChunkCount(world));
         BukkitPlatform.volmitPlugin().unregisterListener(this);
         if (shouldPersistWorldRegistration(studio)) {
             IrisWorlds.get().put(WorldIdentity.serialize(world), dimensionKey);
@@ -442,69 +437,14 @@ public class BukkitChunkGenerator extends ChunkGenerator implements PlatformChun
     }
 
     private CompletableFuture<Chunk> requestInitialSpawnChunks(World world, Location initialSpawn) {
-        int chunkX = initialSpawn.getBlockX() >> 4;
-        int chunkZ = initialSpawn.getBlockZ() >> 4;
+        int blockX = initialSpawn.getBlockX();
+        int blockZ = initialSpawn.getBlockZ();
         if (!initialEntryPending) {
-            return requestChunkAsync(world, chunkX, chunkZ, true);
+            return requestChunkAsync(world, blockX >> 4, blockZ >> 4, true);
         }
-        WorldRuntimeControlService runtime = WorldRuntimeControlService.get();
-        CompletableFuture<Chunk> canonical = runtime.requestChunkAsync(world, chunkX, chunkZ, true, true);
-        if (canonical == null || !initialPlayerEntryPending) {
-            return canonical;
-        }
-        List<CompletableFuture<Chunk>> requests = new ArrayList<>(4);
-        requests.add(canonical);
-        int minimumX = (initialSpawn.getBlockX() - PLAYER_ENTRY_MOVE_PADDING) >> 4;
-        int maximumX = (initialSpawn.getBlockX() + PLAYER_ENTRY_MOVE_PADDING) >> 4;
-        int minimumZ = (initialSpawn.getBlockZ() - PLAYER_ENTRY_MOVE_PADDING) >> 4;
-        int maximumZ = (initialSpawn.getBlockZ() + PLAYER_ENTRY_MOVE_PADDING) >> 4;
-        for (int x = minimumX; x <= maximumX; x++) {
-            for (int z = minimumZ; z <= maximumZ; z++) {
-                if (x == chunkX && z == chunkZ) {
-                    continue;
-                }
-                try {
-                    CompletableFuture<Chunk> request = runtime.requestChunkAsync(world, x, z, true, true);
-                    if (request == null) {
-                        throw new IllegalStateException("Initial player entry chunk request returned no completion future for world \""
-                                + world.getName() + "\" at " + x + "," + z + ".");
-                    }
-                    requests.add(request.thenApply(chunk -> Objects.requireNonNull(chunk,
-                            "Initial player entry chunk request completed without a chunk.")));
-                } catch (RuntimeException | Error failure) {
-                    requests.add(CompletableFuture.failedFuture(failure));
-                }
-            }
-        }
-        CompletableFuture<Chunk> prepared = new CompletableFuture<>();
-        CompletableFuture.allOf(requests.toArray(CompletableFuture<?>[]::new)).whenComplete((ignored, failure) -> {
-            if (failure == null) {
-                prepared.complete(canonical.getNow(null));
-                return;
-            }
-            Throwable firstFailure = null;
-            IdentityHashMap<Throwable, Boolean> failures = new IdentityHashMap<>();
-            for (CompletableFuture<Chunk> request : requests) {
-                Throwable requestFailure = request.handle((chunk, cause) -> cause).getNow(null);
-                if (requestFailure == null) {
-                    continue;
-                }
-                Throwable distinctCause = requestFailure;
-                while (distinctCause instanceof CompletionException && distinctCause.getCause() != null) {
-                    distinctCause = distinctCause.getCause();
-                }
-                if (failures.put(distinctCause, Boolean.TRUE) != null) {
-                    continue;
-                }
-                if (firstFailure == null) {
-                    firstFailure = request == canonical ? requestFailure : distinctCause;
-                } else {
-                    firstFailure.addSuppressed(distinctCause);
-                }
-            }
-            prepared.completeExceptionally(firstFailure);
-        });
-        return prepared;
+        EntryArea area = initialPlayerEntryPending ? EntryArea.seenFrom(blockX, blockZ) : EntryArea.under(blockX, blockZ);
+        entryTerrain = EntryTerrain.prepare(engine, area);
+        return EntryChunkRequests.request(world, area);
     }
 
     private void completeSpawnLocation(World world, Location initialSpawn) {
@@ -638,6 +578,7 @@ public class BukkitChunkGenerator extends ChunkGenerator implements PlatformChun
         try {
             data.dump();
             data.clearLists();
+            data.useVerifiedGenerationPackFingerprint(generationHistory.activeEpoch().packFingerprint());
             data.bindGenerationRegistryContract(generationHistory.activeEpoch().registryContract());
             IrisDimension dimension = data.getDimensionLoader().load(dimensionKey);
             if (dimension == null) {
@@ -897,7 +838,9 @@ public class BukkitChunkGenerator extends ChunkGenerator implements PlatformChun
                     if (currentEngine != null && !currentEngine.isClosed()) {
                         currentEngine.close();
                     }
-                    folder.clear();
+                    if (folder != null) {
+                        folder.clear();
+                    }
                     populators.clear();
                     closeStartupTarget();
                     closeCachedWorldPacks();

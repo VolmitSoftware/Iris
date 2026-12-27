@@ -19,20 +19,22 @@ public class IrisEngineMantlePassesTest {
 
     @Test
     public void overworldPassesRunNoFartherThanTheObjectsReadTerrain() {
-        Map<Integer, List<MantleComponent>> overworld = passes(component(CONTENT, 0, 119), component(CONTENT, 0, 97), component(CONTENT, 0, 0, 294, true));
+        List<MantlePass> passes = IrisEngineMantle.passes(passes(component(CONTENT, 0, 119), component(CONTENT, 0, 97), component(CONTENT, 0, 0)));
 
-        List<MantlePass> common = IrisEngineMantle.passes(overworld, MantleComponent::getCommonOutputRadius);
-        assertEquals(List.of(11, 10, 9, 0, 0, 0), runs(common));
-        assertEquals(11, common.getFirst().keepChunkRadius());
+        assertEquals(List.of(11, 10, 9, 0, 0, 0), runs(passes));
+        assertEquals(11, passes.getFirst().keepChunkRadius());
+    }
 
-        List<MantlePass> structures = IrisEngineMantle.passes(overworld, MantleComponent::getOutputRadius);
-        assertEquals(List.of(29, 28, 27, 19, 19, 19), runs(structures));
-        assertEquals(29, structures.getFirst().keepChunkRadius());
+    @Test
+    public void structuresThatReadCavesMakeNoMoreObjects() {
+        List<MantlePass> passes = IrisEngineMantle.passes(passes(component(CONTENT, 0, 119), component(CONTENT, 0, 97), component(CONTENT, 0, 146)));
+
+        assertEquals(List.of(0, 0, 0), runs(passes).subList(3, 6));
     }
 
     @Test
     public void objectsRunWhereALaterPassWritesAndReadTerrainFromThere() {
-        List<MantlePass> writesFar = IrisEngineMantle.passes(passes(component(CONTENT, 0, 119), component(CONTENT, 48, 0)), MantleComponent::getCommonOutputRadius);
+        List<MantlePass> writesFar = IrisEngineMantle.passes(passes(component(CONTENT, 0, 119), component(CONTENT, 48, 0)));
 
         assertEquals(List.of(14, 13, 12, 3, 3), runs(writesFar));
         assertEquals(14, writesFar.getFirst().keepChunkRadius());
@@ -49,18 +51,18 @@ public class IrisEngineMantlePassesTest {
     public void aChunkStaysForReadersWithoutATerrainPassBeforeThem() {
         Map<Integer, List<MantleComponent>> passes = Map.of(0, List.of(component(CONTENT, 0, 119)));
 
-        MantlePass objects = IrisEngineMantle.passes(passes, MantleComponent::getCommonOutputRadius).getFirst();
+        MantlePass objects = IrisEngineMantle.passes(passes).getFirst();
         assertEquals(0, objects.passChunkRadius());
         assertEquals(8, objects.keepChunkRadius());
     }
 
     @Test
     public void aComponentThatIsSwitchedOffNeedsNothing() {
-        assertEquals(11, keep(component(CONTENT, 0, 119), component(CONTENT, 48, 400, 48, false)));
+        assertEquals(11, keep(component(CONTENT, 0, 119), component(CONTENT, 48, 400, false)));
     }
 
     private static int keep(MantleComponent... content) {
-        return IrisEngineMantle.passes(passes(content), MantleComponent::getCommonOutputRadius).getFirst().keepChunkRadius();
+        return IrisEngineMantle.passes(passes(content)).getFirst().keepChunkRadius();
     }
 
     private static List<Integer> runs(List<MantlePass> passes) {
@@ -80,14 +82,13 @@ public class IrisEngineMantlePassesTest {
     }
 
     private static MantleComponent component(MatterGenerationPhase phase, int output, int input) {
-        return component(phase, output, input, output, true);
+        return component(phase, output, input, true);
     }
 
-    private static MantleComponent component(MatterGenerationPhase phase, int common, int input, int output, boolean enabled) {
+    private static MantleComponent component(MatterGenerationPhase phase, int output, int input, boolean enabled) {
         MantleComponent component = mock(MantleComponent.class);
         when(component.getGenerationPhase()).thenReturn(phase);
         when(component.getOutputRadius()).thenReturn(output);
-        when(component.getCommonOutputRadius()).thenReturn(common);
         when(component.getInputRadius()).thenReturn(input);
         when(component.isEnabled()).thenReturn(enabled);
         return component;

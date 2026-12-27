@@ -72,8 +72,8 @@ final class PlacementCompiler {
             if (placement.hasIrisStructures()) {
                 for (String key : placement.getStructures()) {
                     IrisStructure structure = key == null ? null : context.data().load(IrisStructure.class, key, false);
-                    if (structure != null && structure.getVanillaSource() != null && !structure.getVanillaSource().isBlank()) {
-                        sources.add(StructureJson.identifier(structure.getVanillaSource()));
+                    if (structure != null) {
+                        structure.getStandsInFor().forEach(source -> sources.add(StructureJson.identifier(source)));
                     }
                 }
             }

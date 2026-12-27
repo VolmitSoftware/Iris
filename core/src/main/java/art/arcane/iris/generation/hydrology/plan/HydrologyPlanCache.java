@@ -3,8 +3,8 @@ package art.arcane.iris.generation.hydrology.plan;
 import art.arcane.iris.generation.concurrent.GenerationWait;
 import art.arcane.iris.generation.cache.HeapBytes;
 import art.arcane.iris.generation.concurrent.MultiBurst;
-import art.arcane.iris.generation.hydrology.raster.ReachIndex;
 import art.arcane.iris.generation.memory.CacheMeter;
+import art.arcane.iris.generation.memory.ChunksInFlight;
 import art.arcane.iris.generation.memory.MemoryBudget;
 import art.arcane.iris.generation.runtime.GenerationMeter;
 import art.arcane.iris.spi.IrisLogging;
@@ -398,7 +398,7 @@ public final class HydrologyPlanCache {
             return;
         }
         long started = System.nanoTime();
-        IndexedWindow window = indexed(stored.get());
+        IndexedWindow window = IndexedWindow.of(stored.get());
         requireUninterrupted(key);
         windows.meter.miss(System.nanoTime() - started);
         slot.succeed(window);
@@ -444,7 +444,7 @@ public final class HydrologyPlanCache {
         try (GenerationMeter.Section ignored = GenerationMeter.shared(GenerationMeter.Stage.WATER_PLANS, WINDOW)) {
             plan = windowPlanner.apply(key, plans);
         }
-        IndexedWindow window = indexed(plan);
+        IndexedWindow window = IndexedWindow.of(plan);
         requireUninterrupted(key);
         windows.meter.miss(System.nanoTime() - started);
         persist(target -> target.writeWindow(plan), key);
@@ -472,10 +472,6 @@ public final class HydrologyPlanCache {
         regions.meter.miss(System.nanoTime() - started);
         persist(target -> target.writeRegion(plan), key);
         slot.succeed(plan);
-    }
-
-    private static IndexedWindow indexed(WindowPlan plan) {
-        return new IndexedWindow(plan, ReachIndex.build(plan.key(), plan.reaches(), plan.ponds()));
     }
 
     private void persist(Consumer<HydrologyPlanStore> write, Object key) {
@@ -720,6 +716,20 @@ public final class HydrologyPlanCache {
                 }
             }
             return total;
+        }
+
+        /** Each chunk reads the plans around it, and those are read from disk and indexed again once they are gone. */
+        @Override
+        public long neededBytes() {
+            long bytes = 0L;
+            int ready = 0;
+            for (Slot<K, V> slot : slots.values()) {
+                if (slot.ready()) {
+                    bytes += slot.weight;
+                    ready++;
+                }
+            }
+            return ChunksInFlight.bytes(bytes, ready);
         }
 
         @Override

@@ -8,8 +8,6 @@ import org.mockito.MockedStatic;
 
 import java.io.IOException;
 import java.lang.reflect.Field;
-import java.lang.management.ManagementFactory;
-import java.lang.management.ThreadInfo;
 import java.nio.channels.FileChannel;
 import java.nio.ByteBuffer;
 import java.nio.file.Files;
@@ -18,10 +16,8 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ExecutionException;
-import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -224,134 +220,35 @@ public class GenerationHistoryAdmissionTest {
     }
 
     @Test
-    public void queuedClaimsShareOneAppendPerRegionWithoutForcingAndRetainIndividualValidation() throws Exception {
+    public void concurrentClaimsAreValidatedOneByOne() throws Exception {
         GenerationHistory history = history();
         GenerationAdmission.RuntimeLease runtime = history.retainRuntime();
         List<GenerationHistory.GenerationStage> stages = new ArrayList<>();
-        for (int x : new int[]{1, 2, 3, 1, 1, 4, 32, 33}) {
-            stages.add(history.openStage(x, 0));
-        }
-        history.claimGeneratedSemantics(stages.getFirst(), claim(stages.getFirst()));
-        List<Thread> workers = new CopyOnWriteArrayList<>();
-        ExecutorService executor = Executors.newFixedThreadPool(stages.size(), task -> {
-            Thread thread = new Thread(task);
-            workers.add(thread);
-            return thread;
-        });
-        AtomicInteger appends = new AtomicInteger();
-        AtomicInteger forces = new AtomicInteger();
-        List<Future<Boolean>> results = new ArrayList<>();
+        ExecutorService executor = Executors.newFixedThreadPool(8);
         try {
-            synchronized (history) {
-                for (int index = 0; index < stages.size(); index++) {
-                    GenerationHistory.GenerationStage stage = stages.get(index);
-                    ChunkGenerationSemantics update = index == 4
-                            ? ChunkGenerationSemantics.builder(1, 0, stage.activation().activationId())
-                                    .addSurfaceBiome("iris:conflict").seal().build()
-                            : claim(stage);
-                    results.add(executor.submit(() -> persistCounting(history, stage, update, appends, forces)));
-                    awaitQueuedOnHistory(history, workers, index + 1);
-                }
-                stages.get(5).close();
+            for (int x = 0; x < 132; x++) {
+                stages.add(history.openStage(x, 0));
             }
-            assertFalse(results.get(0).get(5, TimeUnit.SECONDS));
-            assertTrue(results.get(1).get(5, TimeUnit.SECONDS));
-            assertTrue(results.get(2).get(5, TimeUnit.SECONDS));
-            assertFalse(results.get(3).get(5, TimeUnit.SECONDS));
-            assertTrue(assertThrows(ExecutionException.class, () -> results.get(4).get(5, TimeUnit.SECONDS))
-                    .getCause() instanceof IllegalStateException);
-            assertTrue(assertThrows(ExecutionException.class, () -> results.get(5).get(5, TimeUnit.SECONDS))
-                    .getCause() instanceof IllegalStateException);
-            assertTrue(results.get(6).get(5, TimeUnit.SECONDS));
-            assertTrue(results.get(7).get(5, TimeUnit.SECONDS));
-            assertEquals(2, appends.get());
-            assertEquals(0, forces.get());
-            GenerationSemanticIndex loaded = GenerationSemanticIndex.loadRequired(history.paths().dimensionRoot());
-            assertEquals(5, loaded.recordCount());
-            assertEquals(claim(stages.getFirst()), loaded.get(1, 0).orElseThrow());
-            assertTrue(loaded.get(4, 0).isEmpty());
-        } finally {
-            drain(executor);
+            GenerationHistory.GenerationStage closed = history.openStage(200, 0);
+            closed.close();
+            List<Future<Boolean>> results = new ArrayList<>();
             for (GenerationHistory.GenerationStage stage : stages) {
-                stage.close();
+                results.add(executor.submit(() -> history.claimGeneratedSemantics(stage, claim(stage))));
             }
-            runtime.close();
-        }
-    }
-
-    @Test
-    public void fullClaimQueueRetainsEveryAdmittedRequest() throws Exception {
-        GenerationHistory history = history();
-        GenerationAdmission.RuntimeLease runtime = history.retainRuntime();
-        List<GenerationHistory.GenerationStage> stages = new ArrayList<>();
-        List<Future<Boolean>> results = new ArrayList<>();
-        ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
-        CountDownLatch started = new CountDownLatch(132);
-        try {
-            synchronized (history) {
-                for (int x = 0; x < 132; x++) {
-                    GenerationHistory.GenerationStage stage = history.openStage(x, 0);
-                    stages.add(stage);
-                    results.add(executor.submit(() -> {
-                        started.countDown();
-                        return history.claimGeneratedSemantics(stage, claim(stage));
-                    }));
-                }
-                assertTrue(started.await(5, TimeUnit.SECONDS));
-                Field queueField = GenerationHistory.class.getDeclaredField("pendingSemanticClaims");
-                queueField.setAccessible(true);
-                ArrayBlockingQueue<?> queue = (ArrayBlockingQueue<?>) queueField.get(history);
-                Await.reached("the claim queue to reach capacity", Duration.ofSeconds(5L),
-                        () -> queue.remainingCapacity() == 0);
-                assertEquals(0, queue.remainingCapacity());
-                assertEquals(128, queue.size());
-            }
+            Future<Boolean> late = executor.submit(() -> history.claimGeneratedSemantics(closed, claim(closed)));
             for (Future<Boolean> result : results) {
                 assertTrue(result.get(10, TimeUnit.SECONDS));
             }
-            assertEquals(132, GenerationSemanticIndex.loadRequired(history.paths().dimensionRoot()).recordCount());
-        } finally {
-            drain(executor);
-            for (GenerationHistory.GenerationStage stage : stages) {
-                stage.close();
-            }
-            runtime.close();
-        }
-    }
-
-    @Test
-    public void unexpectedLaterBatchFailureReachesWaitersAndKeepsEarlierSuccess() throws Exception {
-        GenerationHistory history = history();
-        GenerationAdmission.RuntimeLease runtime = history.retainRuntime();
-        List<GenerationHistory.GenerationStage> stages = new ArrayList<>();
-        for (int x : new int[]{0, 32, 32, 64}) {
-            stages.add(history.openStage(x, 0));
-        }
-        List<Thread> workers = new CopyOnWriteArrayList<>();
-        ExecutorService executor = Executors.newFixedThreadPool(stages.size(), task -> {
-            Thread thread = new Thread(task);
-            workers.add(thread);
-            return thread;
-        });
-        IllegalStateException failure = new IllegalStateException("Unexpected second journal failure");
-        List<Future<Boolean>> results = new ArrayList<>();
-        try {
-            synchronized (history) {
-                for (int index = 0; index < stages.size(); index++) {
-                    GenerationHistory.GenerationStage stage = stages.get(index);
-                    results.add(executor.submit(() -> persistFailingRegion(history, stage, failure)));
-                    awaitQueuedOnHistory(history, workers, index + 1);
-                }
-            }
-            assertTrue(results.getFirst().get(5, TimeUnit.SECONDS));
-            for (int index = 1; index < results.size(); index++) {
-                Future<Boolean> result = results.get(index);
-                assertSame(failure, assertThrows(ExecutionException.class,
-                        () -> result.get(5, TimeUnit.SECONDS)).getCause());
-            }
-            assertThrows(IllegalStateException.class, () -> history.semantics(0, 0));
+            assertTrue(assertThrows(ExecutionException.class, () -> late.get(5, TimeUnit.SECONDS))
+                    .getCause() instanceof IllegalStateException);
+            assertFalse(history.claimGeneratedSemantics(stages.getFirst(), claim(stages.getFirst())));
+            assertThrows(IllegalStateException.class, () -> history.claimGeneratedSemantics(stages.getFirst(),
+                    ChunkGenerationSemantics.builder(0, 0, stages.getFirst().activation().activationId())
+                            .addSurfaceBiome("iris:conflict").seal().build()));
+            assertThrows(IllegalArgumentException.class,
+                    () -> history.claimGeneratedSemantics(stages.getFirst(), claim(stages.get(1))));
             GenerationSemanticIndex loaded = GenerationSemanticIndex.loadRequired(history.paths().dimensionRoot());
-            assertEquals(1, loaded.recordCount());
+            assertEquals(132, loaded.recordCount());
             assertEquals(claim(stages.getFirst()), loaded.get(0, 0).orElseThrow());
         } finally {
             drain(executor);
@@ -362,13 +259,77 @@ public class GenerationHistoryAdmissionTest {
         }
     }
 
-    private static boolean persistFailingRegion(GenerationHistory history, GenerationHistory.GenerationStage stage,
-                                               IllegalStateException failure) throws Exception {
+    @Test
+    public void aClaimThatWaitedForMaintenanceFailsWhenItsStageClosedMeanwhile() throws Exception {
+        GenerationHistory history = history();
+        GenerationAdmission.RuntimeLease runtime = history.retainRuntime();
+        GenerationHistory.GenerationStage recorded = history.openStage(0, 0);
+        history.claimGeneratedSemantics(recorded, claim(recorded));
+        GenerationHistory.GenerationStage waiting = history.openStage(1, 0);
+        ChunkGenerationSemantics claim = claim(waiting);
+        CountDownLatch scanning = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        ExecutorService executor = Executors.newSingleThreadExecutor();
+        AtomicReference<Throwable> rejected = new AtomicReference<>();
+        Thread claimant = Thread.ofPlatform().unstarted(() -> rejected.set(
+                assertThrows(IllegalStateException.class, () -> history.claimGeneratedSemantics(waiting, claim))));
+        try {
+            Future<?> maintenance = executor.submit(() -> {
+                history.forEachRecordedSemantic(record -> {
+                    scanning.countDown();
+                    try {
+                        assertTrue(release.await(5, TimeUnit.SECONDS));
+                    } catch (InterruptedException failure) {
+                        throw new IOException("Interrupted during maintenance", failure);
+                    }
+                });
+                return null;
+            });
+            assertTrue(scanning.await(5, TimeUnit.SECONDS));
+            claimant.start();
+            Await.reached("the claim to wait for maintenance", Duration.ofSeconds(5L),
+                    () -> claimant.getState() == Thread.State.WAITING);
+            waiting.close();
+            release.countDown();
+            maintenance.get(5, TimeUnit.SECONDS);
+            claimant.join(5_000L);
+            assertTrue(rejected.get() instanceof IllegalStateException);
+            assertTrue(history.semantics(1, 0).isEmpty());
+        } finally {
+            release.countDown();
+            claimant.join(5_000L);
+            drain(executor);
+            recorded.close();
+            waiting.close();
+            runtime.close();
+        }
+    }
+
+    @Test
+    public void unexpectedFailureKeepsEarlierClaimsAndRejectsLaterOnes() throws Exception {
+        GenerationHistory history = history();
+        IllegalStateException failure = new IllegalStateException("Unexpected journal failure");
+        try (GenerationAdmission.RuntimeLease runtime = history.retainRuntime();
+             GenerationHistory.GenerationStage first = history.openStage(0, 0);
+             GenerationHistory.GenerationStage second = history.openStage(32, 0);
+             GenerationHistory.GenerationStage third = history.openStage(64, 0)) {
+            assertTrue(history.claimGeneratedSemantics(first, claim(first)));
+            assertSame(failure, assertThrows(IllegalStateException.class, () -> persistFailing(history, second, failure)));
+            assertThrows(IOException.class, () -> history.claimGeneratedSemantics(third, claim(third)));
+            assertThrows(IllegalStateException.class, () -> history.semantics(0, 0));
+            GenerationSemanticIndex loaded = GenerationSemanticIndex.loadRequired(history.paths().dimensionRoot());
+            assertEquals(1, loaded.recordCount());
+            assertEquals(claim(first), loaded.get(0, 0).orElseThrow());
+        }
+    }
+
+    private static boolean persistFailing(GenerationHistory history, GenerationHistory.GenerationStage stage,
+                                          IllegalStateException failure) throws Exception {
         try (MockedStatic<FileChannel> ignored = mockStatic(FileChannel.class, invocation -> {
             FileChannel source = (FileChannel) invocation.callRealMethod();
             Path path = invocation.getArgument(0);
             if (invocation.getMethod().getParameterCount() != 2
-                    || !path.getFileName().toString().equals("r.1.0.iswal")) {
+                    || !path.getFileName().toString().endsWith(".iswal")) {
                 return source;
             }
             FileChannel intercepted = mock(FileChannel.class, delegatesTo(source));
@@ -379,52 +340,6 @@ public class GenerationHistoryAdmissionTest {
         })) {
             return history.claimGeneratedSemantics(stage, claim(stage));
         }
-    }
-
-    private static boolean persistCounting(GenerationHistory history, GenerationHistory.GenerationStage stage,
-                                           ChunkGenerationSemantics claim, AtomicInteger appends,
-                                           AtomicInteger forces) throws Exception {
-        try (MockedStatic<FileChannel> ignored = mockStatic(FileChannel.class, invocation -> {
-            FileChannel source = (FileChannel) invocation.callRealMethod();
-            Path path = invocation.getArgument(0);
-            if (invocation.getMethod().getParameterCount() != 2
-                    || !path.getFileName().toString().endsWith(".iswal")) {
-                return source;
-            }
-            appends.incrementAndGet();
-            FileChannel intercepted = mock(FileChannel.class, delegatesTo(source));
-            doAnswer(force -> {
-                forces.incrementAndGet();
-                source.force(true);
-                return null;
-            }).when(intercepted).force(true);
-            return intercepted;
-        })) {
-            return history.claimGeneratedSemantics(stage, claim);
-        }
-    }
-
-    private static void awaitQueuedOnHistory(GenerationHistory history, List<Thread> workers, int count) {
-        Await.until("semantic claim callers to queue behind the History writer", Duration.ofSeconds(5L),
-                () -> queuedOnHistory(history, workers) == count);
-    }
-
-    private static int queuedOnHistory(GenerationHistory history, List<Thread> workers) {
-        int queued = 0;
-        for (Thread worker : workers) {
-            ThreadInfo info = ManagementFactory.getThreadMXBean().getThreadInfo(worker.threadId());
-            if (info == null || info.getLockInfo() == null) {
-                continue;
-            }
-            boolean writer = info.getThreadState() == Thread.State.BLOCKED
-                    && info.getLockInfo().getIdentityHashCode() == System.identityHashCode(history);
-            boolean follower = info.getThreadState() == Thread.State.TIMED_WAITING
-                    && info.getLockInfo().getClassName().endsWith("GenerationHistory$PendingSemanticClaim");
-            if (writer || follower) {
-                queued++;
-            }
-        }
-        return queued;
     }
 
     private static boolean persistPaused(GenerationHistory history, GenerationHistory.GenerationStage stage,

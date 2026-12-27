@@ -62,6 +62,17 @@ public class SharedAnswersTest {
         assertEquals(7, answers.get("town", true, () -> 8).intValue());
     }
 
+    @Test
+    public void whatIsKeptIsAHitAndWhatIsFoundAMiss() {
+        answers.get("town", true, () -> 7);
+        answers.get("town", true, () -> 8);
+        answers.get("town", false, () -> 8);
+        answers.get("fort", false, () -> 9);
+
+        assertEquals(2, answers.meter().hits());
+        assertEquals(2, answers.meter().misses());
+    }
+
     private static void await(CountDownLatch latch) {
         try {
             latch.await(30, TimeUnit.SECONDS);

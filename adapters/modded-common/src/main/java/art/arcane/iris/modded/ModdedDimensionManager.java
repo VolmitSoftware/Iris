@@ -98,25 +98,19 @@ public final class ModdedDimensionManager {
         return generator.commandEngine();
     }
 
-    public static Handle createTransientStudio(
-            NativeModdedServer server,
-            String dimensionId,
-            String pack,
-            String packDimensionKey,
-            long seed
-    ) {
-        return create(
-                server,
-                new DimensionRequest(dimensionId, pack, packDimensionKey, seed),
-                () -> transientStudioPack(pack, packDimensionKey)
-        );
-    }
-
     static PendingInjection beginInjection(
             NativeModdedServer server,
             ModdedDimensionRegistryStore.PersistentDimension dimension,
             ModdedGenerationHistoryStorage.ActivePack active,
             ModdedGenerationMode generationMode
+    ) {
+        return beginInjection(server, dimension, persistentRuntimePack(active, generationMode));
+    }
+
+    static PendingInjection beginInjection(
+            NativeModdedServer server,
+            ModdedDimensionRegistryStore.PersistentDimension dimension,
+            RuntimePack runtimePack
     ) {
         NativeDimensionRuntime serverAccess = requireAccess();
         DimensionRequest requested = new DimensionRequest(dimension.id(), dimension.pack(), dimension.dimension(), dimension.seed());
@@ -126,7 +120,6 @@ public final class ModdedDimensionManager {
                 return new PendingInjection(present, true);
             }
             try {
-                RuntimePack runtimePack = persistentRuntimePack(active, generationMode);
                 return new PendingInjection(createLevel(server, serverAccess, requested, runtimePack), false);
             } catch (Throwable e) {
                 throw injectionFailure(requested, e);
@@ -211,23 +204,6 @@ public final class ModdedDimensionManager {
             ModdedDimensionRegistryStore.remove(server, dimensionId);
         } catch (Throwable rollbackFailure) {
             failure.addSuppressed(rollbackFailure);
-        }
-    }
-
-    private static Handle create(NativeModdedServer server, DimensionRequest requested, RuntimePackSource source) {
-        NativeDimensionRuntime serverAccess = requireAccess();
-        synchronized (LOCK) {
-            RuntimePack runtimePack = source.open();
-            Handle present = presentHandle(server, serverAccess, requested);
-            if (present != null) {
-                return present;
-            }
-            try {
-                return register(publishLevel(server, serverAccess,
-                        createLevel(server, serverAccess, requested, runtimePack), null));
-            } catch (Throwable e) {
-                throw injectionFailure(requested, e);
-            }
         }
     }
 
@@ -456,9 +432,7 @@ public final class ModdedDimensionManager {
         IrisModdedChunkGenerator generator = created.generator();
         boolean loadEventStarted = false;
         try {
-            if (prepared != null) {
-                ModdedWorldEngines.installPrepared(level, prepared);
-            }
+            ModdedWorldEngines.installPrepared(level, prepared);
             generator.bindLevel(level);
             NativeWorld previous = serverAccess.publish(server, level);
             if (previous != null) {
@@ -545,7 +519,7 @@ public final class ModdedDimensionManager {
         );
     }
 
-    private static RuntimePack transientStudioPack(String pack, String dimensionKey) {
+    static RuntimePack transientStudioPack(String pack, String dimensionKey) {
         ModdedStartup.requirePackForWorldCreation(pack);
         Path packRoot = ModdedWorldEngines.resolvePack(pack, dimensionKey)
                 .toPath()
@@ -572,23 +546,18 @@ public final class ModdedDimensionManager {
         );
     }
 
-    private record RuntimePack(
+    record RuntimePack(
             Path packRoot,
             String dimensionKey,
             String dimensionTypeKey,
             ModdedGenerationMode generationMode
     ) {
-        private RuntimePack {
+        RuntimePack {
             packRoot = Objects.requireNonNull(packRoot, "packRoot").toAbsolutePath().normalize();
             dimensionKey = Objects.requireNonNull(dimensionKey, "dimensionKey");
             dimensionTypeKey = Objects.requireNonNull(dimensionTypeKey, "dimensionTypeKey");
             generationMode = Objects.requireNonNull(generationMode, "generationMode");
         }
-    }
-
-    @FunctionalInterface
-    private interface RuntimePackSource {
-        RuntimePack open();
     }
 
     private record DimensionRequest(String dimensionId, String pack, String packDimensionKey, long seed) {

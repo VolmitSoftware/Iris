@@ -24,9 +24,11 @@ import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.localization.RuntimeProgressMessages;
 import art.arcane.iris.localization.ProgressBar;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
+import art.arcane.iris.studio.object.StudioOpenCoordinator;
 import art.arcane.iris.world.task.J;
 import art.arcane.volmlib.util.format.Form;
 import art.arcane.volmlib.util.localization.MessageArgument;
+import art.arcane.volmlib.util.localization.TextKey;
 import org.bukkit.Bukkit;
 
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -40,7 +42,7 @@ final class StudioOpenProgressReporter {
     private StudioOpenProgressReporter() {
     }
 
-    static void startStudioOpenReporter(VolmitSender sender, AtomicReference<String> stage, AtomicReference<Double> progress, AtomicBoolean complete, AtomicBoolean failed) {
+    static void startStudioOpenReporter(VolmitSender sender, AtomicReference<StudioOpenCoordinator.StudioOpenProgress> progress, AtomicBoolean complete, AtomicBoolean failed) {
         AtomicLong nextConsoleUpdate = new AtomicLong(0L);
         AtomicLong startMs = new AtomicLong(System.currentTimeMillis());
         AtomicInteger taskId = new AtomicInteger(-1);
@@ -61,8 +63,9 @@ final class StudioOpenProgressReporter {
         }
 
         int scheduledTaskId = J.ar(() -> {
-            double currentProgress = Math.min(0.99D, ProgressBar.clamp(progress.get()));
-            String currentStage = describeStage(stage.get());
+            StudioOpenCoordinator.StudioOpenProgress current = progress.get();
+            double currentProgress = Math.min(0.99D, ProgressBar.clamp(current.progress()));
+            String currentStage = describeStage(current);
             int percent = (int) Math.round(currentProgress * 100.0D);
             long elapsed = System.currentTimeMillis() - startMs.get();
 
@@ -155,22 +158,22 @@ final class StudioOpenProgressReporter {
         }
     }
 
-    private static String describeStage(String stage) {
-        if (stage == null || stage.isBlank()) {
-            return IrisLanguage.text(RuntimeProgressMessages.STUDIO_STAGE_INITIALIZING);
-        }
+    static String describeStage(StudioOpenCoordinator.StudioOpenProgress progress) {
+        return progress.entry() == null ? IrisLanguage.text(stageKey(progress.stage())) : progress.entry().text();
+    }
+
+    static TextKey stageKey(String stage) {
         return switch (stage) {
-            case "Queued" -> IrisLanguage.text(RuntimeProgressMessages.STUDIO_STAGE_QUEUED);
-            case "resolve_dimension" -> IrisLanguage.text(RuntimeProgressMessages.STUDIO_STAGE_RESOLVE_DIMENSION);
-            case "prepare_world_pack" -> IrisLanguage.text(RuntimeProgressMessages.STUDIO_STAGE_PREPARE_WORLD_PACK);
-            case "install_datapacks" -> IrisLanguage.text(RuntimeProgressMessages.STUDIO_STAGE_INSTALL_DATAPACKS);
-            case "create_world" -> IrisLanguage.text(RuntimeProgressMessages.STUDIO_STAGE_CREATE_WORLD);
-            case "apply_world_rules" -> IrisLanguage.text(RuntimeProgressMessages.STUDIO_STAGE_APPLY_WORLD_RULES);
-            case "prepare_generator" -> IrisLanguage.text(RuntimeProgressMessages.STUDIO_STAGE_PREPARE_GENERATOR);
-            case "teleport_player" -> IrisLanguage.text(RuntimeProgressMessages.STUDIO_STAGE_TELEPORT_PLAYER);
-            case "finalize_open" -> IrisLanguage.text(RuntimeProgressMessages.STUDIO_STAGE_FINALIZE_OPEN);
-            case "cleanup" -> IrisLanguage.text(RuntimeProgressMessages.STUDIO_STAGE_CLEANUP);
-            default -> Form.capitalizeWords(stage.replace('_', ' '));
+            case "queued" -> RuntimeProgressMessages.STUDIO_STAGE_QUEUED;
+            case "resolve_dimension" -> RuntimeProgressMessages.STUDIO_STAGE_RESOLVE_DIMENSION;
+            case "validate_pack" -> RuntimeProgressMessages.WORLD_CREATE_STAGE_VALIDATE_PACK;
+            case "install_datapacks" -> RuntimeProgressMessages.STUDIO_STAGE_INSTALL_DATAPACKS;
+            case "prepare_world_pack" -> RuntimeProgressMessages.STUDIO_STAGE_PREPARE_WORLD_PACK;
+            case "prepare_generator" -> RuntimeProgressMessages.STUDIO_STAGE_PREPARE_GENERATOR;
+            case "create_world" -> RuntimeProgressMessages.STUDIO_STAGE_CREATE_WORLD;
+            case "teleport_player" -> RuntimeProgressMessages.STUDIO_STAGE_TELEPORT_PLAYER;
+            case "finalize_open" -> RuntimeProgressMessages.STUDIO_STAGE_FINALIZE_OPEN;
+            default -> RuntimeProgressMessages.STUDIO_STAGE_INITIALIZING;
         };
     }
 }

@@ -8,7 +8,6 @@ import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.spi.PlatformRegistries;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
 import art.arcane.volmlib.util.mantle.flag.MantleFlag;
-import art.arcane.volmlib.util.mantle.flag.ReservedFlag;
 import art.arcane.volmlib.util.mantle.runtime.Mantle;
 import art.arcane.volmlib.util.mantle.runtime.MantleChunk;
 import art.arcane.volmlib.util.matter.Matter;
@@ -25,11 +24,9 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Predicate;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Answers.CALLS_REAL_METHODS;
 import static org.mockito.ArgumentMatchers.any;
@@ -94,39 +91,6 @@ public class EngineMantleCoverageTest {
 
         assertEquals(List.of(new Chunk(0, 0)), List.copyOf(fixture.cleaned()));
         assertTrue(fixture.engine().isCovered(0, 0));
-    }
-
-    @Test
-    public void aChunkAComponentStillNeedsStaysUntilThatOneHasRun() {
-        CoverageFixture fixture = fixture(0);
-        MantleComponent structures = mock(MantleComponent.class);
-        AtomicBoolean awaits = new AtomicBoolean(true);
-        when(structures.isEnabled()).thenReturn(true);
-        when(structures.awaits(0, 0)).thenAnswer(invocation -> awaits.get());
-        doReturn(Map.of(ReservedFlag.JIGSAW, structures)).when(fixture.engine()).getRegisteredComponents();
-        fill(fixture, 0);
-
-        fixture.engine().cleanupChunksCoveredBy(0, 0, true);
-        assertTrue(fixture.cleaned().isEmpty());
-        assertFalse(fixture.engine().isCovered(0, 0));
-
-        awaits.set(false);
-        fixture.engine().cleanupChunksCoveredBy(0, 0, true);
-        assertEquals(List.of(new Chunk(0, 0)), List.copyOf(fixture.cleaned()));
-        assertTrue(fixture.engine().isCovered(0, 0));
-    }
-
-    @Test
-    public void aComponentThatNeverRunsHoldsNothing() {
-        CoverageFixture fixture = fixture(0);
-        MantleComponent disabled = mock(MantleComponent.class);
-        when(disabled.awaits(anyInt(), anyInt())).thenReturn(true);
-        doReturn(Map.of(ReservedFlag.JIGSAW, disabled)).when(fixture.engine()).getRegisteredComponents();
-        fill(fixture, 0);
-
-        fixture.engine().cleanupChunksCoveredBy(0, 0, true);
-
-        assertEquals(List.of(new Chunk(0, 0)), List.copyOf(fixture.cleaned()));
     }
 
     @Test

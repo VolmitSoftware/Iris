@@ -23,6 +23,7 @@ import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.EngineTarget;
 import art.arcane.iris.generation.runtime.Hotloadable;
 import art.arcane.iris.generation.block.DataProvider;
+import art.arcane.iris.world.runtime.EntryTerrain;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -79,7 +80,9 @@ public interface PlatformChunkGenerator extends Hotloadable, DataProvider {
         return false;
     }
 
-    CompletableFuture<Integer> getSpawnChunks();
+    /** The terrain a new world is entered on, once its chunks have been asked for. */
+    @Nullable
+    EntryTerrain getEntryTerrain();
 
     void beginInitialEntry(boolean playerEntry);
 

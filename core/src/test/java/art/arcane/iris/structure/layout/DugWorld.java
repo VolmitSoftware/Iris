@@ -28,10 +28,13 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
 import java.util.Set;
 
 /**
@@ -80,27 +83,56 @@ final class DugWorld implements GroundSpace {
         around = plan.bounds().grown(margin);
         PieceBaker.BakedSite site = PieceBaker.bake(data, key, plan);
         GroundWriter.write(data, site.ground(), land, this, 1);
+        writePieces(site, null);
+        site.caves().apply(this);
+        return this;
+    }
+
+    /** Builds the site the way chunks generate, each its own part and in any order. */
+    DugWorld buildByChunk(IrisData data, String key, LayoutPlan plan, Random order) {
+        around = plan.bounds().grown(margin);
+        PieceBaker.BakedSite site = PieceBaker.bake(data, key, plan);
+        CaveWorks.Meeting meeting = new CaveWorks.Meeting(site.caves());
+        DugWorld untouched = new DugWorld(land, caves);
+        List<LayoutBounds> parts = new ArrayList<>();
+        LayoutBounds built = plan.built();
+        for (int chunkX = built.minX() >> 4; chunkX <= built.maxX() >> 4; chunkX++) {
+            for (int chunkZ = built.minZ() >> 4; chunkZ <= built.maxZ() >> 4; chunkZ++) {
+                parts.add(new LayoutBounds(chunkX << 4, chunkZ << 4, chunkX << 4 | 15, chunkZ << 4 | 15));
+            }
+        }
+        Collections.shuffle(parts, order);
+        for (LayoutBounds part : parts) {
+            GroundWriter.write(data, site.ground(), land, this, 1, part);
+            writePieces(site, part);
+            site.caves().apply(this, meeting, untouched, part);
+        }
+        return this;
+    }
+
+    /** @param part null for all of them */
+    private void writePieces(PieceBaker.BakedSite site, LayoutBounds part) {
         for (PlacedStructurePiece piece : site.pieces()) {
             if (piece.getObject().getDetails() != null) {
-                piece.getObject().getDetails().cleared().forEach(cell -> dig(piece, cell));
+                piece.getObject().getDetails().cleared().stream().map(cell -> at(piece, cell)).filter(at -> isIn(part, at))
+                        .forEach(at -> dig(at.getBlockX(), at.getBlockY(), at.getBlockZ()));
             }
             for (Map.Entry<IrisBlockVector, NativeBlockState> block : piece.getObject().getBlocks()) {
                 IrisBlockVector at = at(piece, block.getKey());
-                put(at.getBlockX(), at.getBlockY(), at.getBlockZ(), block.getValue());
+                if (isIn(part, at)) {
+                    put(at.getBlockX(), at.getBlockY(), at.getBlockZ(), block.getValue());
+                }
             }
         }
-        site.caves().apply(this);
-        return this;
+    }
+
+    private static boolean isIn(LayoutBounds part, IrisBlockVector at) {
+        return part == null || part.contains(at.getBlockX(), at.getBlockZ());
     }
 
     private static IrisBlockVector at(PlacedStructurePiece piece, IrisBlockVector cell) {
         IrisBlockVector turned = piece.getRotation().rotate(cell.clone());
         return new IrisBlockVector(piece.getX() + turned.getBlockX(), piece.getY() + turned.getBlockY(), piece.getZ() + turned.getBlockZ());
-    }
-
-    private void dig(PlacedStructurePiece piece, IrisBlockVector cell) {
-        IrisBlockVector at = at(piece, cell);
-        dig(at.getBlockX(), at.getBlockY(), at.getBlockZ());
     }
 
     static long key(int x, int y, int z) {

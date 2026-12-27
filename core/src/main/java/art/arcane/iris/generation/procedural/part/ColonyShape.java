@@ -164,6 +164,10 @@ final class ColonyShape implements PartShape {
         }
         long side = 2L * reach + 3;
         fill.canvas().sample(side * side * side);
+        if (fill.measures()) {
+            fill.reach(center[0] - radius, center[1] - radius, center[2] - radius, center[0] + radius, center[1] + radius, center[2] + radius);
+            return;
+        }
         for (int x = round(center[0]) - reach; x <= round(center[0]) + reach; x++) {
             for (int y = round(center[1]) - reach; y <= round(center[1]) + reach; y++) {
                 for (int z = round(center[2]) - reach; z <= round(center[2]) + reach; z++) {

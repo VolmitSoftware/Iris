@@ -21,8 +21,8 @@ final class ObjectBlockPass {
     private static final long LOOT_SALT = 0x5F1D_36C5L;
     /** How far below or above the object petals and the like may still end up on a slope. */
     private static final int LITTER_FALL = 8;
-    private static final BoundBlockState AIR = BoundBlockState.of("AIR");
-    private static final BoundBlockState WATER = BoundBlockState.of("WATER");
+    static final BoundBlockState AIR = BoundBlockState.of("AIR");
+    static final BoundBlockState WATER = BoundBlockState.of("WATER");
 
     private final BiConsumer<BlockPosition, NativeBlockState> listener;
 
@@ -133,34 +133,31 @@ final class ObjectBlockPass {
 
             if (attachment != null) {
                 if (!attachment.adjacent()) continue;
-                NativeBlockState target = state.placer.get(xx, yy, zz);
-                boolean canSubmerge = facts.waterloggable() && (waterlogCandidate || facts.authoredWaterlogged());
-                if (target != null && !B.isAir(target) && !(canSubmerge && B.isWater(target))) continue;
+                if (!state.placer.isFree(xx, yy, zz, facts.waterloggable() && (waterlogCandidate || facts.authoredWaterlogged()))) continue;
                 int sx = xx + attachment.dx(), sy = yy + attachment.dy(), sz = zz + attachment.dz();
                 if (attachment.ground() ? !state.placer.isSurfaceSolid(sx, sy, sz)
                         : !written.contains(new BlockPosition(sx, sy, sz))) continue;
             }
 
             boolean canopy = bake.canopy(index);
-            boolean covered = canopy && !state.placer.beginTreeCanopy(new BlockPosition(xx, yy, zz));
-            if (covered && !state.placer.beginCovered(new BlockPosition(xx, yy, zz))) {
+            if (canopy && !state.placer.beginTreeCanopy(new BlockPosition(xx, yy, zz))) {
                 continue;
             }
 
             try {
                 data = rotated;
+                // A sunken object at a steep shore reaches above the sea, where its own water would run out.
+                if (state.config.isUnderwater() && B.isWater(data) && yy > state.placer.getFluidHeight(xx, zz)) {
+                    data = state.placer.emptied(xx, yy, zz);
+                }
                 if (facts.waterloggable()) {
                     data = waterlogCandidate || facts.authoredWaterlogged()
-                            ? IrisProceduralBlocks.normalizeWaterlogging(data, state.placer.get(xx, yy, zz), waterlogCandidate)
+                            ? state.placer.waterlogged(xx, yy, zz, data, waterlogCandidate)
                             : facts.dry();
                 }
 
                 if (!is(ObjectPlaceMode.STRUCTURE_PIECE) && B.isVineBlock(data)) {
                     data = attachVineFaces(state.placer, data, xx, yy, zz);
-                }
-                if (covered) {
-                    writeCovered(data, xx, yy, zz);
-                    continue;
                 }
 
                 String marker = markers == null ? null : markers[index];
@@ -183,9 +180,7 @@ final class ObjectBlockPass {
                     }
                 }
             } finally {
-                if (covered) {
-                    state.placer.endCovered();
-                } else if (canopy) {
+                if (canopy) {
                     state.placer.endTreeCanopy();
                 }
             }
@@ -213,15 +208,10 @@ final class ObjectBlockPass {
                 }
                 y = offsetY + Math.floorDiv(context.self.h, 2) + surface + state.yrand;
             }
-            NativeBlockState emptied = keepsWater && isFlooded(x, y, z) ? WATER.get() : AIR.get();
+            NativeBlockState emptied = keepsWater ? state.placer.emptied(x, y, z) : AIR.get();
             state.placer.set(x, y, z, emptied);
             context.report(x, y, z, emptied);
         }
-    }
-
-    private boolean isFlooded(int x, int y, int z) {
-        return B.isWater(state.placer.get(x, y, z))
-                || state.placer.isUnderwater(x, z) && y <= state.placer.getFluidHeight(x, z);
     }
 
     /** The one table a container is filled from, the same one every time it is placed there. */
@@ -263,21 +253,7 @@ final class ObjectBlockPass {
             }
             return true;
         }
-        if (wouldReplace && state.placer.beginCovered(new BlockPosition(xx, yy, zz))) {
-            try {
-                writeCovered(data, xx, yy, zz);
-            } finally {
-                state.placer.endCovered();
-            }
-        }
         return false;
-    }
-
-    private void writeCovered(NativeBlockState data, int x, int y, int z) {
-        state.placer.set(x, y, z, data);
-        if (listener != null) {
-            listener.accept(new BlockPosition(x, y, z), data);
-        }
     }
 
     private static boolean readsExistingBlock(NativeBlockState data) {

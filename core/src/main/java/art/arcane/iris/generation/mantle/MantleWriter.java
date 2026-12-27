@@ -22,7 +22,6 @@ package art.arcane.iris.generation.mantle;
 import art.arcane.iris.generation.runtime.ThreadSlots;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.structure.object.ObjectWaterRule;
-import art.arcane.iris.world.storage.matter.CoveredObjects;
 import art.arcane.iris.world.storage.matter.TileWrapper;
 import art.arcane.iris.world.storage.matter.PreObjectMatterCell;
 import art.arcane.iris.configuration.IrisSettings;
@@ -45,7 +44,6 @@ import art.arcane.volmlib.util.mantle.flag.ReservedFlag;
 import art.arcane.volmlib.util.mantle.runtime.Mantle;
 import art.arcane.volmlib.util.mantle.runtime.MantleChunk;
 import art.arcane.volmlib.util.matter.Matter;
-import art.arcane.volmlib.util.matter.IrisMatter;
 import art.arcane.volmlib.util.matter.MatterCavern;
 import art.arcane.volmlib.util.matter.MatterSlice;
 import art.arcane.iris.world.task.J;
@@ -58,12 +56,7 @@ import lombok.ToString;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.generation.block.B;
 
-import java.util.LinkedHashMap;
 import java.util.function.BooleanSupplier;
-import java.util.function.Supplier;
-import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
-import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
-import java.util.Map;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicReferenceArray;
@@ -89,8 +82,6 @@ public class MantleWriter implements ObjectPassPlacer, AutoCloseable {
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
     private final ThreadSlots<Integer> activeComponentPriority = ThreadSlots.bindings();
-    @Getter(AccessLevel.NONE)
-    private final ThreadSlots<ObjectPlacementCapture> objectPlacementCapture = ThreadSlots.bindings();
     @Getter(AccessLevel.NONE)
     @Setter(AccessLevel.NONE)
     @EqualsAndHashCode.Exclude
@@ -221,15 +212,6 @@ public class MantleWriter implements ObjectPassPlacer, AutoCloseable {
         }
     }
 
-    public ObjectPlacementCapture captureObjectPlacement(ObjectContinuationBundle.PlacementKey key) {
-        if (objectPlacementCapture.get() != null) {
-            throw new IllegalStateException("Object placement capture is already active");
-        }
-        ObjectPlacementCapture capture = new ObjectPlacementCapture(key);
-        objectPlacementCapture.set(capture);
-        return capture;
-    }
-
     @Override
     public int beginObjectPlacement(ObjectWaterRule rule) {
         objectWater.set(new ObjectWater(ObjectHydrologyVeto.of(getEngine()), rule));
@@ -250,13 +232,6 @@ public class MantleWriter implements ObjectPassPlacer, AutoCloseable {
             return water.veto().keepsBlock(x, y, z, state, water.rule());
         }
         return value instanceof MatterCavern && water.veto().keeps(x, y, z, false, water.rule());
-    }
-
-    private void recordObjectValue(int x, int y, int z, Class<?> type, Object value) {
-        ObjectPlacementCapture capture = objectPlacementCapture.get();
-        if (capture != null) {
-            capture.set(x, y, z, type, value);
-        }
     }
 
     public <T> void setData(int x, int y, int z, T t) {
@@ -296,7 +271,6 @@ public class MantleWriter implements ObjectPassPlacer, AutoCloseable {
             Class<?> sliceType = t instanceof NativeBlockState ? NativeBlockState.class : matter.getClass(t);
             capturePreObjectOriginal(matter, x, y, z, sliceType);
             matter.slice(sliceType).set(x & 15, y & 15, z & 15, t);
-            recordObjectValue(x, y, z, sliceType, t);
         }
     }
 
@@ -335,7 +309,6 @@ public class MantleWriter implements ObjectPassPlacer, AutoCloseable {
                 cavernSlice = matter.slice(MatterCavern.class);
             }
             cavernSlice.set(x & 15, y & 15, z & 15, value);
-            recordObjectValue(x, y, z, MatterCavern.class, value);
             return true;
         }
     }
@@ -359,7 +332,6 @@ public class MantleWriter implements ObjectPassPlacer, AutoCloseable {
             if (blockSlice != null) {
                 capturePreObjectOriginal(matter, x, y, z, NativeBlockState.class);
                 blockSlice.set(x & 15, y & 15, z & 15, null);
-                recordObjectValue(x, y, z, NativeBlockState.class, AIR.get());
             }
             clearDeferredPlacement(matter, x, y, z);
             MatterSlice<MatterCavern> cavernSlice = matter.getSlice(MatterCavern.class);
@@ -371,7 +343,6 @@ public class MantleWriter implements ObjectPassPlacer, AutoCloseable {
                 cavernSlice = matter.slice(MatterCavern.class);
             }
             cavernSlice.set(x & 15, y & 15, z & 15, value);
-            recordObjectValue(x, y, z, MatterCavern.class, value);
             return true;
         }
     }
@@ -396,8 +367,6 @@ public class MantleWriter implements ObjectPassPlacer, AutoCloseable {
             capturePreObjectOriginal(matter, x, y, z, MatterCavern.class);
             matter.<MatterCavern>slice(MatterCavern.class).set(x & 15, y & 15, z & 15, value);
             clearOwner(matter, x, y, z);
-            recordObjectValue(x, y, z, NativeBlockState.class, AIR.get());
-            recordObjectValue(x, y, z, MatterCavern.class, value);
         }
     }
 
@@ -425,7 +394,6 @@ public class MantleWriter implements ObjectPassPlacer, AutoCloseable {
             if (blockSlice != null) {
                 capturePreObjectOriginal(matter, x, y, z, NativeBlockState.class);
                 blockSlice.set(x & 15, y & 15, z & 15, null);
-                recordObjectValue(x, y, z, NativeBlockState.class, AIR.get());
             }
             clearDeferredPlacement(matter, x, y, z);
         }
@@ -610,7 +578,6 @@ public class MantleWriter implements ObjectPassPlacer, AutoCloseable {
             }
             capturePreObjectOriginal(matter, x, y, z, type);
             matter.getSlice(type).set(x & 15, y & 15, z & 15, null);
-            recordObjectValue(x, y, z, type, null);
         }
     }
 
@@ -652,8 +619,8 @@ public class MantleWriter implements ObjectPassPlacer, AutoCloseable {
 
     /** A structure takes its cells from the object that stood there, or removing that object would remove the structure's block. */
     private void disown(Matter matter, int x, int y, int z) {
-        ObjectPlacementCapture capture = objectPlacementCapture.get();
-        if (capture != null && capture.key.kind() == ObjectContinuationBundle.Kind.STRUCTURE) {
+        Integer priority = activeComponentPriority.get();
+        if (priority != null && priority == IrisStructureComponent.PRIORITY) {
             clearOwner(matter, x, y, z);
         }
     }
@@ -665,11 +632,6 @@ public class MantleWriter implements ObjectPassPlacer, AutoCloseable {
         }
         capturePreObjectOriginal(matter, x, y, z, String.class);
         markers.set(x & 15, y & 15, z & 15, null);
-        recordObjectValue(x, y, z, String.class, null);
-        MatterSlice<CoveredObjects> covered = matter.getSlice(CoveredObjects.class);
-        if (covered != null) {
-            covered.set(x & 15, y & 15, z & 15, null);
-        }
     }
 
     private void setCustomBlock(int x, int y, int z, NativeBlockState baseState, Identifier identifier) {
@@ -698,8 +660,6 @@ public class MantleWriter implements ObjectPassPlacer, AutoCloseable {
             capturePreObjectOriginal(matter, x, y, z, NativeBlockState.class);
             blockSlice.set(x & 15, y & 15, z & 15, baseState);
             identifierSlice.set(x & 15, y & 15, z & 15, identifier);
-            recordObjectValue(x, y, z, NativeBlockState.class, baseState);
-            recordObjectValue(x, y, z, Identifier.class, identifier);
         }
     }
 
@@ -900,7 +860,7 @@ public class MantleWriter implements ObjectPassPlacer, AutoCloseable {
 
     private NativeBlockState subterrainFallback(int x, int y, int z) {
         SubterrainCell cell = getEngine().getSubterrainCell(x, y, z);
-        return cell != null && cell.owned() ? SubterrainRasterizer.state(cell) : AIR.get();
+        return cell != null && cell.owned() ? getEngine().getComplex().getSubterrainPlanner().state(cell) : AIR.get();
     }
 
     @Override
@@ -908,13 +868,13 @@ public class MantleWriter implements ObjectPassPlacer, AutoCloseable {
         return getEngineMantle().isPreventingDecay();
     }
 
-    /** Follows from the seed and the pack, so it is the same whatever has been generated so far. */
-    boolean isTouchedByStructure(int chunkX, int chunkZ) {
+    /** The structures that may have blocks in the chunk. They follow from the seed and the pack, so they are the same whatever has been generated so far. */
+    List<StructureWork> structures(int chunkX, int chunkZ) {
         return engineMantle.getRegisteredComponents().get(ReservedFlag.JIGSAW) instanceof IrisStructureComponent structures
-                && structures.isEnabled() && structures.touches(chunkX, chunkZ);
+                && structures.isEnabled() ? structures.structures(chunkX, chunkZ) : List.of();
     }
 
-    /** The lowest world height a structure that touches the chunk builds at, {@link Integer#MAX_VALUE} when none does. */
+    /** The lowest world height a structure that may touch the chunk builds at, {@link Integer#MAX_VALUE} when none does. */
     int lowestStructureY(int chunkX, int chunkZ) {
         return engineMantle.getRegisteredComponents().get(ReservedFlag.JIGSAW) instanceof IrisStructureComponent structures
                 && structures.isEnabled() ? structures.lowestTouching(chunkX, chunkZ) : Integer.MAX_VALUE;
@@ -1126,75 +1086,4 @@ public class MantleWriter implements ObjectPassPlacer, AutoCloseable {
 
     private record ObjectWater(ObjectHydrologyVeto veto, ObjectWaterRule rule) {
     }
-
-    public final class ObjectPlacementCapture implements AutoCloseable {
-        private final ObjectContinuationBundle.PlacementKey key;
-        private final Long2ObjectOpenHashMap<Matter> fragments = new Long2ObjectOpenHashMap<>();
-        private int minimumX = Integer.MAX_VALUE;
-        private int minimumZ = Integer.MAX_VALUE;
-        private int maximumX = Integer.MIN_VALUE;
-        private int maximumZ = Integer.MIN_VALUE;
-        private boolean closed;
-
-        private ObjectPlacementCapture(ObjectContinuationBundle.PlacementKey key) {
-            this.key = Objects.requireNonNull(key);
-        }
-
-        public void commit() {
-            close();
-            if (fragments.size() > 1) {
-                Map<ObjectContinuationBundle.ChunkPosition, Supplier<Matter>> pending = new LinkedHashMap<>();
-                for (Long2ObjectMap.Entry<Matter> entry : fragments.long2ObjectEntrySet()) {
-                    long coordinate = entry.getLongKey();
-                    Matter matter = entry.getValue();
-                    pending.put(new ObjectContinuationBundle.ChunkPosition((int) (coordinate >> 32), (int) coordinate), () -> matter);
-                }
-                ObjectContinuationPersistence.persist(mantle, key,
-                        new ObjectContinuationBundle.Bounds(minimumX, minimumZ, maximumX, maximumZ), pending);
-            }
-        }
-
-        @Override
-        public void close() {
-            if (closed) {
-                return;
-            }
-            if (objectPlacementCapture.get() != this) {
-                throw new IllegalStateException("Object placement capture closed outside its owner");
-            }
-            objectPlacementCapture.remove();
-            closed = true;
-        }
-
-        private void set(int x, int y, int z, Class<?> type, Object value) {
-            if (type == CoveredObjects.class) {
-                return;
-            }
-            long coordinate = ((long) (x >> 4) << 32) | ((z >> 4) & 0xffffffffL);
-            Matter fragment = fragments.get(coordinate);
-            if (fragment == null) {
-                fragment = new IrisMatter(16, mantle.getWorldHeight(), 16);
-                fragments.put(coordinate, fragment);
-            }
-            minimumX = Math.min(minimumX, x);
-            minimumZ = Math.min(minimumZ, z);
-            maximumX = Math.max(maximumX, x);
-            maximumZ = Math.max(maximumZ, z);
-            if (type == NativeBlockState.class) {
-                MatterSlice<TileWrapper> tiles = fragment.getSlice(TileWrapper.class);
-                if (tiles != null) {
-                    tiles.set(x & 15, y, z & 15, null);
-                }
-                MatterSlice<TreeBlockMaterial> materials = fragment.getSlice(TreeBlockMaterial.class);
-                if (materials != null) {
-                    materials.set(x & 15, y, z & 15, null);
-                }
-                fragment.slice(Identifier.class).set(x & 15, y, z & 15, null);
-                fragment.slice(type).set(x & 15, y, z & 15, value == null ? AIR.get() : value);
-            } else {
-                fragment.slice(type).set(x & 15, y, z & 15, value);
-            }
-        }
-    }
-
 }

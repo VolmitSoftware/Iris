@@ -2,6 +2,7 @@ package art.arcane.iris.generation.memory;
 
 import org.junit.Test;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -203,6 +204,47 @@ public class MemoryBudgetTest {
     }
 
     @Test
+    public void aCacheInUseKeepsWhatTheChunksInFlightNeed() {
+        AtomicLong headroom = new AtomicLong(0L);
+        MemoryBudget budget = new MemoryBudget(headroom::get);
+        FakeCache busy = new FakeCache("busy", 500L);
+        FakeCache starved = new FakeCache("starved", 500L);
+        FakeCache idle = new FakeCache("idle", 500L);
+        for (FakeCache cache : List.of(busy, starved, idle)) {
+            cache.needed = 120L;
+            budget.register(cache);
+        }
+        headroom.set(-5_000L);
+        budget.forgetRoom();
+        for (int window = 0; window < 2; window++) {
+            busy.meter().hits(1L);
+            starved.meter().misses(1L, 10L);
+            budget.startWindow();
+        }
+        busy.meter().hits(1L);
+        starved.meter().misses(1L, 10L);
+
+        budget.rebalance();
+
+        assertEquals(0L, budget.budgetBytes());
+        assertEquals(120L, busy.weight);
+        assertEquals(120L, starved.weight);
+        assertEquals(0L, idle.weight);
+        assertEquals(240L, budget.retainedBytes());
+    }
+
+    @Test
+    public void aNewCacheMayHoldWhatTheChunksInFlightNeedOnAFullHeap() {
+        MemoryBudget budget = new MemoryBudget(() -> -1_000L);
+        FakeCache cache = new FakeCache("cache", 0L);
+        cache.needed = 120L;
+
+        budget.register(cache);
+
+        assertEquals(120L, cache.limit);
+    }
+
+    @Test
     public void onlyACacheThatWasCutIsWeighedAgain() {
         AtomicLong headroom = new AtomicLong(1_000L);
         MemoryBudget budget = new MemoryBudget(headroom::get);
@@ -223,10 +265,57 @@ public class MemoryBudgetTest {
         assertEquals(600L, budget.retainedBytes());
     }
 
+    @Test
+    public void aParticipantThatWritesToDiskIsLimitedAfterTheOthers() {
+        AtomicLong headroom = new AtomicLong(1_000L);
+        MemoryBudget budget = new MemoryBudget(headroom::get);
+        FakeCache cache = new FakeCache("cache", 500L);
+        List<Long> cacheWeightWhenWriting = new ArrayList<>();
+        MemoryBudget.Participant plates = new MemoryBudget.Participant() {
+            private final CacheMeter meter = new CacheMeter();
+
+            @Override
+            public String name() {
+                return "plates";
+            }
+
+            @Override
+            public long weightBytes() {
+                return 100L;
+            }
+
+            @Override
+            public CacheMeter meter() {
+                return meter;
+            }
+
+            @Override
+            public boolean writesWhatItDrops() {
+                return true;
+            }
+
+            @Override
+            public void limit(long bytes) {
+                cacheWeightWhenWriting.add(cache.weight);
+            }
+        };
+        budget.register(plates);
+        budget.register(cache);
+        cacheWeightWhenWriting.clear();
+
+        headroom.set(-200L);
+        budget.rebalance();
+
+        assertEquals(List.of(300L), cacheWeightWhenWriting);
+        assertEquals(400L, budget.retainedBytes());
+    }
+
     static final class FakeCache implements MemoryBudget.Participant {
         private final String name;
         private final CacheMeter meter = new CacheMeter();
         private long weight;
+        private long needed;
+        private long limit;
         private int weighings;
 
         FakeCache(String name, long weight) {
@@ -251,7 +340,13 @@ public class MemoryBudgetTest {
         }
 
         @Override
+        public long neededBytes() {
+            return needed;
+        }
+
+        @Override
         public void limit(long bytes) {
+            limit = bytes;
             weight = Math.min(weight, bytes);
         }
     }

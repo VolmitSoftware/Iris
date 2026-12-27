@@ -110,7 +110,7 @@ public class PieceBakerTest {
         LayoutBounds plot = new PieceSize(3, 3, 3, 0).footprint(100, -40, BlockFace.EAST);
         PlannedPiece stands = planned(BlockFace.EAST, plot);
         PlannedPiece gone = new PlannedPiece("gone", 110, 71, -40, BlockFace.EAST, ProceduralInputs.NONE, 1, plot);
-        LayoutPlan plan = new LayoutPlan(List.of(gone, stands), new GroundWorks(), List.of(), plot, 71, 80, new IrisPosition(100, 70, -40), null);
+        LayoutPlan plan = new LayoutPlan(List.of(gone, stands), new GroundWorks(), List.of(), plot, 71, 80, new IrisPosition(100, 70, -40), new IrisPosition(100, 70, -40), null);
 
         List<PlacedStructurePiece> pieces = PieceBaker.bake(data, "camp", plan).pieces();
 
@@ -134,7 +134,7 @@ public class PieceBakerTest {
                 new PlannedPiece("procedural/pen", 100, 71, -40, BlockFace.EAST, ProceduralInputs.NONE, 1, plot),
                 new PlannedPiece("procedural/gone", 100, 71, -40, BlockFace.EAST, old, 1, plot));
         try (MockedStatic<GenerationFailures> failures = mockStatic(GenerationFailures.class)) {
-            assertEquals(0, PieceBaker.bake(data, "town", new LayoutPlan(planned, new GroundWorks(), List.of(), plot, 71, 80, new IrisPosition(100, 70, -40), null)).pieces().size());
+            assertEquals(0, PieceBaker.bake(data, "town", new LayoutPlan(planned, new GroundWorks(), List.of(), plot, 71, 80, new IrisPosition(100, 70, -40), new IrisPosition(100, 70, -40), null)).pieces().size());
 
             failures.verify(() -> GenerationFailures.skipStructureObject("town", "procedural/pen", "it has no blocks", 6, -3));
             failures.verify(() -> GenerationFailures.skipStructureObject("town", "procedural/gone", "it has no blocks", 6, -3));
@@ -148,7 +148,7 @@ public class PieceBakerTest {
         when(data.load(IrisObject.class, "hut", false)).thenReturn(hut);
         LayoutBounds plot = new PieceSize(3, 3, 3, 0).footprint(100, -40, BlockFace.EAST);
 
-        assertEquals(0, PieceBaker.bake(data, "camp", new LayoutPlan(List.of(planned(BlockFace.EAST, plot)), new GroundWorks(), List.of(), plot, 71, 80, new IrisPosition(100, 70, -40), null)).pieces().size());
+        assertEquals(0, PieceBaker.bake(data, "camp", new LayoutPlan(List.of(planned(BlockFace.EAST, plot)), new GroundWorks(), List.of(), plot, 71, 80, new IrisPosition(100, 70, -40), new IrisPosition(100, 70, -40), null)).pieces().size());
     }
 
     @Test
@@ -205,6 +205,27 @@ public class PieceBakerTest {
                 }
             }
         }
+    }
+
+    /** The ground is only level where an object stands, and its middle may stand nowhere. */
+    @Test
+    public void nothingGrowsUnderAnObjectWhoseMiddleColumnLiesHigher() {
+        IrisObject posts = new IrisObject(9, 2, 1);
+        for (int layer = 0; layer < 2; layer++) {
+            posts.getBlocks().put(new IrisBlockVector(-4, layer - 1, 0), B.getState("minecraft:stone"));
+            posts.getBlocks().put(new IrisBlockVector(4, layer - 1, 0), B.getState("minecraft:stone"));
+        }
+        IrisData data = MockPackData.create();
+        when(data.load(IrisObject.class, "posts", false)).thenReturn(posts);
+        LayoutDraft draft = new LayoutDraft(new LayoutContext(data, 100, 70, -40, 32, 1, false, ProceduralInputs.NONE, SampleLand.flat(), new SamplePieces()));
+        draft.pad(new LayoutBounds(95, -41, 97, -39), 70, GroundSurface.BARE, 2);
+        draft.pad(new LayoutBounds(100, -40, 100, -40), 74, GroundSurface.NATURAL, 2);
+        draft.place("posts", new PieceSize(9, 1, 2, 0), 100, 71, -40, BlockFace.SOUTH, ProceduralInputs.NONE, 1);
+
+        GroundWorks ground = PieceBaker.bake(data, "camp", draft.finish()).ground();
+
+        assertEquals(GroundSurface.BARE, ground.at(96, -40).surface());
+        assertEquals(GroundSurface.NATURAL, ground.at(97, -40).surface());
     }
 
     @Test

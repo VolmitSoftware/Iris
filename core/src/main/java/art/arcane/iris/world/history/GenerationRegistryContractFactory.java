@@ -37,6 +37,7 @@ import com.google.gson.JsonPrimitive;
 import java.awt.Color;
 import java.io.File;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.math.BigDecimal;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
@@ -47,7 +48,6 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Comparator;
 import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.IdentityHashMap;
@@ -59,6 +59,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
 import java.util.regex.Pattern;
@@ -1312,25 +1313,34 @@ public final class GenerationRegistryContractFactory {
             PlatformRegistries registries
     ) throws IOException {
         PlatformKeyScan scan = new PlatformKeyScan(registries);
+        Set<String> values = ConcurrentHashMap.newKeySet();
+        Set<String> blockStates = ConcurrentHashMap.newKeySet();
         try (Stream<Path> stream = Files.walk(packRoot)) {
-            List<Path> files = stream.filter(path -> isVisibleRegularFile(packRoot, path))
-                    .sorted(Comparator.comparing(path -> packRoot.relativize(path).toString()))
-                    .toList();
-            for (Path file : files) {
-                String fileName = file.getFileName().toString();
-                if (fileName.endsWith(".json")) {
-                    JsonElement json = JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8));
-                    collectPlatformKeys(json, scan);
-                } else if (fileName.endsWith(".iob")) {
-                    for (String blockState : IrisObjectIO.readPaletteKeys(file.toFile())) {
-                        scan.add(blockState, true);
-                    }
-                }
-            }
+            List<Path> files = stream.filter(path -> isVisibleRegularFile(packRoot, path)).toList();
+            files.parallelStream().forEach(file -> collectValues(file, values, blockStates));
         } catch (RuntimeException exception) {
             throw new IOException("Unable to inspect Iris pack platform registry references.", exception);
         }
+        for (String value : values) {
+            scan.add(value, false);
+        }
+        for (String blockState : blockStates) {
+            scan.add(blockState, true);
+        }
         return scan.referenced();
+    }
+
+    private static void collectValues(Path file, Set<String> values, Set<String> blockStates) {
+        String fileName = file.getFileName().toString();
+        try {
+            if (fileName.endsWith(".json")) {
+                collectValues(JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8)), values);
+            } else if (fileName.endsWith(".iob")) {
+                blockStates.addAll(IrisObjectIO.readPaletteKeys(file.toFile()));
+            }
+        } catch (IOException failure) {
+            throw new UncheckedIOException("Unable to read " + file, failure);
+        }
     }
 
     private static boolean isVisibleRegularFile(Path root, Path path) {
@@ -1345,30 +1355,26 @@ public final class GenerationRegistryContractFactory {
         return !Files.isSymbolicLink(path);
     }
 
-    private static void collectPlatformKeys(
-            JsonElement element,
-            PlatformKeyScan scan
-    ) {
+    private static void collectValues(JsonElement element, Set<String> values) {
         if (element == null || element.isJsonNull()) {
             return;
         }
         if (element.isJsonObject()) {
             for (Map.Entry<String, JsonElement> entry : element.getAsJsonObject().entrySet()) {
-                collectPlatformKeys(entry.getValue(), scan);
+                collectValues(entry.getValue(), values);
             }
             return;
         }
         if (element.isJsonArray()) {
             for (JsonElement child : element.getAsJsonArray()) {
-                collectPlatformKeys(child, scan);
+                collectValues(child, values);
             }
             return;
         }
         JsonPrimitive primitive = element.getAsJsonPrimitive();
-        if (!primitive.isString()) {
-            return;
+        if (primitive.isString()) {
+            values.add(primitive.getAsString());
         }
-        scan.add(primitive.getAsString(), false);
     }
 
     private static void addKnownKey(Set<String> destination, String value, Set<String> known) {

@@ -1,8 +1,6 @@
 package art.arcane.iris.world.history;
 
-import java.io.BufferedOutputStream;
 import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
@@ -13,45 +11,40 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.OptionalInt;
-import java.util.zip.CRC32;
 import java.util.zip.Deflater;
-import java.util.zip.DeflaterOutputStream;
-import java.util.zip.GZIPInputStream;
-import java.util.zip.GZIPOutputStream;
+import java.util.zip.Inflater;
+import java.util.zip.InflaterInputStream;
 
 public final class NativeTerrainReceipt {
     private static final int MAGIC = 0x4952544E;
-    private static final int VERSION = 1;
+    private static final int VERSION = 2;
     private static final int MAXIMUM_BYTES = 64 * 1024 * 1024;
+    private static final int MAXIMUM_COUNT = 4096;
+    private static final BoundaryColumnGeometry.Phase[] PHASES = BoundaryColumnGeometry.Phase.values();
     private static final ThreadLocal<Deflater> DEFLATERS =
-            ThreadLocal.withInitial(() -> new Deflater(Deflater.DEFAULT_COMPRESSION, true));
+            ThreadLocal.withInitial(() -> new Deflater(Deflater.BEST_SPEED));
 
     private NativeTerrainReceipt() {
     }
 
     public static byte[] encode(SavedTerrainChunk chunk, long activationId, String epochId) throws IOException {
-        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-        UtfCache strings = new UtfCache();
-        Deflater deflater = DEFLATERS.get();
-        deflater.reset();
-        try (DataOutputStream output = new DataOutputStream(new BufferedOutputStream(new GzipStream(bytes, deflater)))) {
-            output.writeInt(MAGIC);
-            output.writeInt(VERSION);
-            output.writeInt(chunk.chunkX());
-            output.writeInt(chunk.chunkZ());
-            output.writeLong(activationId);
-            output.writeUTF(epochId);
-            for (int x = 0; x < 16; x++) {
-                for (int z = 0; z < 16; z++) {
-                    output.writeBoolean(chunk.hasColumn(x, z));
-                    if (!chunk.hasColumn(x, z)) {
-                        continue;
-                    }
-                    writeColumn(output, chunk.column((chunk.chunkX() << 4) + x, (chunk.chunkZ() << 4) + z), strings);
+        Writer output = new Writer();
+        output.data.writeInt(MAGIC);
+        output.data.writeInt(VERSION);
+        output.data.writeInt(chunk.chunkX());
+        output.data.writeInt(chunk.chunkZ());
+        output.data.writeLong(activationId);
+        output.data.writeUTF(epochId);
+        for (int x = 0; x < 16; x++) {
+            for (int z = 0; z < 16; z++) {
+                boolean present = chunk.hasColumn(x, z);
+                output.data.writeBoolean(present);
+                if (present) {
+                    output.column(chunk.column((chunk.chunkX() << 4) + x, (chunk.chunkZ() << 4) + z));
                 }
             }
         }
-        return bytes.toByteArray();
+        return output.compressed();
     }
 
     public static SavedTerrainChunk restore(byte[] bytes, String nativeStatus, int chunkX, int chunkZ,
@@ -81,13 +74,7 @@ public final class NativeTerrainReceipt {
         if (bytes.length > MAXIMUM_BYTES) {
             throw new IOException("Native terrain receipt exceeds its size limit");
         }
-        byte[] decoded;
-        try (GZIPInputStream compressed = new GZIPInputStream(new ByteArrayInputStream(bytes))) {
-            decoded = compressed.readNBytes(MAXIMUM_BYTES + 1);
-        }
-        if (decoded.length > MAXIMUM_BYTES) {
-            throw new IOException("Native terrain receipt expands beyond its size limit");
-        }
+        byte[] decoded = decompressed(bytes);
         try (DataInputStream input = new DataInputStream(new ByteArrayInputStream(decoded))) {
             if (input.readInt() != MAGIC || input.readInt() != VERSION) {
                 throw new IOException("Invalid native terrain receipt format");
@@ -99,6 +86,7 @@ public final class NativeTerrainReceipt {
             if (activation < 0 || epoch.isBlank()) {
                 throw new IOException("Invalid native terrain receipt identity");
             }
+            Reader reader = new Reader(input);
             List<TerrainBoundarySignature> columns = new ArrayList<>(256);
             for (int x = 0; x < 16; x++) {
                 for (int z = 0; z < 16; z++) {
@@ -106,7 +94,7 @@ public final class NativeTerrainReceipt {
                         columns.add(null);
                         continue;
                     }
-                    columns.add(readColumn(input, Math.addExact(Math.multiplyExact(chunkX, 16), x),
+                    columns.add(reader.column(Math.addExact(Math.multiplyExact(chunkX, 16), x),
                             Math.addExact(Math.multiplyExact(chunkZ, 16), z)));
                 }
             }
@@ -119,184 +107,271 @@ public final class NativeTerrainReceipt {
         }
     }
 
-    private static void writeColumn(DataOutputStream output, TerrainBoundarySignature signature, UtfCache strings) throws IOException {
-        output.writeInt(signature.surfaceHeight());
-        output.writeInt(signature.oceanFloorHeight());
-        output.writeInt(signature.fluidHeight().orElse(-1));
-        output.writeInt(signature.upperCeilingDepth().orElse(-1));
-        TerrainBoundarySignature.VerticalLayout layout = signature.samples().layout();
-        output.writeInt(layout.minimumY());
-        output.writeInt(layout.sampleStep());
-        output.writeInt(layout.sampleCount());
-        for (int index = 0; index < layout.sampleCount(); index++) {
-            strings.write(output, signature.biomeAtSample(index));
-        }
-        BoundaryColumnGeometry geometry = signature.geometry();
-        output.writeInt(geometry.minimumY());
-        output.writeInt(geometry.palette().size());
-        for (BoundaryColumnGeometry.Voxel voxel : geometry.palette()) {
-            strings.write(output, voxel.stateKey());
-            output.writeByte(voxel.phase().ordinal());
-            strings.write(output, voxel.fluidStateKey());
-            output.writeBoolean(voxel.protectedContent());
-        }
-        int[] ends = geometry.runEnds();
-        short[] indices = geometry.paletteIndices();
-        output.writeInt(ends.length);
-        for (int index = 0; index < ends.length; index++) {
-            output.writeInt(ends[index]);
-            output.writeShort(indices[index]);
-        }
-    }
-
-    private static TerrainBoundarySignature readColumn(DataInputStream input, int x, int z) throws IOException {
-        int surface = input.readInt();
-        int floor = input.readInt();
-        int fluid = input.readInt();
-        int ceiling = input.readInt();
-        int biomeMinimum = input.readInt();
-        int step = input.readInt();
-        int count = boundedCount(input.readInt());
-        List<String> biomes = new ArrayList<>();
-        short[] biomeIndices = new short[count];
-        for (int index = 0; index < count; index++) {
-            String biome = input.readUTF();
-            int paletteIndex = biomes.indexOf(biome);
-            if (paletteIndex < 0) {
-                paletteIndex = biomes.size();
-                biomes.add(biome);
+    private static byte[] decompressed(byte[] bytes) throws IOException {
+        Inflater inflater = new Inflater();
+        try (InflaterInputStream compressed = new InflaterInputStream(new ByteArrayInputStream(bytes), inflater, 8192)) {
+            byte[] decoded = compressed.readNBytes(MAXIMUM_BYTES + 1);
+            if (decoded.length > MAXIMUM_BYTES) {
+                throw new IOException("Native terrain receipt expands beyond its size limit");
             }
-            biomeIndices[index] = (short) paletteIndex;
-        }
-        int minimumY = input.readInt();
-        int paletteCount = boundedCount(input.readInt());
-        List<BoundaryColumnGeometry.Voxel> palette = new ArrayList<>(paletteCount);
-        for (int index = 0; index < paletteCount; index++) {
-            String state = input.readUTF();
-            int phase = input.readUnsignedByte();
-            if (phase >= BoundaryColumnGeometry.Phase.values().length) {
-                throw new IOException("Invalid terrain receipt voxel phase");
+            if (inflater.getBytesRead() != bytes.length) {
+                throw new IOException("Trailing native terrain receipt data");
             }
-            palette.add(new BoundaryColumnGeometry.Voxel(state, BoundaryColumnGeometry.Phase.values()[phase],
-                    input.readUTF(), input.readBoolean()));
+            return decoded;
+        } finally {
+            inflater.end();
         }
-        int runs = boundedCount(input.readInt());
-        int[] ends = new int[runs];
-        short[] indices = new short[runs];
-        for (int index = 0; index < runs; index++) {
-            ends[index] = input.readInt();
-            indices[index] = input.readShort();
-        }
-        return new TerrainBoundarySignature(new TerrainBoundarySignature.Column(x, z, surface, floor,
-                fluid < 0 ? OptionalInt.empty() : OptionalInt.of(fluid),
-                ceiling < 0 ? OptionalInt.empty() : OptionalInt.of(ceiling)),
-                new TerrainBoundarySignature.Samples(new TerrainBoundarySignature.VerticalLayout(biomeMinimum, step, count),
-                        new TerrainBoundarySignature.BiomeEncoding(biomes, biomeIndices)),
-                new BoundaryColumnGeometry(minimumY, palette, ends, indices));
-    }
-
-    private static int boundedCount(int count) throws IOException {
-        if (count < 0 || count > 4096) {
-            throw new IOException("Invalid native terrain receipt collection size");
-        }
-        return count;
     }
 
     public record Decoded(SavedTerrainChunk terrain, long activationId, String epochId) {
     }
 
-    private static final class GzipStream extends DeflaterOutputStream {
-        private static final int BUFFER_BYTES = 512;
-        private static final int TRAILER_BYTES = 8;
-        private static final byte[] HEADER = gzipHeader();
+    /** Writes a text or voxel in full where it first appears and as its number from then on. */
+    private static final class Writer {
+        private final Bytes bytes = new Bytes();
+        private final DataOutputStream data = new DataOutputStream(bytes);
+        private final Map<String, Integer> texts = new HashMap<>();
+        private final Map<BoundaryColumnGeometry.Voxel, Integer> voxels = new HashMap<>();
 
-        private final CRC32 checksum = new CRC32();
-
-        private GzipStream(OutputStream out, Deflater deflater) throws IOException {
-            super(out, deflater, BUFFER_BYTES);
-            out.write(HEADER);
+        private void column(TerrainBoundarySignature signature) throws IOException {
+            number(signature.surfaceHeight());
+            number(signature.oceanFloorHeight());
+            number(signature.fluidHeight().orElse(-1));
+            number(signature.upperCeilingDepth().orElse(-1));
+            biomes(signature.samples());
+            geometry(signature.geometry());
         }
 
-        @Override
-        public void write(byte[] buffer, int offset, int length) throws IOException {
-            super.write(buffer, offset, length);
-            checksum.update(buffer, offset, length);
+        private void biomes(TerrainBoundarySignature.Samples samples) throws IOException {
+            TerrainBoundarySignature.VerticalLayout layout = samples.layout();
+            number(layout.minimumY());
+            count(layout.sampleStep());
+            count(layout.sampleCount());
+            List<String> palette = samples.biomes().palette();
+            count(palette.size());
+            for (String biome : palette) {
+                text(biome);
+            }
+            for (int start = 0; start < layout.sampleCount(); ) {
+                short value = samples.biomes().paletteIndex(start);
+                int end = start + 1;
+                while (end < layout.sampleCount() && samples.biomes().paletteIndex(end) == value) {
+                    end++;
+                }
+                count(value);
+                count(end - start);
+                start = end;
+            }
         }
 
-        @Override
-        public void finish() throws IOException {
-            if (def.finished()) {
+        private void geometry(BoundaryColumnGeometry geometry) throws IOException {
+            number(geometry.minimumY());
+            count(geometry.palette().size());
+            for (BoundaryColumnGeometry.Voxel voxel : geometry.palette()) {
+                voxel(voxel);
+            }
+            count(geometry.runCount());
+            int start = 0;
+            for (int run = 0; run < geometry.runCount(); run++) {
+                int end = geometry.runEnd(run);
+                count(geometry.runPaletteIndex(run));
+                count(end - start);
+                start = end;
+            }
+        }
+
+        private void voxel(BoundaryColumnGeometry.Voxel voxel) throws IOException {
+            Integer known = voxels.putIfAbsent(voxel, voxels.size());
+            if (known != null) {
+                count(known);
                 return;
             }
-            def.finish();
-            while (!def.finished()) {
-                int length = def.deflate(buf, 0, buf.length);
-                if (length > 0) {
-                    out.write(buf, 0, length);
-                }
-            }
-            byte[] trailer = new byte[TRAILER_BYTES];
-            writeLittleEndian(trailer, 0, (int) checksum.getValue());
-            writeLittleEndian(trailer, 4, (int) def.getBytesRead());
-            out.write(trailer);
+            count(voxels.size() - 1);
+            text(voxel.stateKey());
+            bytes.write(voxel.phase().ordinal());
+            text(voxel.fluidStateKey());
+            data.writeBoolean(voxel.protectedContent());
         }
 
-        private static void writeLittleEndian(byte[] target, int offset, int value) {
-            target[offset] = (byte) value;
-            target[offset + 1] = (byte) (value >>> 8);
-            target[offset + 2] = (byte) (value >>> 16);
-            target[offset + 3] = (byte) (value >>> 24);
+        private void text(String value) throws IOException {
+            Integer known = texts.putIfAbsent(value, texts.size());
+            if (known != null) {
+                count(known);
+                return;
+            }
+            count(texts.size() - 1);
+            data.writeUTF(value);
         }
 
-        private static byte[] gzipHeader() {
-            ByteArrayOutputStream empty = new ByteArrayOutputStream();
-            try (GZIPOutputStream gzip = new GZIPOutputStream(empty)) {
-                gzip.finish();
-            } catch (IOException failure) {
-                throw new IllegalStateException("Unable to resolve the platform gzip header", failure);
+        private void number(int value) {
+            count((value << 1) ^ (value >> 31));
+        }
+
+        private void count(int value) {
+            int rest = value;
+            while ((rest & ~0x7F) != 0) {
+                bytes.write(rest & 0x7F | 0x80);
+                rest >>>= 7;
             }
-            return Arrays.copyOf(empty.toByteArray(), 10);
+            bytes.write(rest);
+        }
+
+        private byte[] compressed() {
+            Deflater deflater = DEFLATERS.get();
+            deflater.reset();
+            deflater.setInput(bytes.values, 0, bytes.size);
+            deflater.finish();
+            byte[] result = new byte[bytes.size / 2 + 64];
+            int length = deflater.deflate(result);
+            while (!deflater.finished()) {
+                result = Arrays.copyOf(result, result.length * 2);
+                length += deflater.deflate(result, length, result.length - length);
+            }
+            return Arrays.copyOf(result, length);
         }
     }
 
-    private static final class UtfCache {
-        private static final int MAXIMUM_ENTRIES = 256;
-        private static final int MAXIMUM_ENCODED_BYTES = 64 * 1024;
+    private static final class Bytes extends OutputStream {
+        private byte[] values = new byte[16 * 1024];
+        private int size;
 
-        private final Map<String, byte[]> encoded = new HashMap<>();
-        private final ByteArrayOutputStream scratch = new ByteArrayOutputStream();
-        private final DataOutputStream encoder = new DataOutputStream(scratch);
-        private int encodedBytes;
-        private boolean entryLimitReached;
+        @Override
+        public void write(int value) {
+            if (size == values.length) {
+                values = Arrays.copyOf(values, size * 2);
+            }
+            values[size++] = (byte) value;
+        }
 
-        private void write(DataOutputStream output, String value) throws IOException {
-            if (entryLimitReached) {
-                output.writeUTF(value);
-                return;
+        @Override
+        public void write(byte[] source, int offset, int length) {
+            if (length > values.length - size) {
+                values = Arrays.copyOf(values, Math.max(values.length * 2, Math.addExact(size, length)));
             }
-            byte[] cached = encoded.get(value);
-            if (cached != null) {
-                output.write(cached);
-                return;
+            System.arraycopy(source, offset, values, size, length);
+            size += length;
+        }
+    }
+
+    private static final class Reader {
+        private final DataInputStream input;
+        private final List<String> texts = new ArrayList<>();
+        private final List<BoundaryColumnGeometry.Voxel> voxels = new ArrayList<>();
+
+        private Reader(DataInputStream input) {
+            this.input = input;
+        }
+
+        private TerrainBoundarySignature column(int x, int z) throws IOException {
+            int surface = number();
+            int floor = number();
+            int fluid = number();
+            int ceiling = number();
+            return new TerrainBoundarySignature(new TerrainBoundarySignature.Column(x, z, surface, floor,
+                    fluid < 0 ? OptionalInt.empty() : OptionalInt.of(fluid),
+                    ceiling < 0 ? OptionalInt.empty() : OptionalInt.of(ceiling)), biomes(), geometry());
+        }
+
+        private TerrainBoundarySignature.Samples biomes() throws IOException {
+            TerrainBoundarySignature.VerticalLayout layout = new TerrainBoundarySignature.VerticalLayout(
+                    number(), count(), boundedCount());
+            int paletteSize = boundedCount();
+            List<String> palette = new ArrayList<>(paletteSize);
+            for (int index = 0; index < paletteSize; index++) {
+                palette.add(text());
             }
-            if (encoded.size() >= MAXIMUM_ENTRIES) {
-                entryLimitReached = true;
-                encoded.clear();
-                output.writeUTF(value);
-                return;
+            short[] indices = new short[layout.sampleCount()];
+            for (int start = 0; start < indices.length; ) {
+                short value = (short) boundedCount();
+                int length = runLength(indices.length - start);
+                Arrays.fill(indices, start, start + length, value);
+                start += length;
             }
-            if (value.length() > MAXIMUM_ENCODED_BYTES - encodedBytes - Short.BYTES) {
-                output.writeUTF(value);
-                return;
+            return new TerrainBoundarySignature.Samples(layout, new TerrainBoundarySignature.BiomeEncoding(palette, indices));
+        }
+
+        private BoundaryColumnGeometry geometry() throws IOException {
+            int minimumY = number();
+            int paletteSize = boundedCount();
+            List<BoundaryColumnGeometry.Voxel> palette = new ArrayList<>(paletteSize);
+            for (int index = 0; index < paletteSize; index++) {
+                palette.add(voxel());
             }
-            scratch.reset();
-            encoder.writeUTF(value);
-            if (scratch.size() <= MAXIMUM_ENCODED_BYTES - encodedBytes) {
-                byte[] bytes = scratch.toByteArray();
-                encoded.put(value, bytes);
-                encodedBytes += bytes.length;
+            int runs = boundedCount();
+            int[] ends = new int[runs];
+            short[] indices = new short[runs];
+            int end = 0;
+            for (int run = 0; run < runs; run++) {
+                indices[run] = (short) boundedCount();
+                end += runLength(BoundaryColumnGeometry.MAXIMUM_HEIGHT - end);
+                ends[run] = end;
             }
-            scratch.writeTo(output);
+            return new BoundaryColumnGeometry(minimumY, palette, ends, indices);
+        }
+
+        private BoundaryColumnGeometry.Voxel voxel() throws IOException {
+            int known = count();
+            if (isKnown(known, voxels.size())) {
+                return voxels.get(known);
+            }
+            String state = text();
+            int phase = input.readUnsignedByte();
+            if (phase >= PHASES.length) {
+                throw new IOException("Invalid terrain receipt voxel phase");
+            }
+            BoundaryColumnGeometry.Voxel voxel = new BoundaryColumnGeometry.Voxel(state, PHASES[phase], text(), input.readBoolean());
+            voxels.add(voxel);
+            return voxel;
+        }
+
+        private String text() throws IOException {
+            int known = count();
+            if (isKnown(known, texts.size())) {
+                return texts.get(known);
+            }
+            String text = input.readUTF();
+            texts.add(text);
+            return text;
+        }
+
+        private static boolean isKnown(int number, int size) throws IOException {
+            if (number < 0 || number > size) {
+                throw new IOException("Invalid native terrain receipt reference");
+            }
+            return number < size;
+        }
+
+        private int runLength(int maximum) throws IOException {
+            int length = count();
+            if (length <= 0 || length > maximum) {
+                throw new IOException("Invalid native terrain receipt run");
+            }
+            return length;
+        }
+
+        private int boundedCount() throws IOException {
+            int count = count();
+            if (count < 0 || count > MAXIMUM_COUNT) {
+                throw new IOException("Invalid native terrain receipt collection size");
+            }
+            return count;
+        }
+
+        private int number() throws IOException {
+            int value = count();
+            return (value >>> 1) ^ -(value & 1);
+        }
+
+        private int count() throws IOException {
+            int value = 0;
+            for (int shift = 0; shift < 35; shift += 7) {
+                int next = input.readUnsignedByte();
+                value |= (next & 0x7F) << shift;
+                if (next < 0x80) {
+                    return value;
+                }
+            }
+            throw new IOException("Invalid native terrain receipt number");
         }
     }
 }

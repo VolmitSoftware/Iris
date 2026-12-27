@@ -24,6 +24,9 @@ final class FieldNoise {
     /** Finer detail than this comes out as stray blocks instead of form. */
     private static final double FINEST_FEATURE_BLOCKS = 3;
 
+    /** How far out {@link #eroded} pushes a surface where it bulges most. */
+    static final double FARTHEST_OUT = 0.4;
+
     private FieldNoise() {
     }
 
@@ -48,7 +51,7 @@ final class FieldNoise {
             weight *= 0.5;
             size = Math.max(FINEST_FEATURE_BLOCKS, size * 0.5);
         }
-        return sum / total * 1.4 - 0.4;
+        return sum / total * (1 + FARTHEST_OUT) - FARTHEST_OUT;
     }
 
     /** A fixed turn about a slanted axis. */

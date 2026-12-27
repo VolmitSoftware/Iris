@@ -13,27 +13,19 @@ import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.nio.file.attribute.BasicFileAttributes;
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
-import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.locks.LockSupport;
 import java.util.function.Predicate;
 
 public final class GenerationHistory {
     private static final int MAXIMUM_CACHED_BOUNDARIES = 4;
     private static final int MAXIMUM_CACHED_TERRAIN_SIGNATURES = 4;
     private static final int MAXIMUM_CACHED_TRANSITION_PLANS = 4;
-    private static final int MAXIMUM_SEMANTIC_BATCH = 32;
-    private static final int MAXIMUM_PENDING_SEMANTIC_CLAIMS = 128;
-    private static final long SEMANTIC_CLAIM_PARK_NANOS = 10_000_000L;
 
     private final GenerationHistoryPaths paths;
     private final GenerationPackRepository packs;
@@ -50,9 +42,7 @@ public final class GenerationHistory {
     private final Map<Long, TerrainBoundarySignatureStore.Snapshot> terrainSignatureCache;
     private final Map<Long, TransitionGenerationPlan> transitionPlanCache;
     private final Long2ObjectOpenHashMap<ReclaimedChunks> reclaimedChunksByActivation = new Long2ObjectOpenHashMap<>();
-    private final ArrayBlockingQueue<PendingSemanticClaim> pendingSemanticClaims =
-            new ArrayBlockingQueue<>(MAXIMUM_PENDING_SEMANTIC_CLAIMS);
-    private final AtomicBoolean semanticWriter = new AtomicBoolean();
+    private final boolean unpublished;
 
     private GenerationHistory(
             GenerationHistoryPaths paths,
@@ -68,6 +58,7 @@ public final class GenerationHistory {
         this.store = Objects.requireNonNull(store, "store");
         this.ownership = Objects.requireNonNull(ownership, "ownership");
         this.kernels = Objects.requireNonNull(kernels, "kernels");
+        this.unpublished = unpublished;
         this.boundaries = new GenerationBoundaryStore(paths.dimensionRoot());
         this.terrainSignatures = new TerrainBoundarySignatureStore(paths.dimensionRoot());
         this.semantics = GenerationSemanticIndex.loadRequired(paths.dimensionRoot(), unpublished);
@@ -145,6 +136,10 @@ public final class GenerationHistory {
                 version, kernels, false);
     }
 
+    /**
+     * A world nobody opens again after a crash, such as a Studio world. Nothing of it is forced to the disk, and a pack
+     * that was checked when it was copied is not read again.
+     */
     public static GenerationHistory createUnpublished(FreshCreation creation) throws IOException {
         Objects.requireNonNull(creation, "creation");
         Files.createDirectory(creation.dimensionRoot());
@@ -181,15 +176,16 @@ public final class GenerationHistory {
                 version,
                 kernels
         );
-        requireSourceFingerprint(packSource, epoch.packFingerprint(), epoch.packFingerprintVersion());
-        GenerationPackRepository packs = new GenerationPackRepository(paths.dimensionRoot());
+        GenerationPackRepository packs = new GenerationPackRepository(paths.dimensionRoot(), unpublished);
         Path publishedPack = packs.publish(
                 epoch.epochId(),
                 epoch.packFingerprint(),
                 epoch.packFingerprintVersion(),
                 packSource
         );
-        forceEpochPublication(paths, epoch.epochId());
+        if (!unpublished) {
+            forceEpochPublication(paths, epoch.epochId());
+        }
         GenerationSemanticIndex.initialize(paths.dimensionRoot());
         GenerationHistoryStore store = GenerationHistoryStore.initialize(paths.generationRoot(), epoch);
         return new GenerationHistory(paths, packs, store, ownership, kernels,
@@ -369,11 +365,7 @@ public final class GenerationHistory {
             pending = Optional.empty();
         }
         if (pending.isPresent()) {
-            packs.requireExactPack(
-                    candidate.epochId(),
-                    candidate.packFingerprint(),
-                    candidate.packFingerprintVersion()
-            );
+            requirePack(candidate);
             return pending.get();
         }
 
@@ -383,25 +375,19 @@ public final class GenerationHistory {
                     candidate.packFingerprint(),
                     candidate.packFingerprintVersion()
             );
-            packs.requireExactPack(
-                    candidate.epochId(),
-                    candidate.packFingerprint(),
-                    candidate.packFingerprintVersion()
-            );
+            requirePack(candidate);
             return store.activeActivation();
         }
 
-        requireSourceFingerprint(
-                packSource,
-                candidate.packFingerprint(),
-                candidate.packFingerprintVersion()
-        );
         if (stalePending == StalePendingUpdate.REPLACE_FROM_SNAPSHOT) {
+            requireSourceFingerprint(packSource, candidate.packFingerprint(), candidate.packFingerprintVersion());
             packs.publishStudioSnapshot(candidate.epochId(), candidate.packFingerprint(), packSource);
         } else {
             packs.publish(candidate.epochId(), candidate.packFingerprint(), candidate.packFingerprintVersion(), packSource);
         }
-        forceEpochPublication(paths, candidate.epochId());
+        if (!unpublished) {
+            forceEpochPublication(paths, candidate.epochId());
+        }
         return store.preparePendingActivation(candidate, transitionWidthBlocks);
     }
 
@@ -711,22 +697,18 @@ public final class GenerationHistory {
     }
 
     public synchronized Path activePackRoot() throws IOException {
-        GenerationEpoch epoch = store.activeEpoch();
-        return packs.requireExactPack(
-                epoch.epochId(),
-                epoch.packFingerprint(),
-                epoch.packFingerprintVersion()
-        );
+        return requirePack(store.activeEpoch());
     }
 
     public synchronized Path packRoot(long activationId) throws IOException {
         GenerationActivation activation = requireActivation(activationId);
-        GenerationEpoch epoch = requireEpoch(activation.epochId());
-        return packs.requireExactPack(
-                epoch.epochId(),
-                epoch.packFingerprint(),
-                epoch.packFingerprintVersion()
-        );
+        return requirePack(requireEpoch(activation.epochId()));
+    }
+
+    /** Where the pack of an epoch lies, read in full to check it unless this world is thrown away anyway. */
+    private Path requirePack(GenerationEpoch epoch) throws IOException {
+        return unpublished ? packs.requireSafePackRoot(epoch.epochId())
+                : packs.requireExactPack(epoch.epochId(), epoch.packFingerprint(), epoch.packFingerprintVersion());
     }
 
     /** The pack older land was made with. Reading all of it to check it is slow, so that happens on its first use only. */
@@ -735,7 +717,7 @@ public final class GenerationHistory {
         if (checkedSavedPacks.contains(epochId)) {
             return packs.requireSafePackRoot(epochId);
         }
-        Path pack = packs.requireExactPack(epochId, epoch.packFingerprint(), epoch.packFingerprintVersion());
+        Path pack = requirePack(epoch);
         checkedSavedPacks.add(epochId);
         return pack;
     }
@@ -788,83 +770,12 @@ public final class GenerationHistory {
             GenerationStage stage,
             ChunkGenerationSemantics update
     ) throws IOException {
-        PendingSemanticClaim pending = new PendingSemanticClaim(
-                Objects.requireNonNull(stage, "generation stage"),
-                Objects.requireNonNull(update, "update"));
-        while (!pendingSemanticClaims.offer(pending)) {
-            synchronized (this) {
-                persistPendingSemanticClaims();
-            }
-        }
-        while (!pending.settled) {
-            if (!semanticWriter.compareAndSet(false, true)) {
-                LockSupport.parkNanos(pending, SEMANTIC_CLAIM_PARK_NANOS);
-                continue;
-            }
-            try {
-                synchronized (this) {
-                    while (!pending.claim.completed) {
-                        persistPendingSemanticClaims();
-                    }
-                }
-            } finally {
-                semanticWriter.set(false);
-                PendingSemanticClaim next = pendingSemanticClaims.peek();
-                if (next != null) {
-                    LockSupport.unpark(next.owner);
-                }
-            }
-        }
-        return pending.claim.result();
-    }
-
-    private void persistPendingSemanticClaims() {
-        List<PendingSemanticClaim> batch = new ArrayList<>(MAXIMUM_SEMANTIC_BATCH);
-        List<GenerationSemanticIndex.Claim> claims = new ArrayList<>(MAXIMUM_SEMANTIC_BATCH);
-        PendingSemanticClaim current = null;
-        try {
-            for (int count = 0; count < MAXIMUM_SEMANTIC_BATCH; count++) {
-                current = pendingSemanticClaims.poll();
-                if (current == null) {
-                    break;
-                }
-                batch.add(current);
-                try {
-                    validateSemanticClaim(current.stage, current.claim.update);
-                    claims.add(current.claim);
-                } catch (RuntimeException failure) {
-                    current.claim.fail(failure);
-                }
-                current = null;
-            }
-            semantics.claimAndPersistBatch(claims);
-        } catch (RuntimeException | Error failure) {
-            boolean reported = false;
-            if (current != null) {
-                reported = current.claim.fail(failure);
-            }
-            for (PendingSemanticClaim pending : batch) {
-                reported |= pending.claim.fail(failure);
-            }
-            while ((current = pendingSemanticClaims.poll()) != null) {
-                reported |= current.claim.fail(failure);
-                current.settle();
-            }
-            if (!reported) {
-                throw failure;
-            }
-        } finally {
-            for (PendingSemanticClaim pending : batch) {
-                pending.settle();
-            }
-        }
+        Objects.requireNonNull(stage, "generation stage");
+        return semantics.claimAndPersist(update, () -> validateSemanticClaim(stage, update));
     }
 
     private void validateSemanticClaim(GenerationStage requiredStage, ChunkGenerationSemantics requiredUpdate) {
         requiredStage.requireOpen(this);
-        if (!requiredUpdate.sealed()) {
-            throw new IllegalArgumentException("Generated semantics must be sealed.");
-        }
         if (requiredUpdate.chunkX() != requiredStage.chunkX()
                 || requiredUpdate.chunkZ() != requiredStage.chunkZ()) {
             throw new IllegalArgumentException("Generated semantics coordinates do not match the open stage.");
@@ -880,6 +791,10 @@ public final class GenerationHistory {
 
     public Optional<ChunkGenerationSemantics> semantics(int chunkX, int chunkZ) {
         return semantics.get(chunkX, chunkZ);
+    }
+
+    public boolean hasSealedSemantics(int chunkX, int chunkZ) {
+        return semantics.isSealed(chunkX, chunkZ);
     }
 
     public long riverRevision() {
@@ -914,8 +829,7 @@ public final class GenerationHistory {
 
     public synchronized boolean hasHistoricalFallbackInSquare(int centerX, int centerZ, int radius) {
         return ownership.anyMatchingInSquare(centerX, centerZ, radius,
-                (chunkX, chunkZ, activation) -> semantics.get(chunkX, chunkZ)
-                        .filter(ChunkGenerationSemantics::sealed).isEmpty());
+                (chunkX, chunkZ, activation) -> !semantics.isSealed(chunkX, chunkZ));
     }
 
     public synchronized void requireWorldSeed(long expectedWorldSeed) throws IOException {
@@ -1058,11 +972,10 @@ public final class GenerationHistory {
         if (publication.isEmpty()
                 || !publication.get().epoch().equals(active)
                 || !publication.get().pack().equals(paths.packRoot(active.epochId()))) {
-            packs.requireExactPack(active.epochId(), active.packFingerprint(), active.packFingerprintVersion());
+            requirePack(active);
         }
         if (store.pendingEpoch().isPresent()) {
-            GenerationEpoch pending = store.pendingEpoch().orElseThrow();
-            packs.requireExactPack(pending.epochId(), pending.packFingerprint(), pending.packFingerprintVersion());
+            requirePack(store.pendingEpoch().orElseThrow());
         }
         for (GenerationActivation activation : store.manifest().activations()) {
             requireSafeDirectoryIfPresent(paths.activationRoot(activation.activationId()));
@@ -1297,13 +1210,9 @@ public final class GenerationHistory {
                 || Files.isSymbolicLink(epochRoot)) {
             throw new IOException("Generation epoch is not a safe directory: " + epochRoot);
         }
-        if (File.separatorChar != '\\') {
-            if (Durability.enabled()) {
-                GenerationPackRepository.forceDirectoryTree(epochRoot, GenerationHistory::forceDirectory);
-            }
-            forceDirectory(paths.epochsRoot());
-            forceDirectory(paths.generationRoot());
-        }
+        forceDirectory(epochRoot);
+        forceDirectory(paths.epochsRoot());
+        forceDirectory(paths.generationRoot());
     }
 
     private static void forceDirectory(Path directory) throws IOException {
@@ -1336,26 +1245,6 @@ public final class GenerationHistory {
     }
 
     private record FreshPublication(Path pack, GenerationEpoch epoch) {
-    }
-
-    private static final class PendingSemanticClaim {
-        private final GenerationStage stage;
-        private final GenerationSemanticIndex.Claim claim;
-        private final Thread owner = Thread.currentThread();
-        private volatile boolean settled;
-
-        private PendingSemanticClaim(GenerationStage stage, ChunkGenerationSemantics update) {
-            this.stage = stage;
-            this.claim = new GenerationSemanticIndex.Claim(update);
-        }
-
-        private void settle() {
-            if (!claim.completed || settled) {
-                return;
-            }
-            settled = true;
-            LockSupport.unpark(owner);
-        }
     }
 
     public static final class GenerationStage implements AutoCloseable {

@@ -113,8 +113,13 @@ public class SharedBoundsBiomesTest {
         long shared = cache.weightBytes();
 
         cache.put(0, 0, new RegionBounds.Pick(null, null, null));
+        long owned = cache.weightBytes();
+        cache.put(0, 0, new RegionBounds.Pick(null, null, null));
 
-        assertTrue(cache.weightBytes() > shared);
+        assertTrue(owned > shared);
+        assertEquals(owned, cache.weightBytes());
+        cache.put(0, 0, new IrisBiome());
+        assertEquals(shared, cache.weightBytes());
     }
 
     @Test

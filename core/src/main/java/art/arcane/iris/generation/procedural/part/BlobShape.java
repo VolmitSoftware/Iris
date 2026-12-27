@@ -26,6 +26,8 @@ import art.arcane.volmlib.util.math.RNG;
  */
 final class BlobShape implements PartShape {
     private static final double MINIMUM_RADIUS_BLOCKS = 0.05;
+    /** How far apart roughness 1 lets the surface lie, as a share of the radius. */
+    private static final double WOBBLE = 1.2;
     private static final int[][] SHELL_DIRECTIONS = {{1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1}, {0, 1, 0}, {0, -1, 0}};
     private static final int[][] OPEN_SHELL_DIRECTIONS = {{1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1}, {0, 1, 0}};
 
@@ -82,6 +84,16 @@ final class BlobShape implements PartShape {
         int cy = (int) Math.round(center[1]);
         int cz = (int) Math.round(center[2]);
         for (int y = cy - (int) Math.ceil(down) - 1; y <= cy + (int) Math.ceil(up) + 1; y++) {
+            if (fill.measures()) {
+                double width = width(y - center[1]) * (1 + WOBBLE * 0.5 * Math.max(0, roughness));
+                double outX = radiusX * width * Sections.support(section, 1, 0);
+                double outZ = radiusZ * width * Sections.support(section, 0, 1);
+                if (width > 0) {
+                    fill.reach(Math.max(cx - reachX, center[0] - outX), y, Math.max(cz - reachZ, center[2] - outZ),
+                            Math.min(cx + reachX, center[0] + outX), y, Math.min(cz + reachZ, center[2] + outZ));
+                }
+                continue;
+            }
             for (int x = cx - reachX; x <= cx + reachX; x++) {
                 for (int z = cz - reachZ; z <= cz + reachZ; z++) {
                     drawBlock(fill, x, y, z, roughness, jitter);
@@ -119,7 +131,7 @@ final class BlobShape implements PartShape {
     }
 
     private boolean inside(int x, int y, int z, double roughness, long seed) {
-        double wobble = roughness <= 0 ? 0 : (PartNoise.hash(x, y, z, seed + 4201L) - 0.5) * roughness * 1.2;
+        double wobble = roughness <= 0 ? 0 : (PartNoise.hash(x, y, z, seed + 4201L) - 0.5) * roughness * WOBBLE;
         return edge(x - center[0], y - center[1], z - center[2]) <= 1 + wobble;
     }
 
@@ -139,17 +151,19 @@ final class BlobShape implements PartShape {
 
     /** How far out a point is, where 1 is the surface; above 1 is outside. */
     private double edge(double dx, double dy, double dz) {
+        double width = width(dy);
+        return width <= 0 ? Double.MAX_VALUE : Sections.norm(section, dx / radiusX, dz / radiusZ) / width;
+    }
+
+    /** The share of its radius the blob has {@code dy} above its center; 0 above and below it. */
+    private double width(double dy) {
         double vertical = dy >= 0 ? dy / (up + 0.5) : dy / (down + 0.5);
         if (Math.abs(vertical) > 1) {
-            return Double.MAX_VALUE;
+            return 0;
         }
-        double width = profile == null
+        return profile == null
                 ? Math.sqrt(1 - vertical * vertical)
                 : Math.max(0, profile.at((dy + down + 0.5) / (up + down + 1)));
-        if (width <= 0) {
-            return Double.MAX_VALUE;
-        }
-        return Sections.norm(section, dx / radiusX, dz / radiusZ) / width;
     }
 
     @Override

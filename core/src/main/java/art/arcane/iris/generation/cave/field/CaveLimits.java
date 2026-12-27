@@ -42,16 +42,16 @@ final class CaveLimits {
     private final WaterCaveCorridor corridor;
     private final int originX;
     private final int originZ;
-    /** Whether depth and fades are the same in every column, as they are for plain numbers; then they are read once. */
-    private final boolean sameRangeInEveryColumn;
-    private final int depthMinY;
-    private final int depthMaxY;
-    private final double fade;
-    private final double ceilingFade;
+    /** Per column, the heights between which nothing narrows the cave, so its openness there is the column's weight. */
+    private final int[] fullFromY = new int[CHUNK_COLUMNS];
+    private final int[] fullToY = new int[CHUNK_COLUMNS];
     private final int lowestY;
     private final int highestY;
     private final int[] cellTopY = new int[CELL_COLUMNS];
     private final boolean[] cellHasWeight = new boolean[CELL_COLUMNS];
+    /** Per cell column, the heights between which no column of it is narrowed at all. */
+    private final int[] cellFreeFromY = new int[CELL_COLUMNS];
+    private final int[] cellFreeToY = new int[CELL_COLUMNS];
 
     /**
      * What the cave allows in each column of the chunk.
@@ -84,20 +84,26 @@ final class CaveLimits {
         this.topY = columns.topY();
         this.opensToSurface = columns.opensToSurface();
         this.weight = columns.weight();
-        this.sameRangeInEveryColumn = isTheSameInEveryColumn(depthMinYs) && isTheSameInEveryColumn(depthMaxYs)
-                && isTheSameInEveryColumn(fadeBlocks) && isTheSameInEveryColumn(ceilingFadeBlocks);
-        this.depthMinY = depthMinYs[0];
-        this.depthMaxY = depthMaxYs[0];
-        this.fade = fadeBlocks[0];
-        this.ceilingFade = ceilingFadeBlocks[0];
         Arrays.fill(cellTopY, Integer.MIN_VALUE);
+        Arrays.fill(fullToY, Integer.MIN_VALUE);
+        Arrays.fill(cellFreeFromY, Integer.MIN_VALUE);
+        Arrays.fill(cellFreeToY, Integer.MAX_VALUE);
         int lowest = Integer.MAX_VALUE;
         int highest = Integer.MIN_VALUE;
         for (int column = 0; column < CHUNK_COLUMNS; column++) {
-            if (columns.weight()[column] <= 0D) {
+            int cell = cellOf(column >> 4, column & 15);
+            if (weight[column] <= 0D) {
+                cellFreeToY[cell] = Integer.MIN_VALUE;
                 continue;
             }
-            int cell = cellOf(column >> 4, column & 15);
+            if (wallRelief == null || weight[column] >= 1D) {
+                int endBlocks = blocksToFull(fadeBlocks[column]);
+                int ceilingBlocks = opensToSurface[column] ? 0 : blocksToFull(ceilingFadeBlocks[column]);
+                fullFromY[column] = depthMinYs[column] + endBlocks;
+                fullToY[column] = Math.min(depthMaxYs[column] - endBlocks, topY[column] - ceilingBlocks);
+            }
+            cellFreeFromY[cell] = Math.max(cellFreeFromY[cell], fullFromY[column]);
+            cellFreeToY[cell] = weight[column] == 1D ? Math.min(cellFreeToY[cell], fullToY[column]) : Integer.MIN_VALUE;
             cellHasWeight[cell] = true;
             cellTopY[cell] = Math.max(cellTopY[cell], topY[column]);
             lowest = Math.min(lowest, depthMinYs[column]);
@@ -130,6 +136,21 @@ final class CaveLimits {
         return !cellHasWeight[cell] || cellTopY[cell] < bottomY;
     }
 
+    /** Whether nothing narrows the cave in any block of the cell, the water caves nearby included. */
+    boolean cellIsFree(int cellX, int cellZ, int bottomY) {
+        int cell = (cellX * ChunkLattice.CELLS_PER_CHUNK_AXIS) + cellZ;
+        int topY = bottomY + ChunkLattice.CELL_BLOCKS - 1;
+        if (bottomY < cellFreeFromY[cell] || topY > cellFreeToY[cell]) {
+            return false;
+        }
+        for (int y = bottomY; y <= topY; y++) {
+            if (corridor.closesAt(y)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     /** The part of {@link #openness(int, int)} that the water caves nearby leave to the block, from 0 to 1. */
     double shareLeftByWater(int column, int y) {
         return corridor.openness(column >> 4, y, column & 15);
@@ -137,15 +158,15 @@ final class CaveLimits {
 
     /** How freely the cave carves the block, from 0 (not at all) to 1 (at its full size). */
     double openness(int column, int y) {
-        if (sameRangeInEveryColumn) {
-            return openness(column, y, depthMinY, depthMaxY, fade, ceilingFade);
+        if (y >= fullFromY[column] && y <= fullToY[column]) {
+            return weight[column];
         }
-        return openness(column, y, depthMinYs[column], depthMaxYs[column], fadeBlocks[column], ceilingFadeBlocks[column]);
+        return narrowedOpenness(column, y, depthMinYs[column], depthMaxYs[column]);
     }
 
-    private double openness(int column, int y, int columnDepthMinY, int columnDepthMaxY, double columnFade, double columnCeilingFade) {
+    private double narrowedOpenness(int column, int y, int depthMinY, int depthMaxY) {
         double columnWeight = weight[column];
-        if (columnWeight <= 0D || y < columnDepthMinY || y > columnDepthMaxY) {
+        if (columnWeight <= 0D || y < depthMinY || y > depthMaxY) {
             return 0D;
         }
         int belowTop = topY[column] - y;
@@ -157,29 +178,16 @@ final class CaveLimits {
             // A shared design stays continuous. Only move the wall inside its existing taper.
             columnWeight += relief * Math.min(columnWeight, 1D - columnWeight);
         }
-        double openness = columnWeight * easeIn(Math.min(y - columnDepthMinY, columnDepthMaxY - y), columnFade);
+        double openness = columnWeight * easeIn(Math.min(y - depthMinY, depthMaxY - y), fadeBlocks[column]);
         if (!opensToSurface[column]) {
-            openness *= easeIn(belowTop, columnCeilingFade);
+            openness *= easeIn(belowTop, ceilingFadeBlocks[column]);
         }
         return openness;
     }
 
-    private static boolean isTheSameInEveryColumn(int[] values) {
-        for (int column = 1; column < values.length; column++) {
-            if (values[column] != values[0]) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    private static boolean isTheSameInEveryColumn(double[] values) {
-        for (int column = 1; column < values.length; column++) {
-            if (values[column] != values[0]) {
-                return false;
-            }
-        }
-        return true;
+    /** The least distance at which {@link #easeIn} no longer narrows anything. */
+    private static int blocksToFull(double fadeBlocks) {
+        return (int) Math.ceil(Math.max(0D, fadeBlocks));
     }
 
     static double easeIn(int distance, double fadeBlocks) {

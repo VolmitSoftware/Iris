@@ -1,8 +1,9 @@
 package art.arcane.iris.world.history;
 
 import art.arcane.iris.generation.terrain.InferredType;
-import art.arcane.iris.world.storage.DeferredDurability;
+import art.arcane.iris.world.storage.AppendFiles;
 import art.arcane.iris.world.storage.Durability;
+import art.arcane.iris.world.storage.UncertainAppendException;
 
 import java.io.BufferedInputStream;
 import java.io.ByteArrayInputStream;
@@ -29,9 +30,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
-import java.util.concurrent.ConcurrentLinkedQueue;
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.locks.LockSupport;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.zip.CRC32;
@@ -52,15 +50,12 @@ public final class SavedBiomeStore {
     private static final int MAXIMUM_CACHED_REGIONS = 64;
     private static final int MAXIMUM_CACHED_CHUNKS = 128;
     private static final long MAXIMUM_CACHED_BYTES = 64L * 1024L * 1024L;
-    private static final int MAXIMUM_WRITE_BATCH = 64;
-    private static final long WRITE_PARK_NANOS = 10_000_000L;
     private static final ThreadLocal<Deflater> DEFLATERS = ThreadLocal.withInitial(() -> new Deflater(Deflater.BEST_SPEED));
 
     private final Path dimensionRoot;
     private final Path directory;
-    private final boolean unpublished;
-    private final DeferredDurability durability;
-    private final WriteStripe[] regionLocks = new WriteStripe[64];
+    private final AppendFiles regionFiles;
+    private final Object[] regionLocks = new Object[64];
     private final LinkedHashMap<Long, RegionIndex> regions = new LinkedHashMap<>(64, 0.75F, true);
     private final LinkedHashMap<Long, Optional<SavedBiomeChunk>> chunks = new LinkedHashMap<>(128, 0.75F, true);
     private long cachedBytes;
@@ -68,13 +63,12 @@ public final class SavedBiomeStore {
 
     private SavedBiomeStore(Path dimensionRoot, boolean unpublished) throws IOException {
         this.dimensionRoot = Objects.requireNonNull(dimensionRoot, "dimensionRoot").toAbsolutePath().normalize();
-        this.unpublished = unpublished;
-        this.durability = new DeferredDurability(
-                DeferredDurability.DEFAULT_FLUSH_DELAY_MILLIS, failure -> writeFailure = failure);
+        this.regionFiles = new AppendFiles(unpublished ? AppendFiles.Forcing.NEVER : AppendFiles.Forcing.ON_SYNC,
+                AppendFiles.DEFAULT_FLUSH_DELAY_MILLIS, failure -> writeFailure = failure);
         directory = this.dimensionRoot.resolve("iris/generation/biomes");
         requireSafeAncestors();
         for (int index = 0; index < regionLocks.length; index++) {
-            regionLocks[index] = new WriteStripe();
+            regionLocks[index] = new Object();
         }
     }
 
@@ -123,189 +117,49 @@ public final class SavedBiomeStore {
 
     public boolean claimAndPersist(SavedBiomeChunk chunk) throws IOException {
         SavedBiomeChunk required = Objects.requireNonNull(chunk, "chunk");
-        WriteStripe lock = regionLock(required.chunkX(), required.chunkZ());
         requireWritable();
-        if (cached(required.chunkX(), required.chunkZ()).isPresent()) {
-            synchronized (lock) {
-                if (alreadyClaimed(required)) {
-                    return false;
-                }
-            }
+        if (cached(required.chunkX(), required.chunkZ()).isPresent() && alreadyClaimed(required)) {
+            return false;
         }
-        PendingWrite pending = pendingWrite(required);
-        lock.pending.add(pending);
-        while (!pending.settled) {
-            if (!lock.writer.compareAndSet(false, true)) {
-                LockSupport.parkNanos(pending, WRITE_PARK_NANOS);
-                continue;
+        byte[] record = record(required);
+        synchronized (regionLock(required.chunkX(), required.chunkZ())) {
+            if (alreadyClaimed(required)) {
+                return false;
             }
-            try {
-                synchronized (lock) {
-                    while (!pending.completed) {
-                        persistPending(lock);
-                    }
-                }
-            } finally {
-                lock.writer.set(false);
-                PendingWrite next = lock.pending.peek();
-                if (next != null) {
-                    LockSupport.unpark(next.owner);
-                }
-            }
+            append(required, record);
+            return true;
         }
-        if (pending.failure != null) {
-            throw pending.failure;
-        }
-        return pending.persisted;
     }
 
-    private static PendingWrite pendingWrite(SavedBiomeChunk chunk) throws IOException {
+    private static byte[] record(SavedBiomeChunk chunk) throws IOException {
         byte[] body = encode(chunk);
-        byte[] record = ByteBuffer.allocate(body.length + 8)
+        return ByteBuffer.allocate(body.length + 8)
                 .putInt(body.length).put(body).putInt(checksum(body)).array();
-        return new PendingWrite(chunk, record);
     }
 
-    private void persistPending(WriteStripe stripe) {
-        Map<Long, List<PendingWrite>> batches = new LinkedHashMap<>();
-        List<PendingWrite> polled = new ArrayList<>(MAXIMUM_WRITE_BATCH);
-        PendingWrite grouping = null;
+    private void append(SavedBiomeChunk chunk, byte[] record) throws IOException {
+        RegionIndex region = region(chunk.chunkX(), chunk.chunkZ());
+        ensureRegionFile(region);
+        long offset;
         try {
-            for (int count = 0; count < MAXIMUM_WRITE_BATCH; count++) {
-                grouping = stripe.pending.poll();
-                if (grouping == null) {
-                    break;
-                }
-                polled.add(grouping);
-                long regionKey = key(grouping.chunk.chunkX() >> 5, grouping.chunk.chunkZ() >> 5);
-                batches.computeIfAbsent(regionKey, ignored -> new ArrayList<>()).add(grouping);
-                grouping = null;
-            }
-            for (List<PendingWrite> batch : batches.values()) {
-                persistBatch(batch);
-            }
-        } catch (RuntimeException | Error failure) {
-            IOException unavailable = new IOException("Saved biome append failed unexpectedly", failure);
-            writeFailure = unavailable;
-            if (grouping != null) {
-                grouping.failure = unavailable;
-                grouping.completed = true;
-            }
-            for (List<PendingWrite> batch : batches.values()) {
-                for (PendingWrite pending : batch) {
-                    if (!pending.completed) {
-                        pending.failure = unavailable;
-                        pending.completed = true;
-                    }
-                }
-            }
+            offset = regionFiles.append(region.path, ByteBuffer.wrap(record), MAXIMUM_REGION_BYTES);
+        } catch (UncertainAppendException failure) {
+            writeFailure = failure;
             throw failure;
-        } finally {
-            for (PendingWrite pending : polled) {
-                pending.settle();
-            }
+        } catch (RuntimeException | Error failure) {
+            writeFailure = new IOException("Saved biome append failed unexpectedly", failure);
+            throw failure;
         }
+        int slot = slot(chunk.chunkX(), chunk.chunkZ());
+        region.offsets[slot] = offset;
+        region.lengths[slot] = record.length - 8;
+        cacheChunk(key(chunk.chunkX(), chunk.chunkZ()), Optional.of(chunk));
     }
 
-    private void persistBatch(List<PendingWrite> batch) {
-        Map<Integer, PendingWrite> claimed = new LinkedHashMap<>();
-        try {
-            for (PendingWrite pending : batch) {
-                try {
-                    if (alreadyClaimed(pending.chunk)) {
-                        pending.completed = true;
-                        continue;
-                    }
-                    int slot = slot(pending.chunk.chunkX(), pending.chunk.chunkZ());
-                    PendingWrite previous = claimed.get(slot);
-                    if (previous == null) {
-                        claimed.put(slot, pending);
-                    } else if (!previous.chunk.equals(pending.chunk)) {
-                        throw new IOException("Conflicting saved biome claim at chunk "
-                                + pending.chunk.chunkX() + ", " + pending.chunk.chunkZ());
-                    }
-                } catch (IOException failure) {
-                    pending.failure = failure;
-                    pending.completed = true;
-                }
-            }
-            if (claimed.isEmpty()) {
-                return;
-            }
-            requireWritable();
-            SavedBiomeChunk first = batch.getFirst().chunk;
-            RegionIndex region = region(first.chunkX(), first.chunkZ());
-            ensureRegionFile(region);
-            long offset = 0L;
-            boolean appendCompleted = false;
-            try (RandomAccessFile output = new RandomAccessFile(region.path.toFile(), "rw")) {
-                offset = output.length();
-                long length = 0L;
-                ByteBuffer[] records = new ByteBuffer[claimed.size()];
-                int recordIndex = 0;
-                for (PendingWrite pending : claimed.values()) {
-                    records[recordIndex++] = ByteBuffer.wrap(pending.record);
-                    length += pending.record.length;
-                }
-                if (offset + length > MAXIMUM_REGION_BYTES) {
-                    throw new IOException("Saved biome region exceeds its storage limit: " + region.path);
-                }
-                try {
-                    output.seek(offset);
-                    FileChannel channel = output.getChannel();
-                    int firstBuffer = 0;
-                    while (firstBuffer < records.length) {
-                        channel.write(records, firstBuffer, records.length - firstBuffer);
-                        while (firstBuffer < records.length && !records[firstBuffer].hasRemaining()) {
-                            firstBuffer++;
-                        }
-                    }
-                    if (!unpublished) {
-                        durability.written(region.path);
-                    }
-                    appendCompleted = true;
-                } catch (IOException failure) {
-                    try {
-                        output.setLength(offset);
-                        if (!unpublished) {
-                            Durability.force(output.getChannel());
-                        }
-                    } catch (IOException rollback) {
-                        failure.addSuppressed(rollback);
-                        writeFailure = failure;
-                    }
-                    throw failure;
-                }
-            } catch (IOException failure) {
-                if (appendCompleted) {
-                    writeFailure = failure;
-                }
-                throw failure;
-            }
-            for (PendingWrite pending : claimed.values()) {
-                SavedBiomeChunk chunk = pending.chunk;
-                int slot = slot(chunk.chunkX(), chunk.chunkZ());
-                region.offsets[slot] = offset;
-                region.lengths[slot] = pending.record.length - 8;
-                cacheChunk(key(chunk.chunkX(), chunk.chunkZ()), Optional.of(chunk));
-                pending.persisted = true;
-                offset += pending.record.length;
-            }
-        } catch (IOException failure) {
-            for (PendingWrite pending : batch) {
-                if (!pending.completed) {
-                    pending.failure = failure;
-                }
-            }
-        }
-        for (PendingWrite pending : batch) {
-            pending.completed = true;
-        }
-    }
-
+    /** Forces every record written so far and closes the region files. */
     public void sync() throws IOException {
         try {
-            durability.sync();
+            regionFiles.sync();
         } catch (IOException failure) {
             writeFailure = failure;
             throw failure;
@@ -370,9 +224,7 @@ public final class SavedBiomeStore {
                 rewriteRegion(region, discarded);
             }
             if (replacement != null) {
-                PendingWrite pending = pendingWrite(replacement);
-                persistBatch(List.of(pending));
-                if (pending.failure != null) throw pending.failure;
+                append(replacement, record(replacement));
             }
         }
     }
@@ -570,6 +422,7 @@ public final class SavedBiomeStore {
                 }
                 Durability.force(output);
             }
+            regionFiles.release(region.path);
             Files.move(temporary, region.path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
             synchronized (regions) {
                 regions.remove(key(region.regionX, region.regionZ));
@@ -641,7 +494,7 @@ public final class SavedBiomeStore {
         }
     }
 
-    private WriteStripe regionLock(int chunkX, int chunkZ) {
+    private Object regionLock(int chunkX, int chunkZ) {
         long mixed = key(chunkX >> 5, chunkZ >> 5);
         mixed ^= mixed >>> 33;
         mixed *= 0xff51afd7ed558ccdL;
@@ -875,34 +728,6 @@ public final class SavedBiomeStore {
     private void requireWritable() throws IOException {
         if (writeFailure != null) {
             throw new IOException("Saved biome writes are unavailable after an uncertain append", writeFailure);
-        }
-    }
-
-    private static final class WriteStripe {
-        private final ConcurrentLinkedQueue<PendingWrite> pending = new ConcurrentLinkedQueue<>();
-        private final AtomicBoolean writer = new AtomicBoolean();
-    }
-
-    private static final class PendingWrite {
-        private final SavedBiomeChunk chunk;
-        private final byte[] record;
-        private final Thread owner = Thread.currentThread();
-        private boolean completed;
-        private boolean persisted;
-        private IOException failure;
-        private volatile boolean settled;
-
-        private PendingWrite(SavedBiomeChunk chunk, byte[] record) {
-            this.chunk = chunk;
-            this.record = record;
-        }
-
-        private void settle() {
-            if (!completed || settled) {
-                return;
-            }
-            settled = true;
-            LockSupport.unpark(owner);
         }
     }
 

@@ -17,6 +17,7 @@ import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.assertThrows;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.when;
 
 public class SubterrainRasterizerTest {
@@ -39,7 +40,7 @@ public class SubterrainRasterizerTest {
                         fluids[0]++;
                         assertEquals(SubterrainCell.Kind.LAVA, cell.kind());
                         assertEquals("minecraft:lava", cell.material());
-                        assertEquals(lava, SubterrainRasterizer.state(cell));
+                        assertEquals(lava, planner.state(cell));
                         MatterCavern cavern = SubterrainRasterizer.cavern(cell);
                         assertEquals(2, cavern.getLiquid());
                         assertTrue(cavern.isLava());
@@ -49,6 +50,8 @@ public class SubterrainRasterizerTest {
                     }
                 });
                 assertTrue(family.toString(), fluids[0] > 0);
+                blocks.verify(() -> B.getState("minecraft:lava"), times(1));
+                blocks.clearInvocations();
             }
         }
     }

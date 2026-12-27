@@ -23,12 +23,11 @@ import art.arcane.iris.generation.procedural.ProceduralBlocks;
 import art.arcane.iris.generation.procedural.built.BlockForms;
 import art.arcane.iris.generation.procedural.built.BuildRole;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
+import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 
 import java.util.Arrays;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 import java.util.function.LongFunction;
 import java.util.function.Predicate;
 
@@ -38,8 +37,8 @@ final class Attachments {
     private static final List<BlockFace> ALONG = List.of(BlockFace.EAST, BlockFace.SOUTH);
 
     private final PartCanvas canvas;
-    private final Map<Long, NativeBlockState> painted;
-    private final Map<Long, RubblePile.Fallen> fallen;
+    private final Long2ObjectMap<NativeBlockState> painted;
+    private final Long2ObjectMap<RubblePile.Fallen> fallen;
     private final int groundY;
     private final Predicate<NativeBlockState> delicate;
     private final int chimney;
@@ -49,7 +48,7 @@ final class Attachments {
      * @param fallen   what has been taken away so far
      * @param delicate whether a block is glass, a door, furniture and the like, which carries nothing
      */
-    Attachments(PartCanvas canvas, Map<Long, NativeBlockState> painted, Map<Long, RubblePile.Fallen> fallen, int groundY, Predicate<NativeBlockState> delicate) {
+    Attachments(PartCanvas canvas, Long2ObjectMap<NativeBlockState> painted, Long2ObjectMap<RubblePile.Fallen> fallen, int groundY, Predicate<NativeBlockState> delicate) {
         this.canvas = canvas;
         this.painted = painted;
         this.fallen = fallen;
@@ -116,12 +115,14 @@ final class Attachments {
     }
 
     /** The spots before and behind doors and windows where a heap this tall would stand in the way. */
-    Set<Long> openings(int height) {
-        Set<Long> openings = new HashSet<>();
-        painted.forEach((key, state) -> {
+    LongOpenHashSet openings(int height) {
+        LongOpenHashSet openings = new LongOpenHashSet();
+        for (Long2ObjectMap.Entry<NativeBlockState> block : painted.long2ObjectEntrySet()) {
+            long key = block.getLongKey();
+            NativeBlockState state = block.getValue();
             boolean door = isDoor(state) && facing(state) != null;
             if (!door && !isGlass(state)) {
-                return;
+                continue;
             }
             for (BlockFace side : SIDES) {
                 if (door ? side == facing(state) || side == facing(state).opposite() : !isFramed(key, side, painted::get)) {
@@ -130,7 +131,7 @@ final class Attachments {
                     }
                 }
             }
-        });
+        }
         return openings;
     }
 

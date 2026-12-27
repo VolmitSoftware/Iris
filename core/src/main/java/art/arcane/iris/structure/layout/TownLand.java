@@ -180,7 +180,7 @@ final class TownLand {
     }
 
     private static double length(int move) {
-        return CELL * Math.hypot(MOVES[move][0], MOVES[move][1]);
+        return CELL * Distance.of(MOVES[move][0], MOVES[move][1]);
     }
 
     private double grade(int from, int to, int move) {
@@ -199,7 +199,7 @@ final class TownLand {
         int middle = side / 2 * side + side / 2;
         PriorityQueue<Step> candidates = new PriorityQueue<>();
         for (int cell = 0; cell < heights.length; cell++) {
-            double away = Math.hypot(x(cell) - x(middle), z(cell) - z(middle));
+            double away = Distance.of(x(cell) - x(middle), z(cell) - z(middle));
             if (away > moves) {
                 continue;
             }
@@ -229,7 +229,7 @@ final class TownLand {
         for (int aside = -reach; aside <= reach; aside++) {
             for (int along = -reach; along <= reach; along++) {
                 int beside = beside(cell, aside, along);
-                if (beside >= 0 && Math.hypot(aside, along) * CELL <= radius
+                if (beside >= 0 && Distance.of(aside, along) * CELL <= radius
                         && terrain.hole(x(beside), Math.min(heights[beside], heights[cell]), z(beside)) > LayoutTerrain.MAX_HOLE) {
                     return true;
                 }
@@ -246,7 +246,7 @@ final class TownLand {
         for (int aside = -reach; aside <= reach; aside++) {
             for (int along = -reach; along <= reach; along++) {
                 int beside = beside(cell, aside, along);
-                if (beside < 0 || Math.hypot(aside, along) * CELL > radius + CELL / 2D) {
+                if (beside < 0 || Distance.of(aside, along) * CELL > radius + CELL / 2D) {
                     continue;
                 }
                 if (isWet(beside)) {

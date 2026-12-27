@@ -63,6 +63,11 @@ public interface LayoutTerrain {
         return true;
     }
 
+    /** Whether a structure on land that suits it may reach over the column. */
+    default boolean suitsEdge(int x, int z) {
+        return suits(x, z);
+    }
+
     /** Whether all of the land does. Biomes are wide, so only some of the columns are looked up. */
     default boolean suits(LayoutBounds columns) {
         for (int x = columns.minX(); x < columns.maxX() + BIOME_STEP; x += BIOME_STEP) {

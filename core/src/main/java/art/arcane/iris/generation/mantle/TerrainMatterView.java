@@ -16,6 +16,7 @@ import java.util.Objects;
 import java.util.Arrays;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
 
 public final class TerrainMatterView {
     private TerrainMatterView() {
@@ -43,8 +44,12 @@ public final class TerrainMatterView {
             return raw(chunk, x, y, z, type);
         }
         synchronized (chunk) {
-            PreObjectMatterCell cell = raw(chunk, x, y, z, PreObjectMatterCell.class);
-            return cell != null && cell.captures(type) ? cell.original(type) : raw(chunk, x, y, z, type);
+            Matter matter = chunk.get(y >> 4);
+            if (matter == null) {
+                return null;
+            }
+            PreObjectMatterCell cell = raw(matter, x, y, z, PreObjectMatterCell.class);
+            return cell != null && cell.captures(type) ? cell.original(type) : raw(matter, x, y, z, type);
         }
     }
 
@@ -53,11 +58,7 @@ public final class TerrainMatterView {
             return null;
         }
         synchronized (chunk) {
-            int section = y >> 4;
-            if (!chunk.exists(section)) {
-                return null;
-            }
-            Matter matter = chunk.get(section);
+            Matter matter = chunk.get(y >> 4);
             if (matter == null) {
                 return null;
             }
@@ -70,6 +71,32 @@ public final class TerrainMatterView {
             return cell != null && cell.cavernCaptured()
                     ? cell.cavern() : raw(matter, x, y, z, MatterCavern.class);
         }
+    }
+
+    /**
+     * Marks the blocks of a section whose cavern {@code wanted} accepts, 64 positions {@code z << 8 | y << 4 | x} to a long
+     * from its lowest bit up. A cavern an object replaced counts as it was before the object. The caller holds the chunk monitor.
+     */
+    static void markCaverns(Matter matter, Predicate<MatterCavern> wanted, long[] marks) {
+        MatterSlice<MatterCavern> caverns = matter.getSlice(MatterCavern.class);
+        if (caverns != null) {
+            ((PaletteOrHunk<MatterCavern>) caverns).palette().mark(wanted, marks);
+        }
+        MatterSlice<PreObjectMatterCell> journal = matter.getSlice(PreObjectMatterCell.class);
+        if (journal == null) {
+            return;
+        }
+        journal.iterateSync((Integer x, Integer y, Integer z, PreObjectMatterCell cell) -> {
+            if (!cell.cavernCaptured()) {
+                return;
+            }
+            int position = (z << 8) | (y << 4) | x;
+            if (cell.cavern() != null && wanted.test(cell.cavern())) {
+                marks[position / Long.SIZE] |= 1L << position;
+            } else {
+                marks[position / Long.SIZE] &= ~(1L << position);
+            }
+        });
     }
 
     /**
@@ -90,9 +117,6 @@ public final class TerrainMatterView {
         synchronized (chunk) {
             for (int baseY = 0; baseY < height; baseY += 16) {
                 int section = baseY >> 4;
-                if (!chunk.exists(section)) {
-                    continue;
-                }
                 Matter matter = chunk.get(section);
                 if (matter == null) {
                     continue;
@@ -219,11 +243,7 @@ public final class TerrainMatterView {
     }
 
     private static <T> T raw(MantleChunk<Matter> chunk, int x, int y, int z, Class<T> type) {
-        int section = y >> 4;
-        if (!chunk.exists(section)) {
-            return null;
-        }
-        Matter matter = chunk.get(section);
+        Matter matter = chunk.get(y >> 4);
         return matter == null ? null : raw(matter, x, y, z, type);
     }
 

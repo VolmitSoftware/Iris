@@ -204,7 +204,7 @@ final class WaterMap {
                 float[] halfWidth = arm.halfWidth();
                 for (int point = 0; point + 1 < xs.length; point++) {
                     double radius = Math.max(halfWidth[point], halfWidth[point + 1]) + step / 2D;
-                    drawSegment(xs[point], zs[point], xs[point + 1], zs[point + 1], radius, cave.kind().feature());
+                    drawSegment(xs[point], zs[point], xs[point + 1], zs[point + 1], radius, HydrologyFeatureType.GROTTO);
                 }
             }
         }
@@ -310,8 +310,7 @@ final class WaterMap {
             case POND -> 8;
             case LAKE -> 9;
             case DAM -> 10;
-            case SINKING_RIVER -> 11;
-            case CAVE_POOL -> 12;
+            case CAVE_POOL -> 11;
         };
     }
 

@@ -28,20 +28,24 @@ import art.arcane.iris.generation.procedural.built.BuildBlock;
 import art.arcane.iris.generation.procedural.built.BuildRole;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.math.RNG;
+import it.unimi.dsi.fastutil.ints.IntArrayFIFOQueue;
+import it.unimi.dsi.fastutil.ints.IntArrayList;
+import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
+import it.unimi.dsi.fastutil.longs.Long2IntMap;
+import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongArrayList;
+import it.unimi.dsi.fastutil.longs.LongCollection;
+import it.unimi.dsi.fastutil.longs.LongIterator;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.objects.Reference2BooleanOpenHashMap;
 
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.IntSummaryStatistics;
 import java.util.List;
-import java.util.Map;
 import java.util.PriorityQueue;
-import java.util.Set;
-import java.util.TreeMap;
-import java.util.TreeSet;
 import java.util.function.LongConsumer;
 
 /** Wears a painted object down: erodes it, drops what is left hanging and piles part of it up as rubble. */
@@ -53,6 +57,7 @@ final class WearPass {
     private static final int SHORTEST_REACH = 2;
     /** What a step costs of the reach: sideways, along a thin strip, up a roof and along its slope, past what is left under it. */
     private static final int STEP = 2;
+    static final long OVERGROWTH_SEED_SALT = 3L;
     private static final int THIN_STEP = 8;
     private static final int ROOF_STEP = 1;
     private static final int SLOPE_STEP = 5;
@@ -92,39 +97,48 @@ final class WearPass {
     /** The tallest a wall stands at a decay of 0.8. */
     private static final double LOW_WALL = 4.5;
 
+    /** What {@link #costs} knows about a block. */
+    private static final int STANDS = 1;
+    private static final int CARRIES = 2;
+    private static final int ROOFING = 4;
+    private static final int ROOF = 8;
+    private static final int STAIR = 16;
+    private static final int NOT_HELD = Integer.MAX_VALUE;
+    private static final List<HoldStep> HOLD_STEPS = holdSteps();
+
     private final PartCanvas canvas;
-    private final Map<Long, NativeBlockState> painted;
+    private final Long2ObjectMap<NativeBlockState> painted;
     private final double decay;
     private final int groundY;
     private final ObjectBuilder blocks;
     private final long seed;
-    private final Set<Integer> keep = new HashSet<>();
+    private final IntOpenHashSet keep = new IntOpenHashSet();
     private final int foundation;
     private final int inner;
-    private final Set<Integer> posts;
+    private final IntOpenHashSet posts;
     /** The roles of floors, and of the stairs between them. */
-    private final Set<Integer> walkedOn;
+    private final IntOpenHashSet walkedOn;
     private final int roof;
-    private final Set<Integer> roofs;
+    private final IntOpenHashSet roofs;
     private final int frame;
     private final int trim;
     /** The blocks of every roof with its edges, and how many the roof they belong to had. */
-    private final Map<Long, Integer> roofing = new TreeMap<>();
+    private final Long2IntOpenHashMap roofing = new Long2IntOpenHashMap();
     /** The blocks of roofs that are not flat. */
-    private final Set<Long> slopes = new HashSet<>();
-    private final Map<Long, RubblePile.Fallen> fallen = new TreeMap<>();
-    private final Map<NativeBlockState, Boolean> delicate = new HashMap<>();
+    private final LongOpenHashSet slopes = new LongOpenHashSet();
+    private final Long2ObjectOpenHashMap<RubblePile.Fallen> fallen = new Long2ObjectOpenHashMap<>();
+    private final Reference2BooleanOpenHashMap<NativeBlockState> delicate = new Reference2BooleanOpenHashMap<>();
     private final Attachments attachments;
     /** How high the wall under kept blocks stands with them, by its column, and the walls at the lasting corner. */
-    private final Map<Long, Integer> piers = new HashMap<>();
-    private final Map<Long, Integer> corners = new HashMap<>();
+    private final Long2IntOpenHashMap piers = new Long2IntOpenHashMap();
+    private final Long2IntOpenHashMap corners = new Long2IntOpenHashMap();
     /** The highest masonry of every column before anything fell, and how high it stood as a wall there. */
-    private final Map<Long, Integer> wholeTops = new HashMap<>();
-    private final Map<Long, Integer> wholeWalls = new HashMap<>();
+    private final Long2IntOpenHashMap wholeTops = new Long2IntOpenHashMap();
+    private final Long2IntOpenHashMap wholeWalls = new Long2IntOpenHashMap();
     /** Where neither rubble nor anything else whole may lie. */
-    private final Set<Long> keptOpen = new HashSet<>();
+    private final LongOpenHashSet keptOpen = new LongOpenHashSet();
 
-    private WearPass(PartCanvas canvas, Map<Long, NativeBlockState> painted, ProceduralWear wear, double decay, int groundY,
+    private WearPass(PartCanvas canvas, Long2ObjectMap<NativeBlockState> painted, ProceduralWear wear, double decay, int groundY,
                      ObjectBuilder blocks, long seed) {
         this.canvas = canvas;
         this.painted = painted;
@@ -137,25 +151,25 @@ final class WearPass {
         }
         foundation = canvas.role(BuildRole.FOUNDATION.key());
         inner = canvas.role(BuildRole.INNER.key());
-        posts = Set.of(canvas.role(BuildRole.CHIMNEY.key()), canvas.role(BuildRole.FRAME.key()));
-        walkedOn = Set.of(canvas.role(BuildRole.FLOOR.key()), canvas.role(BuildRole.FURNITURE.key()));
+        posts = new IntOpenHashSet(new int[]{canvas.role(BuildRole.CHIMNEY.key()), canvas.role(BuildRole.FRAME.key())});
+        walkedOn = new IntOpenHashSet(new int[]{canvas.role(BuildRole.FLOOR.key()), canvas.role(BuildRole.FURNITURE.key())});
         roof = canvas.role(BuildRole.ROOF.key());
         frame = canvas.role(BuildRole.FRAME.key());
         trim = canvas.role(BuildRole.TRIM.key());
-        roofs = Set.of(roof, canvas.role(BuildRole.GABLE.key()));
+        roofs = new IntOpenHashSet(new int[]{roof, canvas.role(BuildRole.GABLE.key())});
         attachments = new Attachments(canvas, painted, fallen, groundY, this::isDelicate);
     }
 
     /** @param groundY the lowest height above the terrain, where rubble comes to rest */
-    static void apply(PartCanvas canvas, Map<Long, NativeBlockState> painted, VariantRecipe recipe, int groundY, ObjectBuilder blocks, long seed) {
+    static void apply(PartCanvas canvas, Long2ObjectMap<NativeBlockState> painted, VariantRecipe recipe, int groundY, ObjectBuilder blocks, long seed) {
         ProceduralWear wear = recipe.definition().wear() == null ? new ProceduralWear() : recipe.definition().wear();
         double decay = recipe.decay();
         WearPass pass = new WearPass(canvas, painted, wear, decay, groundY, blocks, seed);
-        if (painted.keySet().stream().allMatch(pass::isKept)) {
+        if (pass.isAllKept()) {
             return;
         }
         RubblePile rubble = new RubblePile(canvas, painted, blocks, groundY, seed + 1);
-        painted.forEach((key, state) -> pass.addTop(pass.wholeTops, key, state));
+        pass.addTops(pass.wholeTops);
         pass.measureRoofs();
         pass.measurePiers();
         pass.measureCorners();
@@ -167,15 +181,59 @@ final class WearPass {
         pass.breakEdges();
         pass.weather();
         pass.keepOpen();
-        rubble.pile(pass.fallen.values(), Math.clamp(wear.rubble().sample(new RNG(seed + 2), 0), 0, 1), decay, pass.keptOpen);
-        new Decorator(canvas, painted, blocks, seed, groundY, recipe).overgrow(wear.overgrowth(), decay, seed + 3,
+        rubble.pile(pass.fallenLowestFirst(), Math.clamp(wear.rubble().sample(new RNG(seed + 2), 0), 0, 1), decay, pass.keptOpen);
+        new Decorator(canvas, painted, blocks, seed, groundY, recipe).overgrow(wear.overgrowth(), decay, seed + OVERGROWTH_SEED_SALT,
                 new RuinRoom(painted, pass::isMasonry, pass.wholeTops, pass.keptOpen, groundY));
+    }
+
+    /** A step to a block that touches by a face, or by an edge only. */
+    private record HoldStep(int x, int y, int z, boolean edge) {
+    }
+
+    private static List<HoldStep> holdSteps() {
+        List<HoldStep> steps = new ArrayList<>();
+        for (int x = -1; x <= 1; x++) {
+            for (int y = -1; y <= 1; y++) {
+                for (int z = -1; z <= 1; z++) {
+                    int apart = Math.abs(x) + Math.abs(y) + Math.abs(z);
+                    if (apart == 1 || apart == 2) {
+                        steps.add(new HoldStep(x, y, z, apart == 2));
+                    }
+                }
+            }
+        }
+        return List.copyOf(steps);
+    }
+
+    private boolean isAllKept() {
+        for (LongIterator keys = painted.keySet().iterator(); keys.hasNext(); ) {
+            if (!isKept(keys.nextLong())) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** What fell in the order of its keys, so that the same blocks lie in the same heaps every time. */
+    private List<RubblePile.Fallen> fallenLowestFirst() {
+        List<RubblePile.Fallen> blocks = new ArrayList<>(fallen.size());
+        for (long key : sorted(fallen.keySet())) {
+            blocks.add(fallen.get(key));
+        }
+        return blocks;
+    }
+
+    private static long[] sorted(LongCollection keys) {
+        long[] sorted = keys.toLongArray();
+        Arrays.sort(sorted);
+        return sorted;
     }
 
     /** Keeps doors, windows and the way over spared floor open, and all rooms where people still live. */
     private void keepOpen() {
         keptOpen.addAll(attachments.openings(RubblePile.HIGHEST / 2));
-        for (long key : canvas.spared()) {
+        for (LongIterator spared = canvas.spared().iterator(); spared.hasNext(); ) {
+            long key = spared.nextLong();
             long above = beside(key, BlockFace.UP);
             for (int up = 0; up < HEADROOM && !painted.containsKey(above); up++) {
                 keptOpen.add(above);
@@ -189,24 +247,28 @@ final class WearPass {
     }
 
     private void measureRoofs() {
-        Set<Long> blocks = new TreeSet<>();
-        for (long key : painted.keySet()) {
+        LongOpenHashSet blocks = new LongOpenHashSet();
+        for (LongIterator keys = painted.keySet().iterator(); keys.hasNext(); ) {
+            long key = keys.nextLong();
             if (isRoof(key)) {
                 blocks.add(key);
             }
         }
-        Set<Integer> edging = Set.of(trim, frame);
-        for (long key : List.copyOf(blocks)) {
+        for (long key : blocks.toLongArray()) {
             around(key, beside -> {
-                if (painted.containsKey(beside) && canvas.get(beside) != null && edging.contains(canvas.get(beside).role()) && !painted.containsKey(beside(beside, BlockFace.DOWN))) {
+                PartCanvas.Cell cell = canvas.get(beside);
+                if (cell != null && (cell.role() == trim || cell.role() == frame) && painted.containsKey(beside) && !painted.containsKey(beside(beside, BlockFace.DOWN))) {
                     blocks.add(beside);
                 }
             });
         }
-        for (Set<Long> piece : pieces(blocks)) {
-            piece.forEach(key -> roofing.put(key, piece.size()));
+        for (Piece piece : pieces(blocks)) {
+            for (long key : piece.keys()) {
+                roofing.put(key, piece.keys().length);
+            }
         }
-        for (long key : roofing.keySet()) {
+        for (LongIterator keys = roofing.keySet().iterator(); keys.hasNext(); ) {
+            long key = keys.nextLong();
             for (BlockFace side : SIDES) {
                 long beside = beside(key, side);
                 if (roofing.containsKey(beside(beside, BlockFace.UP)) || roofing.containsKey(beside(beside, BlockFace.DOWN))) {
@@ -218,7 +280,8 @@ final class WearPass {
 
     /** What is kept and sticks out of a wall, such as an axle, needs that wall or roof down to the ground and some of it to both sides. */
     private void measurePiers() {
-        for (long key : painted.keySet()) {
+        for (LongIterator keys = painted.keySet().iterator(); keys.hasNext(); ) {
+            long key = keys.nextLong();
             if (!isKept(key) || canvas.get(key).role() == foundation) {
                 continue;
             }
@@ -266,12 +329,12 @@ final class WearPass {
     }
 
     /** @param level how far to both sides it stays as high, and {@code roughness} how much lower than its slope it may be past that */
-    private void addPier(Map<Long, Integer> tops, int x, int top, int z, int level, int roughness) {
+    private void addPier(Long2IntOpenHashMap tops, int x, int top, int z, int level, int roughness) {
         for (int stepX = -PIER_REACH; stepX <= PIER_REACH; stepX++) {
             for (int stepZ = -PIER_REACH; stepZ <= PIER_REACH; stepZ++) {
                 int lower = (int) Math.round(PIER_SLOPE * Math.max(0, Math.hypot(stepX, stepZ) - level));
                 int broken = lower == 0 ? 0 : (int) (PartNoise.hash(x + stepX, 0, z + stepZ, seed + 47) * (roughness + 1));
-                tops.merge(PartCanvas.key(x + stepX, 0, z + stepZ), top - lower - broken, Math::max);
+                tops.mergeInt(PartCanvas.key(x + stepX, 0, z + stepZ), top - lower - broken, Math::max);
             }
         }
     }
@@ -286,30 +349,32 @@ final class WearPass {
         return isUnder(piers, key) || isUnder(corners, key);
     }
 
-    private boolean isUnder(Map<Long, Integer> tops, long key) {
+    private boolean isUnder(Long2IntOpenHashMap tops, long key) {
         return PartCanvas.y(key) <= tops.getOrDefault(PartCanvas.key(PartCanvas.x(key), 0, PartCanvas.z(key)), Integer.MIN_VALUE) && isWallOrRoof(key)
                 && (canvas.get(key).role() != trim || painted.containsKey(beside(key, BlockFace.DOWN)));
     }
 
-    /** The blocks in groups that touch by a face, an edge or a corner. */
-    private static List<Set<Long>> pieces(Set<Long> blocks) {
-        List<Set<Long>> pieces = new ArrayList<>();
-        Set<Long> left = new HashSet<>(blocks);
-        for (long first : blocks) {
+    /** Blocks that touch by a face, an edge or a corner, by their keys. */
+    private record Piece(long[] keys, LongOpenHashSet all) {
+    }
+
+    /** The blocks in pieces, those with the lowest keys first. */
+    private static List<Piece> pieces(LongOpenHashSet blocks) {
+        List<Piece> pieces = new ArrayList<>();
+        LongOpenHashSet left = new LongOpenHashSet(blocks);
+        for (long first : sorted(blocks)) {
             if (!left.remove(first)) {
                 continue;
             }
-            Set<Long> piece = new TreeSet<>(List.of(first));
-            ArrayDeque<Long> open = new ArrayDeque<>(piece);
-            while (!open.isEmpty()) {
-                around(open.poll(), beside -> {
+            LongArrayList piece = new LongArrayList(new long[]{first});
+            for (int next = 0; next < piece.size(); next++) {
+                around(piece.getLong(next), beside -> {
                     if (left.remove(beside)) {
                         piece.add(beside);
-                        open.add(beside);
                     }
                 });
             }
-            pieces.add(piece);
+            pieces.add(new Piece(sorted(piece), new LongOpenHashSet(piece)));
         }
         return pieces;
     }
@@ -325,11 +390,11 @@ final class WearPass {
     /** Takes down shreds of roof, and chimneys and posts that stand alone. Returns whether there were any. */
     private boolean dropScraps() {
         int before = painted.size();
-        Set<Long> standing = new TreeSet<>(roofing.keySet());
-        standing.retainAll(painted.keySet());
+        LongOpenHashSet standing = new LongOpenHashSet(roofing.keySet());
+        standing.removeIf((long key) -> !painted.containsKey(key));
         int least = LEAST_ROOF + (int) (LEAST_ROOF_GROWTH * decay);
-        for (Set<Long> piece : pieces(standing)) {
-            if (piece.size() < Math.min(least, roofing.get(piece.iterator().next()) / 2)) {
+        for (Piece piece : pieces(standing)) {
+            if (piece.keys().length < Math.min(least, roofing.get(piece.keys()[0]) / 2)) {
                 removeAllButPiers(piece);
             }
         }
@@ -343,61 +408,67 @@ final class WearPass {
 
     /** Takes down stretches of roof, with the gables under them, that rest on no more than a post or two at one end. */
     private void dropBalancing() {
-        Set<Long> covering = new TreeSet<>();
-        for (long key : painted.keySet()) {
+        LongOpenHashSet covering = new LongOpenHashSet();
+        for (LongIterator keys = painted.keySet().iterator(); keys.hasNext(); ) {
+            long key = keys.nextLong();
             PartCanvas.Cell cell = canvas.get(key);
             if (roofing.containsKey(key) || cell != null && roofs.contains(cell.role())) {
                 covering.add(key);
             }
         }
-        for (long key : List.copyOf(covering)) {
+        for (long key : covering.toLongArray()) {
             around(key, beside -> {
-                if (painted.containsKey(beside) && canvas.get(beside) != null && canvas.get(beside).role() == trim) {
+                PartCanvas.Cell cell = canvas.get(beside);
+                if (cell != null && cell.role() == trim && painted.containsKey(beside)) {
                     covering.add(beside);
                 }
             });
         }
-        for (Set<Long> piece : pieces(covering)) {
-            Set<Long> held = new TreeSet<>();
-            for (long key : piece) {
+        for (Piece piece : pieces(covering)) {
+            LongOpenHashSet held = new LongOpenHashSet();
+            for (long key : piece.keys()) {
                 for (BlockFace side : BlockFace.values()) {
                     long beside = beside(key, side);
-                    if (side != BlockFace.UP && !piece.contains(beside) && isMasonry(painted.get(beside))) {
+                    if (side != BlockFace.UP && !piece.all().contains(beside) && isMasonry(painted.get(beside))) {
                         held.add(beside);
                     }
                 }
             }
-            int span = span(piece);
+            int span = span(piece.all());
             if (span >= LEAST_BALANCED && span(held) * MOST_BALANCED < span) {
                 removeAllButPiers(piece);
             }
         }
     }
 
-    private void removeAllButPiers(Set<Long> blocks) {
-        blocks.stream().filter(key -> !isPier(key)).forEach(this::remove);
+    /** The lowest go first, since edging only counts as part of a pier while something stands under it. */
+    private void removeAllButPiers(Piece piece) {
+        for (long key : piece.keys()) {
+            if (!isPier(key)) {
+                remove(key);
+            }
+        }
     }
 
     /** The longer side of the ground the blocks cover. */
-    private static int span(Set<Long> blocks) {
-        IntSummaryStatistics x = blocks.stream().mapToInt(PartCanvas::x).summaryStatistics();
-        IntSummaryStatistics z = blocks.stream().mapToInt(PartCanvas::z).summaryStatistics();
-        return blocks.isEmpty() ? 0 : Math.max(x.getMax() - x.getMin(), z.getMax() - z.getMin()) + 1;
+    private static int span(LongCollection blocks) {
+        ReachedBox box = ReachedBox.around(blocks);
+        return Math.max(box.width(), box.depth());
     }
 
     private void dropPosts() {
-        Map<Long, Integer> tops = new HashMap<>();
-        List<Long> standing = new ArrayList<>();
-        for (Map.Entry<Long, NativeBlockState> block : painted.entrySet()) {
-            PartCanvas.Cell cell = canvas.get(block.getKey());
+        Long2IntOpenHashMap tops = new Long2IntOpenHashMap();
+        LongArrayList standing = new LongArrayList();
+        for (Long2ObjectMap.Entry<NativeBlockState> block : painted.long2ObjectEntrySet()) {
+            long key = block.getLongKey();
+            PartCanvas.Cell cell = canvas.get(key);
             if (cell != null && posts.contains(cell.role())) {
-                standing.add(block.getKey());
-            } else if (!isDelicate(block.getValue())) {
-                tops.merge(PartCanvas.key(PartCanvas.x(block.getKey()), 0, PartCanvas.z(block.getKey())), PartCanvas.y(block.getKey()), Math::max);
+                standing.add(key);
+            } else {
+                addTop(tops, key, block.getValue());
             }
         }
-        standing.sort(Long::compare);
-        for (long key : standing) {
+        for (long key : sorted(standing)) {
             int highest = groundY;
             for (int x = PartCanvas.x(key) - POST_WALLS; x <= PartCanvas.x(key) + POST_WALLS; x++) {
                 for (int z = PartCanvas.z(key) - POST_WALLS; z <= PartCanvas.z(key) + POST_WALLS; z++) {
@@ -413,37 +484,45 @@ final class WearPass {
 
     /** Cuts pilasters, piers, corners and chimneys down to little more than the walls beside them, unless they stood out as far when whole. */
     private void dropNarrowRests() {
-        Map<Long, Integer> tops = new TreeMap<>();
-        painted.forEach((key, state) -> addTop(tops, key, state));
-        List<Long> narrow = new ArrayList<>();
-        tops.forEach((column, top) -> {
+        Long2IntOpenHashMap tops = new Long2IntOpenHashMap();
+        addTops(tops);
+        LongArrayList narrow = new LongArrayList();
+        for (Long2IntMap.Entry entry : tops.long2IntEntrySet()) {
+            long column = entry.getLongKey();
+            int top = entry.getIntValue();
             int x = PartCanvas.x(column);
             int z = PartCanvas.z(column);
             long highest = PartCanvas.key(x, top, z);
             if (top <= groundY || canvas.built(highest) == null || carriesKept(highest)) {
-                return;
+                continue;
             }
-            int stoodOut = wholeTops.get(column) - wholeWalls.computeIfAbsent(column, ignored -> wallBeside(wholeTops, x, z));
+            int stoodOut = wholeTops.get(column) - wholeWalls.computeIfAbsent(column, (long ignored) -> wallBeside(wholeTops, x, z));
             int most = 1 + (int) (PartNoise.hash(x, 0, z, seed + 43) * LONGEST_REST);
             int limit = Math.max(piers.getOrDefault(column, Integer.MIN_VALUE), wallBeside(tops, x, z) + Math.max(most, stoodOut));
             for (int y = top; y > Math.max(groundY, limit) && !isKept(PartCanvas.key(x, y, z)); y--) {
                 narrow.add(PartCanvas.key(x, y, z));
             }
-        });
-        narrow.forEach(this::remove);
+        }
+        removeAll(narrow);
     }
 
-    private void addTop(Map<Long, Integer> tops, long key, NativeBlockState state) {
+    private void addTops(Long2IntOpenHashMap tops) {
+        for (Long2ObjectMap.Entry<NativeBlockState> block : painted.long2ObjectEntrySet()) {
+            addTop(tops, block.getLongKey(), block.getValue());
+        }
+    }
+
+    private void addTop(Long2IntOpenHashMap tops, long key, NativeBlockState state) {
         if (isMasonry(state)) {
-            tops.merge(PartCanvas.key(PartCanvas.x(key), 0, PartCanvas.z(key)), PartCanvas.y(key), Math::max);
+            tops.mergeInt(PartCanvas.key(PartCanvas.x(key), 0, PartCanvas.z(key)), PartCanvas.y(key), Math::max);
         }
     }
 
     /** The height this column reaches together with as many others touching it, or each other, as make a wall; cutting one to it lowers no other. */
-    private int wallBeside(Map<Long, Integer> tops, int x, int z) {
+    private int wallBeside(Long2IntOpenHashMap tops, int x, int z) {
         long column = PartCanvas.key(x, 0, z);
-        PriorityQueue<Long> open = new PriorityQueue<>(Comparator.comparingInt((Long beside) -> tops.get(beside)).reversed());
-        Set<Long> seen = new HashSet<>(List.of(column));
+        PriorityQueue<Long> open = new PriorityQueue<>(Comparator.comparingInt((Long beside) -> tops.get(beside.longValue())).reversed());
+        LongOpenHashSet seen = new LongOpenHashSet(new long[]{column});
         open.add(column);
         int height = tops.get(column);
         for (int wide = 0; wide < WIDE; wide++) {
@@ -476,28 +555,30 @@ final class WearPass {
     }
 
     private void erode() {
-        Map<Long, List<Integer>> columns = new TreeMap<>();
-        for (long key : painted.keySet()) {
-            columns.computeIfAbsent(PartCanvas.key(PartCanvas.x(key), 0, PartCanvas.z(key)), ignored -> new ArrayList<>()).add(PartCanvas.y(key));
+        Long2ObjectOpenHashMap<IntArrayList> columns = new Long2ObjectOpenHashMap<>();
+        for (LongIterator keys = painted.keySet().iterator(); keys.hasNext(); ) {
+            long key = keys.nextLong();
+            columns.computeIfAbsent(PartCanvas.key(PartCanvas.x(key), 0, PartCanvas.z(key)), (long ignored) -> new IntArrayList()).add(PartCanvas.y(key));
         }
-        List<Long> removed = new ArrayList<>();
-        columns.forEach((column, heights) -> {
-            heights.sort(Integer::compare);
-            int x = PartCanvas.x(column);
-            int z = PartCanvas.z(column);
+        LongArrayList removed = new LongArrayList();
+        for (Long2ObjectMap.Entry<IntArrayList> column : columns.long2ObjectEntrySet()) {
+            int[] heights = column.getValue().toIntArray();
+            Arrays.sort(heights);
+            int x = PartCanvas.x(column.getLongKey());
+            int z = PartCanvas.z(column.getLongKey());
             int first = 0;
-            for (int index = 1; index <= heights.size(); index++) {
-                if (index == heights.size() || heights.get(index) != heights.get(index - 1) + 1) {
-                    erodeStack(x, z, heights.get(first), heights.get(index - 1), removed);
+            for (int index = 1; index <= heights.length; index++) {
+                if (index == heights.length || heights[index] != heights[index - 1] + 1) {
+                    erodeStack(x, z, heights[first], heights[index - 1], removed);
                     first = index;
                 }
             }
-        });
-        removed.forEach(this::remove);
+        }
+        removeAll(removed);
     }
 
     /** Wears one unbroken stack of blocks: walls from their top down, floors and roofs through in patches. */
-    private void erodeStack(int x, int z, int bottom, int top, List<Long> removed) {
+    private void erodeStack(int x, int z, int bottom, int top, LongArrayList removed) {
         int wallTop = top;
         while (wallTop >= bottom && canvas.get(PartCanvas.key(x, wallTop, z)) != null && roofs.contains(canvas.get(PartCanvas.key(x, wallTop, z)).role())) {
             wallTop--;
@@ -565,10 +646,17 @@ final class WearPass {
 
     /** Glass, doors, furniture and the like, which go before the walls around them. */
     private boolean isDelicate(NativeBlockState state) {
-        return delicate.computeIfAbsent(state, asked -> {
-            String name = BlockForms.nameOf(asked);
-            return !BlockForms.fillsBlock(asked) && !name.endsWith("_stairs") && !name.endsWith("_slab") && !name.endsWith("_wall");
-        });
+        if (!delicate.containsKey(state)) {
+            String name = BlockForms.nameOf(state);
+            delicate.put(state, !BlockForms.fillsBlock(state) && !name.endsWith("_stairs") && !name.endsWith("_slab") && !name.endsWith("_wall"));
+        }
+        return delicate.getBoolean(state);
+    }
+
+    private void removeAll(LongArrayList keys) {
+        for (int index = 0; index < keys.size(); index++) {
+            remove(keys.getLong(index));
+        }
     }
 
     private void remove(long key) {
@@ -585,15 +673,16 @@ final class WearPass {
         int reach = (int) Math.round(STEP * (SHORTEST_REACH + (LONGEST_REACH - SHORTEST_REACH) * Math.pow(Math.max(0, 1 - decay * 1.6), 2)));
         boolean changed = true;
         while (changed) {
-            Set<Long> held = held(reach);
-            List<Long> loose = new ArrayList<>();
-            for (Map.Entry<Long, NativeBlockState> block : painted.entrySet()) {
-                if (!held.contains(block.getKey()) || !attachments.isWhole(block.getKey(), block.getValue()) || !attachments.isAttached(block.getKey(), block.getValue())) {
-                    loose.add(block.getKey());
+            BlockGrid grid = new BlockGrid(ReachedBox.around(painted.keySet()));
+            int[] costs = costs(grid, reach);
+            LongArrayList loose = new LongArrayList();
+            for (Long2ObjectMap.Entry<NativeBlockState> block : painted.long2ObjectEntrySet()) {
+                long key = block.getLongKey();
+                if (costs[grid.index(key)] == NOT_HELD || !attachments.isWhole(key, block.getValue()) || !attachments.isAttached(key, block.getValue())) {
+                    loose.add(key);
                 }
             }
-            loose.sort(Long::compare);
-            loose.forEach(this::remove);
+            removeAll(loose);
             changed = !loose.isEmpty();
         }
     }
@@ -602,56 +691,73 @@ final class WearPass {
      * What the ground carries: straight up a wall and along whatever is kept for free, and as far sideways, down or up a roof as the reach allows.
      * Blocks hold on by their faces; only the steps of a roof also rest on the edge of the step below, not the edging along them,
      * and those of a staircase on the edge of any block below.
+     *
+     * @return what it costs to carry the block at every place of the grid, or {@link #NOT_HELD}
      */
-    private Set<Long> held(int reach) {
-        Map<Long, Integer> costs = new HashMap<>();
-        Map<Long, Integer> sideways = new HashMap<>();
-        ArrayDeque<Long> open = new ArrayDeque<>();
-        List<Long> feet = new ArrayList<>();
-        for (long key : painted.keySet()) {
+    private int[] costs(BlockGrid grid, int reach) {
+        byte[] facts = new byte[grid.size()];
+        int[] costs = new int[grid.size()];
+        Arrays.fill(costs, NOT_HELD);
+        IntArrayFIFOQueue open = new IntArrayFIFOQueue();
+        for (Long2ObjectMap.Entry<NativeBlockState> block : painted.long2ObjectEntrySet()) {
+            long key = block.getLongKey();
+            int index = grid.index(key);
+            facts[index] = facts(key, block.getValue());
             if (PartCanvas.y(key) <= groundY) {
-                feet.add(key);
+                costs[index] = 0;
+                open.enqueue(index);
             }
         }
-        feet.sort(Long::compare);
-        for (long key : feet) {
-            costs.put(key, 0);
-            open.add(key);
-        }
+        int[] sideways = new int[grid.size()];
+        Arrays.fill(sideways, NOT_HELD);
         while (!open.isEmpty()) {
-            long key = open.pollFirst();
-            int cost = costs.get(key);
-            if (isDelicate(painted.get(key)) && !isKept(key)) {
+            int index = open.dequeueInt();
+            int cost = costs[index];
+            if ((facts[index] & CARRIES) == 0) {
                 continue;
             }
-            for (int stepX = -1; stepX <= 1; stepX++) {
-                for (int stepY = -1; stepY <= 1; stepY++) {
-                    for (int stepZ = -1; stepZ <= 1; stepZ++) {
-                        int apart = Math.abs(stepX) + Math.abs(stepY) + Math.abs(stepZ);
-                        if (apart == 0 || apart == 3) {
-                            continue;
-                        }
-                        boolean up = apart == 1 && stepY == 1;
-                        long beside = PartCanvas.key(PartCanvas.x(key) + stepX, PartCanvas.y(key) + stepY, PartCanvas.z(key) + stepZ);
-                        boolean climbs = apart == 2 && stepY == 1 && isStep(beside);
-                        if (apart == 2 && !climbs && (stepY != 1 || !roofing.containsKey(key) || !painted.containsKey(beside) || !isRoof(beside))) {
-                            continue;
-                        }
-                        int next = cost + (climbs ? ROOF_STEP : up ? roofing.containsKey(beside) ? ROOF_STEP : 0 : sideways.computeIfAbsent(beside, asked -> sideStep(asked, reach)));
-                        if (next > reach || !painted.containsKey(beside) || costs.getOrDefault(beside, Integer.MAX_VALUE) <= next) {
-                            continue;
-                        }
-                        costs.put(beside, next);
-                        if (next == cost) {
-                            open.addFirst(beside);
-                        } else {
-                            open.addLast(beside);
-                        }
+            for (HoldStep step : HOLD_STEPS) {
+                int beside = index + grid.step(step.x(), step.y(), step.z());
+                int fact = facts[beside];
+                if ((fact & STANDS) == 0) {
+                    continue;
+                }
+                boolean climbs = step.edge() && step.y() == 1 && (fact & STAIR) != 0;
+                if (step.edge() && !climbs && (step.y() != 1 || (facts[index] & ROOFING) == 0 || (fact & ROOF) == 0)) {
+                    continue;
+                }
+                int next = cost;
+                if (climbs) {
+                    next += ROOF_STEP;
+                } else if (!step.edge() && step.y() == 1) {
+                    next += (fact & ROOFING) == 0 ? 0 : ROOF_STEP;
+                } else {
+                    if (sideways[beside] == NOT_HELD) {
+                        sideways[beside] = sideStep(grid.key(beside), reach);
                     }
+                    next += sideways[beside];
+                }
+                if (next > reach || costs[beside] <= next) {
+                    continue;
+                }
+                costs[beside] = next;
+                if (next == cost) {
+                    open.enqueueFirst(beside);
+                } else {
+                    open.enqueue(beside);
                 }
             }
         }
-        return costs.keySet();
+        return costs;
+    }
+
+    private byte facts(long key, NativeBlockState state) {
+        int facts = STANDS;
+        facts |= !isDelicate(state) || isKept(key) ? CARRIES : 0;
+        facts |= roofing.containsKey(key) ? ROOFING : 0;
+        facts |= isRoof(key) ? ROOF : 0;
+        facts |= isStep(key) ? STAIR : 0;
+        return (byte) facts;
     }
 
     /** What it costs to carry a block from its side or from above. */
@@ -716,8 +822,8 @@ final class WearPass {
 
     /** Cuts blocks on broken edges to stairs that climb to a higher neighbour, or to slabs. */
     private void breakEdges() {
-        List<Long> edges = new ArrayList<>();
-        for (long key : fallen.keySet()) {
+        LongArrayList edges = new LongArrayList();
+        for (long key : sorted(fallen.keySet())) {
             long below = beside(key, BlockFace.DOWN);
             NativeBlockState state = painted.get(below);
             if (state != null && !holds(below) && BlockForms.fillsBlock(state) && canvas.built(below) != null && PartCanvas.y(below) >= groundY && !painted.containsKey(key)
@@ -725,7 +831,7 @@ final class WearPass {
                 edges.add(below);
             }
         }
-        for (long key : edges) {
+        for (long key : edges.toLongArray()) {
             double roll = PartNoise.hash(PartCanvas.x(key), PartCanvas.y(key), PartCanvas.z(key), seed + 29);
             BlockShape shape = null;
             for (BlockFace side : SIDES) {
@@ -753,20 +859,23 @@ final class WearPass {
 
     /** Cracks what still stands, and lets moss creep up from the ground, where the material has such blocks. */
     private void weather() {
-        painted.replaceAll((key, state) -> {
+        for (Long2ObjectMap.Entry<NativeBlockState> block : painted.long2ObjectEntrySet()) {
+            long key = block.getLongKey();
+            NativeBlockState state = block.getValue();
             PartCanvas.Cell cell = canvas.get(key);
             if (cell == null || keep.contains(cell.role()) || canvas.built(key) == null || canvas.built(key).block() != null || isDelicate(state)) {
-                return state;
+                continue;
             }
             int x = PartCanvas.x(key);
             int y = PartCanvas.y(key);
             int z = PartCanvas.z(key);
             double low = Math.max(0, 1 - (y - groundY) / 6D);
             if (PartNoise.patches(x, y, z, 3, seed + 31) < decay * (0.2 + 0.5 * low)) {
-                return blocks.worn(state, BlockForms.Weathering.MOSSY);
+                block.setValue(blocks.worn(state, BlockForms.Weathering.MOSSY));
+            } else if (PartNoise.hash(x, y, z, seed + 37) < decay * 0.4) {
+                block.setValue(blocks.worn(state, BlockForms.Weathering.CRACKED));
             }
-            return PartNoise.hash(x, y, z, seed + 37) < decay * 0.4 ? blocks.worn(state, BlockForms.Weathering.CRACKED) : state;
-        });
+        }
     }
 
     private static long beside(long key, BlockFace face) {

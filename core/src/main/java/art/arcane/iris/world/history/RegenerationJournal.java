@@ -2,6 +2,7 @@ package art.arcane.iris.world.history;
 
 import art.arcane.iris.generation.runtime.IrisEngine;
 import art.arcane.iris.generation.runtime.IrisEngineMantle;
+import art.arcane.iris.structure.nativegen.NativeStructureOwnershipBundle;
 import art.arcane.iris.world.storage.matter.IrisMatterContext;
 import art.arcane.volmlib.util.io.CountingDataInputStream;
 import art.arcane.volmlib.util.mantle.runtime.MantleChunk;
@@ -85,6 +86,20 @@ final class RegenerationJournal {
              var in = CountingDataInputStream.wrap(new ByteArrayInputStream(bytes))) {
             return MantleChunk.read(1, Byte.toUnsignedInt(bytes[2]), in,
                     IrisEngineMantle.createRuntimeDataAdapter(engine.getData()), IrisEngineMantle.createRuntimeHooks());
+        }
+    }
+
+    /** The starts saved in a chunk outlive its terrain, and so do the records of who placed them. */
+    static void keepStructureOwners(IrisEngine engine, int x, int z, MantleChunk<Matter> previous) {
+        NativeStructureOwnershipBundle owners = previous.get(0, 0, 0, NativeStructureOwnershipBundle.class);
+        if (owners == null) return;
+        MantleChunk<Matter> replacement = engine.getMantle().getMantle().useChunk(x, z);
+        try {
+            synchronized (replacement) {
+                replacement.getOrCreate(0).slice(NativeStructureOwnershipBundle.class).set(0, 0, 0, owners);
+            }
+        } finally {
+            replacement.release();
         }
     }
 

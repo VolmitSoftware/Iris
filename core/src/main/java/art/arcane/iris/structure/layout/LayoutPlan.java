@@ -18,6 +18,7 @@
 
 package art.arcane.iris.structure.layout;
 
+import art.arcane.iris.generation.cache.HeapBytes;
 import art.arcane.iris.pack.value.IrisPosition;
 
 import java.util.List;
@@ -32,13 +33,29 @@ import java.util.List;
  * @param minY    the lowest world height the plan touches
  * @param maxY    the highest
  * @param known   the position the site is found at, which is where /iris goto leads
+ * @param goal    the position a map or an eye of ender leads to: the last room of a dungeon, the middle of everything else
  * @param drawing what the layout builds itself, in the place of its drawn piece; null when all pieces are the pack's
  */
 public record LayoutPlan(List<PlannedPiece> pieces, GroundWorks ground, List<Walk> walks, LayoutBounds bounds, int minY, int maxY, IrisPosition known,
-                         SiteDrawing drawing) {
+                         IrisPosition goal, SiteDrawing drawing) {
+    /** A piece with its plot and what was decided for it. */
+    private static final long PIECE_BYTES = HeapBytes.object(3L * Integer.BYTES + Long.BYTES + HeapBytes.references(5L)) + HeapBytes.object(4L * Integer.BYTES)
+            + HeapBytes.object(HeapBytes.references(3L));
+
     public LayoutPlan {
         pieces = List.copyOf(pieces);
         walks = List.copyOf(walks);
+    }
+
+    /** About how much memory the plan takes, without its drawing. */
+    public long heapBytes() {
+        return ground.heapBytes() + HeapBytes.list(pieces.size()) + pieces.size() * PIECE_BYTES;
+    }
+
+    /** The columns the site may write in: those it stays inside, and those it may dig a way into a cave through. */
+    public LayoutBounds built() {
+        LayoutBounds ways = drawing == null ? null : drawing.ways();
+        return ways == null ? bounds : bounds.union(ways);
     }
 
     /**

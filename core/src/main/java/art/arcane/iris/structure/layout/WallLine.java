@@ -27,9 +27,16 @@ import java.util.List;
  * can be counted along it.
  */
 final class WallLine {
+    private static final double[] NOWHERE = {};
+
     private final List<WallCorner> corners;
     private final int[] firstStep;
     private final int length;
+    private final int[] stepsX;
+    private final int[] stepsZ;
+    private final int north;
+    /** Where every row of columns from {@link #north} on crosses the line. */
+    private final double[][] crossings;
 
     /** @param loop at least three corners that do not lie on one line, in either direction */
     WallLine(List<WallCorner> loop) {
@@ -54,6 +61,21 @@ final class WallLine {
             steps += steps(side);
         }
         length = steps;
+        stepsX = new int[length];
+        stepsZ = new int[length];
+        for (int side = 0; side < corners.size(); side++) {
+            WallCorner from = corners.get(side);
+            for (int step = 0; step < steps(side); step++) {
+                double along = (double) step / steps(side);
+                stepsX[firstStep[side] + step] = (int) Math.round(from.x() + along * (end(side).x() - from.x()));
+                stepsZ[firstStep[side] + step] = (int) Math.round(from.z() + along * (end(side).z() - from.z()));
+            }
+        }
+        north = corners.stream().mapToInt(WallCorner::z).min().orElseThrow();
+        crossings = new double[corners.stream().mapToInt(WallCorner::z).max().orElseThrow() - north][];
+        for (int row = 0; row < crossings.length; row++) {
+            crossings[row] = crossed(north + row);
+        }
     }
 
     List<WallCorner> corners() {
@@ -87,15 +109,11 @@ final class WallLine {
     }
 
     int x(int step) {
-        int side = side(step);
-        double along = (double) (Math.floorMod(step, length) - firstStep[side]) / steps(side);
-        return (int) Math.round(corners.get(side).x() + along * (end(side).x() - corners.get(side).x()));
+        return stepsX[Math.floorMod(step, length)];
     }
 
     int z(int step) {
-        int side = side(step);
-        double along = (double) (Math.floorMod(step, length) - firstStep[side]) / steps(side);
-        return (int) Math.round(corners.get(side).z() + along * (end(side).z() - corners.get(side).z()));
+        return stepsZ[Math.floorMod(step, length)];
     }
 
     /** The way out of the loop at a side, one block long. */
@@ -130,8 +148,12 @@ final class WallLine {
         return isInside(x, crossings(z));
     }
 
-    /** Where a row of columns crosses the line. */
+    /** Where a row of columns crosses the line; it does so nowhere beyond the corners and in the last row of them. */
     private double[] crossings(int z) {
+        return z < north || z >= north + crossings.length ? NOWHERE : crossings[z - north];
+    }
+
+    private double[] crossed(int z) {
         double[] crossings = new double[corners.size()];
         int count = 0;
         for (int side = 0; side < corners.size(); side++) {

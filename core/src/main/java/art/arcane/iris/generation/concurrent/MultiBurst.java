@@ -10,9 +10,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ForkJoinPool;
 import java.util.concurrent.ForkJoinWorkerThread;
 import java.util.concurrent.Future;
-import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.IntSupplier;
 
@@ -115,56 +113,9 @@ public class MultiBurst extends MultiBurstSupport {
         return completion;
     }
 
-    /**
-     * Queues {@code work} on this pool. {@link Claim#join()} runs it on the waiting thread when no worker has started
-     * it yet, so a waiter never needs a free worker, which a pool that cannot grow past its parallelism may not have.
-     */
-    public Claim claim(Runnable work) {
-        Claim claim = new Claim(work);
-        try {
-            service().execute(claim::run);
-        } catch (RejectedExecutionException rejected) {
-            claim.run();
-        }
-        return claim;
-    }
-
-    public static final class Claim {
-        private final Runnable work;
-        private final AtomicBoolean claimed = new AtomicBoolean();
-        private final CompletableFuture<Void> done = new CompletableFuture<>();
-
-        private Claim(Runnable work) {
-            this.work = work;
-        }
-
-        private void run() {
-            if (!claimed.compareAndSet(false, true)) {
-                return;
-            }
-            try {
-                work.run();
-                done.complete(null);
-            } catch (Throwable failure) {
-                done.completeExceptionally(failure);
-            }
-        }
-
-        /**
-         * Runs the work here unless a worker already started it, then waits for it.
-         *
-         * @throws java.util.concurrent.CompletionException wrapping the work's failure
-         */
-        public void join() {
-            run();
-            GenerationWait.beforeJoin(done);
-            done.join();
-        }
-    }
-
     @Override
     public BurstExecutor burst(int estimate) {
-        return new BurstExecutor(this::service, estimate);
+        return new BurstExecutor(this, estimate);
     }
 
     @Override
@@ -192,6 +143,12 @@ public class MultiBurst extends MultiBurstSupport {
     static final class GenerationBurst extends MultiBurst {
         GenerationBurst(String name, IntSupplier parallelism) {
             super(name, Thread.MIN_PRIORITY, parallelism);
+        }
+
+        /** Unlike the planning pool, which keeps its workers while chunks fill the cores: chunks to come wait for a plan. */
+        @Override
+        public boolean canHelp() {
+            return GenerationCores.ofMachine().hasFree() && super.canHelp();
         }
 
         @Override

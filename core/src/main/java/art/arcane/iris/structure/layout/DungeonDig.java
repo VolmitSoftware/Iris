@@ -290,7 +290,7 @@ final class DungeonDig {
             Chasm chasm = corridor.isChasm() ? Chasm.under(steps, corridor, set.lowest(), rng) : null;
             DungeonRoom room = room(choice, steps.getLast(), spread, end, zone);
             DungeonLink link = new DungeonLink(Kind.WAY, from, room, steps, corridor, DungeonLink.NO_SHAFT, (from.zone() + zone) / 2, chasm);
-            if (router(corridor).isCovered(steps) && fits(link, room, from)) {
+            if (fits(link, room, from) && router(corridor).isCovered(steps)) {
                 return add(link, side, choice);
             }
         }
@@ -368,25 +368,24 @@ final class DungeonDig {
         return map.isFree(box, 1, null) && isCovered(box) && (room.fitted() == null || box.minY() >= set.lowest());
     }
 
+    /** Asks the land last, which takes far longer than a look at what is dug. */
     private boolean fits(DungeonLink link, DungeonRoom room, DungeonRoom from) {
         LayoutBox box = room.box();
-        if (!isFree(room)) {
-            return false;
-        }
-        if (link.chasm() != null && !isCovered(link.chasm().box())) {
+        if (!map.isFree(box, 1, null)) {
             return false;
         }
         List<LayoutBox> boxes = link.boxes();
         int arrival = link.arrival();
         for (int index = 0; index < boxes.size(); index++) {
-            if (index != arrival && boxes.get(index).intersects(box, 1) || !map.isFree(boxes.get(index), 1, from) || set.terrain.isNearCaveRoom(boxes.get(index))) {
+            if (index != arrival && boxes.get(index).intersects(box, 1) || !map.isFree(boxes.get(index), 1, from)) {
                 return false;
             }
             if (index > 0 && from != null && boxes.get(index).intersects(from.box(), 0)) {
                 return false;
             }
         }
-        return !link.crossesItself();
+        return !link.crossesItself() && isFree(room) && (link.chasm() == null || isCovered(link.chasm().box()))
+                && boxes.stream().noneMatch(set.terrain::isNearCaveRoom);
     }
 
     boolean isCovered(LayoutBox box) {
@@ -480,21 +479,26 @@ final class DungeonDig {
         CorridorKind corridor = set.corridors.draw(rng, zone);
         Spread spread = corridor.spread();
         int longest = 2 * PackLimits.MAX_DUNGEON_SPACING;
+        CorridorRouter router = router(corridor);
+        List<Stub> starts = stubs(router, from);
+        List<Stub> ends = starts.isEmpty() ? List.of() : stubs(router, to);
         List<Step> best = null;
         RoomDoor out = null;
         RoomDoor in = null;
-        for (RoomDoor fromSide : from.exits()) {
-            for (RoomDoor toSide : to.exits()) {
-                if (from.doors().containsKey(fromSide) || to.doors().containsKey(toSide) || from.floor(fromSide) != to.floor(toSide)) {
+        for (Stub start : starts) {
+            for (Stub end : ends) {
+                Step one = start.steps.getFirst();
+                Step other = end.steps.getFirst();
+                if (one.floor() != other.floor()) {
                     continue;
                 }
-                int away = Math.abs(from.doorX(fromSide, spread) - to.doorX(toSide, spread)) + Math.abs(from.doorZ(fromSide, spread) - to.doorZ(toSide, spread));
+                int away = Math.abs(one.x() - other.x()) + Math.abs(one.z() - other.z());
                 int limit = Math.min(longest, (int) (away * LOOP_DETOUR) + 2 * spread.stub());
-                List<Step> route = router(corridor).route(from, fromSide, to, toSide, best == null ? limit : Math.min(limit, best.size() - 1));
+                List<Step> route = router.route(start.steps, end.steps, best == null ? limit : Math.min(limit, best.size() - 1));
                 if (route != null && (best == null || route.size() < best.size())) {
                     best = route;
-                    out = fromSide;
-                    in = toSide;
+                    out = start.door;
+                    in = end.door;
                 }
             }
         }
@@ -511,6 +515,18 @@ final class DungeonDig {
         }
         map.add(link, out, in);
         return true;
+    }
+
+    /** The places of a room where one more corridor may start. */
+    private static List<Stub> stubs(CorridorRouter router, DungeonRoom room) {
+        List<Stub> stubs = new ArrayList<>();
+        for (RoomDoor door : room.exits()) {
+            List<Step> steps = room.doors().containsKey(door) ? null : router.stub(room, door);
+            if (steps != null) {
+                stubs.add(new Stub(door, steps));
+            }
+        }
+        return stubs;
     }
 
     /** Whether a corridor between two rooms that are there already keeps off everything else. */
@@ -585,6 +601,10 @@ final class DungeonDig {
         return !map.isFreeBeside(piece.box(), before) || piece.box().intersects(before, 0) ? JoinRefusal.OVERLAP
                 : !isCovered(piece.box()) ? JoinRefusal.NO_COVER
                 : piece.box().minY() < set.lowest() ? JoinRefusal.TOO_DEEP : null;
+    }
+
+    /** @param steps from the wall to where a corridor has cleared it */
+    private record Stub(RoomDoor door, List<Step> steps) {
     }
 
     private record Shortcut(DungeonRoom from, DungeonRoom to) {

@@ -169,17 +169,98 @@ public class PregenConcurrencyControllerTest {
     }
 
     @Test
-    public void aFullCollectionCutRecoversByDoublingWhileTheRateRises() {
-        Harness harness = new Harness(1_000, 64);
-        harness.controller.onCollection(collection(0L, true));
+    public void aFullCollectionCutIsUndoneOnceTheChunksAdmittedBeforeItCompleted() {
+        Harness harness = new Harness(1_000, 64, 1_024, new AtomicInteger());
+        harness.controller.onCollection(exhausted(500L));
         assertEquals(32, harness.controller.limit());
 
-        harness.window(1_000L, 0L);
+        harness.interval(63, 0L);
+        assertEquals(32, harness.controller.limit());
+        harness.interval(1, 0L);
         assertEquals(64, harness.controller.limit());
-        harness.window(2_000L, 0L);
+
+        harness.window(1_024L, 0L);
+        assertEquals("the climb goes on where the collection interrupted it", 128, harness.controller.limit());
+    }
+
+    @Test
+    public void theLimitStaysCutWhileTheLiveSetIsOverTheSetpoint() {
+        Harness harness = new Harness(1_000, 64, 1_024, new AtomicInteger());
+        harness.controller.onCollection(exhausted(500L));
+        harness.complete(64);
+
+        harness.controller.onCollection(young(MAX + 1L));
+        assertEquals(32, harness.controller.limit());
+        harness.controller.onCollection(young(MAX));
         assertEquals(64, harness.controller.limit());
-        harness.window(3_000L, 0L);
-        assertEquals(96, harness.controller.limit());
+    }
+
+    @Test
+    public void aLimitTheHeapHoldsTooMuchForStillClimbsByMeasuredWindows() {
+        Harness harness = new Harness(1_000, 64);
+        harness.controller.onCollection(exhausted(500L));
+        for (int second = 0; second < 2; second++) {
+            assertEquals(32, harness.controller.limit());
+            assertFalse(harness.controller.admits(32));
+            harness.complete(64);
+            harness.clock.addAndGet(1_000L);
+            harness.controller.onCollection(young(MAX + 1L));
+        }
+        assertEquals(64, harness.controller.limit());
+    }
+
+    @Test
+    public void fullCollectionsInARowRecoverOnceThePauseOfTheLastIsPaidOff() {
+        Harness harness = new Harness(1_000, 64, 1_024, new AtomicInteger());
+        harness.controller.onCollection(exhausted(100L));
+        harness.complete(64);
+        harness.controller.onCollection(exhausted(100L));
+        assertEquals(16, harness.controller.limit());
+
+        harness.interval(32, 0L);
+        assertEquals("the pause is paid off after 1.3 s", 16, harness.controller.limit());
+        harness.interval(0, 0L);
+        assertEquals(32, harness.controller.limit());
+        harness.interval(0, 0L);
+        assertEquals(64, harness.controller.limit());
+    }
+
+    @Test
+    public void aFullCollectionAtTheRecoveredLimitKeepsItDownUntilItsPauseIsPaidOff() {
+        Harness harness = new Harness(1_000, 64, 1_024, new AtomicInteger());
+        harness.controller.onCollection(exhausted(1_000L));
+        harness.interval(64, 0L);
+        assertEquals(64, harness.controller.limit());
+        harness.controller.onCollection(exhausted(1_000L));
+        assertEquals(32, harness.controller.limit());
+
+        for (int second = 0; second < 12; second++) {
+            harness.interval(64, 0L);
+            assertEquals(32, harness.controller.limit());
+        }
+        harness.interval(64, 0L);
+        assertEquals(64, harness.controller.limit());
+    }
+
+    @Test
+    public void aFullCollectionSomebodyAskedForLeavesTheLimit() {
+        Harness harness = new Harness(1_000, 64);
+
+        harness.controller.onCollection(new HeapHeadroomMonitor.Collection(100L, MAX, MAX, 0L, 0L, 1_000L, true, 100L, true,
+                "Heap Dump Initiated GC"));
+        assertEquals(64, harness.controller.limit());
+    }
+
+    @Test
+    public void spacedFullCollectionsNeverHoldTheLimitDownForLong() {
+        Harness harness = new Harness(1_000, 64, 1_024, new AtomicInteger());
+        for (int collection = 0; collection < 10; collection++) {
+            harness.clock.addAndGet(14_000L);
+            harness.controller.onCollection(exhausted(1_000L));
+            assertEquals(32, harness.controller.limit());
+            harness.interval(64, 0L);
+            assertEquals(64, harness.controller.limit());
+        }
     }
 
     @Test
@@ -269,7 +350,17 @@ public class PregenConcurrencyControllerTest {
     }
 
     private static HeapHeadroomMonitor.Collection collection(long pauseMillis, boolean full) {
-        return new HeapHeadroomMonitor.Collection(100L, MAX, MAX, 0L, 0L, pauseMillis, full, 100L, full);
+        return new HeapHeadroomMonitor.Collection(100L, MAX, MAX, 0L, 0L, pauseMillis, full, 100L, full,
+                full ? "G1 Compaction Pause" : "G1 Evacuation Pause");
+    }
+
+    private static HeapHeadroomMonitor.Collection exhausted(long pauseMillis) {
+        return collection(pauseMillis, true);
+    }
+
+    private static HeapHeadroomMonitor.Collection young(long cycleLiveBytes) {
+        return new HeapHeadroomMonitor.Collection(cycleLiveBytes, MAX, MAX, 0L, 0L, 0L, false, cycleLiveBytes, false,
+                "G1 Evacuation Pause");
     }
 
     private static final class Harness {

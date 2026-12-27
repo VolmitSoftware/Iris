@@ -54,6 +54,9 @@ final class RiverRocks {
 
     private final long seed;
     private final Map<Cell, List<Rock>> groups = new HashMap<>();
+    /** The rocks a column can touch, for the cell of the last column. */
+    private final List<Rock> around = new ArrayList<>();
+    private Cell aroundCell;
 
     RiverRocks(long seed) {
         this.seed = seed;
@@ -118,16 +121,14 @@ final class RiverRocks {
         double sunk = SHORE_FALL * Math.max(0D, gap - SHORE_REACH)
                 + WATER_FALL * Math.max(0D, -gap - WATER_REACH - WATER_REACH_PER_WIDTH * site.halfWidth())
                 + rocks.size() * Math.clamp(site.inside() / BEND_FADE, 0D, 1D);
+        List<Rock> near = around(Math.floorDiv(site.x(), SPACING), Math.floorDiv(site.z(), SPACING), rocks.density());
+        if (near.isEmpty()) {
+            return NONE;
+        }
         double outline = 1D + OUTLINE_NOISE * ValueNoise.at(seed, SALT, site.x(), site.z(), OUTLINE_SCALE);
         double highest = NONE;
-        int cellX = Math.floorDiv(site.x(), SPACING);
-        int cellZ = Math.floorDiv(site.z(), SPACING);
-        for (int dz = -1; dz <= 1; dz++) {
-            for (int dx = -1; dx <= 1; dx++) {
-                for (Rock rock : group(cellX + dx, cellZ + dz, rocks.density())) {
-                    highest = Math.max(highest, rock.top(site, gap, rocks.size(), outline));
-                }
-            }
+        for (int index = 0; index < near.size(); index++) {
+            highest = Math.max(highest, near.get(index).top(site, gap, rocks.size(), outline));
         }
         if (highest == NONE) {
             return NONE;
@@ -145,6 +146,19 @@ final class RiverRocks {
     /** Whether broken stone lies on the ground here, with the flank of a rock less than a few blocks below. */
     boolean scree(ContourProfile.Site site, double depth) {
         return depth < SCREE_DEPTH + SCREE_SWING * ValueNoise.at(seed, SALT_SCREE, site.x(), site.z(), SCREE_SCALE);
+    }
+
+    private List<Rock> around(int cellX, int cellZ, float density) {
+        if (aroundCell == null || aroundCell.x() != cellX || aroundCell.z() != cellZ || aroundCell.density() != density) {
+            around.clear();
+            for (int dz = -1; dz <= 1; dz++) {
+                for (int dx = -1; dx <= 1; dx++) {
+                    around.addAll(group(cellX + dx, cellZ + dz, density));
+                }
+            }
+            aroundCell = new Cell(cellX, cellZ, density);
+        }
+        return around;
     }
 
     private List<Rock> group(int cellX, int cellZ, float density) {

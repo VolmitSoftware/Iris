@@ -25,12 +25,12 @@ import art.arcane.iris.generation.procedural.built.BlockForms;
 import art.arcane.iris.generation.procedural.built.BlockShape;
 import art.arcane.iris.generation.procedural.built.BuildBlock;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
+import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
+import it.unimi.dsi.fastutil.longs.LongSet;
 
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 /**
  * Heaps fallen blocks where they came down: inside, against the foot of the walls and in open cellars. The heaps stay
@@ -54,28 +54,27 @@ final class RubblePile {
     }
 
     private final PartCanvas canvas;
-    private final Map<Long, NativeBlockState> painted;
+    private final Long2ObjectMap<NativeBlockState> painted;
     private final ObjectBuilder blocks;
     private final int groundY;
     private final long seed;
-    private int minX = Integer.MAX_VALUE;
-    private int minZ = Integer.MAX_VALUE;
-    private int maxX = Integer.MIN_VALUE;
-    private int maxZ = Integer.MIN_VALUE;
+    private final int minX;
+    private final int minZ;
+    private final int width;
+    private final int depth;
 
     /** @param painted the object before it wore, whose box the rubble stays in */
-    RubblePile(PartCanvas canvas, Map<Long, NativeBlockState> painted, ObjectBuilder blocks, int groundY, long seed) {
+    RubblePile(PartCanvas canvas, Long2ObjectMap<NativeBlockState> painted, ObjectBuilder blocks, int groundY, long seed) {
         this.canvas = canvas;
         this.painted = painted;
         this.blocks = blocks;
         this.groundY = groundY;
         this.seed = seed;
-        for (long key : painted.keySet()) {
-            minX = Math.min(minX, PartCanvas.x(key));
-            maxX = Math.max(maxX, PartCanvas.x(key));
-            minZ = Math.min(minZ, PartCanvas.z(key));
-            maxZ = Math.max(maxZ, PartCanvas.z(key));
-        }
+        ReachedBox box = ReachedBox.around(painted.keySet());
+        this.minX = box.minX();
+        this.minZ = box.minZ();
+        this.width = box.width();
+        this.depth = box.depth();
     }
 
     /**
@@ -83,14 +82,12 @@ final class RubblePile {
      * @param decay past the point where walls are low, rubble is carried off and grown over too
      * @param keptOpen positions no heap may start at; the heaps beside them stay low enough to climb
      */
-    void pile(Collection<Fallen> fallen, double share, double decay, Set<Long> keptOpen) {
+    void pile(Collection<Fallen> fallen, double share, double decay, LongSet keptOpen) {
         List<Fallen> stones = fallen.stream().filter(block -> BlockForms.fillsBlock(block.state()) && block.cell() != null
                 && !BlockForms.nameOf(block.state()).endsWith("glass")).toList();
         if (share <= 0 || stones.isEmpty()) {
             return;
         }
-        int width = maxX - minX + 1;
-        int depth = maxZ - minZ + 1;
         double[][] mass = new double[width][depth];
         List<List<Fallen>> near = new ArrayList<>();
         for (int index = 0; index < width * depth; index++) {

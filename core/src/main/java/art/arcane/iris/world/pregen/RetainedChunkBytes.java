@@ -2,7 +2,8 @@ package art.arcane.iris.world.pregen;
 
 /**
  * Heap bytes one retained chunk costs, measured as the least-squares slope of the post-collection live set against
- * the retained chunk count over a pregen run.
+ * the retained chunk count over a pregen run. Other things grow along with that count, so the live set spread over the
+ * retained chunks bounds it.
  */
 final class RetainedChunkBytes {
     private long samples;
@@ -11,11 +12,15 @@ final class RetainedChunkBytes {
     private double sumCountSquared;
     private double sumCountBytes;
     private double measured = Double.NaN;
+    private double most = Double.POSITIVE_INFINITY;
 
     synchronized void sample(int retainedChunks, long liveBytes) {
         double count = retainedChunks;
-        double bytes = liveBytes;
+        double bytes = Math.max(0L, liveBytes);
         samples++;
+        if (retainedChunks > 0 && bytes > 0D) {
+            most = Math.min(most, bytes / count);
+        }
         sumCount += count;
         sumBytes += bytes;
         sumCountSquared += count * count;
@@ -34,6 +39,6 @@ final class RetainedChunkBytes {
      * until one has.
      */
     synchronized double perChunk() {
-        return measured;
+        return Math.min(measured, most);
     }
 }

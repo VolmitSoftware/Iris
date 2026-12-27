@@ -37,6 +37,11 @@ public interface SiteDrawing {
     /** @param placed the pieces of the plan before the drawn one, at their places */
     Drawn draw(IrisData data, List<PlacedStructurePiece> placed);
 
+    /** The columns it may dig a way into a cave through, whether or not there is one; null when it digs none. */
+    default LayoutBounds ways() {
+        return null;
+    }
+
     /** The world heights of its floors from the top down, for a look inside one level at a time. */
     List<Integer> floors();
 

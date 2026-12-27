@@ -91,13 +91,17 @@ public final class IrisDimensionCarvingResolver {
         }
 
         List<IrisDimensionCarvingEntry> entries = dimension.getCarving();
+        HeightBand band = new HeightBand();
         if (entries == null || entries.isEmpty()) {
-            resolvedState.rememberRoot(worldY, null);
+            resolvedState.rememberRoot(worldY, null, band);
             return null;
         }
 
         IrisDimensionCarvingEntry resolved = null;
         for (IrisDimensionCarvingEntry entry : entries) {
+            if (entry != null && entry.isEnabled() && entry.getWorldYRange() != null) {
+                band.narrowTo(entry.getWorldYRange(), worldY);
+            }
             if (!isRootCandidate(data, entry, worldY, resolvedState)) {
                 continue;
             }
@@ -105,13 +109,22 @@ public final class IrisDimensionCarvingResolver {
             resolved = entry;
         }
 
-        resolvedState.rememberRoot(worldY, resolved);
+        resolvedState.rememberRoot(worldY, resolved, band);
         return resolved;
     }
 
     private static IrisDimensionCarvingEntry resolveBoundFromRoot(Engine engine, IrisDimensionCarvingEntry rootEntry, int worldX, int worldY, int worldZ, IrisData data, State resolvedState) {
         if (rootEntry == null) {
             return null;
+        }
+
+        ColumnResolutions columns = resolvedState.columns(rootEntry);
+        int slot = ((worldX & 31) << 5) | (worldZ & 31);
+        long coordinate = ((long) worldX << 32) | (worldZ & 0xffffffffL);
+        if (columns != null && columns.entries[slot] != null && columns.coordinates[slot] == coordinate
+                && worldY >= columns.lowestYs[slot] && worldY <= columns.highestYs[slot]) {
+            resolvedState.childBand.set(columns.lowestYs[slot], columns.highestYs[slot]);
+            return columns.entries[slot];
         }
 
         IrisBiome rootBiome = resolveBoundEntryBiome(data, rootEntry, resolvedState);
@@ -121,15 +134,8 @@ public final class IrisDimensionCarvingResolver {
 
         int remainingDepth = clampDepth(rootEntry.getChildRecursionDepth());
         if (remainingDepth <= 0 || terminal(engine, data, rootEntry, rootBiome, resolvedState)) {
+            resolvedState.childBand.set(Integer.MIN_VALUE, Integer.MAX_VALUE);
             return rootEntry;
-        }
-
-        ColumnResolutions columns = resolvedState.columns;
-        int slot = ((worldX & 31) << 5) | (worldZ & 31);
-        long coordinate = ((long) worldX << 32) | (worldZ & 0xffffffffL);
-        if (columns != null && columns.roots[slot] == rootEntry && columns.coordinates[slot] == coordinate
-                && worldY >= columns.lowestYs[slot] && worldY <= columns.highestYs[slot]) {
-            return columns.entries[slot];
         }
 
         IrisDimensionCarvingEntry current = rootEntry;
@@ -168,14 +174,15 @@ public final class IrisDimensionCarvingResolver {
 
         if (cacheable) {
             if (columns == null) {
-                columns = new ColumnResolutions();
-                resolvedState.columns = columns;
+                columns = resolvedState.addColumns(rootEntry);
             }
             columns.coordinates[slot] = coordinate;
             columns.lowestYs[slot] = lowestY;
             columns.highestYs[slot] = highestY;
             columns.entries[slot] = current;
-            columns.roots[slot] = rootEntry;
+            resolvedState.childBand.set(lowestY, highestY);
+        } else {
+            resolvedState.childBand.set(worldY, worldY);
         }
         return current;
     }
@@ -358,6 +365,20 @@ public final class IrisDimensionCarvingResolver {
             }
             return resolveBoundBiome(engine, dimension, worldX, worldY, worldZ, data, state);
         }
+
+        /** Narrows the band to heights around this one where the column has the same biome. */
+        public IrisBiome resolveBiome(int worldX, int worldY, int worldZ, HeightBand band) {
+            IrisBiome biome = resolveBiome(worldX, worldY, worldZ);
+            if (state.ceiling != null && !state.ceiling.narrow(band, worldY, state.ceilingOffset(worldX, worldZ))) {
+                return biome;
+            }
+            int slot = state.rootSlot(worldY);
+            band.narrow(state.rootBands[slot]);
+            if (state.roots[slot] != null) {
+                band.narrow(state.childBand);
+            }
+            return biome;
+        }
     }
 
     public static final class State {
@@ -366,6 +387,9 @@ public final class IrisDimensionCarvingResolver {
         private int[] rootWorldYs;
         private IrisDimensionCarvingEntry[] roots;
         private boolean[] rootsKnown;
+        private HeightBand[] rootBands;
+        /** The heights around the last resolved one at which its column picks the same child. */
+        private final HeightBand childBand = new HeightBand();
         private final Map<IrisDimensionCarvingEntry, IrisRaritySelection<CarvingChoice>> selectionPlans = new IdentityHashMap<>();
         private final Map<IrisDimensionCarvingEntry, IrisBiome> biomeCache = new IdentityHashMap<>();
         private int bindings;
@@ -374,7 +398,10 @@ public final class IrisDimensionCarvingResolver {
         private WeakReference<IrisData> dataIdentity;
         private Map<String, IrisDimensionCarvingEntry> entryIndex;
         private Long childSeed;
-        private ColumnResolutions columns;
+        /** The columns read last under each root. A chunk asks for the same ones again in every band. */
+        private final Map<IrisDimensionCarvingEntry, ColumnResolutions> columnsByRoot = new IdentityHashMap<>();
+        private IrisDimensionCarvingEntry lastRoot;
+        private ColumnResolutions lastColumns;
         private CarvingCeiling ceiling;
         private CeilingEdges edges;
 
@@ -387,10 +414,14 @@ public final class IrisDimensionCarvingResolver {
             if (ceiling == null || !ceiling.reaches(y)) {
                 return y;
             }
+            return ceiling.lookupY(x, y, z, ceilingOffset(x, z));
+        }
+
+        private double ceilingOffset(int x, int z) {
             if (edges == null) {
                 edges = new CeilingEdges();
             }
-            return ceiling.lookupY(x, y, z, edges.offset(ceiling, x, z));
+            return edges.offset(ceiling, x, z);
         }
 
         private IrisData bind(Engine engine) {
@@ -417,9 +448,27 @@ public final class IrisDimensionCarvingResolver {
             biomeCache.clear();
             entryIndex = dimension.getCarvingEntryIndex();
             childSeed = null;
-            columns = null;
+            columnsByRoot.clear();
+            lastRoot = null;
+            lastColumns = null;
             edges = null;
             ceiling = CarvingCeiling.create(engine, dimension);
+        }
+
+        private ColumnResolutions columns(IrisDimensionCarvingEntry root) {
+            if (root != lastRoot) {
+                lastRoot = root;
+                lastColumns = columnsByRoot.get(root);
+            }
+            return lastColumns;
+        }
+
+        private ColumnResolutions addColumns(IrisDimensionCarvingEntry root) {
+            ColumnResolutions added = new ColumnResolutions();
+            columnsByRoot.put(root, added);
+            lastRoot = root;
+            lastColumns = added;
+            return added;
         }
 
         private int rootSlot(int worldY) {
@@ -427,15 +476,17 @@ public final class IrisDimensionCarvingResolver {
             return rootsKnown != null && rootsKnown[slot] && rootWorldYs[slot] == worldY ? slot : -1;
         }
 
-        private void rememberRoot(int worldY, IrisDimensionCarvingEntry root) {
+        private void rememberRoot(int worldY, IrisDimensionCarvingEntry root, HeightBand band) {
             if (rootsKnown == null) {
                 rootWorldYs = new int[ROOT_SLOTS];
                 roots = new IrisDimensionCarvingEntry[ROOT_SLOTS];
                 rootsKnown = new boolean[ROOT_SLOTS];
+                rootBands = new HeightBand[ROOT_SLOTS];
             }
             int slot = worldY & (ROOT_SLOTS - 1);
             rootWorldYs[slot] = worldY;
             roots[slot] = root;
+            rootBands[slot] = band;
             rootsKnown[slot] = true;
         }
 
@@ -466,7 +517,6 @@ public final class IrisDimensionCarvingResolver {
         private final long[] coordinates = new long[1024];
         private final int[] lowestYs = new int[1024];
         private final int[] highestYs = new int[1024];
-        private final IrisDimensionCarvingEntry[] roots = new IrisDimensionCarvingEntry[1024];
         private final IrisDimensionCarvingEntry[] entries = new IrisDimensionCarvingEntry[1024];
     }
 

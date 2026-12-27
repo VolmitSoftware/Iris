@@ -33,6 +33,11 @@ public interface PieceCatalog {
     /** The doors listed for a saved object, as it is placed unturned; empty for one without a list. */
     List<PieceDoor> doors(String key);
 
+    /** Where the object meets the ground when it is placed on ground of height 0. Unlike the rest it may take baking the object. */
+    default PieceOutline outline(PlannedPiece piece) {
+        return PieceOutline.whole(piece.plot());
+    }
+
     /**
      * How much room an object needs, whichever variant is drawn. A side of even length has its middle one block past the
      * half, like a saved object's.

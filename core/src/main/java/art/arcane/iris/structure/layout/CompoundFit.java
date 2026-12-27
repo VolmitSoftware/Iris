@@ -20,6 +20,7 @@ package art.arcane.iris.structure.layout;
 
 import art.arcane.iris.generation.procedural.BlockFace;
 import art.arcane.iris.structure.layout.CompoundYard.Stand;
+import art.arcane.iris.structure.layout.CompoundYard.Taste;
 import art.arcane.volmlib.util.math.RNG;
 
 import java.util.ArrayList;
@@ -39,6 +40,10 @@ final class CompoundFit {
     private static final double TURNED_WARD = 0.35D;
     /** How much the ground may rise under a building, which is dug level for it. */
     private static final int MAX_RISE = 12;
+    /** What standing flush with something on one side is worth. */
+    private static final double FLUSH = 2;
+    /** More than the sums of a few costs can be off by. */
+    private static final double ROUNDING = 1e-6;
 
     private final IrisCompoundLayout settings;
     private final LayoutContext context;
@@ -77,8 +82,12 @@ final class CompoundFit {
         this.taste = new LayoutNoise(context.seed() + TASTE_SALT);
     }
 
-    /** Whether everything that has to stand does, inside walls around about {@code area} columns. */
-    boolean arrange(double area, double wardArea) {
+    /**
+     * Whether everything that has to stand does, inside walls around about {@code area} columns.
+     *
+     * @param most how many buildings may be missing before it is no use to go on
+     */
+    boolean arrange(double area, double wardArea, int most) {
         List<WallCorner> loop = grounds.settle(area);
         outline = loop;
         RNG rng = new RNG(context.seed() + GATE_SALT);
@@ -105,8 +114,8 @@ final class CompoundFit {
         if (!gathered && !openCourt()) {
             return false;
         }
-        return fill(contents.buildings(), contents.leastBuildings(), CompoundYard.OUTER, gathered)
-                && fill(contents.wardBuildings(), contents.leastWardBuildings(), CompoundYard.INNER, false);
+        return hasWardRoom() && fill(contents.buildings(), contents.leastBuildings(), CompoundYard.OUTER, gathered, most)
+                && fill(contents.wardBuildings(), contents.leastWardBuildings(), CompoundYard.INNER, false, most);
     }
 
     List<WallCorner> outline() {
@@ -272,7 +281,7 @@ final class CompoundFit {
         for (int x = area.minX(); x <= area.maxX(); x++) {
             for (int z = area.minZ(); z <= area.maxZ(); z++) {
                 int free = yard.room(room, x, z);
-                double score = Math.min(free, enough) - 0.35D * Math.hypot(x - target.x(), z - target.z());
+                double score = Math.min(free, enough) - 0.35D * Distance.of(x - target.x(), z - target.z());
                 if (free > least && score > bestScore) {
                     bestScore = score;
                     best = new WallCorner(x, z);
@@ -282,17 +291,27 @@ final class CompoundFit {
         return best;
     }
 
-    private boolean fill(List<PieceDraw.Option> options, int least, int ward, boolean gathered) {
+    /** Whether the ward has a place for each building that has to be in it. It is filled last, which is not worth getting to when it has none even now. */
+    private boolean hasWardRoom() {
+        Taste alongWall = alongWall(CompoundYard.INNER);
+        for (PieceDraw.Option option : contents.wardBuildings().subList(0, Math.min(contents.leastWardBuildings(), contents.wardBuildings().size()))) {
+            if (!yard.hasRoom(option, CompoundYard.INNER, settings.getSpacing(), alongWall)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private boolean fill(List<PieceDraw.Option> options, int least, int ward, boolean gathered, int most) {
+        Taste alongWall = alongWall(ward);
         for (int index = 0; index < options.size(); index++) {
             PieceDraw.Option option = options.get(index);
             Stand stand = gathered && isOnWall(option) ? yard.find(option, ward, settings.getSpacing(), this::besideCloister) : null;
-            stand = stand == null ? yard.find(option, ward, settings.getSpacing(), place -> wallCost(place, ward)) : stand;
+            stand = stand == null ? yard.find(option, ward, settings.getSpacing(), alongWall) : stand;
             if (stand != null) {
                 stand(stand, true);
-            } else if (index < least) {
+            } else if (index < least || ++missing >= most) {
                 return false;
-            } else {
-                missing++;
             }
         }
         return true;
@@ -307,33 +326,73 @@ final class CompoundFit {
         yard.build(stand, entered);
     }
 
+    private Taste alongWall(int ward) {
+        return new Taste() {
+            @Override
+            public double cost(Stand stand) {
+                return wallCost(stand, ward);
+            }
+
+            @Override
+            public Least least(Stand stand) {
+                WallCorner[] back = back(stand);
+                WallCorner door = new WallCorner(stand.columnX(1, 0), stand.columnZ(1, 0));
+                return (x, z) -> {
+                    double behind = behind(back, ward, x, z);
+                    return isInZone(stand, behind, ward) ? fromWall(behind) + beforeDoor(ward, door.x() + x, door.z() + z) - 2 * FLUSH - ROUNDING : Double.MAX_VALUE;
+                };
+            }
+        };
+    }
+
+    private boolean isInZone(Stand stand, double back, int ward) {
+        return stand.option().entry().mayStand(1 - Math.clamp((back - 1) / Math.max(1, yard.widest(ward) - 1), 0, 1));
+    }
+
+    private static double fromWall(double back) {
+        return 1.4D * (back - 1) + (back > 1.5D && back < 4 ? 2 : 0);
+    }
+
+    /** What little room before the door costs. */
+    private double beforeDoor(int ward, int doorX, int doorZ) {
+        int ahead = yard.toWall(ward, doorX, doorZ);
+        return ahead < 6 ? 2.5D * (6 - ahead) : 0;
+    }
+
     /** Along the wall with its back to it, close to its neighbours, on level ground. */
     private double wallCost(Stand stand, int ward) {
         LayoutBounds plot = stand.plot();
         double back = behind(stand, ward);
-        double zone = 1 - Math.clamp((back - 1) / Math.max(1, yard.widest(ward) - 1), 0, 1);
-        if (!stand.option().entry().mayStand(zone)) {
+        if (!isInZone(stand, back, ward)) {
             return Double.MAX_VALUE;
         }
-        double cost = 1.4D * (back - 1) + (back > 1.5D && back < 4 ? 2 : 0) + unevenness(plot) + taste.smooth(stand.x(), stand.z(), 9) * 3;
-        int ahead = yard.toWall(ward, stand.columnX(1, 0), stand.columnZ(1, 0));
-        cost += ahead < 6 ? 2.5D * (6 - ahead) : 0;
+        double cost = fromWall(back) + unevenness(plot) + taste.smooth(stand.x(), stand.z(), 9) * 3;
+        cost += beforeDoor(ward, stand.columnX(1, 0), stand.columnZ(1, 0));
         cost += neighbour(stand, 1, ward) + neighbour(stand, -1, ward);
         if (court != null && ward == CompoundYard.OUTER) {
             int toCourtX = court.x() - stand.x();
             int toCourtZ = court.z() - stand.z();
-            double facing = (toCourtX * stand.front().stepX() + toCourtZ * stand.front().stepZ()) / Math.max(1, Math.hypot(toCourtX, toCourtZ));
+            double facing = (toCourtX * stand.front().stepX() + toCourtZ * stand.front().stepZ()) / Math.max(1, Distance.of(toCourtX, toCourtZ));
             cost += facing < 0.2D ? 3 * (0.2D - facing) : 0;
         }
         return cost;
     }
 
-    /** How far the back of an object is from the wall, on the average of its middle and its corners. */
-    private double behind(Stand stand, int ward) {
+    /** The middle and the corners of the back of an object. */
+    private static WallCorner[] back(Stand stand) {
         int back = -(stand.front().stepX() == 0 ? stand.plot().depth() : stand.plot().width()) + 1;
         int side = (stand.front().stepX() == 0 ? stand.plot().width() : stand.plot().depth()) / 2 - 1;
-        return (yard.toWall(ward, stand.columnX(back, 0), stand.columnZ(back, 0)) + yard.toWall(ward, stand.columnX(back, side), stand.columnZ(back, side))
-                + yard.toWall(ward, stand.columnX(back, -side), stand.columnZ(back, -side))) / 3D;
+        return new WallCorner[]{new WallCorner(stand.columnX(back, 0), stand.columnZ(back, 0)), new WallCorner(stand.columnX(back, side), stand.columnZ(back, side)),
+                new WallCorner(stand.columnX(back, -side), stand.columnZ(back, -side))};
+    }
+
+    /** How far the back of an object is from the wall on average when it is moved by some columns. */
+    private double behind(WallCorner[] back, int ward, int x, int z) {
+        return (yard.toWall(ward, back[0].x() + x, back[0].z() + z) + yard.toWall(ward, back[1].x() + x, back[1].z() + z) + yard.toWall(ward, back[2].x() + x, back[2].z() + z)) / 3D;
+    }
+
+    private double behind(Stand stand, int ward) {
+        return behind(back(stand), ward, 0, 0);
     }
 
     /** Rather flush with the next building or the wall than with a gap nobody can use. */
@@ -345,7 +404,7 @@ final class CompoundFit {
             gap++;
         }
         int free = gap - 1;
-        return free <= settings.getSpacing() + 1 ? -2 : free < 4 ? 1.5D : 0;
+        return free <= settings.getSpacing() + 1 ? -FLUSH : free < 4 ? 1.5D : 0;
     }
 
     private double unevenness(LayoutBounds plot) {

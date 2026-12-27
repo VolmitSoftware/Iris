@@ -2,41 +2,27 @@ package art.arcane.iris.world.history;
 
 import org.junit.Test;
 
-import java.io.BufferedOutputStream;
-import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
-import java.io.DataOutputStream;
 import java.io.IOException;
 import java.io.UTFDataFormatException;
-import java.security.MessageDigest;
 import java.util.ArrayList;
-import java.util.HexFormat;
+import java.util.Arrays;
 import java.util.List;
 import java.util.OptionalInt;
-import java.util.zip.GZIPInputStream;
-import java.util.zip.GZIPOutputStream;
+import java.util.Random;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
 public class NativeTerrainReceiptTest {
     @Test
-    public void preservesCompleteAndBoundaryReceiptBytes() throws Exception {
+    public void completeAndBoundaryChunksComeBackUnchanged() throws Exception {
         for (boolean boundary : new boolean[]{false, true}) {
             SavedTerrainChunk chunk = chunk(boundary);
             String epoch = "epoch-\u0000-é-水-\ud83c\udf32";
-            byte[] encoded = NativeTerrainReceipt.encode(chunk, 7, epoch);
-            assertArrayEquals(legacyEncode(chunk, 7, epoch), encoded);
-            byte[] payload;
-            try (GZIPInputStream input = new GZIPInputStream(new ByteArrayInputStream(encoded))) {
-                payload = input.readAllBytes();
-            }
-            assertEquals(boundary
-                            ? "42317aaeb436fa2ab174eaae05777dc46f4a3d9253fd9374680ab49fb4182225"
-                            : "95879743b4b720c20598560159cffaed4dc4d3926369cac381ba8a0dad14e7b8",
-                    HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(payload)));
-            NativeTerrainReceipt.Decoded decoded = NativeTerrainReceipt.decode(encoded, "minecraft:noise");
+            NativeTerrainReceipt.Decoded decoded = NativeTerrainReceipt.decode(
+                    NativeTerrainReceipt.encode(chunk, 7, epoch), "minecraft:noise");
             assertEquals(7, decoded.activationId());
             assertEquals(epoch, decoded.epochId());
             assertEquals(-2, decoded.terrain().chunkX());
@@ -44,16 +30,8 @@ public class NativeTerrainReceiptTest {
             for (int x = 0; x < 16; x++) {
                 for (int z = 0; z < 16; z++) {
                     assertEquals(chunk.hasColumn(x, z), decoded.terrain().hasColumn(x, z));
-                    if (!chunk.hasColumn(x, z)) {
-                        continue;
-                    }
-                    TerrainBoundarySignature expected = chunk.column(-32 + x, 48 + z);
-                    TerrainBoundarySignature actual = decoded.terrain().column(-32 + x, 48 + z);
-                    assertEquals(expected.column(), actual.column());
-                    assertEquals(expected.geometry(), actual.geometry());
-                    assertEquals(expected.samples().layout(), actual.samples().layout());
-                    for (int index = 0; index < expected.sampleCount(); index++) {
-                        assertEquals(expected.biomeAtSample(index), actual.biomeAtSample(index));
+                    if (chunk.hasColumn(x, z)) {
+                        assertSameColumn(chunk.column(-32 + x, 48 + z), decoded.terrain().column(-32 + x, 48 + z));
                     }
                 }
             }
@@ -61,16 +39,47 @@ public class NativeTerrainReceiptTest {
     }
 
     @Test
-    public void repeatedEncodingOnOneThreadKeepsLegacyBytes() throws Exception {
-        for (int round = 0; round < 6; round++) {
-            SavedTerrainChunk chunk = chunk(round % 2 == 0);
-            String epoch = "epoch-" + round;
-            assertArrayEquals(legacyEncode(chunk, round, epoch), NativeTerrainReceipt.encode(chunk, round, epoch));
+    public void columnsWithoutARiverOrRoofAndBelowZeroComeBackUnchanged() throws Exception {
+        BoundaryColumnGeometry.Voxel lava = new BoundaryColumnGeometry.Voxel("minecraft:lava[level=0]",
+                BoundaryColumnGeometry.Phase.FLUID, "minecraft:lava[level=0]", false);
+        BoundaryColumnGeometry.Voxel stone = new BoundaryColumnGeometry.Voxel("minecraft:stone",
+                BoundaryColumnGeometry.Phase.SOLID, "", false);
+        List<TerrainBoundarySignature> columns = new ArrayList<>();
+        for (int index = 0; index < 256; index++) {
+            columns.add(new TerrainBoundarySignature(new TerrainBoundarySignature.Column(index / 16, index % 16, 4095, 0,
+                    index % 2 == 0 ? OptionalInt.empty() : OptionalInt.of(0), index % 3 == 0 ? OptionalInt.empty() : OptionalInt.of(4000)),
+                    new TerrainBoundarySignature.Samples(new TerrainBoundarySignature.VerticalLayout(-2048, 4, 1024),
+                            new TerrainBoundarySignature.BiomeEncoding(List.of("iris:unused", "iris:used"), filled(1024, (short) 1))),
+                    index % 5 == 0 ? BoundaryColumnGeometry.empty()
+                            : new BoundaryColumnGeometry(-2048, List.of(stone, lava), new int[]{1, 200, 4096}, new short[]{1, 0, 1})));
+        }
+        SavedTerrainChunk chunk = new SavedTerrainChunk(0, 0, "minecraft:noise", columns);
+        SavedTerrainChunk restored = NativeTerrainReceipt.decode(NativeTerrainReceipt.encode(chunk, 0, "epoch"), "minecraft:noise").terrain();
+        for (int index = 0; index < 256; index++) {
+            assertSameColumn(columns.get(index), restored.column(index / 16, index % 16));
         }
     }
 
     @Test
-    public void saturatedStringCachesPreserveModifiedUtfBytes() throws Exception {
+    public void oneThreadWritesTheSameChunkTheSameWayEveryTime() throws Exception {
+        byte[] complete = NativeTerrainReceipt.encode(chunk(false), 1, "epoch");
+        byte[] boundary = NativeTerrainReceipt.encode(chunk(true), 1, "epoch");
+        for (int round = 0; round < 3; round++) {
+            assertArrayEquals(complete, NativeTerrainReceipt.encode(chunk(false), 1, "epoch"));
+            assertArrayEquals(boundary, NativeTerrainReceipt.encode(chunk(true), 1, "epoch"));
+        }
+    }
+
+    @Test
+    public void aTextIsStoredOnceHoweverManyColumnsUseIt() throws Exception {
+        String biome = "iris:" + incompressible(4_000);
+        int once = NativeTerrainReceipt.encode(repeated(biome, 1), 1, "epoch").length;
+        int everywhere = NativeTerrainReceipt.encode(repeated(biome, 256), 1, "epoch").length;
+        assertTrue("A chunk with one text takes " + everywhere + " bytes, one column " + once, everywhere < once + 1_024);
+    }
+
+    @Test
+    public void manyLongTextsComeBackUnchanged() throws Exception {
         for (int padding : new int[]{0, 300}) {
             List<String> keys = new ArrayList<>(300);
             for (int index = 0; index < 300; index++) {
@@ -79,11 +88,8 @@ public class NativeTerrainReceiptTest {
             for (int index = 0; index < 300; index++) {
                 keys.add(keys.getFirst());
             }
-            SavedTerrainChunk chunk = biomeChunk(keys);
-            byte[] encoded = NativeTerrainReceipt.encode(chunk, 9, "epoch");
-            assertArrayEquals(legacyEncode(chunk, 9, "epoch"), encoded);
-            TerrainBoundarySignature restored = NativeTerrainReceipt.decode(encoded, "minecraft:noise")
-                    .terrain().column(0, 0);
+            TerrainBoundarySignature restored = NativeTerrainReceipt.decode(
+                    NativeTerrainReceipt.encode(biomeChunk(keys), 9, "epoch"), "minecraft:noise").terrain().column(0, 0);
             for (int index = 0; index < keys.size() * 2; index++) {
                 assertEquals(keys.get(index % keys.size()), restored.biomeAtSample(index));
             }
@@ -91,22 +97,70 @@ public class NativeTerrainReceiptTest {
     }
 
     @Test
-    public void maximumModifiedUtfLengthAndOversizedFailuresRemainUnchanged() throws Exception {
+    public void theLongestTextFitsAndALongerOneIsRefused() throws Exception {
         for (String key : List.of("a".repeat(65_535), "é".repeat(32_767) + "a")) {
-            SavedTerrainChunk chunk = biomeChunk(List.of(key));
-            byte[] encoded = NativeTerrainReceipt.encode(chunk, 9, "epoch");
-            assertArrayEquals(legacyEncode(chunk, 9, "epoch"), encoded);
-            assertEquals(key, NativeTerrainReceipt.decode(encoded, "minecraft:noise")
-                    .terrain().column(0, 0).biomeAtSample(0));
+            assertEquals(key, NativeTerrainReceipt.decode(NativeTerrainReceipt.encode(biomeChunk(List.of(key)), 9, "epoch"),
+                    "minecraft:noise").terrain().column(0, 0).biomeAtSample(0));
         }
         for (String key : List.of("a".repeat(65_536), "é".repeat(32_768), "\u0000".repeat(32_768))) {
-            SavedTerrainChunk chunk = biomeChunk(List.of(key));
-            UTFDataFormatException expected = assertThrows(UTFDataFormatException.class,
-                    () -> legacyEncode(chunk, 9, "epoch"));
-            UTFDataFormatException actual = assertThrows(UTFDataFormatException.class,
-                    () -> NativeTerrainReceipt.encode(chunk, 9, "epoch"));
-            assertEquals(expected.getMessage(), actual.getMessage());
+            assertThrows(UTFDataFormatException.class, () -> NativeTerrainReceipt.encode(biomeChunk(List.of(key)), 9, "epoch"));
         }
+    }
+
+    @Test
+    public void aCutOrDamagedReceiptIsRefused() throws Exception {
+        byte[] receipt = NativeTerrainReceipt.encode(chunk(true), 7, "epoch");
+        for (int length = 0; length < receipt.length; length++) {
+            byte[] cut = Arrays.copyOf(receipt, length);
+            assertThrows(IOException.class, () -> NativeTerrainReceipt.decode(cut, "minecraft:noise"));
+        }
+        int refused = 0;
+        for (int index = 0; index < receipt.length; index++) {
+            byte[] damaged = receipt.clone();
+            damaged[index] ^= 0x10;
+            try {
+                // Unused bits at the end of the compressed data change nothing.
+                NativeTerrainReceipt.Decoded decoded = NativeTerrainReceipt.decode(damaged, "minecraft:noise");
+                assertArrayEquals("Byte " + index, receipt, NativeTerrainReceipt.encode(decoded.terrain(), decoded.activationId(), decoded.epochId()));
+            } catch (IOException expected) {
+                refused++;
+            }
+        }
+        assertTrue(refused + " of " + receipt.length, refused >= receipt.length - 2);
+        byte[] longer = Arrays.copyOf(receipt, receipt.length + 1);
+        assertThrows(IOException.class, () -> NativeTerrainReceipt.decode(longer, "minecraft:noise"));
+    }
+
+    private static void assertSameColumn(TerrainBoundarySignature expected, TerrainBoundarySignature actual) {
+        assertEquals(expected.column(), actual.column());
+        assertEquals(expected.samples(), actual.samples());
+        assertEquals(expected.geometry(), actual.geometry());
+    }
+
+    private static short[] filled(int length, short value) {
+        short[] values = new short[length];
+        Arrays.fill(values, value);
+        return values;
+    }
+
+    private static String incompressible(int length) {
+        Random random = new Random(11L);
+        StringBuilder text = new StringBuilder(length);
+        for (int index = 0; index < length; index++) {
+            text.append((char) ('!' + random.nextInt(94)));
+        }
+        return text.toString();
+    }
+
+    private static SavedTerrainChunk repeated(String biome, int count) {
+        List<TerrainBoundarySignature> columns = new ArrayList<>(256);
+        for (int index = 0; index < 256; index++) {
+            columns.add(index >= count ? null : new TerrainBoundarySignature(new TerrainBoundarySignature.Column(index / 16, index % 16, 1, 1,
+                    OptionalInt.empty(), OptionalInt.empty()),
+                    new TerrainBoundarySignature.Samples(new TerrainBoundarySignature.VerticalLayout(0, 4, 4),
+                            new TerrainBoundarySignature.BiomeEncoding(List.of(biome), new short[4])), BoundaryColumnGeometry.empty()));
+        }
+        return new SavedTerrainChunk(0, 0, "minecraft:noise", columns);
     }
 
     private static SavedTerrainChunk biomeChunk(List<String> keys) {
@@ -126,55 +180,6 @@ public class NativeTerrainReceiptTest {
             columns.add(null);
         }
         return new SavedTerrainChunk(0, 0, "minecraft:noise", columns);
-    }
-
-    private static byte[] legacyEncode(SavedTerrainChunk chunk, long activation, String epoch) throws IOException {
-        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-        try (DataOutputStream output = new DataOutputStream(new BufferedOutputStream(new GZIPOutputStream(bytes)))) {
-            output.writeInt(0x4952544E);
-            output.writeInt(1);
-            output.writeInt(chunk.chunkX());
-            output.writeInt(chunk.chunkZ());
-            output.writeLong(activation);
-            output.writeUTF(epoch);
-            for (int x = 0; x < 16; x++) {
-                for (int z = 0; z < 16; z++) {
-                    output.writeBoolean(chunk.hasColumn(x, z));
-                    if (!chunk.hasColumn(x, z)) {
-                        continue;
-                    }
-                    TerrainBoundarySignature signature = chunk.column((chunk.chunkX() << 4) + x, (chunk.chunkZ() << 4) + z);
-                    output.writeInt(signature.surfaceHeight());
-                    output.writeInt(signature.oceanFloorHeight());
-                    output.writeInt(signature.fluidHeight().orElse(-1));
-                    output.writeInt(signature.upperCeilingDepth().orElse(-1));
-                    TerrainBoundarySignature.VerticalLayout layout = signature.samples().layout();
-                    output.writeInt(layout.minimumY());
-                    output.writeInt(layout.sampleStep());
-                    output.writeInt(layout.sampleCount());
-                    for (int index = 0; index < layout.sampleCount(); index++) {
-                        output.writeUTF(signature.biomeAtSample(index));
-                    }
-                    BoundaryColumnGeometry geometry = signature.geometry();
-                    output.writeInt(geometry.minimumY());
-                    output.writeInt(geometry.palette().size());
-                    for (BoundaryColumnGeometry.Voxel voxel : geometry.palette()) {
-                        output.writeUTF(voxel.stateKey());
-                        output.writeByte(voxel.phase().ordinal());
-                        output.writeUTF(voxel.fluidStateKey());
-                        output.writeBoolean(voxel.protectedContent());
-                    }
-                    int[] ends = geometry.runEnds();
-                    short[] indices = geometry.paletteIndices();
-                    output.writeInt(ends.length);
-                    for (int index = 0; index < ends.length; index++) {
-                        output.writeInt(ends[index]);
-                        output.writeShort(indices[index]);
-                    }
-                }
-            }
-        }
-        return bytes.toByteArray();
     }
 
     private static SavedTerrainChunk chunk(boolean boundary) {

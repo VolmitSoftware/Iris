@@ -37,22 +37,17 @@ public final class SubterrainRasterizer {
     public static void rasterize(SubterrainPlanner planner, int chunkX, int chunkZ, CellConsumer consumer) {
         Objects.requireNonNull(planner);
         Objects.requireNonNull(consumer);
-        int baseX = chunkX << 4;
-        int baseZ = chunkZ << 4;
-        List<SubterrainPlan> plans = planner.plansForBounds(baseX - 1, baseZ - 1, baseX + 16, baseZ + 16);
-        if (plans.isEmpty()) {
+        SubterrainPlanner.ChunkSampler rooms = planner.chunkSampler(chunkX, chunkZ);
+        if (rooms.isEmpty()) {
             return;
         }
-        int lowY = Integer.MAX_VALUE;
-        int highY = Integer.MIN_VALUE;
-        for (SubterrainPlan plan : plans) {
-            lowY = Math.min(lowY, plan.bounds().minY());
-            highY = Math.max(highY, plan.bounds().maxY());
-        }
+        int baseX = chunkX << 4;
+        int baseZ = chunkZ << 4;
         for (int x = baseX; x < baseX + 16; x++) {
             for (int z = baseZ; z < baseZ + 16; z++) {
-                for (int y = lowY; y <= highY; y++) {
-                    SubterrainCell cell = planner.sample(plans, x, y, z);
+                int highY = rooms.maxY(x & 15, z & 15);
+                for (int y = rooms.minY(x & 15, z & 15); y <= highY; y++) {
+                    SubterrainCell cell = rooms.sampleCandidates(x, y, z);
                     if (cell.owned()) {
                         consumer.accept(x, y, z, cell);
                     }
@@ -71,10 +66,6 @@ public final class SubterrainRasterizer {
             default -> 3;
         };
         return new MatterCavern(true, cell.room().biome(), liquid);
-    }
-
-    public static NativeBlockState state(SubterrainCell cell) {
-        return IrisProceduralBlocks.normalizeWaterlogging(B.getState(cell.material()), null, false);
     }
 
     public static boolean protectsPlacement(SubterrainCell cell) {

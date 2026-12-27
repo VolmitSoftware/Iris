@@ -169,6 +169,49 @@ public class Terrain3DRuntimeTest {
     }
 
     @Test
+    public void preparedColumnsMatchColumnsBuiltOneByOne() {
+        IrisBiome shaped = new IrisBiome().setTerrain3D(profile().setMinimumSlope(0.25D).setSlopeFade(0.5D).setFluidClearance(2).setFluidFade(16));
+        IrisBiome unchanged = new IrisBiome();
+        Terrain3DRuntime.BaseHeightSource ground = (x, z) -> 40D + 30D * StrictMath.sin(x / 19D) + 25D * StrictMath.cos(z / 23D);
+        Terrain3DRuntime.BiomeSource biomes = (x, z) -> Math.floorMod(x >> 5, 3) == 0 ? unchanged : shaped;
+        Terrain3DRuntime.NoiseSource noise = (x, y, z) -> StrictMath.sin(x / 5D + y / 3D) * StrictMath.cos(z / 7D);
+        AtomicInteger single = new AtomicInteger();
+        Terrain3DRuntime.BaseHeightSource counted = new Terrain3DRuntime.BaseHeightSource() {
+            @Override
+            public double sample(int x, int z) {
+                single.incrementAndGet();
+                return ground.sample(x, z);
+            }
+
+            @Override
+            public void sample(int[] xs, int[] zs, int count, double[] heights) {
+                for (int index = 0; index < count; index++) {
+                    heights[index] = ground.sample(xs[index], zs[index]);
+                }
+            }
+        };
+        Terrain3DRuntime oneByOne = new Terrain3DRuntime(new Terrain3DRuntime.Sources(ground, biomes), options(true), (style, seed) -> noise);
+        Terrain3DRuntime prepared = new Terrain3DRuntime(new Terrain3DRuntime.Sources(counted, biomes), options(true), (style, seed) -> noise);
+        int[] xs = new int[400];
+        int[] zs = new int[400];
+        for (int index = 0; index < xs.length; index++) {
+            xs[index] = index % 20 * 7 - 70;
+            zs[index] = index / 20 * 9 - 90;
+        }
+
+        prepared.prepare(xs, zs, 0, xs.length);
+        assertEquals(0, single.get());
+
+        int shapedColumns = 0;
+        for (int index = 0; index < xs.length; index++) {
+            Terrain3DColumn expected = oneByOne.column(xs[index], zs[index]);
+            assertEquals(expected, prepared.column(xs[index], zs[index]));
+            shapedColumns += expected.shaped() ? 1 : 0;
+        }
+        assertTrue("shaped " + shapedColumns, shapedColumns > 50 && shapedColumns < 350);
+    }
+
+    @Test
     public void baseHeightCorrectionFadesIntoAnOmittedProfile() {
         IrisBiome shaped = new IrisBiome().setTerrain3D(profile());
         IrisBiome unchanged = new IrisBiome();
@@ -375,6 +418,8 @@ public class Terrain3DRuntimeTest {
                     samples.incrementAndGet();
                     return 0.2D * StrictMath.sin(x + z);
                 }, budget(0L));
+        runtime.columnParticipant().limit(0L);
+        runtime.anchorParticipant().limit(0L);
         Terrain3DColumn original = runtime.column(-4, -4);
         for (int index = 0; index < 512; index++) {
             runtime.column(index * 4, -16);

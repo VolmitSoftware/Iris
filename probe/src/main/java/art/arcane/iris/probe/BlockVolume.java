@@ -85,10 +85,6 @@ final class BlockVolume {
         return cell == UNKNOWN ? UNKNOWN : cell >>> 24;
     }
 
-    boolean still(int x, int y, int z) {
-        return kind(x, y, z) == WATER;
-    }
-
     boolean open(int x, int y, int z) {
         return kind(x, y, z) == OPEN;
     }

@@ -42,7 +42,7 @@ public final class ProceduralObjectCatalog {
     public static final char VARIANT_SEPARATOR = '#';
 
     private final IrisData data;
-    private final Map<String, Optional<ProceduralVariants>> variantsByPath = new ConcurrentHashMap<>();
+    private volatile Map<String, Optional<ProceduralVariants>> variantsByPath = new ConcurrentHashMap<>();
 
     public ProceduralObjectCatalog(IrisData data) {
         this.data = data;
@@ -67,7 +67,7 @@ public final class ProceduralObjectCatalog {
         ObjectKey parsed = ObjectKey.parse(key);
         return variantsNamedBy(parsed).flatMap(variants -> parsed.isPinned()
                 ? variants.variant(parsed.variantIndex())
-                : variants.variants().stream().findFirst());
+                : variants.first());
     }
 
     /**
@@ -97,8 +97,8 @@ public final class ProceduralObjectCatalog {
                 .flatMap(variants -> variants.roomVariant(roomHeight, parsed.isPinned() ? parsed.variantIndex() : rng.i(variants.variantCount())));
     }
 
-    /** Every object {@link #objectForRoom} may give for the room heights a placement allows. */
-    public List<IrisObject> placeableInRooms(String key, IntPredicate allowed) {
+    /** Everything {@link #objectForRoom} may give for the room heights a placement allows, baked or not. */
+    public List<PooledVariant> pooledInRooms(String key, IntPredicate allowed) {
         ObjectKey parsed = ObjectKey.parse(key);
         return variants(key).filter(variants -> variants.takes(ProceduralInputs.ROOM)).map(variants -> variants.roomVariants(allowed,
                 parsed.isPinned() ? IntStream.of(parsed.variantIndex()) : IntStream.range(0, variants.variantCount()))).orElse(List.of());
@@ -110,12 +110,16 @@ public final class ProceduralObjectCatalog {
         return variantsNamedBy(parsed).filter(pool -> parsed.variantIndex() < pool.variantCount());
     }
 
-    /** Every variant {@code key} may place: the one it pins, or the whole pool. */
+    /** Every variant {@code key} may place, baked: the one it pins, or the whole pool. */
     public List<IrisObject> placeable(String key) {
+        return pooled(key).stream().map(PooledVariant::object).flatMap(Optional::stream).toList();
+    }
+
+    /** Every variant {@code key} may place, baked or not. */
+    public List<PooledVariant> pooled(String key) {
         ObjectKey parsed = ObjectKey.parse(key);
-        return variantsNamedBy(parsed).map(variants -> parsed.isPinned()
-                ? variants.variant(parsed.variantIndex()).stream().toList()
-                : variants.variants()).orElse(List.of());
+        return variants(key).map(variants -> parsed.isPinned() ? List.of(variants.pool().get(parsed.variantIndex())) : variants.pool())
+                .orElse(List.of());
     }
 
     /** The key of every definition the pack has, naming its whole variant pool. */
@@ -129,7 +133,8 @@ public final class ProceduralObjectCatalog {
 
     /** Forgets every baked variant, so the next lookup bakes from the definitions as they are now. */
     public void invalidate() {
-        variantsByPath.clear();
+        // A recipe still being read goes into the old map, so nobody finds it afterwards.
+        variantsByPath = new ConcurrentHashMap<>();
     }
 
     public static String definitionPath(String key) {
@@ -143,7 +148,15 @@ public final class ProceduralObjectCatalog {
 
     private Optional<ProceduralVariants> variantsNamedBy(ObjectKey key) {
         if (key.path().isEmpty()) return Optional.empty();
-        return variantsByPath.computeIfAbsent(key.path(), this::resolve);
+        Map<String, Optional<ProceduralVariants>> kept = variantsByPath;
+        Optional<ProceduralVariants> known = kept.get(key.path());
+        if (known == null) {
+            // Read outside the map, whose locks would hold up other recipes meanwhile. All callers get the same pool.
+            Optional<ProceduralVariants> read = resolve(key.path());
+            known = kept.putIfAbsent(key.path(), read);
+            return known == null ? read : known;
+        }
+        return known;
     }
 
     private Optional<ProceduralVariants> resolve(String path) {

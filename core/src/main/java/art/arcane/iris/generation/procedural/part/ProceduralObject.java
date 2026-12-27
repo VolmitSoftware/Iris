@@ -29,6 +29,7 @@ import art.arcane.iris.pack.loading.IrisRegistrant;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.function.Predicate;
 
 @Description("A procedural object built from parts: stems, blobs, branches and clusters, each placing blocks of a role. Anything from a tree to a rock arch to a crystal-studded boulder. Iris bakes a pool of variants from it once. Place it from any object placement as procedural/<path>, or a single variant as procedural/<path>#<index>.")
 public final class ProceduralObject extends IrisRegistrant {
@@ -129,7 +130,21 @@ public final class ProceduralObject extends IrisRegistrant {
 
     /** Whether any part is a built one, so the roles of {@link BuildRole} paint too, written as a material or not. */
     public boolean hasBuiltParts() {
-        return parts().stream().flatMap(root -> ProceduralPart.withAllInside(root).stream()).anyMatch(part -> part.built() != null);
+        return hasPart(part -> part.built() != null);
+    }
+
+    /** Whether where a part's blocks go depends on those of the parts before it. */
+    boolean looksAtBlocks() {
+        return hasPart(part -> part.built() != null || part.object() != null
+                || part.cluster() != null && part.cluster().layout() == ClusterLayout.SURFACE);
+    }
+
+    boolean joinsAnything() {
+        return joined || hasPart(part -> Boolean.TRUE.equals(part.joined()));
+    }
+
+    private boolean hasPart(Predicate<ProceduralPart> wanted) {
+        return parts().stream().flatMap(root -> ProceduralPart.withAllInside(root).stream()).anyMatch(wanted);
     }
 
     public List<ProceduralParam> params() {

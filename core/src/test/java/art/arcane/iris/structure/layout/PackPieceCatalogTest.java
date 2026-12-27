@@ -18,7 +18,11 @@
 package art.arcane.iris.structure.layout;
 
 import art.arcane.iris.generation.geometry.IrisBlockVector;
+import art.arcane.iris.generation.procedural.BlockFace;
+import art.arcane.iris.generation.procedural.ProceduralInputs;
 import art.arcane.iris.pack.loading.IrisData;
+import art.arcane.iris.pack.loading.ResourceLoader;
+import art.arcane.iris.pack.value.IrisPosition;
 import art.arcane.iris.structure.layout.PieceCatalog.PieceSize;
 import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.iris.structure.placement.IrisStructure;
@@ -29,6 +33,8 @@ import org.junit.Test;
 import java.util.List;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.eq;
 import static org.mockito.Mockito.mock;
@@ -54,6 +60,47 @@ public class PackPieceCatalogTest {
         assertEquals(List.of(), catalog.unmeasured(structure));
         verify(data, times(1)).load(IrisObject.class, "hall", false);
         verify(data, times(1)).load(IrisObject.class, "tent", false);
+    }
+
+    @Test
+    public void anObjectIsOutlinedByItsBlocksAndNotByItsSize() {
+        IrisData data = mock(IrisData.class);
+        when(data.load(IrisObject.class, "post", false)).thenReturn(object(31));
+        PackPieceCatalog catalog = new PackPieceCatalog(data);
+        LayoutBounds plot = catalog.size("post").footprint(0, 0, BlockFace.SOUTH);
+
+        PieceOutline post = catalog.outline(new PlannedPiece("post", 0, 1 - 15, 0, BlockFace.SOUTH, ProceduralInputs.NONE, 1, plot));
+        PieceOutline gone = catalog.outline(new PlannedPiece("gone", 0, 1, 0, BlockFace.SOUTH, ProceduralInputs.NONE, 1, plot));
+
+        assertEquals(21, post.level().size());
+        assertEquals(0, gone.level().size());
+    }
+
+    /** The path ends right before the front of the plot, and goes on from there to a door that lies farther back. */
+    @Test
+    @SuppressWarnings("unchecked")
+    public void theWayToTheDoorOfASavedObjectIsLevel() {
+        IrisObject hut = new IrisObject(21, 3, 21);
+        for (int x = 8; x <= 12; x++) {
+            for (int z = 0; z <= 4; z++) {
+                hut.getBlocks().put(IrisObjectDoors.center(new IrisPosition(x, 0, z), 21, 3, 21), PlainBlocks.of("minecraft:stone"));
+            }
+        }
+        ResourceLoader<IrisObjectDoors> doors = mock(ResourceLoader.class);
+        when(doors.load("hut", false)).thenReturn(new IrisObjectDoors().setDoors(new KList<>(new IrisObjectDoor().setPosition(new IrisPosition(10, 0, 4)))));
+        IrisData data = mock(IrisData.class);
+        when(data.load(IrisObject.class, "hut", false)).thenReturn(hut);
+        when(data.getDoorsLoader()).thenReturn(doors);
+        PackPieceCatalog catalog = new PackPieceCatalog(data);
+
+        for (BlockFace front : List.of(BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST)) {
+            PlannedPiece piece = new PlannedPiece("hut", 100, 1, -40, front, ProceduralInputs.NONE, 1, catalog.size("hut").footprint(100, -40, front));
+            PieceOutline outline = catalog.outline(piece);
+            for (int ahead = -15; ahead <= 0; ahead++) {
+                assertTrue(front + " " + ahead, outline.level().contains(GroundWorks.key(piece.columnX(ahead, 0), piece.columnZ(ahead, 0))));
+            }
+            assertFalse(front.name(), outline.level().contains(GroundWorks.key(piece.columnX(0, 8), piece.columnZ(0, 8))));
+        }
     }
 
     private static KList<IrisLayoutPiece> pieces(String... keys) {

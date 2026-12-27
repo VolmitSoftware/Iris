@@ -32,6 +32,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Objects;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * An {@link IrisExpression} parsed for one runtime scope: its functions and variables read that scope's engine
@@ -43,12 +44,20 @@ public final class ExpressionRuntime {
     private static final int MAX_RETAINED_ARGUMENTS = 256;
     private static final ThreadLocal<EvaluationScratch> EVALUATION_SCRATCH =
             ThreadLocal.withInitial(EvaluationScratch::new);
+    private static final AtomicLong IDS = new AtomicLong();
+    private static final RNG ANY_SEED = new RNG(0L);
 
+    private final long id = IDS.incrementAndGet();
+    private final IrisExpression expression;
+    private final NoiseRuntime runtime;
     private final VariableRuntime[] variables;
     private final Expression parsed;
     private final SeedTable<ProceduralStream<Double>> streams;
+    private volatile ExpressionTraits traits;
 
     public ExpressionRuntime(IrisExpression expression, NoiseRuntime runtime) {
+        this.expression = expression;
+        this.runtime = runtime;
         this.variables = expression.getVariables().stream()
                 .map(variable -> new VariableRuntime(variable, runtime))
                 .toArray(VariableRuntime[]::new);
@@ -65,29 +74,48 @@ public final class ExpressionRuntime {
     }
 
     public double evaluate(RNG rng, double x, double z) {
-        EvaluationScratch scratch = EVALUATION_SCRATCH.get();
-        double[] arguments = scratch.acquire(3 + variables.length);
-        try {
-            int index = 0;
-            for (VariableRuntime variable : variables) {
-                arguments[index++] = variable.value(rng, x, z);
-            }
-            arguments[index++] = x;
-            arguments[index++] = z;
-            arguments[index] = -1;
-            return parsed.evaluate(new FunctionContext(rng), arguments);
-        } finally {
-            scratch.release();
-        }
+        return evaluate(rng, true, x, z, -1D);
     }
 
     public double evaluate(RNG rng, double x, double y, double z) {
+        return evaluate(rng, false, x, y, z);
+    }
+
+    private double evaluate(RNG caller, boolean planar, double x, double y, double z) {
+        ExpressionTraits traits = traits();
+        RNG rng = traits.seedFree() ? ANY_SEED : caller;
         EvaluationScratch scratch = EVALUATION_SCRATCH.get();
+        if (!traits.repeatable() || isPlainFormula()) {
+            return compute(scratch, rng, planar, x, y, z);
+        }
+        long owner = planar ? -id : id;
+        long seed = rng.getSeed();
+        long keyX = Double.doubleToRawLongBits(x);
+        long keyY = traits.ignoresY() ? 0L : Double.doubleToRawLongBits(y);
+        long keyZ = Double.doubleToRawLongBits(z);
+        long[] past = scratch.past();
+        int entry = EvaluationScratch.pastEntry(owner, seed, keyX, keyY, keyZ);
+        if (past[entry] == owner && past[entry + 1] == seed && past[entry + 2] == keyX && past[entry + 3] == keyY
+                && past[entry + 4] == keyZ) {
+            return Double.longBitsToDouble(past[entry + 5]);
+        }
+        double value = compute(scratch, rng, planar, x, y, z);
+        past[entry] = owner;
+        past[entry + 1] = seed;
+        past[entry + 2] = keyX;
+        past[entry + 3] = keyY;
+        past[entry + 4] = keyZ;
+        past[entry + 5] = Double.doubleToRawLongBits(value);
+        return value;
+    }
+
+    /** A planar sample hands its two coordinates to x and y, and -1 to z. */
+    private double compute(EvaluationScratch scratch, RNG rng, boolean planar, double x, double y, double z) {
         double[] arguments = scratch.acquire(3 + variables.length);
         try {
             int index = 0;
             for (VariableRuntime variable : variables) {
-                arguments[index++] = variable.value(rng, x, y, z);
+                arguments[index++] = planar ? variable.value(rng, x, y) : variable.value(rng, x, y, z);
             }
             arguments[index++] = x;
             arguments[index++] = y;
@@ -96,6 +124,21 @@ public final class ExpressionRuntime {
         } finally {
             scratch.release();
         }
+    }
+
+    // Read with the first sample, since the files an expression names are not loaded before.
+    private ExpressionTraits traits() {
+        ExpressionTraits known = traits;
+        if (known == null) {
+            known = ExpressionTraits.of(expression, runtime);
+            traits = known;
+        }
+        return known;
+    }
+
+    // Arithmetic on the coordinates alone is cheaper than a look at past values.
+    private boolean isPlainFormula() {
+        return variables.length == 0 && expression.getFunctions().isEmpty();
     }
 
     public record FunctionContext(@NonNull RNG rng) implements Context {
@@ -227,7 +270,10 @@ public final class ExpressionRuntime {
     }
 
     private static final class EvaluationScratch {
+        private static final int PAST_VALUE_BITS = 10;
+        private static final int LONGS_PER_PAST_VALUE = 6;
         private final double[][] retained = new double[MAX_RETAINED_EVALUATION_DEPTH][];
+        private long[] past;
         private int depth;
 
         private double[] acquire(int length) {
@@ -247,6 +293,22 @@ public final class ExpressionRuntime {
 
         private void release() {
             depth--;
+        }
+
+        /** Per past value the expression, seed and point it was read for, then the value. No expression has the number 0. */
+        private long[] past() {
+            if (past == null) {
+                past = new long[LONGS_PER_PAST_VALUE << PAST_VALUE_BITS];
+            }
+            return past;
+        }
+
+        private static int pastEntry(long owner, long seed, long x, long y, long z) {
+            long hash = owner * 0x9E3779B97F4A7C15L ^ seed;
+            hash = (hash ^ x) * 0xC2B2AE3D27D4EB4FL;
+            hash = (hash ^ (hash >>> 32) ^ y) * 0x165667B19E3779F9L;
+            hash = (hash ^ (hash >>> 32) ^ z) * 0xFF51AFD7ED558CCDL;
+            return (int) (hash >>> (Long.SIZE - PAST_VALUE_BITS)) * LONGS_PER_PAST_VALUE;
         }
     }
 }

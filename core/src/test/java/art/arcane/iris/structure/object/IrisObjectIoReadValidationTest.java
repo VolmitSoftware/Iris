@@ -22,6 +22,7 @@ import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.file.Files;
 import java.util.Arrays;
+import java.util.Set;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -102,6 +103,31 @@ public class IrisObjectIoReadValidationTest {
 
         assertTrue(refused.getMessage(), refused.getMessage().contains("Invalid object header"));
         assertRetained(object);
+    }
+
+    @Test
+    public void askedPositionsAreFilledOnlyWhereABlockStands() throws IOException {
+        ByteArrayOutputStream encoded = new ByteArrayOutputStream();
+        try (DataOutputStream output = new DataOutputStream(encoded)) {
+            writeDimensions(output);
+            output.writeUTF("Iris V2 IOB;");
+            output.writeShort(2);
+            output.writeUTF("minecraft:stone_slab[type=top]");
+            output.writeUTF("minecraft:cave_air");
+            output.writeInt(3);
+            for (int index = 0; index < 3; index++) {
+                writePosition(output, index - 1);
+                output.writeShort(index % 2);
+            }
+        }
+        File file = temporary.newFile("asked.iob");
+        Files.write(file.toPath(), encoded.toByteArray());
+        IrisBlockVector filled = new IrisBlockVector(-1, 0, 0);
+        IrisBlockVector air = new IrisBlockVector(0, 0, 0);
+        IrisBlockVector absent = new IrisBlockVector(0, 1, 0);
+
+        assertEquals(Set.of(filled), IrisObjectIO.readFilled(file, Set.of(filled, air, absent)));
+        assertEquals(Set.of(), IrisObjectIO.readFilled(file, Set.of()));
     }
 
     @Test

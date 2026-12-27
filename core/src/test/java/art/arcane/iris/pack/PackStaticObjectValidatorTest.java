@@ -1,11 +1,15 @@
 package art.arcane.iris.pack;
 
+import art.arcane.iris.structure.object.IrisObject;
+import art.arcane.volmlib.util.json.JSONArray;
 import art.arcane.volmlib.util.json.JSONObject;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -60,6 +64,137 @@ public class PackStaticObjectValidatorTest {
         assertContains(errors, ".position.y must be an integer between -64 and 319");
         assertContains(errors, ".rotation.y must be finite");
         assertContains(errors, ".seed must be an integer");
+    }
+
+    @Test
+    public void regionsMustExistAndOnlyTheDimensionsOwnEntriesNameThem() throws Exception {
+        File pack = pack();
+        write(pack, "regions/west.json", "{}");
+        String entry = "{\"object\":\"landmarks/tower\",\"position\":{\"y\":100},\"regions\":%s}";
+        assertEquals(List.of(), validate(pack, "{\"staticObjects\":[" + entry.formatted("[\"west\"]") + "]}"));
+        assertEquals(List.of("Dimension 'main'.staticObjects[0].regions[1] references missing region 'east'."),
+                validate(pack, "{\"staticObjects\":[" + entry.formatted("[\"west\",\"east\"]") + "]}"));
+        assertEquals(List.of("Dimension 'main'.staticObjects[0].regions must be an array of region load keys."),
+                validate(pack, "{\"staticObjects\":[" + entry.formatted("\"west\"") + "]}"));
+
+        List<String> errors = new ArrayList<>();
+        PackStaticObjectValidator.validateLandmarkEntries(pack, "objects", new JSONArray("[" + entry.formatted("[\"west\"]") + "]"), -64, 320, errors);
+        assertEquals(List.of("objects[0].regions belongs to a dimension's staticObjects, a landmark chooses with its variants."), errors);
+    }
+
+    @Test
+    public void objectsOfARegionMustFitTheHeightInEveryWorld() throws Exception {
+        File pack = pack();
+        write(pack, "regions/west.json", "{}");
+        new IrisObject(3, 101, 3).write(pack.toPath().resolve("objects/landmarks/tower.iob").toFile());
+        String entry = "{\"staticObjects\":[{\"object\":\"landmarks/tower\",\"position\":{\"y\":%d},\"regions\":[\"west\"]%s}]}";
+        assertEquals(List.of(), validate(pack, entry.formatted(269, "")));
+        assertEquals(List.of(), validate(pack, entry.formatted(-14, "")));
+        String error = "Dimension 'main'.staticObjects[0] reaches from Y=%d to Y=%d, outside the dimension height of -64 to 319.";
+        assertEquals(List.of(error.formatted(220, 320)), validate(pack, entry.formatted(270, "")));
+        assertEquals(List.of(error.formatted(-65, 35)), validate(pack, entry.formatted(-15, "")));
+        assertEquals(List.of(), validate(pack, entry.formatted(270, ",\"rotation\":{\"x\":90}")));
+        assertEquals(List.of(), validate(pack, entry.formatted(270, ",\"scale\":0.5")));
+        String scaled = entry.replaceFirst("\\{", "{\"allObjectScaleFactor\":0.5,");
+        assertEquals(List.of(), validate(pack, scaled.formatted(270, "")));
+        assertEquals(List.of(error.formatted(220, 320)), validate(pack, scaled.formatted(270, ",\"scale\":1")));
+    }
+
+    @Test
+    public void optionalFieldsOfARegionalObjectMayBeAbsentWithoutAWarning() throws Exception {
+        File pack = pack();
+        write(pack, "regions/west.json", "{}");
+        String entry = "{\"staticObjects\":[{\"object\":\"landmarks/tower\",\"position\":{\"x\":0,\"y\":100,\"z\":0},\"regions\":[\"west\"]%s}]}";
+        PrintStream console = System.err;
+        ByteArrayOutputStream printed = new ByteArrayOutputStream();
+        try (PrintStream capture = new PrintStream(printed, true, StandardCharsets.UTF_8)) {
+            System.setErr(capture);
+            assertEquals(List.of(), validate(pack, entry.formatted("")));
+            assertEquals(List.of(), validate(pack, entry.formatted(",\"rotation\":{\"y\":90}")));
+        } finally {
+            System.setErr(console);
+        }
+        assertEquals("", printed.toString(StandardCharsets.UTF_8));
+    }
+
+    @Test
+    public void acceptsAbsentEmptyAndCompleteDragonCrystals() throws Exception {
+        File pack = pack();
+        write(pack, "regions/west.json", "{}");
+        assertEquals(List.of(), validate(pack, "{\"dragonCrystals\":[]}"));
+        assertEquals(List.of(), validate(pack, """
+                {"dragonCrystals":[
+                  {"position":{"x":-144,"y":90,"z":159}},
+                  {"position":{"x":5000,"y":90,"z":-5000},"regions":["west"],"fight":false}
+                ]}
+                """));
+    }
+
+    @Test
+    public void rejectsMalformedDragonCrystals() throws Exception {
+        File pack = pack();
+        assertEquals(List.of("Dimension 'main'.dragonCrystals must be an array."), validate(pack, "{\"dragonCrystals\":{}}"));
+        List<String> errors = validate(pack, """
+                {"dragonCrystals":[null,{"fight":"yes"},
+                  {"position":{"x":160,"y":320,"z":0.5},"regions":["east"]},
+                  {"position":{"x":30000000,"y":90},"regions":"east","fight":false}
+                ]}
+                """);
+        assertEquals(List.of(
+                "Dimension 'main'.dragonCrystals[0] must be an object.",
+                "Dimension 'main'.dragonCrystals[1].fight must be a boolean.",
+                "Dimension 'main'.dragonCrystals[1].position must be an object or a position-3d snippet reference.",
+                "Dimension 'main'.dragonCrystals[2].position.x must be an integer between -144 and 159.",
+                "Dimension 'main'.dragonCrystals[2].position.y must be an integer between -64 and 319.",
+                "Dimension 'main'.dragonCrystals[2].position.z must be an integer between -144 and 159.",
+                "Dimension 'main'.dragonCrystals[2].regions[0] references missing region 'east'.",
+                "Dimension 'main'.dragonCrystals[3].position.x must be an integer between -29999984 and 29999984.",
+                "Dimension 'main'.dragonCrystals[3].regions must be an array of region load keys."), errors);
+    }
+
+    @Test
+    public void acceptsAbsentEmptyAndCompleteDragonGateways() throws Exception {
+        File pack = pack();
+        write(pack, "regions/west.json", "{}");
+        assertEquals(List.of(), validate(pack, "{\"dragonGateways\":[]}"));
+        PrintStream console = System.err;
+        ByteArrayOutputStream printed = new ByteArrayOutputStream();
+        System.setErr(new PrintStream(printed, true, StandardCharsets.UTF_8));
+        try {
+            assertEquals(List.of(), validate(pack, """
+                    {"dragonGateways":[
+                      {"position":{"x":-512,"y":-62,"z":511},"returnPosition":{"x":-506,"y":-64,"z":511}},
+                      {"position":{"y":317},"returnPosition":{"x":5},"regions":["west"]}
+                    ]}
+                    """));
+        } finally {
+            System.setErr(console);
+        }
+        assertEquals("", printed.toString(StandardCharsets.UTF_8));
+    }
+
+    @Test
+    public void rejectsMalformedDragonGateways() throws Exception {
+        File pack = pack();
+        assertEquals(List.of("Dimension 'main'.dragonGateways must be an array."), validate(pack, "{\"dragonGateways\":{}}"));
+        List<String> errors = validate(pack, """
+                {"dragonGateways":[null,{},
+                  {"position":{"x":512,"y":318,"z":-513},"returnPosition":{"x":0.5,"y":320,"z":30000000},"regions":["east"]},
+                  {"position":{"x":200,"y":90,"z":5},"returnPosition":{"x":201,"y":87,"z":4}}
+                ]}
+                """);
+        assertEquals(List.of(
+                "Dimension 'main'.dragonGateways[0] must be an object.",
+                "Dimension 'main'.dragonGateways[1].position must be an object or a position-3d snippet reference.",
+                "Dimension 'main'.dragonGateways[1].returnPosition must be an object or a position-3d snippet reference.",
+                "Dimension 'main'.dragonGateways[2].position.x must be an integer between -512 and 511.",
+                "Dimension 'main'.dragonGateways[2].position.y must be an integer between -62 and 317.",
+                "Dimension 'main'.dragonGateways[2].position.z must be an integer between -512 and 511.",
+                "Dimension 'main'.dragonGateways[2].returnPosition.x must be an integer between -29999984 and 29999984.",
+                "Dimension 'main'.dragonGateways[2].returnPosition.y must be an integer between -64 and 319.",
+                "Dimension 'main'.dragonGateways[2].returnPosition.z must be an integer between -29999984 and 29999984.",
+                "Dimension 'main'.dragonGateways[2].regions[0] references missing region 'east'.",
+                "Dimension 'main'.dragonGateways[3].returnPosition must be outside the box of the gateway, which is 3 blocks wide and reaches from 2 below to 2 above it."), errors);
     }
 
     @Test

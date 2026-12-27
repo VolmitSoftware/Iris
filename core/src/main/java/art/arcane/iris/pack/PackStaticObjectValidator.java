@@ -1,6 +1,9 @@
 package art.arcane.iris.pack;
 
 import art.arcane.iris.pack.loading.SnippetFolder;
+import art.arcane.iris.structure.object.IrisDragonCrystal;
+import art.arcane.iris.structure.object.IrisDragonGateway;
+import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.iris.structure.object.IrisObjectPlacementScaleInterpolator;
 import art.arcane.iris.structure.object.IrisObjectReplace;
 import art.arcane.iris.structure.object.IrisStaticObject;
@@ -26,10 +29,136 @@ final class PackStaticObjectValidator {
             return;
         }
         String path = "Dimension '" + dimensionKey + "'.staticObjects";
-        validateEntries(packFolder, path, dimension.optJSONArray("staticObjects"), minY, maxY, errors);
+        double usualScale = PackDimensionValidator.numberOr(dimension, "allObjectScaleFactor", 1D);
+        JSONArray entries = dimension.optJSONArray("staticObjects");
+        validateEntries(packFolder, path, entries, minY, maxY, errors);
+        for (int index = 0; entries != null && index < entries.length(); index++) {
+            JSONObject entry = entries.optJSONObject(index);
+            if (entry != null) {
+                validateRegions(packFolder, path + "[" + index + "]", entry, errors);
+                validateHeight(packFolder, path + "[" + index + "]", entry, usualScale, minY, maxY, errors);
+            }
+        }
     }
 
-    static void validateEntries(File packFolder, String path, JSONArray entries, int minY, int maxY, List<String> errors) {
+    /** Only worlds that get the region place the object, so one that is too tall would fail in some worlds only. */
+    private static void validateHeight(File packFolder, String path, JSONObject entry, double usualScale, int minY, int maxY, List<String> errors) {
+        JSONObject position = entry.optJSONObject("position");
+        JSONObject rotation = entry.optJSONObject("rotation");
+        boolean tilted = rotation != null && (PackDimensionValidator.numberOr(rotation, "x", 0D) != 0D
+                || PackDimensionValidator.numberOr(rotation, "z", 0D) != 0D);
+        Path objects = packFolder.toPath().toAbsolutePath().normalize().resolve("objects");
+        Path object = resolveContained(objects, entry.optString("object") + ".iob");
+        if (position == null || tilted || PackDimensionValidator.numberOr(entry, "scale", usualScale) != 1D
+                || object == null || !Files.isRegularFile(object)) {
+            return;
+        }
+        int height;
+        try {
+            height = IrisObject.sampleSize(object.toFile()).getBlockY();
+        } catch (IOException unreadable) {
+            return;
+        }
+        int bottom = position.optInt("y") - height / 2;
+        int top = bottom + height - 1;
+        if (bottom < minY || top >= maxY) {
+            errors.add(path + " reaches from Y=" + bottom + " to Y=" + top + ", outside the dimension height of "
+                    + minY + " to " + (maxY - 1) + ".");
+        }
+    }
+
+    static void validateDragonCrystals(File packFolder, String dimensionKey, JSONObject dimension,
+                                       int minY, int maxY, List<String> errors) {
+        if (!dimension.has("dragonCrystals")) {
+            return;
+        }
+        String path = "Dimension '" + dimensionKey + "'.dragonCrystals";
+        JSONArray entries = dimension.optJSONArray("dragonCrystals");
+        if (entries == null) {
+            errors.add(path + " must be an array.");
+            return;
+        }
+        for (int index = 0; index < entries.length(); index++) {
+            String entryPath = path + "[" + index + "]";
+            JSONObject entry = entries.optJSONObject(index);
+            if (entry == null) {
+                errors.add(entryPath + " must be an object.");
+                continue;
+            }
+            validateBoolean(entryPath, entry, "fight", errors);
+            boolean fight = entry.optBoolean("fight", true);
+            validatePosition(packFolder, entryPath, entry, "position", minY, maxY,
+                    fight ? IrisDragonCrystal.MINIMUM_FIGHT_POSITION : -IrisStaticObject.MAXIMUM_HORIZONTAL_POSITION,
+                    fight ? IrisDragonCrystal.MAXIMUM_FIGHT_POSITION : IrisStaticObject.MAXIMUM_HORIZONTAL_POSITION, errors);
+            validateRegions(packFolder, entryPath, entry, errors);
+        }
+    }
+
+    static void validateDragonGateways(File packFolder, String dimensionKey, JSONObject dimension,
+                                       int minY, int maxY, List<String> errors) {
+        if (!dimension.has("dragonGateways")) {
+            return;
+        }
+        String path = "Dimension '" + dimensionKey + "'.dragonGateways";
+        JSONArray entries = dimension.optJSONArray("dragonGateways");
+        if (entries == null) {
+            errors.add(path + " must be an array.");
+            return;
+        }
+        for (int index = 0; index < entries.length(); index++) {
+            String entryPath = path + "[" + index + "]";
+            JSONObject entry = entries.optJSONObject(index);
+            if (entry == null) {
+                errors.add(entryPath + " must be an object.");
+                continue;
+            }
+            JSONObject position = validatePosition(packFolder, entryPath, entry, "position",
+                    minY + IrisDragonGateway.FRAME_REACH, maxY - IrisDragonGateway.FRAME_REACH,
+                    IrisDragonGateway.MINIMUM_POSITION, IrisDragonGateway.MAXIMUM_POSITION, errors);
+            JSONObject back = validatePosition(packFolder, entryPath, entry, "returnPosition", minY, maxY,
+                    -IrisStaticObject.MAXIMUM_HORIZONTAL_POSITION, IrisStaticObject.MAXIMUM_HORIZONTAL_POSITION, errors);
+            if (position != null && back != null && IrisDragonGateway.isInFrame(difference(back, position, "x"),
+                    difference(back, position, "y"), difference(back, position, "z"))) {
+                errors.add(entryPath + ".returnPosition must be outside the box of the gateway, which is 3 blocks wide and reaches from 2 below to 2 above it.");
+            }
+            validateRegions(packFolder, entryPath, entry, errors);
+        }
+    }
+
+    private static int difference(JSONObject position, JSONObject from, String axis) {
+        return (int) (PackDimensionValidator.numberOr(position, axis, 0D) - PackDimensionValidator.numberOr(from, axis, 0D));
+    }
+
+    static void validateLandmarkEntries(File packFolder, String path, JSONArray entries, int minY, int maxY, List<String> errors) {
+        validateEntries(packFolder, path, entries, minY, maxY, errors);
+        for (int index = 0; entries != null && index < entries.length(); index++) {
+            JSONObject entry = entries.optJSONObject(index);
+            if (entry != null && entry.has("regions")) {
+                errors.add(path + "[" + index + "].regions belongs to a dimension's staticObjects, a landmark chooses with its variants.");
+            }
+        }
+    }
+
+    private static void validateRegions(File packFolder, String owner, JSONObject entry, List<String> errors) {
+        if (!entry.has("regions")) {
+            return;
+        }
+        String path = owner + ".regions";
+        JSONArray regions = entry.optJSONArray("regions");
+        if (regions == null) {
+            errors.add(path + " must be an array of region load keys.");
+            return;
+        }
+        Path root = packFolder.toPath().toAbsolutePath().normalize().resolve("regions");
+        for (int index = 0; index < regions.length(); index++) {
+            Path file = regions.opt(index) instanceof String key ? resolveContained(root, key + ".json") : null;
+            if (file == null || !Files.isRegularFile(file)) {
+                errors.add(path + "[" + index + "] references missing region '" + regions.opt(index) + "'.");
+            }
+        }
+    }
+
+    private static void validateEntries(File packFolder, String path, JSONArray entries, int minY, int maxY, List<String> errors) {
         if (entries == null) {
             errors.add(path + " must be an array.");
             return;
@@ -43,7 +172,8 @@ final class PackStaticObjectValidator {
                 continue;
             }
             validateObjectKey(entryPath, entry, objectsRoot, errors);
-            validatePosition(packFolder, entryPath, entry, minY, maxY, errors);
+            validatePosition(packFolder, entryPath, entry, "position", minY, maxY,
+                    -IrisStaticObject.MAXIMUM_HORIZONTAL_POSITION, IrisStaticObject.MAXIMUM_HORIZONTAL_POSITION, errors);
             validateRotation(entryPath, entry, errors);
             validateNumber(entryPath, entry, "scale", IrisStaticObject.MINIMUM_SCALE,
                     IrisStaticObject.MAXIMUM_SCALE, errors);
@@ -68,18 +198,16 @@ final class PackStaticObjectValidator {
         }
     }
 
-    private static void validatePosition(File packFolder, String path, JSONObject entry,
-                                         int minY, int maxY, List<String> errors) {
-        JSONObject position = resolveObject(packFolder, entry.opt("position"), "position-3d",
-                path + ".position", errors);
-        if (position == null) {
-            return;
+    private static JSONObject validatePosition(File packFolder, String path, JSONObject entry, String field,
+                                               int minY, int maxY, int minimum, int maximum, List<String> errors) {
+        JSONObject position = resolveObject(packFolder, entry.opt(field), "position-3d",
+                path + "." + field, errors);
+        if (position != null) {
+            validateInteger(path + "." + field, position, "x", minimum, maximum, 0, errors);
+            validateInteger(path + "." + field, position, "y", minY, maxY - 1, 0, errors);
+            validateInteger(path + "." + field, position, "z", minimum, maximum, 0, errors);
         }
-        validateInteger(path + ".position", position, "x", -IrisStaticObject.MAXIMUM_HORIZONTAL_POSITION,
-                IrisStaticObject.MAXIMUM_HORIZONTAL_POSITION, 0, errors);
-        validateInteger(path + ".position", position, "y", minY, maxY - 1, 0, errors);
-        validateInteger(path + ".position", position, "z", -IrisStaticObject.MAXIMUM_HORIZONTAL_POSITION,
-                IrisStaticObject.MAXIMUM_HORIZONTAL_POSITION, 0, errors);
+        return position;
     }
 
     private static void validateRotation(String path, JSONObject entry, List<String> errors) {

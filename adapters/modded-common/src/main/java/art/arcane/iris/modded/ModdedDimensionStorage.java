@@ -18,6 +18,7 @@
 
 package art.arcane.iris.modded;
 
+import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeEndWorlds;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeModdedServer;
 
 import art.arcane.iris.generation.runtime.IrisEngineMantle;
@@ -32,19 +33,20 @@ import java.util.List;
 import java.util.stream.Stream;
 
 public final class ModdedDimensionStorage {
-    private static final List<String> CHUNK_DATA_FOLDERS = List.of(
+    private static final List<String> CHUNK_DATA = List.of(
             "region",
             "entities",
             "poi",
             IrisEngineMantle.STORAGE_FOLDER_NAME,
-            GenerationHistoryPaths.IRIS_DIRECTORY_NAME
+            GenerationHistoryPaths.IRIS_DIRECTORY_NAME,
+            NativeEndWorlds.FIGHT_FILE
     );
 
     private ModdedDimensionStorage() {
     }
 
-    static List<String> chunkDataFolders() {
-        return CHUNK_DATA_FOLDERS;
+    static List<String> chunkData() {
+        return CHUNK_DATA;
     }
 
     public static File storageFolder(NativeModdedServer server, String dimension) {
@@ -54,8 +56,8 @@ public final class ModdedDimensionStorage {
     public static void wipe(NativeModdedServer server, String dimension) {
         File storageFolder = storageFolder(server, dimension);
         try {
-            for (String folder : CHUNK_DATA_FOLDERS) {
-                deleteRecursively(new File(storageFolder, folder).toPath());
+            for (String path : CHUNK_DATA) {
+                deleteRecursively(new File(storageFolder, path).toPath());
             }
         } catch (IOException e) {
             throw new IllegalStateException(

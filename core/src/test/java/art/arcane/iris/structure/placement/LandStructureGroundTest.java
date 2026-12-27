@@ -56,7 +56,7 @@ public class LandStructureGroundTest {
     @Test
     public void dryGroundBelowTheSeaIsNotWater() {
         LandScene scene = new LandScene((x, z) -> -10);
-        LayoutTerrain terrain = new NaturalGround(scene.engine, "camp");
+        LayoutTerrain terrain = new NaturalGround(scene.engine, "camp", ground -> true);
         assertEquals(69 - 10 + SampleLand.OFFSET, terrain.ground(LOW_X, Z));
         assertTrue(terrain.ground(LOW_X, Z) < SampleLand.FLUID_HEIGHT);
         assertEquals(LayoutTerrain.DRY, terrain.waterSurface(LOW_X, Z));

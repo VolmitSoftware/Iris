@@ -63,6 +63,11 @@ public interface LayoutTerrain {
         return true;
     }
 
+    /** Whether the structure may stand on ground of this height. */
+    default boolean allows(int ground) {
+        return true;
+    }
+
     /** Whether a structure on land that suits it may reach over the column. */
     default boolean suitsEdge(int x, int z) {
         return suits(x, z);

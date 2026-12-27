@@ -55,9 +55,7 @@ final class ObjectBlockPass {
         double[] exact = warped || hasEdits ? bake.exact(context.self, state.spin) : null;
         int count = bake.count();
         PlacementContents contents = bake.contents();
-        if (!state.config.isKeepingLand()) {
-            clear(contents, warp, state.config.isWaterloggable() || state.config.isUnderwater());
-        }
+        clear(contents, warp, state.config.isWaterloggable() || state.config.isUnderwater());
 
         var attachments = bake.attachments();
         var delayed = attachments.isEmpty() ? null : attachments.keySet().iterator();
@@ -242,7 +240,8 @@ final class ObjectBlockPass {
         // for vine blocks and leaves. Both operands are pure, so the value is unchanged.
         boolean wouldReplace = !is(ObjectPlaceMode.STRUCTURE_PIECE) && readsExistingBlock(data)
                 && keepsExisting(data, state.placer.get(xx, yy, zz));
-        boolean place = shouldPlaceObjectBlock(is(ObjectPlaceMode.STRUCTURE_PIECE) && !state.config.isKeepingLand(), air, wouldReplace);
+        boolean digs = is(ObjectPlaceMode.STRUCTURE_PIECE) && (!state.config.isKeepingLand() || air && isCaveAir(data));
+        boolean place = shouldPlaceObjectBlock(digs, air, wouldReplace);
         if (data.isCustom() || place) {
             state.placer.set(xx, yy, zz, data);
             if (tile != null) {
@@ -257,6 +256,11 @@ final class ObjectBlockPass {
             return true;
         }
         return false;
+    }
+
+    /** The air that digs the land out where it is otherwise kept. */
+    private static boolean isCaveAir(NativeBlockState data) {
+        return "minecraft:cave_air".equals(IrisObjectShaping.materialKey(data));
     }
 
     private static boolean readsExistingBlock(NativeBlockState data) {

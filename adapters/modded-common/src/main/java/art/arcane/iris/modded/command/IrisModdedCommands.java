@@ -355,7 +355,8 @@ public final class IrisModdedCommands {
     static int download(NativeCommandSource source, String rawRequest) {
         DownloadRequest request = parseDownloadRequest(rawRequest);
         if (request == null) {
-            fail(source, "Use /iris download pack=overworld, /iris download pack=underworld, or /iris download link=<zip-url>.");
+            fail(source, IrisLanguage.plain(PackDownloadMessages.INVALID_SOURCE,
+                    MessageArgument.untrusted("command", PackDownloader.downloadCommands())));
             return 0;
         }
         String target = downloadDisplayTarget(request);

@@ -2,6 +2,7 @@ package art.arcane.iris.structure.object;
 
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisMaterialPalette;
+import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.pack.value.IrisPosition;
 
 import art.arcane.iris.pack.validation.CompatAction;
@@ -18,6 +19,7 @@ import art.arcane.iris.pack.schema.annotation.MinNumber;
 import art.arcane.iris.pack.schema.annotation.RegistryListResource;
 import art.arcane.iris.pack.schema.annotation.Required;
 import art.arcane.volmlib.util.collection.KList;
+import art.arcane.volmlib.util.stream.ProceduralStream;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
@@ -40,6 +42,10 @@ public class IrisStaticObject {
     @Required
     @Description("Absolute world X, Y and Z for the object's saved origin. Rotation and scaling keep this origin fixed.")
     private IrisPosition position;
+    @ArrayType(type = String.class)
+    @RegistryListResource(IrisRegion.class)
+    @Description("Region load keys. The object is placed only when the region at its X and Z is one of these. Empty accepts every region.")
+    private KList<String> regions = new KList<>();
     @Description("Fixed rotation around the saved object origin, in degrees. All axes default to zero.")
     private IrisStaticObjectRotation rotation = new IrisStaticObjectRotation();
     @MinNumber(MINIMUM_SCALE)
@@ -62,18 +68,7 @@ public class IrisStaticObject {
         if (object == null || object.isBlank()) {
             throw new IllegalArgumentException("object must be a nonblank object load key.");
         }
-        if (position == null) {
-            throw new IllegalArgumentException("position is required.");
-        }
-        if (position.getX() < -MAXIMUM_HORIZONTAL_POSITION || position.getX() > MAXIMUM_HORIZONTAL_POSITION
-                || position.getZ() < -MAXIMUM_HORIZONTAL_POSITION || position.getZ() > MAXIMUM_HORIZONTAL_POSITION) {
-            throw new IllegalArgumentException("position.x and position.z must be between "
-                    + -MAXIMUM_HORIZONTAL_POSITION + " and " + MAXIMUM_HORIZONTAL_POSITION + ".");
-        }
-        if (position.getY() < minY || position.getY() >= maxY) {
-            throw new IllegalArgumentException("position.y must be within the dimension's world height "
-                    + minY + " <= y < " + maxY + ".");
-        }
+        validatePosition("position", position, minY, maxY);
         if (rotation == null) {
             throw new IllegalArgumentException("rotation must be an object.");
         }
@@ -81,6 +76,7 @@ public class IrisStaticObject {
         if (scale != null) {
             IrisObjectScale.requireValidFactor(scale, "scale");
         }
+        validateRegions(regions);
         if (scaleInterpolation == null) {
             throw new IllegalArgumentException("scaleInterpolation must be a supported interpolation mode.");
         }
@@ -90,6 +86,32 @@ public class IrisStaticObject {
         for (int index = 0; index < edit.size(); index++) {
             validateEdit(edit.get(index), index);
         }
+    }
+
+    static void validatePosition(String name, IrisPosition position, int minY, int maxY) {
+        if (position == null) {
+            throw new IllegalArgumentException(name + " is required.");
+        }
+        if (position.getX() < -MAXIMUM_HORIZONTAL_POSITION || position.getX() > MAXIMUM_HORIZONTAL_POSITION
+                || position.getZ() < -MAXIMUM_HORIZONTAL_POSITION || position.getZ() > MAXIMUM_HORIZONTAL_POSITION) {
+            throw new IllegalArgumentException(name + ".x and " + name + ".z must be between "
+                    + -MAXIMUM_HORIZONTAL_POSITION + " and " + MAXIMUM_HORIZONTAL_POSITION + ".");
+        }
+        if (position.getY() < minY || position.getY() >= maxY) {
+            throw new IllegalArgumentException(name + ".y must be within the dimension's world height "
+                    + minY + " <= y < " + maxY + ".");
+        }
+    }
+
+    static void validateRegions(KList<String> regions) {
+        if (regions == null || regions.contains(null)) {
+            throw new IllegalArgumentException("regions must be an array of region load keys.");
+        }
+    }
+
+    /** @param stream the region at world X and Z, asked only when there are keys to choose from */
+    static boolean isInRegion(IrisPosition position, KList<String> regions, ProceduralStream<IrisRegion> stream) {
+        return regions.isEmpty() || regions.contains(stream.get(position.getX(), position.getZ()).getLoadKey());
     }
 
     /**

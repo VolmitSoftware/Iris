@@ -18,6 +18,7 @@
 
 package art.arcane.iris.modded.command;
 
+import art.arcane.iris.pack.PackDownloader;
 import art.arcane.volmlib.util.localization.LanguageAudience;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.builder.ArgumentBuilder;
@@ -29,16 +30,16 @@ import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeCommandSource;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeCommandRegistration;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeCommandArguments;
 
-import java.util.List;
 import java.util.function.Predicate;
+import java.util.stream.Stream;
 
 final class ModdedCommandTree {
     private static final SuggestionProvider<NativeCommandSource> DOWNLOAD_SOURCES =
-            (context, builder) ->
-                    NativeCommandRegistration.suggest(
-                            List.of("pack=overworld", "pack=underworld", "link=", "pack=overworld overwrite=true", "pack=underworld overwrite=true"),
-                            builder
-                    );
+            (context, builder) -> NativeCommandRegistration.suggest(
+                    Stream.concat(Stream.of("link="), PackDownloader.builtInPacks().stream()
+                            .flatMap((String pack) -> Stream.of("pack=" + pack, "pack=" + pack + " overwrite=true"))),
+                    builder
+            );
     private static final Predicate<NativeCommandSource> GATE = NativeCommandRegistration.GAMEMASTERS;
     /**
      * SP-4: read-only inspection must work for an unopped player in a no-cheats singleplayer world, where the

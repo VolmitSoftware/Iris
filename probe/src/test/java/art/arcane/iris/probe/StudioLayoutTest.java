@@ -1,9 +1,11 @@
 package art.arcane.iris.probe;
 
+import art.arcane.iris.generation.block.B;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.generation.runtime.PreservationRegistry;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.spi.IrisPlatforms;
+import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.iris.structure.placement.AssemblyReplay;
 import art.arcane.iris.structure.placement.IrisStructure;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
@@ -18,7 +20,6 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.OptionalDouble;
 import java.util.Set;
@@ -72,18 +73,33 @@ public class StudioLayoutTest {
     }
 
     @Test
-    public void aSiteThatKeepsTheLandDigsNothingOutOfIt() throws IOException {
+    public void anObjectDigsWhatItClearsAndItsSavedAirOutOfTheLand() throws IOException {
         Path pack = SCRATCH.newFolder("kept").toPath();
         write(pack, "procedural/vault.json", """
-                {"variants":1,"materials":[{"role":"wall","block":"minecraft:stone_bricks"}],"parts":[{"box":{"width":5,"height":5,"depth":5,"walls":1}}]}""");
+                {"variants":1,"materials":[{"role":"wall","block":"minecraft:stone_bricks"}],"parts":[{"box":{"width":3,"height":3,"depth":3,"walls":1}}]}""");
+        Files.createDirectories(pack.resolve("objects"));
+        for (String middle : List.of("cave_air", "void_air", "stone_bricks")) {
+            IrisObject cube = new IrisObject(3, 3, 3);
+            for (int cell = 0; cell < 27; cell++) {
+                cube.setUnsigned(cell % 3, cell / 3 % 3, cell / 9, B.getState("minecraft:" + (cell == 13 ? middle : "stone_bricks")));
+            }
+            cube.write(pack.resolve("objects/" + middle + ".iob").toFile());
+        }
         for (String ground : List.of("KEEP", "FOLLOW")) {
-            write(pack, "structures/" + ground.toLowerCase(Locale.ROOT) + ".json", """
-                    {"layout":{"site":{"ground":"%s","center":[{"place":["procedural/vault"],"sink":4}]}}}""".formatted(ground));
+            for (String object : List.of("procedural/vault", "cave_air", "void_air", "stone_bricks")) {
+                write(pack, "structures/" + ground + "/" + object.replace("procedural/", "") + ".json", """
+                        {"layout":{"site":{"ground":"%s","center":[{"place":["%s"],"sink":3}]}}}""".formatted(ground, object));
+            }
         }
         IrisData data = IrisData.get(pack.toFile());
 
-        assertEquals("[]", dug(data, "keep"));
-        assertNotEquals("[]", dug(data, "follow"));
+        assertEquals("[]", dug(data, "KEEP/stone_bricks"));
+        assertEquals("[]", dug(data, "KEEP/void_air"));
+        assertNotEquals("[]", dug(data, "KEEP/cave_air"));
+        assertNotEquals("[]", dug(data, "KEEP/vault"));
+        for (String hollow : List.of("cave_air", "void_air", "vault")) {
+            assertNotEquals(hollow, dug(data, "FOLLOW/stone_bricks"), dug(data, "FOLLOW/" + hollow));
+        }
     }
 
     private static String dug(IrisData data, String key) {

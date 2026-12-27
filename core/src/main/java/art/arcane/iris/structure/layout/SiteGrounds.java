@@ -202,6 +202,9 @@ final class SiteGrounds {
             if (!isSuited(area)) {
                 return context.skip(LayoutRefusal.WRONG_BIOME);
             }
+            if (foothold == null && !terrain.allows(terrain.ground(area.x(), area.z()))) {
+                return context.skip(LayoutRefusal.OUTSIDE_WORLD);
+            }
             best = better(best, level ? levelled(area, step) : kept ? kept(area) : followed(area, step));
         }
         return best == null ? null : new Ground(best.area(), best.terraces(), best.cost() + MOVE_COST * Math.hypot(movedX, movedZ));

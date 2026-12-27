@@ -159,7 +159,10 @@ public class CommandIris implements DirectorExecutor {
                     BukkitCommandMessagesExtended.COMMAND_IRIS_DIMENSION_NOT_FOUND,
                     MessageArgument.untrusted("dimension", resolvedType)
             ));
-            sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_IRIS_TRY_ONE_OVERWORLD_VANILLA_FLAT_THEEND));
+            sender().sendMessage(IrisLanguage.text(
+                    BukkitCommandMessagesExtended.COMMAND_IRIS_TRY_BUILT_IN_PACK,
+                    MessageArgument.untrusted("pack", String.join(", ", PackDownloader.builtInPacks()))
+            ));
             sender().sendMessage(IrisLanguage.text(
                     BukkitCommandMessagesExtended.COMMAND_IRIS_INSTALL_PACK_AND_RESTART,
                     MessageArgument.untrusted("command", PackDownloader.downloadCommandFor(resolvedType))
@@ -234,7 +237,10 @@ public class CommandIris implements DirectorExecutor {
                     BukkitCommandMessagesExtended.COMMAND_IRIS_DIMENSION_NOT_FOUND,
                     MessageArgument.untrusted("dimension", resolvedType)
             ));
-            sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_IRIS_TRY_ONE_OVERWORLD_VANILLA_FLAT_THEEND));
+            sender().sendMessage(IrisLanguage.text(
+                    BukkitCommandMessagesExtended.COMMAND_IRIS_TRY_BUILT_IN_PACK,
+                    MessageArgument.untrusted("pack", String.join(", ", PackDownloader.builtInPacks()))
+            ));
             sender().sendMessage(IrisLanguage.text(
                     BukkitCommandMessagesExtended.COMMAND_IRIS_INSTALL_PACK_AND_RESTART,
                     MessageArgument.untrusted("command", PackDownloader.downloadCommandFor(resolvedType))
@@ -450,7 +456,8 @@ public class CommandIris implements DirectorExecutor {
         String builtInPack = NO_DOWNLOAD_SOURCE.equals(pack) ? null : pack;
         String directLink = NO_DOWNLOAD_SOURCE.equals(link) ? null : link;
         if ((builtInPack == null) == (directLink == null)) {
-            sender().sendMessage(IrisLanguage.text(PackDownloadMessages.INVALID_SOURCE));
+            sender().sendMessage(IrisLanguage.text(PackDownloadMessages.INVALID_SOURCE,
+                    MessageArgument.untrusted("command", PackDownloader.downloadCommands())));
             return;
         }
         if (builtInPack != null) {
@@ -891,7 +898,7 @@ public class CommandIris implements DirectorExecutor {
             }
             String pack = in == null ? "" : in.trim().toLowerCase(Locale.ROOT);
             if (!PackDownloader.isBuiltInPack(pack)) {
-                throw new DirectorParsingException("Pack must be 'overworld' or 'underworld'");
+                throw new DirectorParsingException("Pack must be one of: " + String.join(", ", PackDownloader.builtInPacks()));
             }
             return pack;
         }

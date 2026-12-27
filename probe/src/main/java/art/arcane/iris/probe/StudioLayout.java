@@ -91,9 +91,8 @@ final class StudioLayout implements GroundSpace {
             }
             StudioLayout space = new StudioLayout();
             GroundWriter.write(data, site.ground(), level, space, seed);
-            if (!structure.getLayout().keepsLand()) {
-                site.pieces().forEach(space::open);
-            }
+            boolean keepsLand = structure.getLayout().keepsLand();
+            site.pieces().forEach((PlacedStructurePiece piece) -> space.open(piece, keepsLand));
             space.write(site.plan().bounds(), ground, land);
         }
         return Map.of("replay", LayoutPlacer.replay(attempt, log), "transforms", transforms,
@@ -102,16 +101,23 @@ final class StudioLayout implements GroundSpace {
     }
 
     /** Digs the space an object keeps empty out of the land, such as the way down into a cellar. */
-    private void open(PlacedStructurePiece piece) {
-        if (piece.getObject().getDetails() == null) {
-            return;
-        }
-        for (IrisBlockVector cell : piece.getObject().getDetails().cleared()) {
-            IrisBlockVector turned = piece.getRotation().rotate(cell.clone());
-            int y = piece.getY() + turned.getBlockY();
-            if (y <= 0) {
-                dig(piece.getX() + turned.getBlockX(), y, piece.getZ() + turned.getBlockZ());
+    private void open(PlacedStructurePiece piece, boolean keepsLand) {
+        IrisObject object = piece.getObject();
+        object.getBlocks().forEach((IrisBlockVector cell, NativeBlockState block) -> {
+            if (block.isAir() && (!keepsLand || block.key().equals("minecraft:cave_air"))) {
+                open(piece, cell);
             }
+        });
+        if (object.getDetails() != null) {
+            object.getDetails().cleared().forEach((IrisBlockVector cell) -> open(piece, cell));
+        }
+    }
+
+    private void open(PlacedStructurePiece piece, IrisBlockVector cell) {
+        IrisBlockVector turned = piece.getRotation().rotate(cell.clone());
+        int y = piece.getY() + turned.getBlockY();
+        if (y <= 0) {
+            dig(piece.getX() + turned.getBlockX(), y, piece.getZ() + turned.getBlockZ());
         }
     }
 

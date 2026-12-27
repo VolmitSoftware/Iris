@@ -84,8 +84,7 @@ public final class PackDownloadMessages {
     );
     public static final TextKey INVALID_SOURCE = TextKey.of(
             "iris.runtime.pack_download.invalid_source",
-            C.RED + "Choose exactly one source: /iris download pack=overworld, "
-                    + "/iris download pack=underworld, or /iris download link=‹zip-url›."
+            C.RED + "Choose exactly one source: {command}, or /iris download link=‹zip-url›."
     );
     public static final TextKey INVALID_URL = TextKey.of(
             "iris.runtime.pack_download.invalid_url",
@@ -93,7 +92,7 @@ public final class PackDownloadMessages {
     );
     public static final TextKey INVALID_BUILT_IN = TextKey.of(
             "iris.runtime.pack_download.invalid_built_in",
-            C.RED + "Iris only provides built-in downloads for 'overworld' and 'underworld'."
+            C.RED + "Iris only provides built-in downloads for {pack}."
     );
     public static final TextKey SHUTTING_DOWN = TextKey.of(
             "iris.runtime.pack_download.shutting_down",
@@ -121,7 +120,7 @@ public final class PackDownloadMessages {
             "1. Do you have a functioning internet connection?",
             "2. Did the download corrupt?",
             "3. Try deleting the */plugins/iris/packs folder and re-download.",
-            "4. Download the pack from the GitHub repo: https://github.com/IrisDimensions/overworld",
+            "4. Download the pack from the GitHub repo: https://github.com/IrisDimensions",
             "5. Contact support (if all other options do not help)"
     );
     public static final TextKey NO_EXTRACTED_FILES = TextKey.of(

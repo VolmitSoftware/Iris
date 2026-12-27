@@ -82,9 +82,7 @@ public class GenerationWritePolicyTest {
         when(runtime.raster(anyInt(), anyInt())).thenReturn(ChunkWaterRaster.EMPTY);
         IrisComplex complex = mock(IrisComplex.class);
         when(complex.getHydrologyRuntime()).thenReturn(runtime);
-        when(objects.forTransition(any())).thenReturn(objects);
         IrisDimension dimension = mock(IrisDimension.class);
-        when(dimension.getStaticObjectLayer(any())).thenReturn(objects);
         when(dimension.getLandmarks()).thenReturn(new KList<>());
         when(dimension.getDisabledComponents()).thenReturn(new KList<>());
         when(dimension.isUseMantle()).thenReturn(true);
@@ -97,6 +95,7 @@ public class GenerationWritePolicyTest {
         IrisData data = MockPackData.stubOnly();
         Engine engine = mock(Engine.class);
         when(engine.getDimension()).thenReturn(dimension);
+        when(engine.getStaticObjects()).thenReturn(objects);
         when(engine.getComplex()).thenReturn(complex);
         when(engine.getMinHeight()).thenReturn(BOTTOM);
         when(engine.getData()).thenReturn(data);

@@ -90,8 +90,8 @@ public final class IrisBiomePaletteLayerGeneratorCacheTest {
                         .setFunctions(new KList<>(new IrisExpressionFunction()
                                 .setName("again").setStyleValue(recursive)))));
 
-        assertFalse(recursive.canShareExpressionGenerator(runtime.data()));
-        assertFalse(missing.canShareExpressionGenerator(runtime.data()));
+        assertFalse(recursive.isSeedFree(runtime));
+        assertFalse(missing.isSeedFree(runtime));
     }
 
     private static PackRuntime runtimeWithExpressions(Map<String, IrisExpression> contents) {

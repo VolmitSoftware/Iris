@@ -5,6 +5,8 @@ import art.arcane.iris.localization.PackDownloadMessages;
 import art.arcane.iris.world.lifecycle.LifecycleOperationCoordinator;
 import art.arcane.iris.pack.PackDownloader;
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.suggestion.Suggestion;
+import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import com.mojang.brigadier.tree.CommandNode;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeCommandRegistration;
 import net.minecraft.SharedConstants;
@@ -66,13 +68,26 @@ public class IrisModdedCommandParityTest {
     }
 
     @Test
+    public void downloadSuggestsEveryBuiltInPackWithAndWithoutOverwrite() throws Exception {
+        List<String> suggested = ModdedCommandTree.rootTree().build().getChild("download").getChild("source")
+                .listSuggestions(null, new SuggestionsBuilder("", 0)).get().getList().stream()
+                .map(Suggestion::getText).sorted().toList();
+
+        assertEquals(List.of("link=", "pack=end", "pack=end overwrite=true", "pack=overworld",
+                "pack=overworld overwrite=true", "pack=underworld", "pack=underworld overwrite=true"), suggested);
+    }
+
+    @Test
     public void downloadRequestAcceptsOnlyBuiltInsAndZipLinks() {
         IrisModdedCommands.DownloadRequest overworld = IrisModdedCommands.parseDownloadRequest("pack=overworld");
         IrisModdedCommands.DownloadRequest underworld = IrisModdedCommands.parseDownloadRequest("pack=UNDERWORLD");
+        IrisModdedCommands.DownloadRequest end = IrisModdedCommands.parseDownloadRequest("pack=end");
         IrisModdedCommands.DownloadRequest link = IrisModdedCommands.parseDownloadRequest(
                 "link=https://packs.example.test/custom.zip?token=a=b"
         );
 
+        assertNotNull(end);
+        assertEquals("end", end.pack());
         assertNotNull(overworld);
         assertEquals("overworld", overworld.pack());
         assertNotNull(underworld);
@@ -200,6 +215,8 @@ public class IrisModdedCommandParityTest {
 
         assertTrue(root.stream().anyMatch((String line) -> line.startsWith("/iris developer (dev) - ")));
         assertTrue(root.stream().anyMatch((String line) -> line.startsWith("/iris teleport <dimension> [player] (tp) - ")));
+        assertTrue(root.stream().anyMatch((String line) -> line.startsWith(
+                "/iris download <pack=overworld|pack=underworld|pack=end|link=<zip-url>> [overwrite=true] (dl) - ")));
         assertTrue(ModdedCommandHelp.consoleLines("pregen").stream().anyMatch((String line) ->
                 line.startsWith("/iris pregen start <radius> [dimension] [at] [x] [z] [sync] [nocache] - ")));
     }

@@ -137,8 +137,8 @@ public final class ModdedStartup {
         List<File> packDirs = PackDirectoryResolver.listVisiblePackDirectories(packsRoot);
         PackValidationRegistry.clear();
         if (packDirs.isEmpty()) {
-            ModdedIrisLog.info("Iris found no packs to validate under {}; install one with /iris download pack=overworld, /iris download pack=underworld, or /iris download link=<zip-url>",
-                    packsRoot.getAbsolutePath());
+            ModdedIrisLog.info("Iris found no packs to validate under {}; install one with {}, or /iris download link=<zip-url>",
+                    packsRoot.getAbsolutePath(), PackDownloader.downloadCommands());
             return;
         }
         for (File packDir : packDirs) {

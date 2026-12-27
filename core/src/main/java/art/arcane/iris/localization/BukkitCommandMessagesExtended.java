@@ -105,9 +105,9 @@ public final class BukkitCommandMessagesExtended {
             "iris.bukkit.commandiris.that_folder_already_exists",
             C.RED + "That folder already exists!"
     );
-    public static final TextKey COMMAND_IRIS_TRY_ONE_OVERWORLD_VANILLA_FLAT_THEEND = TextKey.of(
-            "iris.bukkit.commandiris.try_one_overworld_vanilla_flat_theend",
-            C.YELLOW + "Try one of: overworld, vanilla, flat, theend"
+    public static final TextKey COMMAND_IRIS_TRY_BUILT_IN_PACK = TextKey.of(
+            "iris.bukkit.commandiris.try_built_in_pack",
+            C.YELLOW + "Try one of: {pack}"
     );
     public static final TextKey COMMAND_IRIS_DIMENSION_NOT_FOUND = TextKey.of(
             "iris.bukkit.commandiris.dimension_not_found",
@@ -581,7 +581,7 @@ public final class BukkitCommandMessagesExtended {
             COMMAND_IRIS_YOU_CANNOT_USE_WORLD_NAME_BENCHMARK_CREATING_WORLDS_AS_IRIS,
             COMMAND_IRIS_MAY_WE_SUGGEST_NAME_IRISWORLD_INSTEAD_2,
             COMMAND_IRIS_THAT_FOLDER_ALREADY_EXISTS,
-            COMMAND_IRIS_TRY_ONE_OVERWORLD_VANILLA_FLAT_THEEND,
+            COMMAND_IRIS_TRY_BUILT_IN_PACK,
             COMMAND_IRIS_DIMENSION_NOT_FOUND,
             COMMAND_IRIS_INSTALL_PACK_AND_RESTART,
             COMMAND_IRIS_EXCEPTION_RAISED_DURING_CREATION_SEE_CONSOLE_MORE_DETAILS,

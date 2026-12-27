@@ -64,8 +64,9 @@ content selecting on `#minecraft:is_overworld` and friends.
 
 **Plugin (Paper/Purpur/Leaf/Canvas/Folia/Spigot):** drop the plugin jar into `plugins/` and start
 the server. First boot performs no pack download. Run `/iris download pack=overworld`,
-`/iris download pack=underworld`, or `/iris download link=https://host/path/pack.zip`, waiting for
-each download to finish before starting another. Restart after download so Minecraft
+`/iris download pack=underworld`, `/iris download pack=end`, or
+`/iris download link=https://host/path/pack.zip`, waiting for each download to finish before
+starting another. Restart after download so Minecraft
 loads their dimension types and biomes. Plain Spigot supports ordinary managed `/iris create`, but not
 the early-bootstrap `/iris replace` path for canonical Overworld, Nether, or End slots.
 
@@ -113,16 +114,17 @@ Mod (positional arguments):
 /iris tp irisworldgen:myworld
 ```
 
-On Paper-family servers with early bootstrap (not plain Spigot), the shipping pair can instead
+On Paper-family servers with early bootstrap (not plain Spigot), the built-in packs can instead
 replace the canonical portal-linked slots after their registry workflow is complete:
 
 ```
 /iris replace minecraft:overworld type=overworld seed=123456789
 /iris replace minecraft:the_nether type=underworld seed=-987654321
+/iris replace minecraft:the_end type=end seed=555
 ```
 
-Restart once after both commands report staged. The independent seeds apply to their respective
-slots, and vanilla portals keep routing between the canonical Overworld and Nether identities.
+Restart once after every command reports staged. The independent seeds apply to their respective
+slots, and vanilla portals keep routing between the canonical Overworld, Nether and End identities.
 
 Pregeneration requires a radius in blocks. On the plugin, optional arguments are keyed; on modded
 servers they are positional and composable:

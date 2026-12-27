@@ -145,7 +145,7 @@ public class StudioSVC implements IrisService {
             String configuredPack = IrisSettings.get().getGenerator().getDefaultWorldType();
             if (!PackDownloader.isPackPresent(getWorkspaceFolder(), configuredPack)) {
                 IrisLogging.warn("Default pack '" + configuredPack
-                        + "' is not installed. Install a built-in pack with /iris download pack=overworld or provide /iris download link=<zip-url>.");
+                        + "' is not installed. Install it with " + PackDownloader.downloadCommandFor(configuredPack) + ".");
             }
             return null;
         });
@@ -634,7 +634,8 @@ public class StudioSVC implements IrisService {
 
     public void downloadBuiltIn(VolmitSender sender, String key, boolean overwrite) {
         if (!PackDownloader.isBuiltInPack(key)) {
-            sender.sendMessage(IrisLanguage.text(PackDownloadMessages.INVALID_BUILT_IN));
+            sender.sendMessage(IrisLanguage.text(PackDownloadMessages.INVALID_BUILT_IN,
+                    MessageArgument.untrusted("pack", String.join(", ", PackDownloader.builtInPacks()))));
             return;
         }
         PackDownloadProgressReporter reporter = new PackDownloadProgressReporter(sender, key);

@@ -25,6 +25,8 @@ import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.structure.placement.StructurePlacementScope;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 
+import java.util.function.IntPredicate;
+
 /**
  * The land before rivers cut into it, without its caves. It is known at once, while planning the rivers around one site takes
  * seconds. Each column is sampled once, so use one per plan; not safe to share between threads.
@@ -34,16 +36,21 @@ public final class NaturalGround implements LayoutTerrain {
 
     private final IrisComplex complex;
     private final SuitedLand suited;
+    private final IntPredicate heights;
     private final int minHeight;
     private final int height;
     private final int sea;
     private final Long2IntOpenHashMap grounds = new Long2IntOpenHashMap();
 
-    /** @param structure the key of the structure that is planned */
-    public NaturalGround(Engine engine, String structure) {
+    /**
+     * @param structure the key of the structure that is planned
+     * @param heights   which heights the ground it stands on may have
+     */
+    public NaturalGround(Engine engine, String structure, IntPredicate heights) {
         this.complex = engine.getComplex();
         this.suited = new SuitedLand((x, z) -> StructurePlacementScope.suitsWithoutRivers(engine, structure, x, z),
                 (x, z) -> StructurePlacementScope.reachesPastShore(engine, structure, x, z));
+        this.heights = heights;
         this.minHeight = engine.getMinHeight();
         this.height = engine.getHeight();
         this.sea = minHeight + engine.getDimension().getFluidHeight();
@@ -84,6 +91,11 @@ public final class NaturalGround implements LayoutTerrain {
     @Override
     public boolean suits(int x, int z) {
         return suited.at(x, z);
+    }
+
+    @Override
+    public boolean allows(int ground) {
+        return heights.test(ground);
     }
 
     @Override

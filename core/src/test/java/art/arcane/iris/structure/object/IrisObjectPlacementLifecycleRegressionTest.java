@@ -169,6 +169,25 @@ public class IrisObjectPlacementLifecycleRegressionTest {
     }
 
     @Test
+    public void onlyCaveAirDigsOutLandThatIsKept() {
+        NativeBlockState caveAir = state("minecraft:cave_air", false);
+        IrisObject object = new IrisObject(3, 1, 1);
+        object.setUnsigned(0, 0, 0, solid);
+        object.setUnsigned(1, 0, 0, schematicAir);
+        object.setUnsigned(2, 0, 0, caveAir);
+        IrisObjectPlacement placement = placement();
+        placement.setMode(ObjectPlaceMode.STRUCTURE_PIECE);
+        placement.setKeepingLand(true);
+        RecordingPlacer placer = new RecordingPlacer(null);
+
+        object.place(0, ANCHOR_Y, 0, placer, placement, new RNG(2L), data);
+
+        assertEquals(1, placer.writesOf(solid).size());
+        assertEquals(1, placer.writesOf(caveAir).size());
+        assertTrue(placer.writesOf(schematicAir).isEmpty());
+    }
+
+    @Test
     public void debugPlacementDoesNotMutateSmartBoreCache() {
         IrisObject object = new IrisObject(1, 1, 1);
         object.setUnsigned(0, 0, 0, IrisObject.States.vair());

@@ -24,6 +24,10 @@ import art.arcane.iris.world.history.GenerationHistory;
 import art.arcane.iris.world.history.GenerationPackFingerprint;
 import art.arcane.iris.world.history.GenerationRegistryContract;
 import art.arcane.iris.world.lifecycle.WorldReplacementEntryGuard;
+import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeEndWorlds;
+import net.minecraft.SharedConstants;
+import net.minecraft.server.Bootstrap;
+import org.junit.BeforeClass;
 import org.junit.Test;
 
 import java.io.IOException;
@@ -50,6 +54,12 @@ public class ModdedReplacementReconcilerTest {
     private static final ModdedDimensionReplacements.ReplaceableLevels STEMS = ModdedDimensionReplacementsTest.stems(
             "iristest:skylands", "iristest:unconfigured", "aether:the_aether");
 
+    @BeforeClass
+    public static void bootstrap() {
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+    }
+
     @Test
     public void stateRoundTripsAppliedAndPendingEntriesAndDefaultsToEmpty() throws IOException {
         Path worldRoot = Files.createTempDirectory("iris-replace-state");
@@ -75,10 +85,12 @@ public class ModdedReplacementReconcilerTest {
         Path recoveryParent = temporary.resolve("config");
         try {
             Path skylands = worldRoot.resolve("dimensions/iristest/skylands");
+            Path overworld = ModdedDimensionReplacement.storageFolder(worldRoot, "minecraft:overworld");
             for (String folder : List.of("region", "entities", "poi", "mantle-hydrology", "iris", "data")) {
                 touch(skylands.resolve(folder).resolve("payload.bin"));
             }
-            touch(worldRoot.resolve("dimensions/minecraft/overworld/region/r.0.0.mca"));
+            touch(skylands.resolve(NativeEndWorlds.FIGHT_FILE));
+            touch(overworld.resolve("region/r.0.0.mca"));
             touch(worldRoot.resolve("players/data/player.dat"));
 
             ModdedReplacementReconciler.Result result = reconcile(worldRoot,
@@ -91,8 +103,10 @@ public class ModdedReplacementReconcilerTest {
                 assertTrue(folder, Files.isRegularFile(result.recovery()
                         .resolve("dimensions/iristest/skylands").resolve(folder).resolve("payload.bin")));
             }
+            assertFalse("the dragon fight belongs to the terrain it was fought on",
+                    Files.exists(skylands.resolve(NativeEndWorlds.FIGHT_FILE)));
             assertTrue(Files.isRegularFile(skylands.resolve("data/payload.bin")));
-            assertTrue(Files.isRegularFile(worldRoot.resolve("dimensions/minecraft/overworld/region/r.0.0.mca")));
+            assertTrue(Files.isRegularFile(overworld.resolve("region/r.0.0.mca")));
             assertTrue(Files.isRegularFile(worldRoot.resolve("players/data/player.dat")));
             assertTrue(WorldReplacementEntryGuard.load(skylands).isEmpty());
             assertEquals(Map.of(), ModdedReplacementReconciler.readState(worldRoot).applied());
@@ -107,7 +121,7 @@ public class ModdedReplacementReconcilerTest {
         Path worldRoot = temporary.resolve("world");
         try {
             UUID player = UUID.randomUUID();
-            Path overworld = worldRoot.resolve("dimensions/minecraft/overworld");
+            Path overworld = ModdedDimensionReplacement.storageFolder(worldRoot, "minecraft:overworld");
             touch(overworld.resolve("region/r.0.0.mca"));
             touch(worldRoot.resolve("players/data/" + player + ".dat"));
 

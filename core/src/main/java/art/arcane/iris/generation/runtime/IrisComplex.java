@@ -39,6 +39,9 @@ import art.arcane.iris.generation.subterrain.SubterrainRasterizer;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.validation.ContentGate;
 import art.arcane.iris.pack.loading.IrisRegistrant;
+import art.arcane.iris.structure.object.IrisDragonCrystal;
+import art.arcane.iris.structure.object.IrisDragonGateway;
+import art.arcane.iris.structure.object.IrisStaticObjectLayer;
 import art.arcane.iris.world.history.BoundaryColumnGeometry;
 import art.arcane.iris.world.history.BoundaryGeometryInfluence;
 import art.arcane.iris.world.history.GenerationBlend;
@@ -88,7 +91,10 @@ import art.arcane.iris.generation.terrain.Terrain3DColumn;
 import art.arcane.iris.generation.terrain.Terrain3DRuntime;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.spi.IrisLogging;
+import art.arcane.volmlib.util.cache.AtomicCache;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
+import art.arcane.volmlib.nativelib.terrain.NativeDragonCrystal;
+import art.arcane.volmlib.nativelib.terrain.NativeDragonGateway;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.iris.generation.block.DataProvider;
 import art.arcane.volmlib.util.math.RNG;
@@ -119,8 +125,8 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 
 @Data
-@EqualsAndHashCode(exclude = {"data", "boundsSampler", "sharedBaseHeights", "sharedBoundsBiomes", "roundLinks", "contextRegionStream", "regionLinks", "baseHeights", "bakeCache", "regionSource", "baseBiomeSource", "caveSource", "rockSource", "fluidSource", "inferredByType", "naturalHeightSource", "naturalTrueBiomeSource", "trueBiomeSource", "terrainGenerators", "biomeLayout", "terrainFiles", "imageMapRuntime", "terrainEngine", "terrain3D", "land", "landRegions", "landStreams", "irisHeightStream", "irisRegionStream", "hydrologyRuntime", "shoreBiomes", "waterVegetation", "effectiveChunks", "biomeLineages", "islandBiomes"})
-@ToString(exclude = {"data", "boundsSampler", "sharedBaseHeights", "sharedBoundsBiomes", "roundLinks", "contextRegionStream", "regionLinks", "baseHeights", "bakeCache", "regionSource", "baseBiomeSource", "caveSource", "rockSource", "fluidSource", "inferredByType", "naturalHeightSource", "naturalTrueBiomeSource", "trueBiomeSource", "terrainGenerators", "biomeLayout", "terrainFiles", "imageMapRuntime", "terrainEngine", "terrain3D", "land", "landRegions", "landStreams", "irisHeightStream", "irisRegionStream", "hydrologyRuntime", "shoreBiomes", "waterVegetation", "effectiveChunks", "biomeLineages", "islandBiomes"})
+@EqualsAndHashCode(exclude = {"data", "boundsSampler", "sharedBaseHeights", "sharedBoundsBiomes", "roundLinks", "contextRegionStream", "regionLinks", "baseHeights", "bakeCache", "regionSource", "baseBiomeSource", "caveSource", "rockSource", "fluidSource", "inferredByType", "naturalHeightSource", "naturalTrueBiomeSource", "trueBiomeSource", "terrainGenerators", "biomeLayout", "terrainFiles", "imageMapRuntime", "terrainEngine", "terrain3D", "land", "landRegions", "landStreams", "irisHeightStream", "irisRegionStream", "hydrologyRuntime", "shoreBiomes", "waterVegetation", "effectiveChunks", "biomeLineages", "islandBiomes", "staticObjects", "dragonCrystals", "dragonGateways"})
+@ToString(exclude = {"data", "boundsSampler", "sharedBaseHeights", "sharedBoundsBiomes", "roundLinks", "contextRegionStream", "regionLinks", "baseHeights", "bakeCache", "regionSource", "baseBiomeSource", "caveSource", "rockSource", "fluidSource", "inferredByType", "naturalHeightSource", "naturalTrueBiomeSource", "trueBiomeSource", "terrainGenerators", "biomeLayout", "terrainFiles", "imageMapRuntime", "terrainEngine", "terrain3D", "land", "landRegions", "landStreams", "irisHeightStream", "irisRegionStream", "hydrologyRuntime", "shoreBiomes", "waterVegetation", "effectiveChunks", "biomeLineages", "islandBiomes", "staticObjects", "dragonCrystals", "dragonGateways"})
 public class IrisComplex implements DataProvider {
     private static final long NEGATIVE_ZERO_BITS = Double.doubleToRawLongBits(-0D);
     private static final AtomicLong lastBoundsFailureLog = new AtomicLong(0L);
@@ -276,6 +282,12 @@ public class IrisComplex implements DataProvider {
 
     @Getter(AccessLevel.NONE)
     private final transient IrisComplex landmarkTerrain;
+    @Getter(AccessLevel.NONE)
+    private final transient AtomicCache<IrisStaticObjectLayer> staticObjects = new AtomicCache<>();
+    @Getter(AccessLevel.NONE)
+    private final transient AtomicCache<List<NativeDragonCrystal>> dragonCrystals = new AtomicCache<>();
+    @Getter(AccessLevel.NONE)
+    private final transient AtomicCache<List<NativeDragonGateway>> dragonGateways = new AtomicCache<>();
 
     IrisComplex(Engine engine, boolean simple, TransitionGenerationPlan transitionGenerationPlan) {
         this(engine, transitionGenerationPlan, null);
@@ -2038,6 +2050,18 @@ public class IrisComplex implements DataProvider {
 
     private static <T extends IrisRegistrant> T compatUsable(T registrant) {
         return registrant == null || registrant.isCompatExcluded() ? null : registrant;
+    }
+
+    public IrisStaticObjectLayer getStaticObjects() {
+        return staticObjects.aquireOrThrow(() -> IrisStaticObjectLayer.compile(terrainEngine.getDimension(), data, regionStream));
+    }
+
+    public List<NativeDragonCrystal> getDragonCrystals() {
+        return dragonCrystals.aquireOrThrow(() -> IrisDragonCrystal.resolve(terrainEngine.getDimension(), regionStream));
+    }
+
+    public List<NativeDragonGateway> getDragonGateways() {
+        return dragonGateways.aquireOrThrow(() -> IrisDragonGateway.resolve(terrainEngine.getDimension(), regionStream));
     }
 
     private Collection<IrisBiome> baseBiomes(KList<IrisRegion> regions) {

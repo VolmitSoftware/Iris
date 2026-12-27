@@ -29,6 +29,7 @@ import art.arcane.iris.localization.RuntimeUiMessages;
 import art.arcane.iris.pack.datapack.DataVersion;
 import art.arcane.iris.pack.datapack.IDataFixer;
 import art.arcane.iris.pack.PackDirectoryResolver;
+import art.arcane.iris.pack.PackDownloader;
 import art.arcane.iris.pack.PackValidationResult;
 import art.arcane.iris.pack.PackValidator;
 import art.arcane.iris.world.history.GenerationEpoch;
@@ -365,7 +366,8 @@ public final class ModdedForcedDatapack {
         }
         ModdedIrisLog.info("Iris forced startup datapack staged: {} pack(s), {} world preset(s), {} custom biome(s) at {}", packCount, presetIds.size(), countBiomes(seenBiomes), stagingDirectory);
         if (packCount == 0) {
-            ModdedIrisLog.warn("Iris installed NO worldgen packs into the forced datapack - custom biomes and their colors will NOT generate. Install a pack with /iris download pack=overworld, /iris download pack=underworld, or /iris download link=<zip-url>, then restart before creating an Iris world.");
+            ModdedIrisLog.warn("Iris installed NO worldgen packs into the forced datapack - custom biomes and their colors will NOT generate. Install a pack with {}, or /iris download link=<zip-url>, then restart before creating an Iris world.",
+                    PackDownloader.downloadCommands());
         }
         return excluded.isEmpty();
     }

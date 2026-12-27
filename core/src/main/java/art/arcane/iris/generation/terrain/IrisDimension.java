@@ -52,8 +52,9 @@ import art.arcane.iris.pack.value.WeightedReference;
 import art.arcane.iris.structure.nativegen.IrisImportedFeatureControl;
 import art.arcane.iris.structure.nativegen.IrisImportedStructureControl;
 import art.arcane.iris.structure.object.IrisObjectScale;
+import art.arcane.iris.structure.object.IrisDragonCrystal;
+import art.arcane.iris.structure.object.IrisDragonGateway;
 import art.arcane.iris.structure.object.IrisStaticObject;
-import art.arcane.iris.structure.object.IrisStaticObjectLayer;
 import art.arcane.iris.structure.placement.IrisStructurePlacement;
 import art.arcane.iris.world.IrisEnvironment;
 import art.arcane.iris.world.IrisWorldBoundary;
@@ -137,7 +138,6 @@ import java.util.regex.Pattern;
 public class IrisDimension extends IrisRegistrant implements CaveHost {
     private static final Pattern RESOURCE_KEY_PATTERN = Pattern.compile("[a-z0-9_.-]+:[a-z0-9/._-]+");
 
-    private final transient AtomicCache<IrisStaticObjectLayer> staticObjectLayer = new AtomicCache<>();
     private final transient AtomicCache<Boolean> undergroundSpawnTables = new AtomicCache<>();
     private final transient AtomicCache<Boolean> wallDecorators = new AtomicCache<>();
     private final transient AtomicCache<Set<String>> structureBiomeKeys = new AtomicCache<>();
@@ -301,6 +301,12 @@ public class IrisDimension extends IrisRegistrant implements CaveHost {
     @ArrayType(type = IrisStaticObject.class)
     @Description("Static objects placed at absolute world coordinates in newly generated chunks. Each entry transforms its own copy; later entries win where objects overlap. Reloading does not rewrite existing chunks or repair player edits.")
     private KList<IrisStaticObject> staticObjects = new KList<>();
+    @ArrayType(type = IrisDragonCrystal.class)
+    @Description("End crystals of the dragon fight, in place of those on the obsidian pillars of Minecraft. Each one appears once, when its chunk generates, and a destroyed one stays gone. When players summon the dragon again, the ones of the fight return. Used only with the environment THE_END. When empty, summoning the dragon builds the pillars of Minecraft.")
+    private KList<IrisDragonCrystal> dragonCrystals = new KList<>();
+    @ArrayType(type = IrisDragonGateway.class)
+    @Description("End gateways that open together when the dragon dies for the first time, in place of the one that each dragon opens on a ring 96 blocks from the middle. Later dragons open no more. A missing one opens again while players are in the End. Used only with the environment THE_END. When empty, the dragon opens the gateways of Minecraft.")
+    private KList<IrisDragonGateway> dragonGateways = new KList<>();
     @Description("When true, sets the dimension's ambient light to maximum, making all blocks fully lit regardless of light level.")
     private boolean fullbright = false;
     @RegistryListResource(IrisDimension.class)
@@ -416,17 +422,12 @@ public class IrisDimension extends IrisRegistrant implements CaveHost {
         return (int) getDimensionHeight().getMin();
     }
 
-    public IrisStaticObjectLayer getStaticObjectLayer(IrisData data) {
-        return staticObjectLayer.aquire(() -> IrisStaticObjectLayer.compile(this, data));
-    }
-
     public double getAllObjectScaleFactor() {
         return IrisObjectScale.requireValidFactor(allObjectScaleFactor, "allObjectScaleFactor");
     }
 
     public IrisDimension setAllObjectScaleFactor(double factor) {
         allObjectScaleFactor = IrisObjectScale.requireValidFactor(factor, "allObjectScaleFactor");
-        staticObjectLayer.reset();
         return this;
     }
 
@@ -447,12 +448,6 @@ public class IrisDimension extends IrisRegistrant implements CaveHost {
                 entry.evaluateCompat(data, getLoadKey(), index);
             }
         }
-    }
-
-    public IrisDimension setStaticObjects(KList<IrisStaticObject> staticObjects) {
-        this.staticObjects = staticObjects;
-        staticObjectLayer.reset();
-        return this;
     }
 
     public Map<String, IrisDimensionCarvingEntry> getCarvingEntryIndex() {

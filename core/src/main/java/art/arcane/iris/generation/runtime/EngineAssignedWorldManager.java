@@ -30,12 +30,16 @@ import art.arcane.iris.configuration.IrisSettings;
 import io.papermc.lib.PaperLib;
 import org.bukkit.Location;
 import org.bukkit.World;
+import org.bukkit.entity.EnderCrystal;
+import org.bukkit.entity.EnderDragon;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.event.world.ChunkLoadEvent;
 import org.bukkit.event.world.ChunkUnloadEvent;
@@ -172,6 +176,29 @@ public abstract class EngineAssignedWorldManager extends EngineAssignedComponent
         }
 
         teleportAsync(e);
+    }
+
+    /**
+     * The dragon breaks almost every block that it flies through, and an end crystal those around it. A generated End
+     * keeps all of them from the dragon, and the towers of its own crystals from their explosion.
+     */
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void on(EntityExplodeEvent e) {
+        Entity entity = e.getEntity();
+        World world = entity.getWorld();
+        if (world.getEnvironment() != World.Environment.THE_END || !world.equals(BukkitWorldBinding.world(getTarget().getWorld()))) {
+            return;
+        }
+        if (entity instanceof EnderDragon) {
+            e.setCancelled(true);
+        } else if (entity instanceof EnderCrystal && isOwnCrystal(entity.getLocation())) {
+            e.blockList().clear();
+        }
+    }
+
+    private boolean isOwnCrystal(Location place) {
+        return getEngine().getComplex().getDragonCrystals().stream().anyMatch(crystal -> crystal.x() == place.getBlockX()
+                && crystal.y() == place.getBlockY() && crystal.z() == place.getBlockZ());
     }
 
     @EventHandler

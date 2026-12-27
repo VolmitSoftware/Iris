@@ -35,6 +35,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -105,23 +106,28 @@ final class PackDoorValidator {
     }
 
     private static void marks(String path, File packFolder, String key, JSONArray markers, PieceSize size, List<String> errors) {
+        List<IrisBlockMarker> read = new ArrayList<>();
+        Set<IrisBlockVector> centers = new HashSet<>();
+        try {
+            for (int index = 0; index < markers.length(); index++) {
+                IrisBlockMarker marker = GSON.fromJson(markers.getJSONObject(index).toString(), IrisBlockMarker.class);
+                read.add(marker);
+                centers.add(IrisObjectDoors.center(marker.getPosition(), size.width(), size.height(), size.depth()));
+            }
+        } catch (JsonParseException malformed) {
+            // Named below, after the mistakes of the markers before it.
+        }
         Set<IrisBlockVector> filled;
         try {
-            filled = IrisObjectIO.readFilled(new File(packFolder, PackValidator.OBJECTS_FOLDER + "/" + key + ".iob"));
+            filled = IrisObjectIO.readFilled(new File(packFolder, PackValidator.OBJECTS_FOLDER + "/" + key + ".iob"), centers);
         } catch (IOException unreadable) {
             // The check of the object itself reports it.
             return;
         }
         Map<IrisPosition, Integer> marked = new HashMap<>();
-        for (int index = 0; index < markers.length(); index++) {
+        for (int index = 0; index < read.size(); index++) {
             String markerPath = path + ".markers[" + index + "]";
-            IrisBlockMarker written;
-            try {
-                written = GSON.fromJson(markers.getJSONObject(index).toString(), IrisBlockMarker.class);
-            } catch (JsonParseException malformed) {
-                errors.add(markerPath + ".position must hold the whole numbers x, y and z.");
-                return;
-            }
+            IrisBlockMarker written = read.get(index);
             if (!new File(packFolder, "markers/" + written.getMarker() + ".json").isFile()) {
                 errors.add(markerPath + " sets missing marker '" + written.getMarker() + "'.");
             }
@@ -135,6 +141,9 @@ final class PackDoorValidator {
             if (first != null) {
                 errors.add(markerPath + " is on the same block as markers[" + first + "]. A block holds one marker, and a marker can list several spawners.");
             }
+        }
+        if (read.size() < markers.length()) {
+            errors.add(path + ".markers[" + read.size() + "].position must hold the whole numbers x, y and z.");
         }
     }
 

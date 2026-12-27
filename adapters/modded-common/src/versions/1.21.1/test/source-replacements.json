@@ -495,7 +495,7 @@
     "art/arcane/iris/modded/ModdedMixinAuditTest.java": [
       {
         "pattern": "\"volmlib\\.entity\\.mixins\\.json/ServerLevelStructureBootstrapMixin\",",
-        "replacement": "\"volmlib.entity.mixins.json/ServerLevelStructureBootstrapMixin\",\n            \"volmlib.entity.mixins.json/WorldDimensionsBakeMixin\",\n            \"volmlib.entity.mixins.json/WorldGenSettingsPersistenceMixin\","
+        "replacement": "\"volmlib.entity.mixins.json/ServerLevelStructureBootstrapMixin\",\n            \"volmlib.entity.mixins.json/WorldDimensionsBakeMixin\",\n            \"volmlib.entity.mixins.json/WorldGenSettingsPersistenceMixin\",\n            \"volmlib.entity.mixins.json/EndDragonFightMixin\","
       }
     ],
     "art/arcane/iris/modded/ModdedPlacementContainmentTest.java": [
@@ -538,6 +538,24 @@
       {
         "pattern": "registries\\.lookupOrThrow\\(",
         "replacement": "registries.registryOrThrow("
+      }
+    ],
+    "art/arcane/volmlib/nativelib/minecraft26_2/modded/mixin/EndWorldMixinTest.java": [
+      {
+        "pattern": "type\\.hasEnderDragonFight\\(\\)\\)\\.thenReturn\\(end\\)",
+        "replacement": "type.effectsLocation()).thenReturn(ResourceLocation.withDefaultNamespace(end ? \"the_end\" : \"overworld\"))"
+      },
+      {
+        "pattern": "\\bDragonRespawnStage\\b",
+        "replacement": "DragonRespawnAnimation"
+      },
+      {
+        "pattern": "\\bEndSpikeFeature\\b",
+        "replacement": "SpikeFeature"
+      },
+      {
+        "pattern": "\\bEnderDragonFight\\b",
+        "replacement": "EndDragonFight"
       }
     ],
     "art/arcane/volmlib/nativelib/minecraft26_2/modded/NativeRegenerationRegionTest.java": [

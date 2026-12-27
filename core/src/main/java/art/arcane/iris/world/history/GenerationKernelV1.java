@@ -107,7 +107,7 @@ final class GenerationKernelV1 implements GenerationKernelRegistry.RuntimeFactor
 
     @Override
     public void registerStaticObjects(IrisEngine engine, EngineMode mode) {
-        IrisStaticObjectLayer staticObjects = engine.getDimension().getStaticObjectLayer(engine.getData());
+        IrisStaticObjectLayer staticObjects = engine.getComplex().getStaticObjects();
         mode.registerStage((x, z, blocks, biomes, multicore, context) -> {
             if (!engine.getDimension().getLandmarks().isEmpty()) {
                 for (var site : engine.getComplex().getImageMapRuntime().landmarksInChunk(x >> 4, z >> 4)) {

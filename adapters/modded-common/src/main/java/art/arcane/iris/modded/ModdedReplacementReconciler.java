@@ -273,8 +273,8 @@ public final class ModdedReplacementReconciler {
     }
 
     private static void addChunkData(List<Path> sources, Path storage) {
-        for (String folder : ModdedDimensionStorage.chunkDataFolders()) {
-            sources.add(storage.resolve(folder));
+        for (String path : ModdedDimensionStorage.chunkData()) {
+            sources.add(storage.resolve(path));
         }
     }
 

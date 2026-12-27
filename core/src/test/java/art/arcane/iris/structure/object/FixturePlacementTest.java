@@ -183,6 +183,26 @@ public class FixturePlacementTest {
     }
 
     @Test
+    public void keptLandIsOnlyDugOutWhereTheObjectIsCleared() {
+        PlacedBlocks world = new PlacedBlocks();
+        NativeBlockState stone = B.getState("minecraft:stone");
+        for (int x = -4; x <= 4; x++) {
+            for (int y = -2; y <= 2; y++) {
+                for (int z = -4; z <= 4; z++) {
+                    world.blocks.put(new Cell(x, y, z), stone);
+                }
+            }
+        }
+        IrisObject room = room();
+        room.setUnsigned(room.getW() - 1, room.getH() - 1, room.getD() - 1, B.getState("minecraft:air"));
+        IrisObjectPlacement placement = new IrisObjectPlacement().setMode(ObjectPlaceMode.STRUCTURE_PIECE);
+        placement.setKeepingLand(true);
+        place(room, IrisObjectRotation.of(0, 0, 0), world, placement);
+
+        assertEquals(new HashSet<>(CLEARED), world.emptied());
+    }
+
+    @Test
     public void aFloodedRoomIsClearedToWater() {
         PlacedBlocks world = new PlacedBlocks();
         CLEARED.forEach(cell -> world.blocks.put(cell, B.getState("minecraft:water")));

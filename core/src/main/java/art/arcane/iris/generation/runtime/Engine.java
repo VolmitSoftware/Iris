@@ -22,6 +22,7 @@ import art.arcane.iris.world.history.ChunkGenerationSemantics;
 import art.arcane.iris.generation.subterrain.SubterrainCell;
 import art.arcane.iris.generation.subterrain.SubterrainPlanner;
 
+import art.arcane.iris.structure.object.IrisStaticObjectLayer;
 import art.arcane.iris.structure.nativegen.NativeStructureOwnershipStore;
 import art.arcane.volmlib.nativelib.terrain.structure.NativeStructureVolume;
 import art.arcane.iris.structure.placement.PlacedObject;
@@ -80,6 +81,11 @@ import java.util.stream.Collectors;
 
 public interface Engine extends DataProvider, BlockUpdater, Hotloadable {
     IrisComplex getComplex();
+
+    /** The dimension's fixed objects, without those that reach into land from before an update. */
+    default IrisStaticObjectLayer getStaticObjects() {
+        return getComplex().getStaticObjects().forTransition(this);
+    }
 
     /** The runtime objects this engine derived from its pack, or null while no runtime is active. */
     PackRuntime getPackRuntime();

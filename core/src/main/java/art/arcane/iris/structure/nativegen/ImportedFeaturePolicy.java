@@ -119,8 +119,7 @@ public class ImportedFeaturePolicy implements NativeImportedFeaturePolicy<IrisDi
 
     @Override
     public Placement placement(int chunkX, int chunkZ) {
-        IrisStaticObjectLayer staticObjects = engine.getDimension().getStaticObjectLayer(engine.getData())
-                .forTransition(engine);
+        IrisStaticObjectLayer staticObjects = engine.getStaticObjects();
         int minimumY = engine.getMinHeight();
         DimensionStackContext stack = engine.getDimensionStackContext();
         NativeBlockPositionPredicate sites = IrisStructureLocator.siteBlocksNear(engine, chunkX, chunkZ);

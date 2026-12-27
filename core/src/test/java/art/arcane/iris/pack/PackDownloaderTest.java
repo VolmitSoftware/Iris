@@ -19,6 +19,8 @@
 package art.arcane.iris.pack;
 
 import art.arcane.iris.configuration.IrisSettings;
+import art.arcane.iris.localization.IrisLanguage;
+import art.arcane.iris.localization.PackDownloadMessages;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.generation.runtime.PreservationRegistry;
 import art.arcane.iris.generation.terrain.IrisDimension;
@@ -28,6 +30,7 @@ import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.spi.PlatformStructureHooks;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
+import art.arcane.volmlib.util.localization.MessageArgument;
 import org.junit.Assume;
 import org.junit.After;
 import org.junit.Before;
@@ -120,9 +123,8 @@ public class PackDownloaderTest {
                 "https://github.com/IrisDimensions/overworld/releases/latest/download/overworld.zip",
                 PackDownloader.builtInPackUrl("overworld")
         );
-        assertTrue(PackDownloader.isDefaultOverworld("overworld"));
         assertTrue(PackDownloader.isBuiltInPack("overworld"));
-        assertEquals(List.of("overworld", "underworld"), PackDownloader.builtInPacks());
+        assertEquals(List.of("overworld", "underworld", "end"), PackDownloader.builtInPacks());
     }
 
     @Test
@@ -132,6 +134,49 @@ public class PackDownloaderTest {
                 PackDownloader.builtInPackUrl("underworld")
         );
         assertTrue(PackDownloader.isBuiltInPack("underworld"));
+    }
+
+    @Test
+    public void resolvesEndStableRelease() {
+        assertEquals(
+                "https://github.com/IrisDimensions/end/releases/latest/download/end.zip",
+                PackDownloader.builtInPackUrl("end")
+        );
+        assertTrue(PackDownloader.isBuiltInPack("end"));
+        assertEquals("/iris download pack=end", PackDownloader.downloadCommandFor("end"));
+    }
+
+    @Test
+    public void downloadMessagesNameEveryBuiltInPack() {
+        String source = IrisLanguage.plain(PackDownloadMessages.INVALID_SOURCE,
+                MessageArgument.untrusted("command", PackDownloader.downloadCommands()));
+        String builtIn = IrisLanguage.plain(PackDownloadMessages.INVALID_BUILT_IN,
+                MessageArgument.untrusted("pack", String.join(", ", PackDownloader.builtInPacks())));
+
+        assertEquals("Choose exactly one source: /iris download pack=overworld, /iris download pack=underworld, "
+                + "/iris download pack=end, or /iris download link=‹zip-url›.", source);
+        assertEquals("Iris only provides built-in downloads for overworld, underworld, end.", builtIn);
+    }
+
+    @Test
+    public void builtInEndPackInstallsItsEndDimension() throws Exception {
+        File packsFolder = IrisPlatforms.get().packsFolder();
+        File source = writePack(temp.newFolder("shipping-end-source").toPath(), "end", "end", IrisEnvironment.THE_END);
+
+        PackDownloader.PackInstallResult installed = PackDownloader.installExtractedPack(
+                packsFolder,
+                source,
+                false,
+                "end",
+                ignored -> {
+                }
+        );
+
+        assertNotNull(installed);
+        assertEquals("end", installed.key());
+        assertTrue(installed.changed());
+        assertTrue(PackDownloader.isBuiltInPackPresent(packsFolder, "end"));
+        assertTrue(PackValidationRegistry.requireLoadable("end").isLoadable());
     }
 
     @Test
@@ -522,10 +567,7 @@ public class PackDownloaderTest {
     }
 
     @Test
-    public void rejectsOtherPacksAsDefaultOverworld() {
-        assertFalse(PackDownloader.isDefaultOverworld("theend"));
-        assertFalse(PackDownloader.isDefaultOverworld(""));
-        assertFalse(PackDownloader.isDefaultOverworld(null));
+    public void rejectsPacksThatAreNotBuiltIn() {
         assertFalse(PackDownloader.isBuiltInPack("theend"));
         assertFalse(PackDownloader.isBuiltInPack(""));
         assertFalse(PackDownloader.isBuiltInPack(null));

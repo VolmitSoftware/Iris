@@ -243,7 +243,7 @@ final class PackImageMapValidator {
                             var rawVariant = variants.getJSONObject(j);
                             if (rawVariant.has("objects")) {
                                 List<String> errors = new ArrayList<>();
-                                PackStaticObjectValidator.validateEntries(packFolder, path + ".objects", rawVariant.optJSONArray("objects"),
+                                PackStaticObjectValidator.validateLandmarkEntries(packFolder, path + ".objects", rawVariant.optJSONArray("objects"),
                                         dimension.getMinHeight(), dimension.getMaxHeight(), errors);
                                 blockingErrors.addAll(errors);
                             }

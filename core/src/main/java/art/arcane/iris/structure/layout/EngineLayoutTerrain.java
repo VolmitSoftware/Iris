@@ -34,6 +34,7 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongCollection;
 
 import java.util.Arrays;
+import java.util.function.IntPredicate;
 import java.util.function.Predicate;
 
 /** The terrain an engine will generate. Each column is sampled once, so use one per plan; not safe to share between threads. */
@@ -48,6 +49,7 @@ public final class EngineLayoutTerrain implements LayoutTerrain {
     /** Null under an outline of the water, which leaves the caves out. */
     private final CaveForecast caves;
     private final SuitedLand suited;
+    private final IntPredicate heights;
     private final int minHeight;
     /** The columns of every chunk by x and then z, {@link #UNKNOWN} where nobody has asked. */
     private final Long2ObjectOpenHashMap<long[]> columns = new Long2ObjectOpenHashMap<>();
@@ -58,24 +60,26 @@ public final class EngineLayoutTerrain implements LayoutTerrain {
     private final Long2ObjectOpenHashMap<CaveRooms> rooms = new Long2ObjectOpenHashMap<>();
 
     public EngineLayoutTerrain(Engine engine) {
-        this(engine, new CaveForecast(engine), null);
+        this(engine, new CaveForecast(engine), null, ground -> true);
     }
 
     /**
      * @param caves     one of this plan's own
      * @param structure the key of the structure that is planned, which keeps to the biomes it is placed in; null for any land
+     * @param heights   which heights the ground it stands on may have
      */
-    public EngineLayoutTerrain(Engine engine, CaveForecast caves, String structure) {
+    public EngineLayoutTerrain(Engine engine, CaveForecast caves, String structure, IntPredicate heights) {
         this.engine = engine;
         this.caves = caves;
         this.suited = structure == null ? null : new SuitedLand((x, z) -> StructurePlacementScope.suits(engine, structure, x, z),
                 (x, z) -> StructurePlacementScope.reachesPastShore(engine, structure, x, z));
+        this.heights = heights;
         this.minHeight = engine.getMinHeight();
     }
 
     /** The land as the thread sees it under an {@link IrisComplex#outlineWater outline of the water}, without its caves. Good for a guess, never for a site. */
-    public static EngineLayoutTerrain outlined(Engine engine, String structure) {
-        return new EngineLayoutTerrain(engine, null, structure);
+    public static EngineLayoutTerrain outlined(Engine engine, String structure, IntPredicate heights) {
+        return new EngineLayoutTerrain(engine, null, structure, heights);
     }
 
     @Override
@@ -107,6 +111,11 @@ public final class EngineLayoutTerrain implements LayoutTerrain {
     @Override
     public boolean suits(int x, int z) {
         return suited == null || suited.at(x, z);
+    }
+
+    @Override
+    public boolean allows(int ground) {
+        return heights.test(ground);
     }
 
     @Override

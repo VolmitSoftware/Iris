@@ -47,7 +47,6 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -56,23 +55,14 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 import java.util.zip.ZipFile;
 
 public final class PackDownloader {
-    private static final String DEFAULT_OVERWORLD_PACK = "overworld";
-    private static final String DEFAULT_OVERWORLD_URL =
-            "https://github.com/IrisDimensions/overworld/releases/latest/download/overworld.zip";
-    private static final String UNDERWORLD_PACK = "underworld";
-    private static final String UNDERWORLD_URL =
-            "https://github.com/IrisDimensions/underworld/releases/latest/download/underworld.zip";
-    private static final List<String> BUILT_IN_PACK_KEYS = List.of(DEFAULT_OVERWORLD_PACK, UNDERWORLD_PACK);
-    private static final Map<String, String> BUILT_IN_PACK_URLS = Map.of(
-            DEFAULT_OVERWORLD_PACK, DEFAULT_OVERWORLD_URL,
-            UNDERWORLD_PACK, UNDERWORLD_URL
-    );
+    private static final List<String> BUILT_IN_PACKS = List.of("overworld", "underworld", "end");
     private static final Pattern PACK_KEY = Pattern.compile("[a-z0-9_-]+");
     private static final ArchiveLimits ARCHIVE_LIMITS = new ArchiveLimits(
             512L * 1024L * 1024L,
@@ -88,16 +78,16 @@ public final class PackDownloader {
     private PackDownloader() {
     }
 
-    public static boolean isDefaultOverworld(String pack) {
-        return DEFAULT_OVERWORLD_PACK.equals(pack);
-    }
-
     public static boolean isBuiltInPack(String pack) {
-        return pack != null && BUILT_IN_PACK_URLS.containsKey(pack);
+        return pack != null && BUILT_IN_PACKS.contains(pack);
     }
 
     public static List<String> builtInPacks() {
-        return BUILT_IN_PACK_KEYS;
+        return BUILT_IN_PACKS;
+    }
+
+    public static String downloadCommands() {
+        return BUILT_IN_PACKS.stream().map(PackDownloader::downloadCommandFor).collect(Collectors.joining(", "));
     }
 
     public static String downloadCommandFor(String pack) {
@@ -216,13 +206,12 @@ public final class PackDownloader {
     public static PackInstallResult downloadBuiltIn(File packsFolder, String pack, boolean forceOverwrite,
                                                     Consumer<String> feedback, DownloadCancellation cancellation,
                                                     DownloadProgressListener progressListener) throws IOException {
-        String url = pack == null ? null : BUILT_IN_PACK_URLS.get(pack);
-        if (url == null) {
+        if (!isBuiltInPack(pack)) {
             throw new IllegalArgumentException("Pack '" + pack + "' is not a built-in Iris download");
         }
         return downloadArchive(
                 packsFolder,
-                url,
+                builtInPackUrl(pack),
                 forceOverwrite,
                 pack,
                 feedback,
@@ -940,7 +929,7 @@ public final class PackDownloader {
     }
 
     static String builtInPackUrl(String pack) {
-        return BUILT_IN_PACK_URLS.get(pack);
+        return "https://github.com/IrisDimensions/" + pack + "/releases/latest/download/" + pack + ".zip";
     }
 
     private record PreparedPack(String key, String name, PackValidationResult validation) {

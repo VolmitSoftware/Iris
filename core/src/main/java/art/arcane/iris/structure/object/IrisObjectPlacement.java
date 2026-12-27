@@ -223,7 +223,7 @@ public class IrisObjectPlacement {
     private KList<String> forbiddenCollisions = new KList<>();
     @Description("Ignore any placement restrictions for this object")
     private boolean forcePlace = false;
-    /** Whether the land stays where the object is empty. Set for the pieces of structures that leave their land as it is. */
+    /** Whether the land stays where the object is empty and not cleared. Set for the pieces of structures that leave their land as it is. */
     private transient boolean keepingLand = false;
     private transient AtomicCache<TableCache> cache = new AtomicCache<>();
     private transient AtomicCache<CompatStatus> compatCache = new AtomicCache<>();

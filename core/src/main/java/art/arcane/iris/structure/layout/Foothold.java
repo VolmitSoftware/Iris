@@ -19,6 +19,7 @@
 package art.arcane.iris.structure.layout;
 
 import art.arcane.iris.generation.procedural.BlockFace;
+import art.arcane.iris.pack.value.IrisPosition;
 import it.unimi.dsi.fastutil.longs.Long2IntMap;
 import it.unimi.dsi.fastutil.longs.Long2IntMaps;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
@@ -75,7 +76,28 @@ final class Foothold {
         }
         int[] heights = heights(foot.columns(), x, z);
         int height = heights[heights.length / 2];
+        if (!terrain.allows(height)) {
+            return Ground.refused(LayoutRefusal.OUTSIDE_WORLD);
+        }
         return rise(heights) > allowed || hangs(foot, x, height, z) ? Ground.refused(LayoutRefusal.TOO_STEEP) : new Ground(height, rise(heights), length, null);
+    }
+
+    /** The column nearest to its middle that it stands in, with the ground there; the middle itself when no column is known. */
+    IrisPosition nearest(int x, int height, int z, BlockFace front) {
+        Foot foot = feet.computeIfAbsent(front, this::foot);
+        int lowest = height - SiteGrounds.allowedRise(settings, foot.bounds());
+        IrisPosition nearest = new IrisPosition(x, height, z);
+        long least = Long.MAX_VALUE;
+        for (int index = 0; index < foot.columns().size(); index++) {
+            long column = foot.columns().getLong(index);
+            long away = (long) GroundWorks.x(column) * GroundWorks.x(column) + (long) GroundWorks.z(column) * GroundWorks.z(column);
+            int ground = terrain.ground(x + GroundWorks.x(column), z + GroundWorks.z(column));
+            if (away < least && ground >= lowest) {
+                least = away;
+                nearest = new IrisPosition(x + GroundWorks.x(column), ground, z + GroundWorks.z(column));
+            }
+        }
+        return nearest;
     }
 
     /** Whether the biome in the middle is one the object belongs in, and those at the edges of what it stands in ones it may reach over. */

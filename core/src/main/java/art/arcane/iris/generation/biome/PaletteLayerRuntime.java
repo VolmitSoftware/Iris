@@ -43,9 +43,7 @@ public final class PaletteLayerRuntime {
     public PaletteLayerRuntime(IrisBiomePaletteLayer layer, PackRuntime runtime) {
         this.runtime = runtime;
         IrisGeneratorStyle style = layer.getStyle();
-        // A seeded style rolls from its own seed and the world seed, never the caller's, so every depth builds the same noise.
-        this.shareGenerator = style != null
-                && (style.isSeeded() || style.canShareExpressionGenerator(runtime.data()));
+        this.shareGenerator = style != null && style.isSeedFree(runtime);
         int depthSeeds = Math.max(1, Math.max(layer.getMinHeight(), layer.getMaxHeight()));
         this.layerGenerators = new SeedTable<>(Math.max(LAYER_SEED_CAPACITY, depthSeeds * PARENT_SEEDS_PER_LAYER),
                 recentSlots(depthSeeds), seed -> layer.createLayerGenerator(seed, runtime));

@@ -6,6 +6,7 @@ import art.arcane.iris.generation.mantle.ObjectContinuationBundle;
 import art.arcane.iris.generation.mantle.ObjectContinuationPersistence;
 import art.arcane.iris.world.storage.matter.IrisMatterSupport;
 import art.arcane.iris.generation.terrain.IrisDimension;
+import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.pack.value.IrisPosition;
 
 import art.arcane.iris.integration.Identifier;
@@ -27,32 +28,33 @@ import art.arcane.volmlib.util.matter.IrisMatter;
 import art.arcane.volmlib.util.matter.MatterMarker;
 import art.arcane.volmlib.util.matter.MatterSlice;
 import art.arcane.volmlib.util.matter.MatterStructurePOI;
+import art.arcane.volmlib.util.stream.ProceduralStream;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Supplier;
 
 /**
- * Compiles fixed placements once per dimension snapshot and writes only the current chunk's cells.
+ * Compiles the fixed placements of a dimension once per terrain and writes only the current chunk's cells.
  * Stored Y coordinates are offsets from the dimension floor; configured positions use absolute world Y.
  */
 public final class IrisStaticObjectLayer {
-    private static final IrisStaticObjectLayer EMPTY = new IrisStaticObjectLayer(Map.of(), List.of());
+    private static final IrisStaticObjectLayer EMPTY = new IrisStaticObjectLayer(List.of());
     private static final List<Class<?>> REPLACED_METADATA = List.of(
             TileWrapper.class, Identifier.class, String.class, TreeBlockMaterial.class,
             MatterMarker.class, MatterStructurePOI.class);
 
-    private final Map<Long, Chunk> chunks;
     private final List<Placement> placements;
     private final Map<Long, List<Placement>> placementsByChunk;
     private volatile TransitionLayer transitionLayer;
 
-    private IrisStaticObjectLayer(Map<Long, Chunk> chunks, List<Placement> placements) {
-        this.chunks = chunks;
-        this.placements = placements;
+    private IrisStaticObjectLayer(List<Placement> placements) {
+        this.placements = List.copyOf(placements);
         Map<Long, List<Placement>> indexed = new HashMap<>();
         for (Placement placement : placements) {
             for (long chunk : placement.chunks().keySet()) {
@@ -63,13 +65,24 @@ public final class IrisStaticObjectLayer {
         this.placementsByChunk = Map.copyOf(indexed);
     }
 
-    public static IrisStaticObjectLayer compile(IrisDimension dimension, IrisData data) {
+    /** @param regions the region at world X and Z, asked only for entries that name regions */
+    public static IrisStaticObjectLayer compile(IrisDimension dimension, IrisData data, ProceduralStream<IrisRegion> regions) {
         Objects.requireNonNull(dimension.getStaticObjects(), "staticObjects must be a list");
-        return compile(dimension, data, dimension.getStaticObjects(), null);
+        return compile(dimension, data, dimension.getStaticObjects(), null, regions);
     }
 
     public static IrisStaticObjectLayer compile(IrisDimension dimension, IrisData data,
                                                 List<IrisStaticObject> objects, LandmarkTransform transform) {
+        for (IrisStaticObject entry : objects) {
+            if (entry != null && entry.getRegions() != null && !entry.getRegions().isEmpty()) {
+                throw new IllegalArgumentException("Landmark object '" + entry.getObject() + "' cannot name regions");
+            }
+        }
+        return compile(dimension, data, objects, transform, null);
+    }
+
+    private static IrisStaticObjectLayer compile(IrisDimension dimension, IrisData data, List<IrisStaticObject> objects,
+                                                 LandmarkTransform transform, ProceduralStream<IrisRegion> regions) {
         if (objects.isEmpty()) {
             return EMPTY;
         }
@@ -79,6 +92,10 @@ public final class IrisStaticObjectLayer {
             try {
                 Objects.requireNonNull(entry, "entry must not be null");
                 entry.validate(dimension.getMinHeight(), dimension.getMaxHeight());
+                IrisPosition position = entry.getPosition();
+                if (!IrisStaticObject.isInRegion(position, entry.getRegions(), regions)) {
+                    continue;
+                }
                 if (entry.evaluateCompat(data, dimension.getLoadKey(), index).excluded()) {
                     // The pack report already names the entry; the rest of the layer compiles as authored.
                     continue;
@@ -94,7 +111,6 @@ public final class IrisStaticObjectLayer {
                     object = object.copy();
                 }
                 Compilation compilation = new Compilation(dimension.getMaxHeight() - dimension.getMinHeight());
-                IrisPosition position = entry.getPosition();
                 IrisObjectPlacement placement = entry.toPlacement();
                 if (transform != null) {
                     position = transform.position(position);
@@ -109,7 +125,11 @@ public final class IrisStaticObjectLayer {
                         + dimension.getLoadKey() + "': " + failure.getMessage(), failure);
             }
         }
-        return merge(placements);
+        return of(placements);
+    }
+
+    private static IrisStaticObjectLayer of(List<Placement> placements) {
+        return placements.isEmpty() ? EMPTY : new IrisStaticObjectLayer(placements);
     }
 
     public void requireWithin(int radius) {
@@ -139,7 +159,7 @@ public final class IrisStaticObjectLayer {
                     chunkX, chunkZ, placement.key().ordinal());
             moved.add(new Placement(key, translate(placement.chunks(), chunkX, chunkZ), bounds));
         }
-        return new IrisStaticObjectLayer(translate(chunks, chunkX, chunkZ), moved);
+        return of(moved);
     }
 
     private static Map<Long, Chunk> translate(Map<Long, Chunk> source, int chunkX, int chunkZ) {
@@ -171,7 +191,7 @@ public final class IrisStaticObjectLayer {
                 accepted.add(placement);
             }
         }
-        IrisStaticObjectLayer filtered = accepted.size() == placements.size() ? this : merge(accepted);
+        IrisStaticObjectLayer filtered = accepted.size() == placements.size() ? this : of(accepted);
         if (cacheable) {
             transitionLayer = new TransitionLayer(complex, router, filtered);
         }
@@ -179,21 +199,42 @@ public final class IrisStaticObjectLayer {
     }
 
     public List<Block> blocks(int chunkX, int chunkZ) {
-        Chunk chunk = chunks.get(chunkKey(chunkX, chunkZ));
-        return chunk == null ? List.of() : chunk.ordered();
+        List<Placement> present = placementsByChunk.getOrDefault(chunkKey(chunkX, chunkZ), List.of());
+        List<Chunk> parts = new ArrayList<>(present.size());
+        for (Placement placement : present) {
+            parts.add(placement.chunks().get(chunkKey(chunkX, chunkZ)));
+        }
+        List<Block> blocks = new ArrayList<>();
+        for (int part = 0; part < parts.size(); part++) {
+            Chunk chunk = parts.get(part);
+            List<Chunk> later = parts.subList(part + 1, parts.size());
+            for (int index = 0; index < chunk.keys().length; index++) {
+                int key = chunk.keys()[index];
+                if (later.isEmpty() || later.stream().noneMatch(other -> other.contains(key))) {
+                    blocks.add(chunk.block(index));
+                }
+            }
+        }
+        return blocks;
     }
 
     /** Tests world X/Z and internal Y, with the dimension minimum already subtracted. */
     public boolean contains(int x, int y, int z) {
-        if (chunks.isEmpty() || y < 0) {
+        if (y < 0) {
             return false;
         }
-        Chunk chunk = chunks.get(chunkKey(x >> 4, z >> 4));
-        return chunk != null && chunk.blocks().containsKey(Compilation.blockKey(x, y, z));
+        long chunk = chunkKey(x >> 4, z >> 4);
+        int key = Compilation.blockKey(x, y, z);
+        for (Placement placement : placementsByChunk.getOrDefault(chunk, List.of())) {
+            if (placement.chunks().get(chunk).contains(key)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public boolean isEmpty() {
-        return chunks.isEmpty();
+        return placementsByChunk.isEmpty();
     }
 
     public void apply(Engine engine, int x, int z, Hunk<NativeBlockState> output) {
@@ -255,7 +296,8 @@ public final class IrisStaticObjectLayer {
     private static Matter continuationPayload(Chunk chunk, int height) {
         IrisMatterSupport.ensureRegistered();
         Matter payload = new IrisMatter(16, height, 16);
-        for (Block block : chunk.ordered()) {
+        for (int index = 0; index < chunk.keys().length; index++) {
+            Block block = chunk.block(index);
             ObjectContinuationPersistence.put(payload, block.x(), block.y(), block.z(), block.state());
             if (block.tile() != null) {
                 ObjectContinuationPersistence.put(payload, block.x(), block.y(), block.z(), block.tile().clone());
@@ -267,28 +309,6 @@ public final class IrisStaticObjectLayer {
         return payload;
     }
 
-    private static IrisStaticObjectLayer merge(List<Placement> placements) {
-        if (placements.isEmpty()) {
-            return EMPTY;
-        }
-        Map<Long, Map<Integer, Block>> combined = new HashMap<>();
-        for (Placement placement : placements) {
-            for (Map.Entry<Long, Chunk> chunk : placement.chunks().entrySet()) {
-                combined.computeIfAbsent(chunk.getKey(), key -> new HashMap<>()).putAll(chunk.getValue().blocks());
-            }
-        }
-        return new IrisStaticObjectLayer(freezeChunks(combined), List.copyOf(placements));
-    }
-
-    private static Map<Long, Chunk> freezeChunks(Map<Long, Map<Integer, Block>> chunks) {
-        Map<Long, Chunk> compiled = new HashMap<>(chunks.size());
-        for (Map.Entry<Long, Map<Integer, Block>> chunk : chunks.entrySet()) {
-            Map<Integer, Block> blocks = Map.copyOf(chunk.getValue());
-            compiled.put(chunk.getKey(), new Chunk(blocks, List.copyOf(blocks.values())));
-        }
-        return Map.copyOf(compiled);
-    }
-
     private static long chunkKey(int x, int z) {
         return ((long) x << 32) | (z & 0xffffffffL);
     }
@@ -297,7 +317,39 @@ public final class IrisStaticObjectLayer {
     public record Block(int x, int y, int z, NativeBlockState state, TileData tile, List<Object> data) {
     }
 
-    private record Chunk(Map<Integer, Block> blocks, List<Block> ordered) {
+    /**
+     * The blocks of one placement in one chunk.
+     *
+     * @param keys   packed positions in ascending order
+     * @param states for each position its index into the palette
+     * @param extras tiles and data by position, only where a block has some
+     */
+    private record Chunk(int[] keys, char[] states, NativeBlockState[] palette, Map<Integer, Block> extras) {
+        private static Chunk of(Map<Integer, Block> blocks) {
+            int[] keys = blocks.keySet().stream().mapToInt(Integer::intValue).sorted().toArray();
+            char[] states = new char[keys.length];
+            Map<NativeBlockState, Integer> palette = new LinkedHashMap<>();
+            Map<Integer, Block> extras = new HashMap<>();
+            for (int index = 0; index < keys.length; index++) {
+                Block block = blocks.get(keys[index]);
+                Integer known = palette.putIfAbsent(block.state(), palette.size());
+                states[index] = (char) (known == null ? palette.size() - 1 : known);
+                if (block.tile() != null || !block.data().isEmpty()) {
+                    extras.put(keys[index], block);
+                }
+            }
+            return new Chunk(keys, states, palette.keySet().toArray(NativeBlockState[]::new), Map.copyOf(extras));
+        }
+
+        private boolean contains(int key) {
+            return Arrays.binarySearch(keys, key) >= 0;
+        }
+
+        private Block block(int index) {
+            int key = keys[index];
+            Block extra = extras.get(key);
+            return extra != null ? extra : new Block(key & 15, key >> 8, key >> 4 & 15, palette[states[index]], null, List.of());
+        }
     }
 
     private record Footprint(int minimumX, int minimumZ, int maximumX, int maximumZ) {
@@ -322,7 +374,9 @@ public final class IrisStaticObjectLayer {
         }
 
         private Placement freeze(ObjectContinuationBundle.PlacementKey key) {
-            return new Placement(key, freezeChunks(chunks), chunks.isEmpty() ? null
+            Map<Long, Chunk> frozen = new HashMap<>(chunks.size());
+            chunks.forEach((chunk, blocks) -> frozen.put(chunk, Chunk.of(blocks)));
+            return new Placement(key, Map.copyOf(frozen), chunks.isEmpty() ? null
                     : new Footprint(minimumX, minimumZ, maximumX, maximumZ));
         }
 

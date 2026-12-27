@@ -23,6 +23,7 @@ import art.arcane.iris.generation.procedural.ProceduralInputs;
 import art.arcane.iris.generation.procedural.part.ProceduralValue;
 import art.arcane.iris.generation.terrain.IrisMaterialPalette;
 import art.arcane.iris.pack.PackLimits;
+import art.arcane.iris.pack.value.IrisPosition;
 import art.arcane.iris.structure.layout.GroundColumn.Kind;
 import art.arcane.iris.structure.layout.PieceCatalog.PieceSize;
 import art.arcane.iris.structure.layout.SiteArrangement.Spot;
@@ -64,6 +65,8 @@ final class SitePlanner {
     private final boolean keepsLand;
     /** How the center stands in land that is kept; null on other land and without a center. */
     private final Foothold foothold;
+    /** Where the center stands in land that is kept; null on other land and without a center. */
+    private IrisPosition footing;
     private final int spacing;
     private final int count;
     private final int limit;
@@ -127,7 +130,11 @@ final class SitePlanner {
             clearArea();
             overpasses.forEach(over -> over.clear(draft, terrain.minY()));
         }
-        draft.knownAt(area.x(), draft.ground(area.x(), area.z()), area.z());
+        if (footing == null) {
+            draft.knownAt(area.x(), draft.ground(area.x(), area.z()), area.z());
+        } else {
+            draft.knownAt(footing.getX(), footing.getY(), footing.getZ());
+        }
         return draft.finish();
     }
 
@@ -447,7 +454,9 @@ final class SitePlanner {
             return false;
         }
         draft.place(option.key(), option.size(), x, ground.height() + 1 - option.entry().getSink(), z, face, context.style(), foot.seed());
-        if (foot != foothold) {
+        if (foot == foothold) {
+            footing = foot.nearest(x, ground.height(), z, face);
+        } else {
             objects.place(option);
         }
         return true;

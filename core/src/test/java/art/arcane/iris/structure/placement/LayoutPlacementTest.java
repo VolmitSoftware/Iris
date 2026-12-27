@@ -1062,8 +1062,8 @@ public class LayoutPlacementTest {
 
     private static Engine withFeatures(Engine engine) {
         IrisDimension dimension = engine.getDimension();
-        IrisStaticObjectLayer none = IrisStaticObjectLayer.compile(new IrisDimension(), engine.getData());
-        when(dimension.getStaticObjectLayer(any())).thenReturn(none);
+        IrisStaticObjectLayer none = IrisStaticObjectLayer.compile(new IrisDimension(), engine.getData(), null);
+        when(engine.getStaticObjects()).thenReturn(none);
         when(dimension.getLandmarks()).thenReturn(new KList<>());
         return engine;
     }

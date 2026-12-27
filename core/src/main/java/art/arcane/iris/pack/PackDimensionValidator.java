@@ -398,13 +398,15 @@ final class PackDimensionValidator {
 
     static void validateStaticObjects(File packFolder, String dimensionKey, JSONObject dimension,
                                       List<String> blockingErrors) {
-        if (!dimension.has("staticObjects")) {
+        if (!dimension.has("staticObjects") && !dimension.has("dragonCrystals") && !dimension.has("dragonGateways")) {
             return;
         }
         JSONObject height = resolveDimensionHeight(packFolder, dimension);
         int minY = height == null ? PackLimits.DEFAULT_MIN_Y : (int) height.optDouble("min", PackLimits.DEFAULT_RANGE_MIN);
         int maxY = height == null ? PackLimits.DEFAULT_MAX_Y : (int) height.optDouble("max", PackLimits.DEFAULT_RANGE_MAX);
         PackStaticObjectValidator.validate(packFolder, dimensionKey, dimension, minY, maxY, blockingErrors);
+        PackStaticObjectValidator.validateDragonCrystals(packFolder, dimensionKey, dimension, minY, maxY, blockingErrors);
+        PackStaticObjectValidator.validateDragonGateways(packFolder, dimensionKey, dimension, minY, maxY, blockingErrors);
     }
 
     static void validateImportedStructurePolicy(String dimensionKey, JSONObject dimension,
@@ -603,7 +605,7 @@ final class PackDimensionValidator {
     }
 
     // JSONObject.optDouble prints a stack trace for a key that is left out.
-    private static double numberOr(JSONObject object, String key, double fallback) {
+    static double numberOr(JSONObject object, String key, double fallback) {
         return object.isNull(key) ? fallback : object.optDouble(key, fallback);
     }
 

@@ -8,6 +8,7 @@ import art.arcane.iris.generation.mantle.ObjectContinuationBundle;
 import art.arcane.iris.integration.Identifier;
 import art.arcane.iris.world.storage.matter.IrisMatterSupport;
 import art.arcane.iris.generation.terrain.IrisDimension;
+import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.pack.value.IrisPosition;
 
 import art.arcane.iris.pack.loading.IrisData;
@@ -38,6 +39,7 @@ import art.arcane.volmlib.util.matter.MatterMarker;
 import art.arcane.volmlib.util.matter.MatterSlice;
 import art.arcane.iris.structure.placement.StructurePlacementMarker;
 import art.arcane.volmlib.util.stream.ProceduralStream;
+import art.arcane.volmlib.util.stream.interpolation.Interpolated;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.ClassRule;
@@ -124,7 +126,7 @@ public class IrisStaticObjectLayerTest {
 
     @Test
     public void emptyConfigurationDoesNotLoadObjectsOrTouchWorldData() {
-        IrisStaticObjectLayer layer = IrisStaticObjectLayer.compile(new IrisDimension(), data);
+        IrisStaticObjectLayer layer = IrisStaticObjectLayer.compile(new IrisDimension(), data, null);
         Engine engine = mock(Engine.class);
         layer.apply(engine, 0, 0, Hunk.newArrayHunk(16, 384, 16));
 
@@ -148,7 +150,7 @@ public class IrisStaticObjectLayerTest {
                     .setStaticObjects(new KList<>(entry("cube", 16, 100, 16),
                             entry("cube", 48, 100, 16).setScale(1D),
                             entry("cube", 80, 100, 16).setScale(1D / factor)));
-            IrisStaticObjectLayer layer = dimension.getStaticObjectLayer(data);
+            IrisStaticObjectLayer layer = IrisStaticObjectLayer.compile(dimension, data, null);
             int[] counts = new int[3];
             for (int chunkX = 0; chunkX < 6; chunkX++) {
                 for (int chunkZ = 0; chunkZ < 2; chunkZ++) {
@@ -161,8 +163,6 @@ public class IrisStaticObjectLayerTest {
             int halfWidth = factor == 2D ? 4 : 1;
             assertTrue(layer.contains(16 - halfWidth, 164 - halfWidth, 16 - halfWidth));
             assertFalse(layer.contains(15 - halfWidth, 164 - halfWidth, 16 - halfWidth));
-            dimension.setAllObjectScaleFactor(1D);
-            assertNotSame(layer, dimension.getStaticObjectLayer(data));
         }
         assertEquals(64, cube.getBlocks().size());
         assertEquals(4, cube.getW());
@@ -541,7 +541,60 @@ public class IrisStaticObjectLayerTest {
     }
 
     private IrisStaticObjectLayer compile(IrisStaticObject... entries) {
-        return IrisStaticObjectLayer.compile(new IrisDimension().setStaticObjects(new KList<>(entries)), data);
+        return IrisStaticObjectLayer.compile(new IrisDimension().setStaticObjects(new KList<>(entries)), data, null);
+    }
+
+    @Test
+    public void entriesOfOtherRegionsAreLeftOutWithoutLoadingTheirObjects() {
+        IrisObject single = object("single", 1, 1, 1);
+        single.getBlocks().put(new IrisBlockVector(0, 0, 0), state("minecraft:stone"));
+        IrisRegion west = region("west");
+        IrisRegion east = region("east");
+        IrisDimension dimension = new IrisDimension().setStaticObjects(new KList<>(
+                entry("single", -20, 0, 5).setRegions(new KList<>("west")),
+                entry("single", 20, 0, 5).setRegions(new KList<>("north", "east")),
+                entry("never-loaded", 20, 0, 5).setRegions(new KList<>("west")),
+                entry("single", 40, 0, 5)));
+
+        IrisStaticObjectLayer layer = IrisStaticObjectLayer.compile(dimension, data,
+                ProceduralStream.of((x, z) -> x < 0 ? west : east, Interpolated.of(region -> 0D, value -> null)));
+
+        assertTrue(layer.contains(-20, 64, 5));
+        assertTrue(layer.contains(20, 64, 5));
+        assertTrue(layer.contains(40, 64, 5));
+        verify(loader, never()).load("never-loaded");
+    }
+
+    @Test
+    public void landmarkObjectsCannotNameRegions() {
+        IrisObject single = object("single", 1, 1, 1);
+        single.getBlocks().put(new IrisBlockVector(0, 0, 0), state("minecraft:stone"));
+
+        assertThrows(IllegalArgumentException.class, () -> IrisStaticObjectLayer.compile(new IrisDimension(), data,
+                List.of(entry("single", 0, 0, 0).setRegions(new KList<>("west"))),
+                new LandmarkTransform(0, 0, IrisImageMapRotation.values()[0])));
+    }
+
+    @Test
+    public void laterEntriesWinWhereTheyOverlapAndKeepTheRestOfEarlierOnes() {
+        IrisObject line = object("line", 3, 1, 1);
+        for (int x = -1; x <= 1; x++) {
+            line.getBlocks().put(new IrisBlockVector(x, 0, 0), state("minecraft:stone"));
+        }
+        IrisObject chest = object("chest", 1, 1, 1);
+        chest.getBlocks().put(new IrisBlockVector(0, 0, 0), state("minecraft:chest"));
+        IrisStaticObjectLayer layer = compile(entry("line", 5, 0, 5), entry("chest", 5, 0, 5));
+
+        assertEquals(3, layer.blocks(0, 0).size());
+        assertSame(state("minecraft:chest"), block(layer, 5, 64, 5).state());
+        assertSame(state("minecraft:stone"), block(layer, 4, 64, 5).state());
+        assertFalse(layer.contains(7, 64, 5));
+    }
+
+    private static IrisRegion region(String key) {
+        IrisRegion region = mock(IrisRegion.class);
+        when(region.getLoadKey()).thenReturn(key);
+        return region;
     }
 
     private IrisObject object(String key, int width, int height, int depth) {

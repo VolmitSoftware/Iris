@@ -37,14 +37,16 @@ public class CommandIrisDownloadContractTest {
     }
 
     @Test
-    public void packHandlerAcceptsOnlyTheTwoBuiltInPacks() throws Exception {
+    public void packHandlerAcceptsOnlyBuiltInPacks() throws Exception {
         CommandIris.DownloadPackHandler handler = new CommandIris.DownloadPackHandler();
 
         assertEquals("overworld", handler.parse("OVERWORLD", false));
         assertEquals("underworld", handler.parse("underworld", false));
-        assertEquals(Arrays.asList("overworld", "underworld"), handler.getPossibilities());
+        assertEquals("end", handler.parse("End", false));
+        assertEquals(Arrays.asList("overworld", "underworld", "end"), handler.getPossibilities());
         assertNull(handler.parse("__none__", false));
-        assertThrows(Exception.class, () -> handler.parse("custom", false));
+        Exception refused = assertThrows(Exception.class, () -> handler.parse("custom", false));
+        assertEquals("Pack must be one of: overworld, underworld, end", refused.getMessage());
     }
 
     private static String method(String source, String signature) {

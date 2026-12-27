@@ -20,6 +20,8 @@ import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.volmlib.nativelib.terrain.NativeBukkitGeneratorContext;
 import art.arcane.volmlib.nativelib.terrain.NativeBiomeRegistry;
 import art.arcane.volmlib.nativelib.terrain.NativeBiomeSourcePolicy;
+import art.arcane.volmlib.nativelib.terrain.NativeDragonCrystal;
+import art.arcane.volmlib.nativelib.terrain.NativeDragonGateway;
 import art.arcane.volmlib.nativelib.terrain.NativeSpawnSelection;
 import art.arcane.volmlib.nativelib.terrain.NativeGenerationScope;
 import art.arcane.volmlib.nativelib.terrain.NativeTerrainColumnPolicy;
@@ -30,6 +32,7 @@ import art.arcane.volmlib.nativelib.terrain.structure.StructureVolumePolicy;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 import java.io.IOException;
+import java.util.List;
 import java.util.function.IntConsumer;
 import java.util.function.Supplier;
 
@@ -106,6 +109,12 @@ public final class BukkitGeneratorContext extends BukkitGenerationPolicy impleme
             irisEngine.addGenerationRuntimeRetirementListener(listener);
         }
     }
+
+    @Override
+    public List<NativeDragonCrystal> dragonCrystals() { return current().getComplex().getDragonCrystals(); }
+
+    @Override
+    public List<NativeDragonGateway> dragonGateways() { return current().getComplex().getDragonGateways(); }
 
     @Override
     public int fluidHeight() { return current().getDimension().getFluidHeight(); }

@@ -155,6 +155,38 @@ public class KeptGroundTest {
     }
 
     @Test
+    public void aSiteOverAGapIsFoundWhereItStands() {
+        SampleLand gap = new SampleLand((x, z) -> Math.max(Math.abs(x), Math.abs(z)) < 15 ? -60 : 70, SampleLand.DRY_LEVEL);
+        for (long seed = 0; seed < 20; seed++) {
+            LayoutPlan plan = plan(kept("arch"), gap, seed);
+
+            assertEquals("seed " + seed, 0, plan.pieces().getFirst().x());
+            assertEquals("seed " + seed, 70, plan.known().getY());
+            assertEquals("seed " + seed, 70, gap.ground(plan.known().getX(), plan.known().getZ()));
+        }
+    }
+
+    @Test
+    public void aSiteNeverMovesToLandThePlacementLeavesOut() {
+        SampleLand island = new SampleLand((x, z) -> Math.max(Math.abs(x - 20), Math.abs(z)) < 12 ? 70 : -60, SampleLand.DRY_LEVEL);
+        for (long seed = 0; seed < 20; seed++) {
+            for (SiteGround ground : List.of(SiteGround.KEEP, SiteGround.FOLLOW, SiteGround.LEVEL)) {
+                String object = ground == SiteGround.KEEP ? "colossus" : "stone";
+                IrisSiteLayout layout = kept(object).setGround(ground);
+
+                LayoutPlan plan = plan(layout, new HighLand(island, 20), seed);
+
+                assertNotNull(ground + " seed " + seed, plan);
+                PlannedPiece piece = plan.pieces().getFirst();
+                assertEquals(ground + " seed " + seed, 70, island.ground(piece.x(), piece.z()));
+                assertNull(ground + " seed " + seed, plan(layout, new HighLand(island, 80), seed));
+            }
+            PlannedPiece arch = plan(kept("arch"), new HighLand(new SampleLand((x, z) -> Math.abs(x) < 15 ? -60 : 70, SampleLand.DRY_LEVEL), 20), seed).pieces().getFirst();
+            assertEquals("a gap under its middle does not count, seed " + seed, 0, arch.x());
+        }
+    }
+
+    @Test
     public void onlyWhereItStandsTheBiomeHasToFit() {
         for (long seed = 0; seed < 10; seed++) {
             LayoutPlan plan = plan(kept("colossus"), new BorderLand(SampleLand.flat(), 8), seed);
@@ -237,5 +269,33 @@ public class KeptGroundTest {
 
     private static LayoutContext context(LayoutTerrain land, long seed, int radius, boolean entersWater, PieceCatalog pieces) {
         return new LayoutContext(null, 0, land.ground(0, 0) + 1, 0, radius, seed, entersWater, ProceduralInputs.NONE, land, pieces);
+    }
+
+    /** Land whose placement only takes ground from a height on. */
+    private record HighLand(SampleLand land, int lowest) implements LayoutTerrain {
+        @Override
+        public int ground(int x, int z) {
+            return land.ground(x, z);
+        }
+
+        @Override
+        public int waterSurface(int x, int z) {
+            return land.waterSurface(x, z);
+        }
+
+        @Override
+        public int minY() {
+            return land.minY();
+        }
+
+        @Override
+        public int maxY() {
+            return land.maxY();
+        }
+
+        @Override
+        public boolean allows(int ground) {
+            return ground >= lowest;
+        }
     }
 }

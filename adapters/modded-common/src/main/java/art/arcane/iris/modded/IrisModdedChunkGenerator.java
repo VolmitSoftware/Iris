@@ -70,6 +70,8 @@ import art.arcane.iris.structure.nativegen.IrisStructurePolicy;
 import art.arcane.iris.world.history.TerrainNativeBlockKeys;
 
 import art.arcane.volmlib.nativelib.terrain.NativeChunkWritePolicy;
+import art.arcane.volmlib.nativelib.terrain.NativeDragonCrystal;
+import art.arcane.volmlib.nativelib.terrain.NativeDragonGateway;
 import art.arcane.volmlib.nativelib.terrain.land.NativeLandPolicy;
 
 import art.arcane.iris.world.history.NativeBiomeSpawnSelection;
@@ -1109,6 +1111,16 @@ public final class IrisModdedChunkGenerator implements NativeGeneratorOwner, Nat
     @Override
     public NativeChunkWritePolicy chunkWrites(Engine current) {
         return current.getComplex()::allowsMantleChunkWrite;
+    }
+
+    @Override
+    public List<NativeDragonCrystal> dragonCrystals(Engine current) {
+        return current.getComplex().getDragonCrystals();
+    }
+
+    @Override
+    public List<NativeDragonGateway> dragonGateways(Engine current) {
+        return current.getComplex().getDragonGateways();
     }
 
     @Override

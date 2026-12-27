@@ -97,7 +97,7 @@ public class IrisStaticObjectCompatTest {
         data = IrisData.get(pack);
         IrisDimension dimension = dimension(entry("landmarks/bad", 0, 100, 0), entry("landmarks/good", 32, 100, 32));
 
-        IrisStaticObjectLayer layer = IrisStaticObjectLayer.compile(dimension, data);
+        IrisStaticObjectLayer layer = IrisStaticObjectLayer.compile(dimension, data, null);
 
         assertFalse("the gated entry must not be stamped", layer.contains(0, LAYER_Y, 0));
         assertTrue("the entry that resolves still compiles", layer.contains(32, LAYER_Y, 32));
@@ -121,7 +121,7 @@ public class IrisStaticObjectCompatTest {
                 .setEdit(new KList<>(replace(1F, "minecraft:sulfur", "minecraft:stone")));
 
         assertFalse(entry.evaluateCompat(data, "main", 0).excluded());
-        IrisStaticObjectLayer layer = IrisStaticObjectLayer.compile(dimension(entry), data);
+        IrisStaticObjectLayer layer = IrisStaticObjectLayer.compile(dimension(entry), data, null);
 
         assertTrue(layer.contains(0, LAYER_Y, 0));
         assertEquals("minecraft:stone", layer.blocks(0, 0).getFirst().state().key());
@@ -137,7 +137,7 @@ public class IrisStaticObjectCompatTest {
                 .setEdit(new KList<>(replace(1F, "minecraft:stone", "somemod:planks")));
 
         assertFalse(entry.evaluateCompat(data, "main", 0).excluded());
-        IrisStaticObjectLayer layer = IrisStaticObjectLayer.compile(dimension(entry), data);
+        IrisStaticObjectLayer layer = IrisStaticObjectLayer.compile(dimension(entry), data, null);
 
         assertEquals("minecraft:stone", layer.blocks(0, 0).getFirst().state().key());
         assertEquals(CompatAction.DROPPED, data.getCompatReport().findings().getFirst().action());
@@ -152,7 +152,7 @@ public class IrisStaticObjectCompatTest {
                 .setEdit(new KList<>(replace(0.5F, "minecraft:sulfur", "minecraft:stone")));
 
         assertTrue(entry.evaluateCompat(data, "main", 0).excluded());
-        assertTrue(IrisStaticObjectLayer.compile(dimension(entry), data).isEmpty());
+        assertTrue(IrisStaticObjectLayer.compile(dimension(entry), data, null).isEmpty());
     }
 
     @Test
@@ -176,7 +176,7 @@ public class IrisStaticObjectCompatTest {
         assertEquals("static object", finding.subjectType());
         assertEquals("good", finding.subjectKey());
         assertTrue(finding.detail(), finding.detail().contains("main staticObjects[0] edit[0].replace.palette[0]"));
-        assertTrue(IrisStaticObjectLayer.compile(dimension, data).isEmpty());
+        assertTrue(IrisStaticObjectLayer.compile(dimension, data, null).isEmpty());
     }
 
     @Test
@@ -189,7 +189,7 @@ public class IrisStaticObjectCompatTest {
         IrisStaticObject entry = entry("bad", 0, 100, 0);
 
         assertFalse(entry.evaluateCompat(data, "main", 0).excluded());
-        IrisStaticObjectLayer layer = IrisStaticObjectLayer.compile(dimension(entry), data);
+        IrisStaticObjectLayer layer = IrisStaticObjectLayer.compile(dimension(entry), data, null);
 
         assertTrue(layer.contains(0, LAYER_Y, 0));
         assertEquals("minecraft:cobblestone", layer.blocks(0, 0).getFirst().state().key());
@@ -207,7 +207,7 @@ public class IrisStaticObjectCompatTest {
         data = IrisData.get(pack);
 
         IrisStaticObjectLayer layer = IrisStaticObjectLayer.compile(
-                dimension(entry("a", 0, 100, 0), entry("b", 16, 100, 16)), data);
+                dimension(entry("a", 0, 100, 0), entry("b", 16, 100, 16)), data, null);
 
         assertTrue(layer.contains(0, LAYER_Y, 0));
         assertTrue(layer.contains(16, LAYER_Y, 16));

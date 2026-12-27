@@ -19,6 +19,12 @@
 package art.arcane.iris.modded;
 
 import art.arcane.volmlib.util.json.JSONObject;
+import net.minecraft.SharedConstants;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.Bootstrap;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.dimension.DimensionType;
+import org.junit.BeforeClass;
 import org.junit.Test;
 
 import java.io.IOException;
@@ -38,6 +44,12 @@ import static org.junit.Assert.assertTrue;
 
 public class ModdedDimensionReplacementsTest {
     private static final ModdedDimensionReplacements.ReplaceableLevels STEMS = stems("aether:the_aether");
+
+    @BeforeClass
+    public static void bootstrap() {
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+    }
 
     @Test
     public void onlyLevelStemsTheServerCreatesItselfAreReplaceable() {
@@ -145,8 +157,16 @@ public class ModdedDimensionReplacementsTest {
                 replacement("iristest:skylands", "overworld").storageFolder(worldRoot));
         assertEquals(worldRoot.resolve("dimensions").resolve("aether").resolve("realm").resolve("upper"),
                 replacement("aether:realm/upper", "overworld").storageFolder(worldRoot));
-        assertEquals(worldRoot.resolve("dimensions").resolve("minecraft").resolve("overworld"),
-                ModdedDimensionReplacement.storageFolder(worldRoot, "minecraft:overworld"));
+    }
+
+    @Test
+    public void theGamesOwnLevelsAreFoundWhereTheGameKeepsThem() {
+        Path worldRoot = Path.of("/srv/world");
+
+        for (ResourceKey<Level> level : List.of(Level.OVERWORLD, Level.NETHER, Level.END)) {
+            assertEquals(DimensionType.getStorageFolder(level, worldRoot),
+                    ModdedDimensionReplacement.storageFolder(worldRoot, level.identifier().toString()));
+        }
     }
 
     @Test

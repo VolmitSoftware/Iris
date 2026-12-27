@@ -208,16 +208,16 @@ public class StructurePlacementScopeTest {
     @Test
     public void onlyWhatAShorePlacesReachesPastIt() {
         Engine engine = coast();
-        LayoutTerrain beforeRivers = new NaturalGround(engine, "cache");
-        LayoutTerrain withRivers = EngineLayoutTerrain.outlined(engine, "cache");
+        LayoutTerrain beforeRivers = new NaturalGround(engine, "cache", ground -> true);
+        LayoutTerrain withRivers = EngineLayoutTerrain.outlined(engine, "cache", ground -> true);
 
         for (int x : new int[]{LAND, BEACH, SEA}) {
             assertTrue(beforeRivers.suitsEdge(x, 0));
             assertTrue(withRivers.suitsEdge(x, 0));
             assertEquals(x == BEACH, withRivers.suits(x, 0));
-            assertEquals(x == SEA, EngineLayoutTerrain.outlined(engine, "sea-fortress").suitsEdge(x, 0));
-            assertFalse(EngineLayoutTerrain.outlined(engine, "hamlet/savanna").suitsEdge(x, 0));
-            assertTrue(EngineLayoutTerrain.outlined(engine, "hamlet/desert").suitsEdge(x, 0));
+            assertEquals(x == SEA, EngineLayoutTerrain.outlined(engine, "sea-fortress", ground -> true).suitsEdge(x, 0));
+            assertFalse(EngineLayoutTerrain.outlined(engine, "hamlet/savanna", ground -> true).suitsEdge(x, 0));
+            assertTrue(EngineLayoutTerrain.outlined(engine, "hamlet/desert", ground -> true).suitsEdge(x, 0));
         }
     }
 

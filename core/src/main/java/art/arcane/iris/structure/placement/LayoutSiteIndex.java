@@ -53,6 +53,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.atomic.LongAdder;
 import java.util.function.IntConsumer;
+import java.util.function.IntPredicate;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
@@ -165,7 +166,7 @@ final class LayoutSiteIndex {
         return natural.get(SiteKey.of(placement, chunkX, chunkZ), true, () -> {
             IrisStructureLocator.Start start = IrisStructureLocator.naturalStart(engine, placement, chunkX, chunkZ);
             return start == null || !IrisStructureLocator.isNaturallySubmerged(engine, placement, start)
-                    && plan(placement, chunkX, chunkZ, start, new NaturalGround(engine, start.key()), new PieceSizes(pieces)) != null;
+                    && plan(placement, chunkX, chunkZ, start, new NaturalGround(engine, start.key(), heights(placement)), new PieceSizes(pieces)) != null;
         });
     }
 
@@ -187,7 +188,7 @@ final class LayoutSiteIndex {
                         return true;
                     }
                     IrisStructureLocator.Start start = IrisStructureLocator.start(engine, placement, chunkX, chunkZ);
-                    if (start != null && plan(placement, chunkX, chunkZ, start, EngineLayoutTerrain.outlined(engine, start.key()), new PieceSizes(pieces)) != null) {
+                    if (start != null && plan(placement, chunkX, chunkZ, start, EngineLayoutTerrain.outlined(engine, start.key(), heights(placement)), new PieceSizes(pieces)) != null) {
                         return true;
                     }
                 }
@@ -311,7 +312,7 @@ final class LayoutSiteIndex {
             String key = chosen(placement, spot[0], spot[1]);
             IrisStructure structure = engine.getData().load(IrisStructure.class, key, false);
             int step = structure == null ? 1 : Math.max(1, radius(structure) * CHUNK / 4);
-            found.add(new Spot(spot, StructurePlacementGrid.turn(placement, spot[0], spot[1], seed), roughness(new NaturalGround(engine, key), spot, step, isWet)));
+            found.add(new Spot(spot, StructurePlacementGrid.turn(placement, spot[0], spot[1], seed), roughness(new NaturalGround(engine, key, heights(placement)), spot, step, isWet)));
         }
         found.sort(Comparator.comparingInt(Spot::turn).thenComparingInt(Spot::roughness));
         List<int[]> ordered = new ArrayList<>(spots.size());
@@ -320,7 +321,12 @@ final class LayoutSiteIndex {
         return List.copyOf(ordered);
     }
 
-    /** How far the ground of a few columns around a spot goes up and down, in blocks. Water and land of another kind count as steep. */
+    /** Which heights the ground may have where the placement stands on the surface, wherever its site moves from the start. */
+    private static IntPredicate heights(IrisStructurePlacement placement) {
+        return ground -> placement.isUnderground() || ground >= placement.getMinHeight() && ground <= placement.getMaxHeight();
+    }
+
+    /** How far the ground of a few columns around a spot goes up and down, in blocks. Water, land of another kind and heights the placement keeps out of count as steep. */
     private static int roughness(NaturalGround ground, int[] spot, int step, boolean isWet) {
         int least = Integer.MAX_VALUE;
         int most = Integer.MIN_VALUE;
@@ -331,7 +337,7 @@ final class LayoutSiteIndex {
             int height = ground.ground(x, z);
             least = Math.min(least, height);
             most = Math.max(most, height);
-            unfit += !isWet && ground.isWater(x, z) || !ground.suits(x, z) ? 1 : 0;
+            unfit += !isWet && ground.isWater(x, z) || !ground.suits(x, z) || !ground.allows(height) ? 1 : 0;
         }
         return most - least + UNFIT * unfit;
     }
@@ -382,7 +388,7 @@ final class LayoutSiteIndex {
         boolean mayWait = engine.getComplex() == null || !engine.getComplex().isPlatformMainThread();
         return planned.get(SiteKey.of(placement, chunkX, chunkZ), mayWait, () -> {
             long revision = ProvisionalSampling.revision();
-            EngineLayoutTerrain terrain = new EngineLayoutTerrain(engine, caves.forPlan(), start.key());
+            EngineLayoutTerrain terrain = new EngineLayoutTerrain(engine, caves.forPlan(), start.key(), heights(placement));
             LayoutSite site = plan(placement, chunkX, chunkZ, start, terrain, pieces);
             boolean fits = site != null && IrisStructureLocator.allowsFootprint(engine, site.plan().bounds());
             // A drawing asks the land again when it is baked, so it keeps it.

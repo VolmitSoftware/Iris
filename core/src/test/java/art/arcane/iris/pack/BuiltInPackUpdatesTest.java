@@ -34,21 +34,25 @@ public class BuiltInPackUpdatesTest {
         HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/", exchange -> {
             requests.incrementAndGet();
-            boolean overworld = exchange.getRequestURI().getPath().equals("/overworld");
-            byte[] body = (overworld ? release("v4010", "overworld.zip", false) : "rate limited")
-                    .getBytes(StandardCharsets.UTF_8);
-            exchange.sendResponseHeaders(overworld ? 200 : 429, body.length);
+            String release = switch (exchange.getRequestURI().getPath()) {
+                case "/overworld" -> release("v4010", "overworld.zip", false);
+                case "/end" -> release("v7", "end.zip", false);
+                default -> null;
+            };
+            byte[] body = (release == null ? "rate limited" : release).getBytes(StandardCharsets.UTF_8);
+            exchange.sendResponseHeaders(release == null ? 429 : 200, body.length);
             exchange.getResponseBody().write(body);
             exchange.close();
         });
         server.start();
         try (HttpClient client = HttpClient.newHttpClient()) {
             Map<String, BuiltInPackUpdates.Update> updates = BuiltInPackUpdates.check(
-                    List.of("overworld", "underworld", "custom", "overworld"), client,
+                    List.of("overworld", "underworld", "end", "custom", "overworld"), client,
                     pack -> URI.create("http://127.0.0.1:" + server.getAddress().getPort() + "/" + pack))
                     .get(10, TimeUnit.SECONDS);
-            assertEquals(2, requests.get());
+            assertEquals(3, requests.get());
             assertEquals("4010", updates.get("overworld").version());
+            assertEquals("7", updates.get("end").version());
             assertEquals(BuiltInPackUpdates.Update.unavailable(), updates.get("underworld"));
             assertFalse(updates.containsKey("custom"));
         } finally {

@@ -48,8 +48,7 @@ public final class GenerationWritePolicy {
 
     /** What Minecraft's structures leave alone, their pieces as well as the ground they fill in around themselves. */
     public static NativeBlockPositionPredicate structurePositions(Engine engine) {
-        NativeBlockPositionPredicate fixed = protectedPositions(engine,
-                engine.getDimension().getStaticObjectLayer(engine.getData()).forTransition(engine));
+        NativeBlockPositionPredicate fixed = protectedPositions(engine, engine.getStaticObjects());
         Map<Long, NativeBlockPositionPredicate> sites = new ConcurrentHashMap<>();
         NativeBlockPositionPredicate built = (x, y, z) -> fixed.test(x, y, z)
                 || sites.computeIfAbsent(chunkKey(x, z), ignored -> siteBlocks(engine, x >> 4, z >> 4)).test(x, y, z);

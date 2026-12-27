@@ -132,10 +132,10 @@ public final class IrisObjectIO {
     }
 
     /**
-     * The positions an object has something in, air left out, as {@link #read} would leave them. Resolves no block
-     * state, so it runs without a bound platform.
+     * Which of the asked positions an object has something in, air left out, as {@link #read} would leave them. Resolves
+     * no block state, so it runs without a bound platform.
      */
-    public static Set<IrisBlockVector> readFilled(File file) throws IOException {
+    public static Set<IrisBlockVector> readFilled(File file, Set<IrisBlockVector> asked) throws IOException {
         try (DataInputStream input = new DataInputStream(new BufferedInputStream(new FileInputStream(file)))) {
             readDimensions(input);
             if (!V2_HEADER.equals(input.readUTF())) {
@@ -155,7 +155,7 @@ public final class IrisObjectIO {
                 if (paletteIndex < 0 || paletteIndex >= solid.length) {
                     throw new IOException("Invalid object palette index " + paletteIndex);
                 }
-                if (solid[paletteIndex]) {
+                if (solid[paletteIndex] && asked.contains(position)) {
                     filled.add(position);
                 }
             }

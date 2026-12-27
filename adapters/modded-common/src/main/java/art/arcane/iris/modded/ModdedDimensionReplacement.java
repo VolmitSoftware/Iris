@@ -18,6 +18,7 @@
 
 package art.arcane.iris.modded;
 
+import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeModdedServer;
 import art.arcane.volmlib.util.json.JSONObject;
 
 import java.nio.file.Path;
@@ -120,13 +121,7 @@ public record ModdedDimensionReplacement(String levelKey, String pack, String pa
     }
 
     public static Path storageFolder(Path worldRoot, String levelKey) {
-        String level = requireLevelKey(levelKey);
-        int colon = level.indexOf(':');
-        Path folder = worldRoot.resolve("dimensions").resolve(level.substring(0, colon));
-        for (String segment : level.substring(colon + 1).split("/")) {
-            folder = folder.resolve(segment);
-        }
-        return folder;
+        return NativeModdedServer.dimensionFolder(worldRoot, requireLevelKey(levelKey));
     }
 
     public static String requireLevelKey(String levelKey) {

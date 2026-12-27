@@ -85,6 +85,11 @@ public class IrisLootTable extends IrisRegistrant {
         return LootDraw.draw(this, lootSeed, x, y, z, (entry, index, rng) -> entry.get(debug, this, rng));
     }
 
+    /** The key Minecraft knows the table by in worlds of a dimension. */
+    public String minecraftKey(String dimension) {
+        return MinecraftLootTable.id(dimension, getLoadKey());
+    }
+
     /**
      * Cascade: the gate walker drops loot entries whose item is missing on this server. A table with nothing left to
      * roll leaves every reference pool that could pick it.

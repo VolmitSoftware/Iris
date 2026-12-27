@@ -312,6 +312,12 @@
         "replacement": ".getCompound("
       }
     ],
+    "art/arcane/iris/modded/ModdedKeptLootTest.java": [
+      {
+        "pattern": "getCurrentVersion\\(\\)\\.name\\(\\)",
+        "replacement": "getCurrentVersion().getName()"
+      }
+    ],
     "art/arcane/iris/modded/ModdedInitialEntitySpawnTest.java": [
       {
         "pattern": "\\.getForceLoadedChunks\\(\\)",

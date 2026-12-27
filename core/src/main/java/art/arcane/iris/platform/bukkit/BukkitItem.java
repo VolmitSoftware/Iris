@@ -20,7 +20,9 @@ package art.arcane.iris.platform.bukkit;
 
 import art.arcane.volmlib.nativelib.item.NativeItem;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 
+import java.util.Locale;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -43,6 +45,13 @@ public final class BukkitItem implements NativeItem {
     public static BukkitItem of(Material material) {
         String key = material.getKey().toString();
         return CACHE.computeIfAbsent(key, (String k) -> new BukkitItem(material, k));
+    }
+
+    /** Whether Minecraft itself has the item. Paper has no item registry yet when it asks for datapacks. */
+    public static boolean isInGame(String key) {
+        NamespacedKey item = NamespacedKey.fromString(key);
+        return item != null && NamespacedKey.MINECRAFT.equals(item.getNamespace())
+                && Material.getMaterial(item.getKey().toUpperCase(Locale.ROOT)) != null;
     }
 
     @Override

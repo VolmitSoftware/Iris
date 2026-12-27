@@ -70,7 +70,8 @@ public class IrisDatapackCompilerTest {
                 new KList<File>().qadd(datapackRoot.toFile()),
                 List.of(),
                 new DataFixerV1217(),
-                false
+                false,
+                item -> true
         );
 
         assertEquals(3, result.packCount());
@@ -90,6 +91,30 @@ public class IrisDatapackCompilerTest {
     }
 
     @Test
+    public void lootTablesOfAWorldsPackWinOverTheInstalledOnes() throws Exception {
+        Path dataDirectory = temporaryFolder.newFolder("data").toPath();
+        Path serverRoot = temporaryFolder.newFolder("server").toPath();
+        createPack(dataDirectory.resolve("packs/alpha"), "alpha", "alpha_custom");
+        createLoot(dataDirectory.resolve("packs/alpha"), "homes/kitchen", "minecraft:bread");
+        createLoot(dataDirectory.resolve("packs/alpha"), "homes/attic", "minecraft:book");
+        createLoot(dataDirectory.resolve("packs/alpha"), "guild", "nexo:ruby");
+        Path worldPack = temporaryFolder.newFolder("world-pack").toPath();
+        createPack(worldPack, "alpha", "world_custom");
+        createLoot(worldPack, "homes/kitchen", "minecraft:cookie");
+        WorldHistories.publish(serverRoot.resolve("dimensions/example/world"), worldPack, "alpha");
+        Path datapackRoot = temporaryFolder.newFolder("datapack").toPath();
+
+        IrisDatapackCompiler.compile(IrisDatapackCompiler.collectPackRoots(dataDirectory, serverRoot),
+                new KList<File>().qadd(datapackRoot.toFile()), List.of(), new DataFixerV1217(), false,
+                item -> item.startsWith("minecraft:"));
+
+        Path tables = datapackRoot.resolve("data/iris/loot_table/alpha");
+        assertTrue(Files.readString(tables.resolve("homes/kitchen.json")).contains("minecraft:cookie"));
+        assertTrue(Files.readString(tables.resolve("homes/attic.json")).contains("minecraft:book"));
+        assertFalse(Files.exists(tables.resolve("guild.json")));
+    }
+
+    @Test
     public void compilesExternalPackFixtureWhenConfigured() throws Exception {
         String configuredPack = System.getenv("IRIS_TEST_PACK");
         Assume.assumeTrue(configuredPack != null && !configuredPack.isBlank());
@@ -102,7 +127,8 @@ public class IrisDatapackCompilerTest {
                 new KList<File>().qadd(datapackRoot.toFile()),
                 List.of(),
                 new DataFixerV1217(),
-                false
+                false,
+                item -> true
         );
 
         assertTrue(result.packCount() > 0);
@@ -122,7 +148,8 @@ public class IrisDatapackCompilerTest {
                 new KList<File>().qadd(datapackRoot.toFile()),
                 List.of(),
                 new DataFixerV1217(),
-                false
+                false,
+                item -> true
         );
 
         assertEquals(1, regularFileCount(
@@ -159,7 +186,8 @@ public class IrisDatapackCompilerTest {
                 new KList<File>().qadd(datapackRoot.toFile()),
                 List.of(),
                 new DataFixerV1217(),
-                false
+                false,
+                item -> true
         );
 
         JSONObject pack = new JSONObject(Files.readString(datapackRoot.resolve("pack.mcmeta"), StandardCharsets.UTF_8))
@@ -196,7 +224,8 @@ public class IrisDatapackCompilerTest {
                 new KList<File>().qadd(datapackRoot.toFile()),
                 List.of(),
                 new DataFixerV1217(),
-                false
+                false,
+                item -> true
         );
 
         assertEquals(0, result.packCount());
@@ -217,7 +246,8 @@ public class IrisDatapackCompilerTest {
                 new KList<File>().qadd(datapackRoot.toFile()),
                 List.of(binding("moon", "moon_pack")),
                 new DataFixerV1217(),
-                false
+                false,
+                item -> true
         );
 
         Path levelStemPath = datapackRoot.resolve("data/iris/dimension/moon.json");
@@ -379,7 +409,8 @@ public class IrisDatapackCompilerTest {
                         new KList<File>().qadd(datapackRoot.toFile()),
                         List.of(binding("moon", "missing")),
                         new DataFixerV1217(),
-                        false
+                        false,
+                        item -> true
                 )
         );
 
@@ -399,7 +430,8 @@ public class IrisDatapackCompilerTest {
                 new KList<File>().qadd(datapackRoot.toFile()),
                 List.of(binding("moon", "working")),
                 new DataFixerV1217(),
-                false
+                false,
+                item -> true
         );
 
         assertEquals(1, result.packCount());
@@ -418,7 +450,8 @@ public class IrisDatapackCompilerTest {
                 new KList<File>().qadd(datapackRoot.toFile()),
                 List.of(),
                 new DataFixerV1217(),
-                false
+                false,
+                item -> true
         );
 
         assertEquals(0, result.dimensionCount());
@@ -457,7 +490,8 @@ public class IrisDatapackCompilerTest {
                         new KList<File>().qadd(datapackRoot.toFile()),
                         List.of(binding("moon", "broken")),
                         new DataFixerV1217(),
-                        false
+                        false,
+                        item -> true
                 )
         );
 
@@ -481,7 +515,8 @@ public class IrisDatapackCompilerTest {
                         new KList<File>().qadd(datapackRoot.toFile()),
                         List.of(),
                         new DataFixerV1217(),
-                        false
+                        false,
+                        item -> true
                 )
         );
 
@@ -504,7 +539,8 @@ public class IrisDatapackCompilerTest {
                 new KList<File>().qadd(datapackRoot.toFile()),
                 List.of(binding("moon", "shared")),
                 new DataFixerV1217(),
-                false
+                false,
+                item -> true
         );
 
         assertEquals(1, result.dimensionCount());
@@ -543,7 +579,8 @@ public class IrisDatapackCompilerTest {
                         new KList<File>().qadd(datapackRoot.toFile()),
                         List.of(binding("moon", "shared")),
                         new DataFixerV1217(),
-                        false
+                        false,
+                        item -> true
                 )
         );
 
@@ -563,7 +600,8 @@ public class IrisDatapackCompilerTest {
                 new KList<File>().qadd(datapackRoot.toFile()),
                 List.of(binding("moon", "shared")),
                 new DataFixerV1217(),
-                false
+                false,
+                item -> true
         );
 
         assertTrue(Files.isRegularFile(datapackRoot.resolve("data/iris/dimension/moon.json")));
@@ -583,7 +621,8 @@ public class IrisDatapackCompilerTest {
                 new KList<File>().qadd(datapackRoot.toFile()),
                 List.of(),
                 new DataFixerV1217(),
-                false
+                false,
+                item -> true
         );
 
         assertEquals(2, regularFileCount(datapackRoot.resolve("data/iris/worldgen/biome/biomes")));
@@ -614,7 +653,7 @@ public class IrisDatapackCompilerTest {
         try {
             Path retainedPack = WorldHistories.publish(world, pack, "overworld").activePackRoot();
             IrisDatapackCompiler.CompilationResult compiled = IrisDatapackCompiler.compile(List.of(retainedPack.toFile()),
-                    new KList<File>().qadd(output.toFile()), List.of(), new DataFixerV1217(), false);
+                    new KList<File>().qadd(output.toFile()), List.of(), new DataFixerV1217(), false, item -> true);
             assertFalse(IrisPlatforms.isBound());
             int expectedDimensions = multipleDimensions ? 2 : 1;
             assertEquals(expectedDimensions, compiled.dimensionCount());
@@ -660,7 +699,7 @@ public class IrisDatapackCompilerTest {
                 """, StandardCharsets.UTF_8);
         IrisDatapackCompiler.CompilationResult compiled = IrisDatapackCompiler.compile(
                 List.of(pack.toFile()), new KList<File>().qadd(output.toFile()),
-                List.of(), new DataFixerV1217(), false);
+                List.of(), new DataFixerV1217(), false, item -> true);
         assertEquals(2, compiled.biomeCount());
         assertEquals(2, regularFileCount(output.resolve("data/iris/worldgen/biome/biomes")));
         assertFalse(Files.exists(output.resolve("data/overworld")));
@@ -696,13 +735,19 @@ public class IrisDatapackCompilerTest {
                 List.of(second.toFile(), first.toFile()), new DataFixerV1217());
         assertEquals(requirements, reversed);
         IrisDatapackCompiler.compile(List.of(first.toFile(), second.toFile()),
-                new KList<File>().qadd(output.toFile()), List.of(), new DataFixerV1217(), false);
+                new KList<File>().qadd(output.toFile()), List.of(), new DataFixerV1217(), false, item -> true);
         assertEquals(1, regularFileCount(output.resolve("data/iris/worldgen/biome/biomes")));
         assertTrue(Files.isRegularFile(output.resolve("data/example/tags/worldgen/biome/second.json")));
     }
 
     private static void createPack(Path root, String dimensionKey, String biomeId) throws Exception {
         createPack(root, dimensionKey, biomeId, "NORMAL");
+    }
+
+    private static void createLoot(Path root, String key, String item) throws IOException {
+        Path table = root.resolve("loot").resolve(key + ".json");
+        Files.createDirectories(table.getParent());
+        Files.writeString(table, "{\"name\": \"Test Loot\", \"loot\": [{\"type\": \"" + item + "\"}]}", StandardCharsets.UTF_8);
     }
 
     private static long regularFileCount(Path root) throws IOException {

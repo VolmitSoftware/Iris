@@ -334,6 +334,7 @@ public class IrisSettings {
         public String defaultWorldType = "overworld";
         public boolean preventLeafDecay = true;
         public int generationTransitionWidthBlocks = 256;
+        public boolean keepLootTables = false;
 
         public int getGenerationTransitionWidthBlocks() {
             return Math.max(16, Math.min(generationTransitionWidthBlocks, 8_192));

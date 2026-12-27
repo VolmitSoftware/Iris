@@ -25,16 +25,16 @@ public class LootCompilerTest {
 
         JsonObject pool = json.getAsJsonArray("pools").get(0).getAsJsonObject();
         JsonArray entries = pool.getAsJsonArray("entries");
-        assertEquals(3, entries.size());
+        assertEquals(4, entries.size());
         assertEquals("minecraft:diamond", entries.get(0).getAsJsonObject().get("name").getAsString());
-        assertEquals(4, entries.get(0).getAsJsonObject().get("weight").getAsInt());
-        assertEquals(2, entries.get(1).getAsJsonObject().get("weight").getAsInt());
-        assertEquals(1, entries.get(2).getAsJsonObject().get("weight").getAsInt());
+        int least = entries.get(2).getAsJsonObject().get("weight").getAsInt();
+        assertEquals(4 * least, entries.get(0).getAsJsonObject().get("weight").getAsInt());
+        assertEquals(2 * least, entries.get(1).getAsJsonObject().get("weight").getAsInt());
+        assertEquals("minecraft:empty", entries.get(3).getAsJsonObject().get("type").getAsString());
         assertEquals("minecraft:set_count", entries.get(1).getAsJsonObject().getAsJsonArray("modifier").get(0).getAsJsonObject().get("type").getAsString());
         JsonObject rolls = pool.getAsJsonObject("rolls");
         assertEquals(2, rolls.get("min").getAsInt());
         assertEquals(5, rolls.get("max").getAsInt());
-        assertEquals(1.0 / 3, pool.getAsJsonObject("condition").get("chance").getAsDouble(), 1e-6);
         assertEquals("minecraft:chest", json.get("type").getAsString());
         assertTrue(diagnostics.stream().anyMatch(diagnostic -> diagnostic.limit() == ExportLimit.CUSTOM_ITEM));
         assertTrue(diagnostics.stream().anyMatch(diagnostic -> diagnostic.limit() == ExportLimit.LOOT_RARITY));

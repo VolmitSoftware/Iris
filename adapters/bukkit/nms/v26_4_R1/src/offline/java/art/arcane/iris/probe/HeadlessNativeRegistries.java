@@ -10,6 +10,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.RegistryDataLoader;
 import net.minecraft.server.packs.PackLocationInfo;
 import net.minecraft.server.packs.PackResources;
@@ -69,7 +70,8 @@ final class HeadlessNativeRegistries implements AutoCloseable {
         Path directory = Files.createTempDirectory("iris-native-pack-");
         try {
             IrisDatapackCompiler.compile(List.of(pack), new KList<>(directory.toFile()), List.of(),
-                    new DataFixerV264(), false);
+                    new DataFixerV264(), false,
+                    item -> BuiltInRegistries.ITEM.containsKey(Identifier.parse(item)));
             return load(directory);
         } catch (IOException | RuntimeException failure) {
             delete(directory);

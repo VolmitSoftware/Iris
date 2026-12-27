@@ -826,6 +826,7 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
                 .setPrettyPrinting();
         KMap<Class<? extends IrisRegistrant>, ResourceLoader<? extends IrisRegistrant>> replacement = new KMap<>();
         dataFolder.mkdirs();
+        lootLoader = registerLoader(IrisLootTable.class, replacement);
         biomeLoader = registerLoader(IrisBiome.class, replacement);
         regionLoader = registerLoader(IrisRegion.class, replacement);
         dimensionLoader = registerLoader(IrisDimension.class, replacement);
@@ -837,7 +838,7 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
         builder.registerTypeAdapterFactory(KeyedType::createTypeAdapter);
         gson = builder.create();
         loaders = replacement;
-        if (biomeLoader == null || regionLoader == null || dimensionLoader == null
+        if (lootLoader == null || biomeLoader == null || regionLoader == null || dimensionLoader == null
                 || generatorLoader == null || expressionLoader == null
                 || imageLoader == null || imageMapLoader == null || caveLoader == null) {
             throw new IllegalStateException("Unable to initialize Iris datapack compiler loaders for " + dataFolder);

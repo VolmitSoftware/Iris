@@ -56,16 +56,17 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.concurrent.atomic.AtomicIntegerArray;
+import java.util.function.Predicate;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 public final class IrisDatapackCompiler {
-    private static final int INPUT_FINGERPRINT_SCHEMA = 4;
+    private static final int INPUT_FINGERPRINT_SCHEMA = 5;
     private static final int INPUT_BUFFER_BYTES = 64 * 1024;
     private static final int WORLD_PACK_SCAN_DEPTH = 8;
     private static final String DIMENSION_TYPE_FOLDER = "data/iris/dimension_type";
     private static final Pattern REGISTRY_KEY_PATTERN = Pattern.compile("[a-z0-9_.-]+:[a-z0-9/._-]+");
-    private static final List<String> INPUT_DIRECTORIES = List.of("dimensions", "biomes", "snippet");
+    private static final List<String> INPUT_DIRECTORIES = List.of("dimensions", "biomes", "loot", "snippet");
     private static final String FLAT_VOID_LEVEL_STEM = """
             {
               "type": "%s",
@@ -406,12 +407,14 @@ public final class IrisDatapackCompiler {
                 Integer.toString(DataVersion.getLatest().getPackFormat()));
     }
 
+    /** @param items whether the game has an item */
     public static CompilationResult compile(
             List<File> packRoots,
             KList<File> datapackRoots,
             List<IrisGeneratorBinding> bindings,
             IDataFixer fixer,
-            boolean adjustVanillaHeight
+            boolean adjustVanillaHeight,
+            Predicate<String> items
     ) throws IOException {
         Objects.requireNonNull(packRoots, "packRoots");
         Objects.requireNonNull(datapackRoots, "datapackRoots");
@@ -466,6 +469,7 @@ public final class IrisDatapackCompiler {
                             definitions
                     );
                     dimension.installDimensionType(fixer, datapackRoots, definitions);
+                    LootTableInstaller.install(dimension, data, datapackRoots, fixer, items);
                     installedDimensions++;
                     dimensionCount++;
                 }

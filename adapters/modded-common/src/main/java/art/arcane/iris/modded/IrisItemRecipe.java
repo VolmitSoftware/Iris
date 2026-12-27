@@ -4,8 +4,8 @@ import art.arcane.iris.world.loot.LootDraw;
 import art.arcane.iris.world.entity.IrisAttributeModifier;
 import art.arcane.iris.world.entity.IrisEnchantment;
 import art.arcane.iris.world.loot.IrisLoot;
+import art.arcane.iris.world.loot.MinecraftLootTable;
 import art.arcane.volmlib.nativelib.item.NativeItemRecipe;
-import art.arcane.volmlib.util.format.Form;
 import art.arcane.volmlib.util.math.RNG;
 
 import java.util.ArrayList;
@@ -13,8 +13,6 @@ import java.util.List;
 import java.util.Map;
 
 record IrisItemRecipe(IrisLoot loot, RNG random) implements NativeItemRecipe {
-    private static final String COLOR_CODES = "0123456789AaBbCcDdEeFfKkLlMmNnOoRrXx";
-
     @Override
     public String typeKey() { return loot.getTypeKey(); }
     @Override
@@ -34,7 +32,7 @@ record IrisItemRecipe(IrisLoot loot, RNG random) implements NativeItemRecipe {
     @Override
     public String dyeColor() { return loot.getDyeColorKey(); }
     @Override
-    public String displayName() { return loot.getDisplayName() == null ? null : colorize(loot.getDisplayName()); }
+    public String displayName() { return loot.getDisplayName() == null ? null : MinecraftLootTable.colored(loot.getDisplayName()); }
     @Override
     public Map<String, Object> customNbt() { return loot.getCustomNbt(); }
 
@@ -63,34 +61,7 @@ record IrisItemRecipe(IrisLoot loot, RNG random) implements NativeItemRecipe {
     }
 
     @Override
-    public List<String> lore() {
-        if (loot.getLore().isEmpty()) {
-            return List.of();
-        }
-        List<String> lines = new ArrayList<>();
-        for (String line : loot.getLore()) {
-            String colored = colorize(line);
-            if (colored.length() > 24) {
-                for (String wrapped : Form.wrapWords(colored, 24).split("\\Q\n\\E")) {
-                    lines.add(wrapped.trim());
-                }
-            } else {
-                lines.add(colored);
-            }
-        }
-        return lines;
-    }
-
-    private static String colorize(String text) {
-        char[] chars = text.toCharArray();
-        for (int i = 0; i < chars.length - 1; i++) {
-            if (chars[i] == '&' && COLOR_CODES.indexOf(chars[i + 1]) > -1) {
-                chars[i] = '§';
-                chars[i + 1] = Character.toLowerCase(chars[i + 1]);
-            }
-        }
-        return new String(chars);
-    }
+    public List<String> lore() { return MinecraftLootTable.lore(loot.getLore()); }
 
     private record EnchantmentRecipe(IrisEnchantment enchantment, RNG random) implements Enchantment {
         @Override

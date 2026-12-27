@@ -22,6 +22,7 @@ import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeDatapackSource;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeWorldPaths;
 
 import art.arcane.iris.pack.datapack.IrisDatapackCompiler;
+import art.arcane.iris.pack.datapack.LootTableInstaller;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.localization.RuntimeUiMessages;
@@ -58,6 +59,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Stream;
@@ -472,6 +474,8 @@ public final class ModdedForcedDatapack {
                 Files.copy(source, destination);
             } else if (Files.isRegularFile(destination) && ModdedDatapackTagMerge.isTag(relative)) {
                 ModdedDatapackTagMerge.merge(source, destination);
+            } else if (Files.isRegularFile(destination) && LootTableInstaller.isLootTable(relative)) {
+                Files.copy(source, destination, StandardCopyOption.REPLACE_EXISTING);
             } else if (!Files.isRegularFile(destination) || Files.mismatch(source, destination) != -1L) {
                 throw new IOException("Conflicting Iris datapack output at " + destination + ".");
             }
@@ -505,6 +509,7 @@ public final class ModdedForcedDatapack {
             if (dimensionKeys == null || dimensionKeys.length == 0) {
                 return false;
             }
+            Set<String> gameItems = Set.copyOf(IrisPlatforms.get().registries().itemKeys());
             int installedDimensions = 0;
             List<String> sortedDimensionKeys = Stream.of(dimensionKeys).sorted().toList();
             for (String dimensionKey : sortedDimensionKeys) {
@@ -523,6 +528,7 @@ public final class ModdedForcedDatapack {
                         biomesForNamespace(seenBiomes, "iris"),
                         context.definitions()
                 );
+                LootTableInstaller.install(dimension, data, folders, fixer, gameItems::contains);
                 String typeRef = context.dimensionTypeRef(dimensionKey);
                 if (dimension.hasBorrowedDimensionType()) {
                     typeRef = requireBorrowedType(context, dimension, typeRef);

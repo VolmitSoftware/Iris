@@ -170,8 +170,7 @@ final class ModdedObjectPlacer implements IObjectPlacer {
 
     @Override
     public void setLoot(int x, int y, int z, String objectKey, String table, IrisData data) {
-        ModdedLootApplier.fillPlaced(world, new NativeBlockPoint(x, y, z), level.block(x, y, z), table, data,
-                engine == null ? 0L : engine.getSeedManager().getLoot());
+        ModdedLootApplier.fillPlaced(world, new NativeBlockPoint(x, y, z), level.block(x, y, z), table, data, engine);
     }
 
     @Override

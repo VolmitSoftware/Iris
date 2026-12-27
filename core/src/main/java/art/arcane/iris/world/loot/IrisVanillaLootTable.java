@@ -80,6 +80,11 @@ public class IrisVanillaLootTable extends IrisLootTable {
         return new KList<>(table.populateLoot(rng, new LootContext.Builder(new Location(world, x, y, z)).build()));
     }
 
+    @Override
+    public String minecraftKey(String dimension) {
+        return lootTableKey;
+    }
+
     private LootTable resolveTable() {
         NamespacedKey key = resolvedKey.aquire(() -> NamespacedKey.fromString(lootTableKey));
         return key == null ? null : Bukkit.getLootTable(key);

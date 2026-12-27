@@ -3,11 +3,17 @@ package art.arcane.iris.pack.datapack;
 import art.arcane.iris.generation.biome.IrisBiomeCustom;
 import art.arcane.iris.generation.terrain.IrisDimensionTypeOptions;
 import art.arcane.volmlib.util.json.JSONObject;
+import com.google.gson.JsonObject;
 import org.jetbrains.annotations.Nullable;
 
 public interface IDataFixer {
     default JSONObject fixCustomBiome(IrisBiomeCustom biome, JSONObject json) {
         return json;
+    }
+
+    /** A loot table in the form of 26.3 as this version reads it. */
+    default JsonObject fixLootTable(JsonObject table) {
+        return OlderLootTables.renamed(table);
     }
 
     JSONObject resolve(Dimension dimension, @Nullable IrisDimensionTypeOptions options);

@@ -19,6 +19,7 @@
 package art.arcane.iris.pack.datapack;
 
 import art.arcane.iris.configuration.IrisSettings;
+import art.arcane.iris.platform.bukkit.BukkitItem;
 import art.arcane.iris.world.IrisStartupValidation;
 import art.arcane.iris.world.IrisWorldStorage;
 import art.arcane.iris.world.IrisWorlds;
@@ -386,7 +387,8 @@ public class ServerConfigurator {
                     stagedRoots,
                     bindings,
                     fixer,
-                    IrisSettings.get().getGeneral().adjustVanillaHeight
+                    IrisSettings.get().getGeneral().adjustVanillaHeight,
+                    BukkitItem::isInGame
             );
             for (int i = 0; i < liveRoots.size(); i++) {
                 publications.add(AtomicDirectoryPublisher.publish(

@@ -14,35 +14,26 @@ import art.arcane.iris.pack.validation.ContentGate;
 import art.arcane.iris.structure.object.IObjectLoot;
 import art.arcane.iris.structure.object.IrisObjectPlacement;
 import art.arcane.iris.structure.object.ObjectFixture;
-import art.arcane.iris.world.entity.IrisEnchantment;
 import art.arcane.iris.world.loot.IrisLoot;
 import art.arcane.iris.world.loot.IrisLootMode;
 import art.arcane.iris.world.loot.IrisLootReference;
 import art.arcane.iris.world.loot.IrisLootTable;
+import art.arcane.iris.world.loot.MinecraftLootTable;
 import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonPrimitive;
 
-import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 
 public final class LootCompiler {
-    private static final long WEIGHT_CEILING = 1_000_000L;
     private static final String TABLE_FOLDER = "iris/";
     private static final String BINDING_FOLDER = "object_loot/";
     private static final Set<String> CONTAINERS = Set.of("minecraft:chest", "minecraft:trapped_chest", "minecraft:barrel",
             "minecraft:dispenser", "minecraft:dropper", "minecraft:hopper");
-    private static final Set<String> DAMAGEABLE_SUFFIXES = Set.of("_sword", "_pickaxe", "_axe", "_shovel", "_hoe", "_helmet",
-            "_chestplate", "_leggings", "_boots", "_spear", "bow", "trident", "shield", "fishing_rod", "shears",
-            "flint_and_steel", "elytra", "mace", "_on_a_stick", "brush");
 
     private final String namespace;
     private final IrisData data;
@@ -76,7 +67,7 @@ public final class LootCompiler {
         if (pools.isEmpty()) {
             return Optional.empty();
         }
-        JsonObject binding = chestTable(pools);
+        JsonObject binding = MinecraftLootTable.chest(pools);
         String id = namespace + ":" + BINDING_FOLDER + ContentIds.hash(binding);
         tables.put(id, binding);
         return Optional.of(id);
@@ -89,7 +80,7 @@ public final class LootCompiler {
         for (String key : keys) {
             String id;
             if (ObjectFixture.isGameTable(key)) {
-                id = normalizeId(key).orElse(null);
+                id = MinecraftLootTable.identifier(key).orElse(null);
             } else {
                 IrisLootTable table = data == null ? null : data.getLootLoader().load(key, false);
                 id = table == null ? null : reference(table, diagnostics);
@@ -111,7 +102,7 @@ public final class LootCompiler {
         JsonObject pool = new JsonObject();
         pool.add("entries", list(choices));
         pool.addProperty("rolls", 1);
-        JsonObject binding = chestTable(List.of(pool));
+        JsonObject binding = MinecraftLootTable.chest(List.of(pool));
         String id = namespace + ":" + BINDING_FOLDER + ContentIds.hash(binding);
         tables.put(id, binding);
         return Optional.of(id);
@@ -119,44 +110,15 @@ public final class LootCompiler {
 
     public JsonObject table(IrisLootTable table, List<ExportDiagnostic> diagnostics) {
         String resource = "loot/" + table.getLoadKey();
-        List<IrisLoot> drawn = table.getLoot().stream().filter(Objects::nonNull).toList();
-        BigInteger common = BigInteger.ONE;
-        for (IrisLoot loot : drawn) {
-            BigInteger rarity = BigInteger.valueOf(Math.max(1, loot.getRarity()));
-            common = common.multiply(rarity).divide(common.gcd(rarity));
-        }
-        boolean exact = common.compareTo(BigInteger.valueOf(WEIGHT_CEILING)) <= 0;
-        JsonArray entries = new JsonArray();
-        for (IrisLoot loot : drawn) {
-            Optional<String> item = item(loot.getTypeKey());
-            if (item.isEmpty()) {
+        for (IrisLoot loot : table.getLoot()) {
+            if (loot != null && MinecraftLootTable.identifier(loot.getTypeKey()).filter(LootCompiler::inGame).isEmpty()) {
                 diagnostics.add(new ExportDiagnostic(ExportLimit.CUSTOM_ITEM, resource,
                         "Loot item '" + loot.getTypeKey() + "' is not a Minecraft item and is not exported"));
-                continue;
             }
-            int rarity = Math.max(1, loot.getRarity());
-            long weight = exact ? common.longValue() / rarity : Math.max(1, Math.round(WEIGHT_CEILING / (double) rarity));
-            JsonObject entry = new JsonObject();
-            entry.addProperty("type", "minecraft:item");
-            entry.addProperty("name", item.get());
-            entry.addProperty("weight", weight);
-            List<JsonObject> functions = functions(loot, item.get());
-            if (!functions.isEmpty()) {
-                entry.add("modifier", list(functions));
-            }
-            entries.add(entry);
         }
-        JsonObject pool = new JsonObject();
-        if (table.getRarity() > 1) {
-            JsonObject chance = condition("minecraft:random_chance");
-            chance.addProperty("chance", 1.0f / table.getRarity());
-            pool.add("condition", chance);
-        }
-        pool.add("entries", entries);
-        pool.add("rolls", range(Math.min(table.getMinPicked(), table.getMaxPicked()), Math.max(table.getMinPicked(), table.getMaxPicked())));
         diagnostics.add(new ExportDiagnostic(ExportLimit.LOOT_RARITY, resource,
                 "Loot rarity exports as proportional entry weight"));
-        return chestTable(List.of(pool));
+        return MinecraftLootTable.write(table, LootCompiler::inGame);
     }
 
     JsonObject appendLoot(Map<VanillaBlockState, String> bindings, FeatureJson json) {
@@ -206,7 +168,7 @@ public final class LootCompiler {
             }
             String id;
             if (index < vanillaCount) {
-                id = normalizeId(loot.getName()).orElse(null);
+                id = MinecraftLootTable.identifier(loot.getName()).orElse(null);
             } else {
                 IrisLootTable table = data == null ? null : data.getLootLoader().load(loot.getName(), false);
                 id = table == null ? null : reference(table, diagnostics);
@@ -315,96 +277,11 @@ public final class LootCompiler {
         return false;
     }
 
-    private List<JsonObject> functions(IrisLoot loot, String item) {
-        List<JsonObject> functions = new ArrayList<>();
-        int minAmount = Math.min(loot.getMinAmount(), loot.getMaxAmount());
-        int maxAmount = Math.max(loot.getMinAmount(), loot.getMaxAmount());
-        if (minAmount != 1 || maxAmount != 1) {
-            JsonObject count = function("minecraft:set_count");
-            count.add("count", range(minAmount, maxAmount));
-            functions.add(count);
-        }
-        if (damageable(item) && (loot.getMinDurability() != 1 || loot.getMaxDurability() != 1)) {
-            JsonObject damage = function("minecraft:set_damage");
-            JsonObject provider = new JsonObject();
-            provider.addProperty("type", "minecraft:uniform");
-            provider.addProperty("max", (float) clampUnit(Math.max(loot.getMinDurability(), loot.getMaxDurability())));
-            provider.addProperty("min", (float) clampUnit(Math.min(loot.getMinDurability(), loot.getMaxDurability())));
-            damage.add("damage", provider);
-            functions.add(damage);
-        }
-        if (loot.getDisplayName() != null && !loot.getDisplayName().isBlank()) {
-            JsonObject name = function("minecraft:set_name");
-            name.addProperty("name", loot.getDisplayName());
-            name.addProperty("target", "item_name");
-            functions.add(name);
-        }
-        if (!loot.getLore().isEmpty()) {
-            JsonObject lore = function("minecraft:set_lore");
-            JsonArray lines = new JsonArray(loot.getLore().size());
-            for (String line : loot.getLore()) {
-                lines.add(line);
-            }
-            lore.add("lore", lines);
-            lore.addProperty("mode", "replace_all");
-            functions.add(lore);
-        }
-        for (IrisEnchantment enchantment : loot.getEnchantments()) {
-            Optional<String> id = enchantment == null ? Optional.empty() : normalizeId(enchantment.getEnchantment());
-            if (id.isEmpty()) {
-                continue;
-            }
-            JsonObject enchant = function("minecraft:set_enchantments");
-            JsonObject levels = new JsonObject();
-            levels.add(id.get(), range(Math.min(enchantment.getMinLevel(), enchantment.getMaxLevel()),
-                    Math.max(enchantment.getMinLevel(), enchantment.getMaxLevel())));
-            enchant.add("enchantments", levels);
-            enchant.addProperty("add", true);
-            if (enchantment.getChance() < 1) {
-                JsonObject chance = condition("minecraft:random_chance");
-                chance.addProperty("chance", (float) Math.max(0, enchantment.getChance()));
-                enchant.add("condition", chance);
-            }
-            functions.add(enchant);
-        }
-        return functions;
-    }
-
-    private JsonObject function(String type) {
-        JsonObject function = new JsonObject();
-        function.addProperty("type", type);
-        return function;
-    }
-
-    private JsonObject condition(String type) {
-        JsonObject condition = new JsonObject();
-        condition.addProperty("type", type);
-        return condition;
-    }
-
-    private static JsonObject chestTable(List<JsonObject> pools) {
-        JsonObject table = new JsonObject();
-        table.add("pools", list(pools));
-        table.addProperty("type", "minecraft:chest");
-        return table;
-    }
-
     private static JsonArray single(String id) {
         JsonObject entry = new JsonObject();
         entry.addProperty("type", "minecraft:loot_table");
         entry.addProperty("value", id);
         return list(List.of(entry));
-    }
-
-    private static JsonElement range(int min, int max) {
-        if (min == max) {
-            return new JsonPrimitive(min);
-        }
-        JsonObject range = new JsonObject();
-        range.addProperty("type", "minecraft:uniform");
-        range.addProperty("max", max);
-        range.addProperty("min", min);
-        return range;
     }
 
     private static JsonArray list(List<JsonObject> values) {
@@ -415,31 +292,8 @@ public final class LootCompiler {
         return array;
     }
 
-    private static Optional<String> item(String type) {
-        Optional<String> id = normalizeId(type);
-        return id.isPresent() && id.get().startsWith("minecraft:") ? id : Optional.empty();
-    }
-
-    private static Optional<String> normalizeId(String raw) {
-        if (raw == null || raw.isBlank()) {
-            return Optional.empty();
-        }
-        String lowered = raw.trim().toLowerCase(Locale.ROOT);
-        String id = lowered.indexOf(':') < 0 ? "minecraft:" + lowered : lowered;
-        return VanillaResourceIdentifier.validIdentifier(id) ? Optional.of(id) : Optional.empty();
-    }
-
-    private static boolean damageable(String item) {
-        for (String suffix : DAMAGEABLE_SUFFIXES) {
-            if (item.endsWith(suffix)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static double clampUnit(double value) {
-        return Math.max(0, Math.min(1, value));
+    private static boolean inGame(String item) {
+        return item.startsWith("minecraft:");
     }
 
     public record LootScope(IrisDimension dimension, IrisRegion region, IrisBiome biome) {

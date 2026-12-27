@@ -23,6 +23,7 @@ import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeContainerLoot;
 import art.arcane.volmlib.nativelib.terrain.NativeWorld;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockPoint;
 import art.arcane.iris.structure.placement.LootResolver;
+import art.arcane.iris.world.loot.KeptLoot;
 import art.arcane.iris.world.loot.LootDraw;
 import art.arcane.iris.structure.placement.PlacedObject;
 import art.arcane.iris.structure.object.IObjectLoot;
@@ -32,6 +33,7 @@ import art.arcane.iris.structure.object.IrisObjectPlacement;
 import art.arcane.iris.structure.object.IrisObjectVanillaLoot;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.spi.IrisLogging;
+import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.mantle.runtime.MantleChunk;
 import art.arcane.volmlib.util.math.RNG;
@@ -39,6 +41,7 @@ import art.arcane.volmlib.util.matter.Matter;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 public final class ModdedLootApplier {
     private static final String LOOT_TABLE_KEY_KIND = "missing-loot-table";
@@ -52,25 +55,45 @@ public final class ModdedLootApplier {
         if (!access.canonical()) {
             return;
         }
+        boolean nativeLoot = access.hasNativeTable();
+        if (nativeLoot && KeptLoot.enabled()) {
+            return;
+        }
         RNG rng = LootDraw.containerRng(engine.getSeedManager().getLoot(), pos.x(), pos.y(), pos.z());
-        List<LootSource> sources = resolveSources(engine, access, rng, pos, state, mc, access.hasNativeTable());
-        if (sources.isEmpty()) {
+        List<LootSource> sources = resolveSources(engine, access, rng, pos, state, mc, nativeLoot);
+        if (sources.isEmpty() || sources.size() == 1 && keep(engine, access, pos, sources.getFirst(), engine.getData())) {
             return;
         }
         fill(access, world, pos, sources, engine.getSeedManager().getLoot(), rng);
     }
 
     /** Fills a container placed by hand from one table, once for both halves of a double chest. */
-    public static void fillPlaced(NativeWorld world, NativeBlockPoint pos, NativeBlockState state, String table, IrisData data, long seed) {
+    public static void fillPlaced(NativeWorld world, NativeBlockPoint pos, NativeBlockState state, String table, IrisData data, Engine engine) {
         NativeContainerLoot access = new NativeContainerLoot(new NativeContainerLoot.Target(world, pos, state));
         if (!access.canonical()) {
             return;
         }
+        long seed = engine == null ? 0L : engine.getSeedManager().getLoot();
         RNG rng = LootDraw.containerRng(seed, pos.x(), pos.y(), pos.z());
         Candidate picked = pickPlacementTable(data, access, IrisObjectPlacement.filledFrom(table), rng);
-        if (picked != null) {
+        if (picked != null && !keep(engine, access, pos, picked.source(), data)) {
             fill(access, world, pos, List.of(picked.source()), seed, rng);
         }
+    }
+
+    /** Names the source on an empty container, which the game fills when it is opened; false when Iris has to. */
+    private static boolean keep(Engine engine, NativeContainerLoot access, NativeBlockPoint pos, LootSource source, IrisData data) {
+        if (!KeptLoot.enabled() || engine == null) {
+            return false;
+        }
+        String key = source.key(engine.getDimension().getLoadKey());
+        if (access.table(key) == null) {
+            if (source instanceof IrisLootSource irisSource) {
+                KeptLoot.warn(data, irisSource.table(), Set.copyOf(IrisPlatforms.get().registries().itemKeys())::contains);
+            }
+            return false;
+        }
+        return access.keep(key, KeptLoot.seed(engine.getSeedManager().getLoot(), pos.x(), pos.y(), pos.z()));
     }
 
     private static void fill(NativeContainerLoot access, NativeWorld world, NativeBlockPoint pos, List<LootSource> sources, long seed, RNG rng) {
@@ -99,6 +122,7 @@ public final class ModdedLootApplier {
         int ry = pos.y() - engine.getWorld().minHeight();
         List<LootSource> sources = new ArrayList<>();
         boolean objectLootDefined = nativeLootDefined;
+        LootSource own = null;
 
         PlacedObject po = engine.getObjectPlacement(rx, ry, rz, mc);
         if (po != null && po.getPlacement() != null && state.isStorageChest()) {
@@ -107,7 +131,8 @@ public final class ModdedLootApplier {
                     || po.getPlacement().getVanillaLoot().isNotEmpty();
             Candidate picked = pickPlacementTable(engine.getData(), access, po.getPlacement(), rng);
             if (picked != null) {
-                sources.add(picked.source());
+                own = picked.source();
+                sources.add(own);
                 if (po.getPlacement().isOverrideGlobalLoot()) {
                     return sources;
                 }
@@ -124,7 +149,7 @@ public final class ModdedLootApplier {
                 objectLootDefined,
                 IrisLootSource::new
         );
-        return sources;
+        return sources.size() > 1 && KeptLoot.enabled() ? List.of(KeptLoot.only(sources, own, rng)) : sources;
     }
 
     private static Candidate pickPlacementTable(IrisData data, NativeContainerLoot access, IrisObjectPlacement placement, RNG rng) {
@@ -155,7 +180,7 @@ public final class ModdedLootApplier {
                         "Couldn't find vanilla loot table " + loot.getName());
                 continue;
             }
-            bucket(data, loot, new Candidate(new NativeLootSource(table), loot.getWeight()), access, exact, basic, global);
+            bucket(data, loot, new Candidate(new NativeLootSource(table, loot.getName()), loot.getWeight()), access, exact, basic, global);
         }
 
         List<Candidate> pool = !exact.isEmpty() ? exact : !basic.isEmpty() ? basic : global;
@@ -177,12 +202,21 @@ public final class ModdedLootApplier {
     }
 
     private interface LootSource {
+        String key(String dimension);
     }
 
     private record IrisLootSource(IrisLootTable table) implements LootSource {
+        @Override
+        public String key(String dimension) {
+            return table.minecraftKey(dimension);
+        }
     }
 
-    private record NativeLootSource(NativeContainerLoot.Table table) implements LootSource {
+    private record NativeLootSource(NativeContainerLoot.Table table, String name) implements LootSource {
+        @Override
+        public String key(String dimension) {
+            return name;
+        }
     }
 
     private record Candidate(LootSource source, int weight) {

@@ -38,6 +38,7 @@ import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.structure.object.IrisObjectPlacement;
 import art.arcane.iris.structure.placement.LootResolver;
+import art.arcane.iris.world.loot.KeptLoot;
 import art.arcane.iris.world.loot.LootDraw;
 import art.arcane.iris.structure.placement.PlacedObject;
 import art.arcane.iris.generation.runtime.WrongEngineBroException;
@@ -48,6 +49,7 @@ import art.arcane.iris.generation.block.IrisCustomData;
 import art.arcane.iris.generation.block.TileData;
 import art.arcane.iris.platform.bukkit.BukkitBlockResolution;
 import art.arcane.iris.platform.bukkit.BukkitBlockState;
+import art.arcane.iris.platform.bukkit.BukkitItem;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.localization.C;
@@ -89,6 +91,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.loot.LootTable;
 import org.bukkit.loot.Lootable;
 
 import java.lang.reflect.Method;
@@ -385,12 +388,17 @@ public final class EngineBukkitOps {
                 }
                 int worldX = block.getX();
                 int worldZ = block.getZ();
+                boolean nativeLoot = hasNativeLootTable(block);
+                if (nativeLoot && KeptLoot.enabled()) {
+                    return;
+                }
                 RNG rx = LootDraw.containerRng(engine.getSeedManager().getLoot(), worldX, y, worldZ);
-                KList<IrisLootTable> tables = getLootTables(engine, rx, block, mc, hasNativeLootTable(block));
+                KList<IrisLootTable> tables = getLootTables(engine, rx, block, mc, nativeLoot);
 
                 try {
                     Bukkit.getPluginManager().callEvent(new IrisLootEvent(engine, block, tables));
                     if (tables.isEmpty()) return;
+                    if (tables.size() == 1 && keepLootTable(engine, block, tables.getFirst(), engine.getData())) return;
                     InventoryHolder m = (InventoryHolder) block.getState();
                     addItems(engine, m.getInventory(), tables, c.getWorld(), worldX, y, worldZ);
 
@@ -496,6 +504,7 @@ public final class EngineBukkitOps {
         int ry = b.getY() - engine.getWorld().minHeight();
         KList<IrisLootTable> tables = new KList<>();
         boolean objectLootDefined = nativeLootDefined;
+        IrisLootTable own = null;
 
         PlacedObject po = engine.getObjectPlacement(rx, ry, rz, mc);
         if (po != null && po.getPlacement() != null) {
@@ -506,6 +515,7 @@ public final class EngineBukkitOps {
                 IrisLootTable table = po.getPlacement().getTable(
                         BukkitBlockState.of(b.getBlockData()), engine.getData(), rng);
                 if (table != null) {
+                    own = table;
                     tables.add(table);
                     if (po.getPlacement().isOverrideGlobalLoot()) {
                         return new KList<>(table);
@@ -525,7 +535,24 @@ public final class EngineBukkitOps {
                 table -> table
         );
 
-        return tables;
+        return tables.size() > 1 && KeptLoot.enabled() ? new KList<>(KeptLoot.only(tables, own, rng)) : tables;
+    }
+
+    /** Names the table on an empty container, which the game fills when it is opened; false when Iris has to. */
+    private static boolean keepLootTable(Engine engine, Block block, IrisLootTable table, IrisData data) {
+        if (!KeptLoot.enabled() || engine == null || !(block.getState() instanceof Lootable lootable)
+                || !((InventoryHolder) lootable).getInventory().isEmpty()) {
+            return false;
+        }
+        NamespacedKey key = NamespacedKey.fromString(table.minecraftKey(engine.getDimension().getLoadKey()));
+        LootTable registered = key == null ? null : Bukkit.getLootTable(key);
+        if (registered == null) {
+            KeptLoot.warn(data, table, BukkitItem::isInGame);
+            return false;
+        }
+        lootable.setLootTable(registered);
+        lootable.setSeed(KeptLoot.seed(engine.getSeedManager().getLoot(), block.getX(), block.getY(), block.getZ()));
+        return ((BlockState) lootable).update(true, false);
     }
 
     public static void addItems(Engine engine, Inventory inv, KList<IrisLootTable> tables, World world, int x, int y, int z) {
@@ -554,7 +581,7 @@ public final class EngineBukkitOps {
         long seed = engine == null ? 0L : engine.getSeedManager().getLoot();
         RNG rng = LootDraw.containerRng(seed, block.getX(), block.getY(), block.getZ());
         IrisLootTable loot = IrisObjectPlacement.filledFrom(table).getTable(BukkitBlockState.of(block.getBlockData()), data, rng);
-        if (loot != null) {
+        if (loot != null && !keepLootTable(engine, block, loot, data)) {
             populateInventory(engine, container.getInventory(), loot.getLoot(false, seed,
                     block.getWorld(), block.getX(), block.getY(), block.getZ()), rng);
         }

@@ -58,7 +58,7 @@ public class ArchivedRegistryCompilerTest {
             assertFalse(Files.exists(history.paths().packRoot(oldEpoch)));
             List<File> packs = List.of(history.activePackRoot().toFile());
 
-            IrisDatapackCompiler.compile(packs, new KList<>(output.toFile()), List.of(), new DataFixerV1217(), false);
+            IrisDatapackCompiler.compile(packs, new KList<>(output.toFile()), List.of(), new DataFixerV1217(), false, item -> true);
 
             for (String biome : first.registry().biomeTags().keySet()) {
                 int separator = biome.indexOf(':');

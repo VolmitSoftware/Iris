@@ -1,6 +1,7 @@
 package art.arcane.iris.pack;
 
 import art.arcane.iris.pack.datapack.DataVersion;
+import art.arcane.iris.platform.bukkit.BukkitItem;
 import art.arcane.iris.pack.datapack.IDataFixer;
 import art.arcane.iris.pack.datapack.IrisDatapackCompiler;
 import art.arcane.iris.world.lifecycle.BukkitStartupPaths;
@@ -92,7 +93,7 @@ public final class BootstrapDatapackProvisioner {
                 compileContainer = datapacksRoot.resolve("." + WORLD_DATAPACK_DIRECTORY + "-stage-" + UUID.randomUUID());
                 Files.createDirectories(compileContainer);
                 KList<File> outputFolders = new KList<File>().qadd(compileContainer.toFile());
-                IrisDatapackCompiler.compile(packRoots, outputFolders, bindings, fixer, false);
+                IrisDatapackCompiler.compile(packRoots, outputFolders, bindings, fixer, false, BukkitItem::isInGame);
                 if (!isDatapackRoot(compileContainer, !packRoots.isEmpty())) {
                     throw new IOException("Canonical Iris datapack compiler produced incomplete output at " + compileContainer);
                 }

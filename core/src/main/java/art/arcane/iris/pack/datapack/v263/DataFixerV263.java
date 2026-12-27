@@ -4,6 +4,7 @@ import art.arcane.iris.generation.biome.IrisBiomeCustom;
 import art.arcane.iris.pack.datapack.v1217.DataFixerV1217;
 import art.arcane.volmlib.util.json.JSONArray;
 import art.arcane.volmlib.util.json.JSONObject;
+import com.google.gson.JsonObject;
 
 import java.util.Locale;
 
@@ -47,6 +48,11 @@ public class DataFixerV263 extends DataFixerV1217 {
         fixed.remove("spawners");
         fixed.remove("spawn_costs");
         return fixed;
+    }
+
+    @Override
+    public JsonObject fixLootTable(JsonObject table) {
+        return table;
     }
 
     /** 26.3 renamed the bed rule's explodes flag to destroy_on_use; the old key is ignored there. */

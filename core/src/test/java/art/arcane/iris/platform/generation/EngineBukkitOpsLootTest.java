@@ -1,5 +1,6 @@
 package art.arcane.iris.platform.generation;
 
+import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.EngineMetrics;
 import art.arcane.iris.platform.bukkit.BukkitBlockResolution;
@@ -27,6 +28,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 import org.bukkit.block.Barrel;
 import org.bukkit.block.Block;
@@ -40,6 +42,8 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.loot.LootTable;
 import org.bukkit.plugin.PluginManager;
+import org.junit.After;
+import org.junit.Before;
 import org.junit.Test;
 import org.mockito.MockedStatic;
 
@@ -50,6 +54,7 @@ import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
@@ -57,12 +62,25 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 public class EngineBukkitOpsLootTest {
+    private final IrisSettings previousSettings = IrisSettings.settings;
+
+    @Before
+    public void useDefaultSettings() {
+        IrisSettings.settings = new IrisSettings();
+    }
+
+    @After
+    public void restoreSettings() {
+        IrisSettings.settings = previousSettings;
+    }
+
     @Test
     public void singleChestIsCanonical() {
         Block block = chestBlock(4, 8, Chest.Type.SINGLE, BlockFace.NORTH);
@@ -298,6 +316,82 @@ public class EngineBukkitOpsLootTest {
 
             assertEquals(List.of(replacement), items);
         }
+    }
+
+    @Test
+    public void aKeptTableIsNamedOnTheChestAndNothingIsPutIn() {
+        LootTable registered = mock(LootTable.class);
+        org.bukkit.block.Chest chest = updateKept(registered, true, null);
+
+        verify(chest).setLootTable(registered);
+        verify(chest).setSeed(anyLong());
+        verify(chest).update(true, false);
+        verify(chest.getInventory(), never()).setContents(any());
+    }
+
+    @Test
+    public void aTableTheServerLacksOrAChestWithItemsIsFilledAsUsual() {
+        for (org.bukkit.block.Chest chest : List.of(updateKept(null, true, null), updateKept(mock(LootTable.class), false, null))) {
+            verify(chest, never()).setLootTable(any());
+            verify(chest.getInventory()).setContents(any());
+        }
+    }
+
+    @Test
+    public void aChestWithATableOfItsOwnIsLeftAlone() {
+        org.bukkit.block.Chest chest = updateKept(mock(LootTable.class), true, mock(LootTable.class));
+
+        verify(chest, never()).setLootTable(any());
+        verify(chest.getInventory(), never()).setContents(any());
+    }
+
+    /** One chest of a world with kept tables, whose object names {@code iris:overworld/homes/kitchen}. */
+    private org.bukkit.block.Chest updateKept(LootTable registered, boolean empty, LootTable own) {
+        BukkitTestServer.install();
+        IrisSettings.settings.getGenerator().setKeepLootTables(true);
+        Engine engine = mock(Engine.class, RETURNS_DEEP_STUBS);
+        when(engine.getMetrics()).thenReturn(new EngineMetrics(8));
+        when(engine.getDimension().getLoadKey()).thenReturn("overworld");
+        World world = mock(World.class);
+        when(world.getMaxHeight()).thenReturn(256);
+        Chunk chunk = mock(Chunk.class);
+        when(chunk.getWorld()).thenReturn(world);
+        Block block = mock(Block.class);
+        BlockData state = mock(BlockData.class);
+        when(state.getAsString()).thenReturn("minecraft:chest[facing=north]");
+        org.bukkit.block.Chest chest = mock(org.bukkit.block.Chest.class);
+        Inventory inventory = mock(Inventory.class);
+        when(chunk.getBlock(1, 64, 1)).thenReturn(block);
+        when(block.getWorld()).thenReturn(world);
+        when(block.getBlockData()).thenReturn(state);
+        when(block.getState()).thenReturn(chest);
+        when(chest.getInventory()).thenReturn(inventory);
+        when(chest.getLootTable()).thenReturn(own);
+        when(chest.update(true, false)).thenReturn(true);
+        when(inventory.isEmpty()).thenReturn(empty);
+        when(inventory.getContents()).thenReturn(new ItemStack[1]);
+        when(inventory.getSize()).thenReturn(1);
+        IrisLootTable table = mock(IrisLootTable.class);
+        when(table.minecraftKey("overworld")).thenReturn("iris:overworld/homes/kitchen");
+        when(table.getLoot()).thenReturn(new KList<>());
+        when(table.getLoot(eq(false), anyLong(), any(), anyInt(), anyInt(), anyInt())).thenReturn(new KList<>());
+        try (MockedStatic<RegistryAccess> registries = mockStatic(RegistryAccess.class)) {
+            registries.when(RegistryAccess::registryAccess).thenReturn(BukkitTestServer.registryAccess());
+            try (MockedStatic<EngineBukkitOps> operations = mockStatic(EngineBukkitOps.class, invocation ->
+                         invocation.getMethod().getName().equals("getLootTables") ? new KList<>(table) : invocation.callRealMethod());
+                 MockedStatic<BukkitBlockResolution> resolution = mockStatic(BukkitBlockResolution.class);
+                 MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class);
+                 MockedStatic<IrisLootEvent> events = mockStatic(IrisLootEvent.class);
+                 MockedStatic<J> scheduling = mockStatic(J.class)) {
+                bukkit.when(Bukkit::getPluginManager).thenReturn(mock(PluginManager.class));
+                bukkit.when(() -> Bukkit.getLootTable(NamespacedKey.fromString("iris:overworld/homes/kitchen"))).thenReturn(registered);
+                scheduling.when(() -> J.isOwnedByCurrentRegion(any(World.class), anyInt(), anyInt())).thenReturn(true);
+                resolution.when(() -> BukkitBlockResolution.isStorage(state)).thenReturn(true);
+                resolution.when(() -> BukkitBlockResolution.isStorageChest(state)).thenReturn(true);
+                EngineBukkitOps.update(engine, 1, 64, 1, chunk, null);
+            }
+        }
+        return chest;
     }
 
     @Test

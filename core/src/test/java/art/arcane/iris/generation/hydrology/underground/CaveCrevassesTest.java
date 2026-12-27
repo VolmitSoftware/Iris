@@ -32,6 +32,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.withSettings;
 
 public class CaveCrevassesTest {
     private static final int FLOOR = 60;
@@ -479,7 +480,7 @@ public class CaveCrevassesTest {
     }
 
     private static NativeBlockState solid(String key) {
-        NativeBlockState state = mock(NativeBlockState.class);
+        NativeBlockState state = mock(NativeBlockState.class, withSettings().stubOnly());
         when(state.key()).thenReturn(key);
         when(state.isSolid()).thenReturn(true);
         return state;

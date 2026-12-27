@@ -28,6 +28,7 @@ import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.withSettings;
 
 public class CavePoolShapeTest {
     private static final long SEED = 1337L;
@@ -462,7 +463,7 @@ public class CavePoolShapeTest {
     }
 
     private static NativeBlockState solid(String key) {
-        NativeBlockState state = mock(NativeBlockState.class);
+        NativeBlockState state = mock(NativeBlockState.class, withSettings().stubOnly());
         when(state.key()).thenReturn(key);
         when(state.isSolid()).thenReturn(true);
         return state;

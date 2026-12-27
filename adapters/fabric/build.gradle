@@ -326,6 +326,12 @@ if (irisModTarget.fabricPermissions != null) {
 // Generate the loader declarations from the same filenames used by shadowJar.
 // Fabric's key mapping module requires the screen API on 26.3 and 26.4.1.
 processResources {
+    // Gradle copies into this folder but can leave a file that is gone from the sources, and the jar would ship it.
+    doFirst {
+        irisFileOperations.fileSystemOperations.delete { DeleteSpec spec ->
+            spec.delete(destinationDir)
+        }
+    }
     inputs.property('version', irisVersion)
     inputs.property('minecraftVersion', minecraftVersion)
     inputs.property('nestedJars', nestedFabricApiJars)

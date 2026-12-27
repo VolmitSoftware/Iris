@@ -278,6 +278,12 @@ tasks.named('test').configure {
 }
 
 processResources {
+    // Gradle copies into this folder but can leave a file that is gone from the sources, and the jar would ship it.
+    doFirst {
+        irisFileOperations.fileSystemOperations.delete { DeleteSpec spec ->
+            spec.delete(destinationDir)
+        }
+    }
     inputs.property('version', irisVersion)
     inputs.property('minecraftVersion', minecraftVersion)
     inputs.property('loaderRange', irisModTarget.neoForgeRange.toString())

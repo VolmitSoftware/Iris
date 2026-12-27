@@ -73,11 +73,13 @@ import art.arcane.iris.generation.chunk.SectionBuffer;
 import art.arcane.iris.generation.context.ChunkContext;
 import art.arcane.iris.generation.context.IrisContext;
 import art.arcane.volmlib.util.io.ReactiveFolder;
+import art.arcane.volmlib.util.math.Position2;
 import art.arcane.iris.generation.runtime.StudioPackWatcher;
 import art.arcane.iris.world.task.J;
 import art.arcane.iris.world.runtime.EntryArea;
 import art.arcane.iris.world.runtime.EntryChunkRequests;
 import art.arcane.iris.world.runtime.EntryTerrain;
+import art.arcane.iris.world.runtime.WorldRuntimeControlService;
 import art.arcane.volmlib.util.scheduling.Looper;
 import io.papermc.lib.PaperLib;
 import lombok.Data;
@@ -444,7 +446,9 @@ public class BukkitChunkGenerator extends ChunkGenerator implements PlatformChun
         }
         EntryArea area = initialPlayerEntryPending ? EntryArea.seenFrom(blockX, blockZ) : EntryArea.under(blockX, blockZ);
         entryTerrain = EntryTerrain.prepare(engine, area);
-        return EntryChunkRequests.request(world, area);
+        WorldRuntimeControlService runtime = WorldRuntimeControlService.get();
+        return EntryChunkRequests.request(area,
+                (Position2 chunk) -> runtime.requestChunkAsync(world, chunk.getX(), chunk.getZ(), true, true));
     }
 
     private void completeSpawnLocation(World world, Location initialSpawn) {

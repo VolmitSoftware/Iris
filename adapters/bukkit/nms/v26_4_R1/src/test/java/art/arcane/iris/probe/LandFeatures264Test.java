@@ -245,7 +245,7 @@ public final class LandFeatures264Test {
         });
         NativeLandFeatureStage<Object> stage = new NativeLandFeatureStage<>(policy);
         stage.prepare(world);
-        stage.run(world, null);
+        stage.run(world, null, null);
         assertEquals(IRIS_SEA, stage.seaLevel(IRIS_SEA));
         assertEquals(null, stage.generationSettings(null));
     }

@@ -6,6 +6,7 @@ import art.arcane.iris.world.runtime.EntryTerrain;
 import art.arcane.iris.world.runtime.TransientWorldCleanupSupport;
 import art.arcane.iris.world.runtime.WorldDeletionQueue;
 import art.arcane.iris.world.runtime.WorldRuntimeControlService;
+import art.arcane.volmlib.util.math.Position2;
 
 import art.arcane.iris.platform.bukkit.BukkitWorldBinding;
 import art.arcane.iris.world.IrisWorldStorage;
@@ -28,6 +29,7 @@ import art.arcane.iris.world.task.J;
 import art.arcane.volmlib.util.exceptions.IrisException;
 import art.arcane.volmlib.util.bukkit.WorldIdentity;
 import org.bukkit.Bukkit;
+import org.bukkit.Chunk;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -281,7 +283,10 @@ public final class StudioOpenCoordinator {
         Location spawn = generator.getInitialSpawnLocation(world);
         EntryArea area = EntryArea.seenFrom(spawn.getBlockX(), spawn.getBlockZ());
         EntryTerrain terrain = EntryTerrain.prepare(generator.getEngine(), area);
-        EntryTerrain.await(EntryChunkRequests.request(world, area), () -> terrain,
+        WorldRuntimeControlService runtime = WorldRuntimeControlService.get();
+        CompletableFuture<Chunk> entryChunks = EntryChunkRequests.request(area,
+                (Position2 chunk) -> runtime.requestChunkAsync(world, chunk.getX(), chunk.getZ(), true, true));
+        EntryTerrain.await(entryChunks, () -> terrain,
                 (EntryTerrain.Progress entry) -> request.report(new StudioOpenProgress(
                         0.50D + 0.45D * entry.fraction(), "generate_chunks", entry)),
                 EntryTerrain.TIMEOUT_SECONDS, TimeUnit.SECONDS);

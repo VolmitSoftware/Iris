@@ -10,6 +10,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -24,13 +25,16 @@ final class RecordedCells {
     final Map<Long, HydrologyCaveCell> cells = new HashMap<>();
     final Map<Long, Object> updates = new HashMap<>();
     final MantleWriter writer = mock(MantleWriter.class, withSettings().stubOnly());
-    private boolean fenced;
 
     RecordedCells() {
+        // The answers must not hold this object, or Mockito keeps it and its writer for good.
+        Map<Long, HydrologyCaveCell> cells = this.cells;
+        Map<Long, Object> updates = this.updates;
+        AtomicBoolean fenced = new AtomicBoolean();
         doAnswer(invocation -> {
             long key = CavePos.pack(invocation.getArgument(0), invocation.getArgument(1), invocation.getArgument(2));
             Object value = invocation.getArgument(3);
-            if (!fenced) {
+            if (!fenced.get()) {
                 throw new AssertionError("a cave cell was written outside its chunk fence");
             }
             if (value instanceof HydrologyCaveCell cell) {
@@ -43,9 +47,9 @@ final class RecordedCells {
         when(writer.getDataIfPresent(anyInt(), anyInt(), anyInt(), eq(HydrologyCaveCell.class))).thenAnswer(invocation ->
                 cells.get(CavePos.pack(invocation.getArgument(0), invocation.getArgument(1), invocation.getArgument(2))));
         doAnswer(invocation -> {
-            fenced = true;
+            fenced.set(true);
             invocation.<Runnable>getArgument(2).run();
-            fenced = false;
+            fenced.set(false);
             return null;
         }).when(writer).withChunkFence(anyInt(), anyInt(), any(Runnable.class));
     }

@@ -329,6 +329,7 @@ public class PackRuntimeStateGateTest {
             holder("art.arcane.iris.generation.biome.FloatingIslandSample", "LAST_REJECT", Kind.SCRATCH, "the last reject code, no engine or pack reference"),
             holder("art.arcane.iris.generation.noise.ExpressionRuntime", "EVALUATION_SCRATCH", Kind.SCRATCH, "per-depth double argument arrays, no engine or pack reference"),
             holder("art.arcane.iris.generation.bake.ChunkBakeCache", "SPARSE", Kind.SCRATCH, "a per-thread sparse-bake depth counter, no engine or pack reference"),
+            holder("art.arcane.iris.generation.concurrent.GenerationCores", "state", Kind.SCRATCH, "the window in which the thread finished its last chunk, no engine or pack reference"),
             holder("art.arcane.iris.generation.context.IrisContext", "OVERFLOW", Kind.SCRATCH, "a scoped context binding removed when the thread's outermost scope closes"),
             holder("art.arcane.iris.generation.decoration.DecoratorCore", "SCRATCH_OPTS", Kind.SCRATCH, "placement flags; the mantle reference is cleared when each placement returns"),
             holder("art.arcane.iris.generation.decoration.IrisDepositGenerator", "FOOTPRINT_CELLS", Kind.SCRATCH, "primitive footprint cell buffers, no engine or pack reference"),

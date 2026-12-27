@@ -620,6 +620,9 @@ allprojects {
         int moduleForks = project.path.startsWith(':adapters:bukkit:') ? Math.min(2, testForks)
             : project.path == ':probe' ? Math.min(4, testForks) : testForks
         maxParallelForks = Math.min(gradle.startParameter.maxWorkerCount, moduleForks)
+        if (project.path.startsWith(':adapters:bukkit:nms:')) {
+            maxHeapSize = '2g'
+        }
         jvmArgs('-XX:ParallelGCThreads=2', '-XX:ConcGCThreads=1', '-XX:CICompilerCount=2')
         timeout = java.time.Duration.ofMinutes(60)
     }

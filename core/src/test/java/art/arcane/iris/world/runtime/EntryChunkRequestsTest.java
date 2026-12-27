@@ -1,95 +1,73 @@
 package art.arcane.iris.world.runtime;
 
-import org.bukkit.Chunk;
-import org.bukkit.World;
-import org.junit.After;
-import org.junit.Before;
+import art.arcane.volmlib.util.math.Position2;
 import org.junit.Test;
-import org.mockito.MockedStatic;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
+import java.util.function.Function;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
-import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.when;
 
 public class EntryChunkRequestsTest {
     private static final EntryArea AREA = EntryArea.seenFrom(0, 0);
-
-    private final World world = mock(World.class);
-    private final WorldRuntimeControlService runtime = mock(WorldRuntimeControlService.class);
-    private MockedStatic<WorldRuntimeControlService> control;
-
-    @Before
-    public void prepare() {
-        control = mockStatic(WorldRuntimeControlService.class);
-        control.when(WorldRuntimeControlService::get).thenReturn(runtime);
-    }
-
-    @After
-    public void release() {
-        control.close();
-    }
+    private static final Position2 ENTRY = AREA.finishedChunks().getFirst();
+    private static final Position2 NEIGHBOUR = AREA.finishedChunks().getLast();
 
     @Test
-    public void everyChunkIsUrgentAndTheNearestIsAskedForFirst() {
-        List<String> asked = new ArrayList<>();
-        when(runtime.requestChunkAsync(eq(world), anyInt(), anyInt(), eq(true), eq(true))).thenAnswer(invocation -> {
-            asked.add(invocation.getArgument(1) + "," + invocation.getArgument(2));
-            return new CompletableFuture<Chunk>();
-        });
+    public void theNearestChunkIsAskedForFirst() {
+        List<Position2> asked = new ArrayList<>();
 
-        assertFalse(EntryChunkRequests.request(world, AREA).isDone());
+        assertFalse(EntryChunkRequests.request(AREA, (Position2 chunk) -> {
+            asked.add(chunk);
+            return new CompletableFuture<String>();
+        }).isDone());
 
-        assertEquals(AREA.finishedChunks().stream().map(chunk -> chunk.getX() + "," + chunk.getZ()).toList(), asked);
+        assertEquals(AREA.finishedChunks(), asked);
     }
 
     @Test
     public void theEntryChunkIsTheAnswerOnceAllAreThere() {
-        Chunk entry = mock(Chunk.class);
-        CompletableFuture<Chunk> neighbours = new CompletableFuture<>();
-        when(runtime.requestChunkAsync(eq(world), anyInt(), anyInt(), eq(true), eq(true))).thenReturn(neighbours);
-        when(runtime.requestChunkAsync(world, 0, 0, true, true)).thenReturn(CompletableFuture.completedFuture(entry));
-        CompletableFuture<Chunk> finished = EntryChunkRequests.request(world, AREA);
+        CompletableFuture<String> neighbours = new CompletableFuture<>();
+        CompletableFuture<String> finished = EntryChunkRequests.request(AREA,
+                server(ENTRY, CompletableFuture.completedFuture("entry"), neighbours));
         assertFalse(finished.isDone());
 
-        neighbours.complete(mock(Chunk.class));
+        neighbours.complete("neighbour");
 
-        assertSame(entry, finished.join());
+        assertEquals("entry", finished.join());
     }
 
     @Test
     public void aRefusedChunkWaitsForTheOthersBeforeItFails() {
-        CompletableFuture<Chunk> pending = new CompletableFuture<>();
+        CompletableFuture<String> pending = new CompletableFuture<>();
         IllegalStateException refused = new IllegalStateException("entry neighbour request rejected");
-        when(runtime.requestChunkAsync(eq(world), anyInt(), anyInt(), eq(true), eq(true))).thenReturn(pending);
-        when(runtime.requestChunkAsync(world, -1, -1, true, true)).thenThrow(refused);
-        CompletableFuture<Chunk> finished = EntryChunkRequests.request(world, AREA);
+        CompletableFuture<String> finished = EntryChunkRequests.request(AREA, (Position2 chunk) -> {
+            if (chunk.equals(NEIGHBOUR)) {
+                throw refused;
+            }
+            return pending;
+        });
         assertFalse(finished.isDone());
 
-        pending.complete(mock(Chunk.class));
+        pending.complete("loaded");
 
         assertSame(refused, failure(finished));
     }
 
     @Test
     public void theFailureOfTheEntryChunkNamesTheOthersOnce() {
-        CompletableFuture<Chunk> neighbours = new CompletableFuture<>();
+        CompletableFuture<String> neighbours = new CompletableFuture<>();
         IllegalStateException entryFailure = new IllegalStateException("entry chunk failed");
         IllegalArgumentException neighbourFailure = new IllegalArgumentException("entry neighbour failed");
-        when(runtime.requestChunkAsync(eq(world), anyInt(), anyInt(), eq(true), eq(true))).thenReturn(neighbours);
-        when(runtime.requestChunkAsync(world, 0, 0, true, true)).thenReturn(CompletableFuture.failedFuture(entryFailure));
-        CompletableFuture<Chunk> finished = EntryChunkRequests.request(world, AREA);
+        CompletableFuture<String> finished = EntryChunkRequests.request(AREA,
+                server(ENTRY, CompletableFuture.failedFuture(entryFailure), neighbours));
 
         neighbours.completeExceptionally(neighbourFailure);
 
@@ -99,13 +77,25 @@ public class EntryChunkRequestsTest {
 
     @Test
     public void anAnswerWithoutAChunkIsAFailure() {
-        when(runtime.requestChunkAsync(eq(world), anyInt(), anyInt(), eq(true), eq(true)))
-                .thenReturn(CompletableFuture.completedFuture(null));
+        CompletableFuture<String> finished = EntryChunkRequests.request(AREA,
+                (Position2 chunk) -> CompletableFuture.completedFuture(null));
 
-        assertTrue(failure(EntryChunkRequests.request(world, AREA)).getMessage().contains("without a chunk"));
+        assertTrue(failure(finished).getMessage().contains("without a chunk"));
     }
 
-    private static Throwable failure(CompletableFuture<Chunk> finished) {
+    @Test
+    public void aServerWithoutAnAnswerIsAFailure() {
+        CompletableFuture<String> finished = EntryChunkRequests.request(AREA, (Position2 chunk) -> null);
+
+        assertTrue(failure(finished).getMessage().contains("no completion future"));
+    }
+
+    private static Function<Position2, CompletableFuture<String>> server(
+            Position2 special, CompletableFuture<String> answer, CompletableFuture<String> others) {
+        return (Position2 chunk) -> chunk.equals(special) ? answer : others;
+    }
+
+    private static Throwable failure(CompletableFuture<String> finished) {
         return assertThrows(ExecutionException.class, finished::get).getCause();
     }
 }

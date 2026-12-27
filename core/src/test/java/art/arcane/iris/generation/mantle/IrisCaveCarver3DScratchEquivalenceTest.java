@@ -300,15 +300,19 @@ public class IrisCaveCarver3DScratchEquivalenceTest {
             Mantle<Matter> mantle = mock(Mantle.class, withSettings().stubOnly());
             MantleChunk<Matter> chunk = mock(MantleChunk.class, withSettings().stubOnly());
             Map<Integer, Matter> sections = new HashMap<>();
+            // The answers must not hold this object, or Mockito keeps it and its writer for good.
+            TreeMap<Integer, Byte> cells = this.cells;
+            Set<String> biomes = this.biomes;
             doReturn(mantle).when(writer).getMantle();
             doReturn(WORLD_HEIGHT).when(mantle).getWorldHeight();
             doReturn(chunk).when(writer).acquireChunk(anyInt(), anyInt());
             doAnswer(invocation -> sections.get(invocation.getArgument(0, Integer.class))).when(chunk).get(anyInt());
-            doAnswer(invocation -> sections.computeIfAbsent(invocation.getArgument(0, Integer.class), this::section))
+            doAnswer(invocation -> sections.computeIfAbsent(invocation.getArgument(0, Integer.class),
+                    (Integer sectionIndex) -> section(sectionIndex, cells, biomes)))
                     .when(chunk).getOrCreate(anyInt());
         }
 
-        private Matter section(int sectionIndex) {
+        private static Matter section(int sectionIndex, TreeMap<Integer, Byte> cells, Set<String> biomes) {
             Matter matter = mock(Matter.class, withSettings().stubOnly());
             MatterSlice<MatterCavern> slice = new CavernMatter(16, 16, 16) {
                 @Override

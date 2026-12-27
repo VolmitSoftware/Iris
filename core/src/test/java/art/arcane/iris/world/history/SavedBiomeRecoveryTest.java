@@ -211,7 +211,7 @@ public class SavedBiomeRecoveryTest {
 
     private TransitionGenerationPlan nextActivation() throws IOException {
         when(history.resolveActivation(CHUNK_X, CHUNK_Z))
-                .thenReturn(GenerationActivation.next(2L, "b".repeat(64), 1L, 2L, 64));
+                .thenReturn(GenerationActivation.next(2L, "b".repeat(64), 1L, 2L, GenerationTransition.pending(64, false)));
         record(semantics(2L).seal().build());
         TransitionGenerationPlan transition = mock(TransitionGenerationPlan.class);
         when(transition.newEpochWeightAt(anyInt(), anyInt())).thenReturn(1D);

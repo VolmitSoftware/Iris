@@ -6,7 +6,7 @@ const {load} = require('./module.cjs');
 const [folder, build, requests, answers] = process.argv.slice(2);
 
 function described(problem) {
-    return problem && {file: problem.file, at: problem.at, message: problem.message};
+    return problem && {file: problem.file, at: problem.at, message: problem.message, limit: problem.limit};
 }
 
 function read(pack, open, places) {

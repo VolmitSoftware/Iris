@@ -256,7 +256,7 @@ public class PlacementReachPackTest {
                 IrisObjectRotation.xFlip180WithY(0D), IrisObjectRotation.xFlip180WithY(90D),
                 IrisObjectRotation.xFlip180WithY(180D), IrisObjectRotation.xFlip180WithY(270D));
         for (IrisObjectRotation rotation : rotations) {
-            IrisBlockVector anchor = rotation.rotate(new IrisBlockVector(footprint.getTallestKx(), 0, footprint.getTallestKz()), 0, 0, 0);
+            IrisBlockVector anchor = rotation.rotate(new IrisBlockVector(footprint.getFootKx(), 0, footprint.getFootKz()), 0, 0, 0);
             int actual = 0;
             for (IrisBlockVector position : positions) {
                 IrisBlockVector rotated = rotation.rotate(position, 0, 0, 0);

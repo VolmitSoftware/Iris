@@ -127,7 +127,8 @@ public final class SeamRivers {
             if (meeting != null) {
                 Reach last = meeting.point() == 0 ? from : cut(next, meeting.point());
                 if (last != null) {
-                    reaches.put(last.id(), ending(last, meeting));
+                    Reach river = meeting.river();
+                    reaches.put(last.id(), ending(meeting.head() ? reaching(last, river.xs()[0], river.zs()[0]) : last, meeting));
                 }
                 return;
             }
@@ -174,7 +175,7 @@ public final class SeamRivers {
                 double apart = Math.hypot(x - river.xs()[last], z - river.zs()[last]);
                 if (apart < nearest && candidate.grade()[point] <= river.grade()[last] + BACKWATER && mask.contains(Math.round(x), Math.round(z))) {
                     nearest = apart;
-                    found = new Meeting(candidate, point, candidate.grade()[point]);
+                    found = new Meeting(candidate, point, candidate.grade()[point], false);
                 }
             }
         }
@@ -205,7 +206,7 @@ public final class SeamRivers {
                 reach.sourceCatchment());
     }
 
-    /** Where a stretch first lies in the water of a planned river that does not feed it. */
+    /** Where a stretch first lies in the water of a planned river that does not feed it, or first touches the head of a wider one. */
     private Meeting meeting(Reach next, Set<Long> course) {
         List<Reach> candidates = new ArrayList<>();
         float[] box = box(next);
@@ -268,6 +269,7 @@ public final class SeamRivers {
         double nearest = Double.POSITIVE_INFINITY;
         double width = 0D;
         int level = 0;
+        boolean head = false;
         for (int segment = 0; segment + 1 < other.xs().length; segment++) {
             double dx = other.xs()[segment + 1] - other.xs()[segment];
             double dz = other.zs()[segment + 1] - other.zs()[segment];
@@ -278,12 +280,15 @@ public final class SeamRivers {
                 nearest = apart;
                 width = other.halfWidth()[segment] + t * (other.halfWidth()[segment + 1] - other.halfWidth()[segment]);
                 level = other.grade()[t < 0.5D ? segment : segment + 1];
+                head = segment == 0 && t == 0D;
             }
         }
         double own = river.halfWidth()[point];
         int above = level - river.grade()[point];
-        boolean meets = nearest <= Math.max(own, width) && (width >= own ? above <= BACKWATER : above < 0 && width >= SIMILAR * own);
-        return meets ? new Meeting(other, point, level) : null;
+        if (nearest <= Math.max(own, width)) {
+            return (width >= own ? above <= BACKWATER : above < 0 && width >= SIMILAR * own) ? new Meeting(other, point, level, false) : null;
+        }
+        return head && width >= own && nearest <= own + width && above <= BACKWATER ? new Meeting(other, point, level, true) : null;
     }
 
     private Reach ending(Reach reach, Meeting meeting) {
@@ -350,7 +355,10 @@ public final class SeamRivers {
         }
     }
 
-    /** @param point the point of the stretch that comes in, or of the planned river if that lies in a pond */
-    private record Meeting(Reach river, int point, int level) {
+    /**
+     * @param point the point of the stretch that comes in, or of the planned river if that lies in a pond
+     * @param head whether the stretch only touches the water where the planned river starts
+     */
+    private record Meeting(Reach river, int point, int level, boolean head) {
     }
 }

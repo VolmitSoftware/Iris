@@ -37,7 +37,7 @@ public final class DrawingSymbol {
     @Description("The character in the rows, anything but a space. Four characters, such as ^>v<, stand for the block turned by 0, 90, 180 and 270 degrees.")
     private String symbol = "";
 
-    @Description("If true it takes away what earlier parts placed there, such as the inside of a room.")
+    @Description("If true it takes away what earlier parts placed there, such as the inside of a room. Below the ground the object stands on, the position is dug out.")
     private boolean clear = false;
 
     @Description("The block, with what it holds. A bed brings its other half. A direction written on the block counts with its front to the south and turns with the drawing.")

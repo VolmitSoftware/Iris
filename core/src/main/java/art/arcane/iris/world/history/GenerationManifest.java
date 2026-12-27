@@ -95,7 +95,7 @@ public final class GenerationManifest {
     GenerationManifest preparePending(
             GenerationEpoch epoch,
             long createdAtEpochMillis,
-            int transitionWidthBlocks
+            GenerationTransition transition
     ) {
         GenerationEpoch requiredEpoch = Objects.requireNonNull(epoch, "epoch");
         Optional<GenerationActivation> pending = pendingActivation();
@@ -123,7 +123,7 @@ public final class GenerationManifest {
                 requiredEpoch.epochId(),
                 activeActivationId,
                 createdAtEpochMillis,
-                transitionWidthBlocks
+                transition
         );
         TreeMap<Long, GenerationActivation> nextActivations = new TreeMap<>(activations);
         nextActivations.put(activationId, activation);

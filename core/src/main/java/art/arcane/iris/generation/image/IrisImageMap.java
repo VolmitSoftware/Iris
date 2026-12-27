@@ -2,6 +2,7 @@ package art.arcane.iris.generation.image;
 
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.terrain.IrisRegion;
+import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.loading.IrisRegistrant;
 import art.arcane.volmlib.util.documentation.Description;
 import art.arcane.iris.pack.schema.annotation.MapKeys;
@@ -10,10 +11,15 @@ import art.arcane.iris.pack.schema.annotation.MinNumber;
 import art.arcane.iris.pack.schema.annotation.RegistryKey;
 import art.arcane.iris.pack.schema.annotation.RegistryListResource;
 import art.arcane.volmlib.util.collection.KMap;
+import lombok.AccessLevel;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 import lombok.experimental.Accessors;
+
+import java.lang.ref.WeakReference;
 
 @Accessors(chain = true)
 @NoArgsConstructor
@@ -119,6 +125,37 @@ public class IrisImageMap extends IrisRegistrant {
     @RegistryKey("block")
     @Description("Exact #RRGGBB colors mapped to Iris resource or Minecraft block keys")
     private KMap<String, String> colors = new KMap<>();
+
+    @Getter(AccessLevel.NONE)
+    @Setter(AccessLevel.NONE)
+    private transient WeakReference<CompiledIrisImageMap> compiled = new WeakReference<>(null);
+
+    /**
+     * The decoded map, one for all its readers. Only they keep it alive: a loaded pack outlives its engines, and a
+     * map takes up to 256 MB.
+     */
+    public synchronized CompiledIrisImageMap compiled(IrisData data) {
+        CompiledIrisImageMap current = compiled.get();
+        if (current != null) {
+            return current;
+        }
+        if (source == null || source.isBlank()) {
+            throw new IrisImageMapValidationException("Image-map resource '" + getLoadKey() + "' source must not be blank");
+        }
+        String image = source.trim();
+        IrisImage decoded = data.getImageLoader().load(image);
+        if (decoded == null) {
+            throw new IrisImageMapValidationException("Image-map resource '" + getLoadKey()
+                    + "' references missing or invalid PNG '" + image + "'");
+        }
+        try {
+            current = CompiledIrisImageMap.compile(this, decoded);
+        } finally {
+            data.getImageLoader().unload(image);
+        }
+        compiled = new WeakReference<>(current);
+        return current;
+    }
 
     public static boolean inSampleRange(double value) {
         return Double.isFinite(value) && value >= MINIMUM_SAMPLE && value <= MAXIMUM_SAMPLE;

@@ -2,6 +2,7 @@ package art.arcane.iris.generation.hydrology.raster;
 
 import art.arcane.iris.generation.hydrology.config.IrisBankStyle;
 import art.arcane.iris.generation.hydrology.config.IrisHydrology;
+import art.arcane.iris.generation.hydrology.grid.HeightLattice;
 import art.arcane.iris.generation.hydrology.plan.HydrologySettings;
 import art.arcane.iris.generation.hydrology.plan.IndexedWindow;
 import art.arcane.iris.generation.hydrology.plan.RegionKey;
@@ -14,6 +15,7 @@ import art.arcane.iris.generation.hydrology.water.PondKind;
 import art.arcane.iris.generation.hydrology.water.PondMask;
 import art.arcane.iris.generation.hydrology.water.Reach;
 import art.arcane.iris.generation.hydrology.water.ReachStyle;
+import art.arcane.iris.testsupport.TierForms;
 import org.junit.Test;
 
 import java.util.ArrayList;
@@ -21,6 +23,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.DoubleBinaryOperator;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
@@ -30,6 +33,7 @@ public class PondChannelSettlementTest {
     private static final WindowKey WINDOW = new WindowKey(0, 0);
     private static final int SEA_LEVEL = 40;
     private static final long SEED = 1337L;
+    private static final HeightLattice HIGH_LAND = land((x, z) -> 110D);
 
     @Test
     public void aLowerChannelDrainsThePondWhereOnlyItsWidthOverlaps() {
@@ -101,10 +105,10 @@ public class PondChannelSettlementTest {
         Reach across = line(3L, -20, 0, 40, 0, 4f, 96, 96);
         Reach lower = line(4L, 17, -20, 17, 20, 4f, 94, 94);
 
-        assertArrayEquals(new int[]{96, 94}, PondChannelSettlement.levels(WINDOW, List.of(across, lower), List.of(first, second),
-                new int[]{104, 102}, SEED, SEA_LEVEL));
-        assertArrayEquals(new int[]{94, 96}, PondChannelSettlement.levels(WINDOW, List.of(lower, across), List.of(second, first),
-                new int[]{102, 104}, SEED, SEA_LEVEL));
+        assertArrayEquals(new int[]{96, 94}, new PondChannelSettlement(WINDOW, settings(SEED), HIGH_LAND).levels(List.of(across, lower), List.of(first, second),
+                new int[]{104, 102}));
+        assertArrayEquals(new int[]{94, 96}, new PondChannelSettlement(WINDOW, settings(SEED), HIGH_LAND).levels(List.of(lower, across), List.of(second, first),
+                new int[]{102, 104}));
     }
 
     @Test
@@ -112,14 +116,14 @@ public class PondChannelSettlementTest {
         Reach river = line(2L, 504, 108, 504, 148, 6f, 100, 88);
         int curved = 0;
         for (long seed = 1L; seed <= 24L; seed++) {
-            HydrologySettings settings = HydrologySettings.compile(new IrisHydrology(), seed, SEA_LEVEL, -64, 320);
+            HydrologySettings settings = settings(seed);
             ChunkRasterizer rasterizer = new ChunkRasterizer(settings, ChannelFluids.TIER);
             IndexedWindow window = new IndexedWindow(new WindowPlan(WINDOW, List.of(river), List.of()), ReachIndex.build(WINDOW, List.of(river), List.of()));
             for (int z = 124; z <= 132; z++) {
                 Pond pond = pond(1L, PondKind.NATURAL, 94, circle(504, z, 0));
                 int lowest = Math.min(94, Math.min(rasterHead(rasterizer, window, 504, z), Math.min(rasterHead(rasterizer, window, 505, z),
                         Math.min(rasterHead(rasterizer, window, 503, z), Math.min(rasterHead(rasterizer, window, 504, z + 1), rasterHead(rasterizer, window, 504, z - 1))))));
-                int settled = PondChannelSettlement.levels(WINDOW, List.of(river), List.of(pond), new int[]{94}, seed, SEA_LEVEL)[0];
+                int settled = new PondChannelSettlement(WINDOW, settings(seed), HIGH_LAND).levels(List.of(river), List.of(pond), new int[]{94})[0];
                 assertEquals("seed " + seed + " pond at z " + z, lowest, settled);
                 boolean straightTouches = z >= 127;
                 curved += straightTouches != (settled < 94) ? 1 : 0;
@@ -160,8 +164,72 @@ public class PondChannelSettlementTest {
         assertTrue("ponds on the lower water: " + moved, moved > 0);
     }
 
+    @Test
+    public void aPondWhereARiverCutItsValleySinksToTheGroundThere() {
+        DoubleBinaryOperator plateau = (x, z) -> 98D + x / 40D;
+        PondMask mask = circle(280, 256, 9);
+        Reach river = inValley(line(2L, 256, 56, 256, 456, 5f, 92, 92));
+        int settled = new PondChannelSettlement(WINDOW, settings(SEED), land(plateau)).levels(List.of(river), List.of(pond(1L, PondKind.SEEDED, 102, mask)), new int[]{102})[0];
+        assertTrue("pond at " + settled + " over a river at 92", settled < 102 && settled >= 92);
+
+        IndexedWindow window = new IndexedWindow(new WindowPlan(WINDOW, List.of(river), List.of(pond(1L, PondKind.SEEDED, settled, mask))),
+                ReachIndex.build(WINDOW, List.of(river), List.of(pond(1L, PondKind.SEEDED, settled, mask))));
+        ChunkRasterizer rasterizer = new ChunkRasterizer(settings(SEED), ChannelFluids.TIER);
+        int water = WaterHeads.standing(settled, SEA_LEVEL);
+        for (int x = 264; x <= 296; x++) {
+            for (int z = 240; z <= 272; z++) {
+                if (Math.hypot(x - 280, z - 256) > 15D || mask.contains(x, z)) {
+                    continue;
+                }
+                ChunkWaterRaster raster = raster(rasterizer, window, x >> 4, z >> 4, plateau);
+                if (raster.waterHead(x & 15, z & 15) == Integer.MIN_VALUE) {
+                    int ground = raster.terrainHeight(x & 15, z & 15);
+                    assertTrue("ground " + ground + " beside water at " + water + " at " + x + "," + z, ground >= water - 2);
+                }
+            }
+        }
+    }
+
+    @Test
+    public void aPondPastTheValleyKeepsItsLevel() {
+        Reach river = inValley(line(2L, 0, -200, 0, 200, 5f, 92, 92));
+        Pond pond = pond(1L, PondKind.SEEDED, 102, circle(120, 0, 9));
+        assertEquals(102, new PondChannelSettlement(WINDOW, settings(SEED), land((x, z) -> 104D)).levels(List.of(river), List.of(pond), new int[]{102})[0]);
+    }
+
+    private static Reach inValley(Reach reach) {
+        HydrologyTier plain = reach.tier();
+        HydrologyTier.Form form = TierForms.contoured(HydrologyTier.Contour.DEFAULT, HydrologyTier.Bed.DEFAULT, true, HydrologyTier.Bars.DEFAULT,
+                HydrologyTier.Rocks.DEFAULT, HydrologyTier.Riverbed.DEFAULT, new HydrologyTier.Valley(true, 4f, 1.2f, 0.24f, 0.5f, 0.22f, 30f, 4f), true);
+        HydrologyTier tier = new HydrologyTier(plain.name(), plain.minCatchment(), plain.minHalfWidth(), plain.maxHalfWidth(), plain.widthFactor(),
+                plain.depthRatio(), plain.inset(), plain.cascades(), plain.waterfallMinDrop(), 1, 24, plain.bankStyle(), plain.estuary(), plain.delta(),
+                plain.materials(), plain.fluid(), plain.decorators(), form);
+        return new Reach(reach.id(), tier, reach.downstreamId(), reach.xs(), reach.zs(), reach.grade(), reach.halfWidth(), reach.depth(), reach.style(),
+                reach.catchment());
+    }
+
+    private static HydrologySettings settings(long seed) {
+        return HydrologySettings.compile(new IrisHydrology(), seed, SEA_LEVEL, -64, 320);
+    }
+
+    private static HeightLattice land(DoubleBinaryOperator height) {
+        return new HeightLattice((xs, zs, out, baseOnly) -> {
+            for (int column = 0; column < xs.length; column++) {
+                out.height()[column] = (float) height.applyAsDouble(xs[column], zs[column]);
+            }
+        }, 4, false);
+    }
+
+    private static ChunkWaterRaster raster(ChunkRasterizer rasterizer, IndexedWindow window, int chunkX, int chunkZ, DoubleBinaryOperator land) {
+        List<RegionPlan> regions = new ArrayList<>();
+        for (RegionKey region : ChunkRasterizer.lakeRegions(chunkX, chunkZ)) {
+            regions.add(new RegionPlan(region, List.of(), List.of()));
+        }
+        return rasterizer.rasterize(chunkX, chunkZ, land::applyAsDouble, List.of(window), regions);
+    }
+
     private static int assertSettlementMatchesTheRaster(long seed, Reach river, int minX, int maxX, int minZ, int maxZ, int stride) {
-        HydrologySettings settings = HydrologySettings.compile(new IrisHydrology(), seed, SEA_LEVEL, -64, 320);
+        HydrologySettings settings = settings(seed);
         ChunkRasterizer rasterizer = new ChunkRasterizer(settings, ChannelFluids.TIER);
         IndexedWindow window = new IndexedWindow(new WindowPlan(WINDOW, List.of(river), List.of()), ReachIndex.build(WINDOW, List.of(river), List.of()));
         Map<Long, ChunkWaterRaster> rasters = new HashMap<>();
@@ -173,7 +241,7 @@ public class PondChannelSettlementTest {
                     lowest = Math.min(lowest, rasterHead(rasterizer, window, x + column[0], z + column[1], rasters));
                 }
                 Pond pond = pond(1L, PondKind.NATURAL, 94, circle(x, z, 0));
-                int settled = PondChannelSettlement.levels(WINDOW, List.of(river), List.of(pond), new int[]{94}, seed, SEA_LEVEL)[0];
+                int settled = new PondChannelSettlement(WINDOW, settings(seed), HIGH_LAND).levels(List.of(river), List.of(pond), new int[]{94})[0];
                 assertEquals("seed " + seed + " pond at " + x + "," + z, lowest, settled);
                 lowered += settled < 94 ? 1 : 0;
             }
@@ -206,11 +274,7 @@ public class PondChannelSettlementTest {
         int chunkX = Math.floorDiv(x, 16);
         int chunkZ = Math.floorDiv(z, 16);
         ChunkWaterRaster raster = rasters.computeIfAbsent(((long) chunkX << 32) | (chunkZ & 0xffffffffL), key -> {
-            List<RegionPlan> regions = new ArrayList<>();
-            for (RegionKey region : ChunkRasterizer.lakeRegions(chunkX, chunkZ)) {
-                regions.add(new RegionPlan(region, List.of(), List.of()));
-            }
-            return rasterizer.rasterize(chunkX, chunkZ, (a, b) -> 110D, List.of(window), regions);
+            return raster(rasterizer, window, chunkX, chunkZ, (a, b) -> 110D);
         });
         int head = raster.waterHead(Math.floorMod(x, 16), Math.floorMod(z, 16));
         return head == Integer.MIN_VALUE ? Integer.MAX_VALUE : head;
@@ -219,17 +283,13 @@ public class PondChannelSettlementTest {
     private static int rasterHead(ChunkRasterizer rasterizer, IndexedWindow window, int x, int z) {
         int chunkX = Math.floorDiv(x, 16);
         int chunkZ = Math.floorDiv(z, 16);
-        List<RegionPlan> regions = new ArrayList<>();
-        for (RegionKey key : ChunkRasterizer.lakeRegions(chunkX, chunkZ)) {
-            regions.add(new RegionPlan(key, List.of(), List.of()));
-        }
-        ChunkWaterRaster raster = rasterizer.rasterize(chunkX, chunkZ, (a, b) -> 110D, List.of(window), regions);
+        ChunkWaterRaster raster = raster(rasterizer, window, chunkX, chunkZ, (a, b) -> 110D);
         int head = raster.waterHead(Math.floorMod(x, 16), Math.floorMod(z, 16));
         return head == Integer.MIN_VALUE ? Integer.MAX_VALUE : head;
     }
 
     private static int settle(List<Reach> reaches, Pond pond) {
-        return PondChannelSettlement.levels(WINDOW, reaches, List.of(pond), new int[]{pond.level()}, SEED, SEA_LEVEL)[0];
+        return new PondChannelSettlement(WINDOW, settings(SEED), HIGH_LAND).levels(reaches, List.of(pond), new int[]{pond.level()})[0];
     }
 
     private static Pond pond(long id, PondKind kind, int level, PondMask mask) {

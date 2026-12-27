@@ -243,6 +243,11 @@ final class CaveObjectPlacementTransaction implements IObjectPlacer {
     }
 
     @Override
+    public NativeBlockState waterlogged(int x, int y, int z, NativeBlockState state) {
+        return delegate.waterlogged(x, y, z, state);
+    }
+
+    @Override
     public NativeBlockState getTerrain(int x, int y, int z) {
         return delegate.getTerrain(x, y, z);
     }

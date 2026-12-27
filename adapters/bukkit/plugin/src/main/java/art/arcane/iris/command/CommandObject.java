@@ -114,7 +114,7 @@ public class CommandObject implements DirectorExecutor {
                 BlockData d = (BlockData) s.nativeHandle();
                 Block block = world.getBlockAt(x, y, z);
 
-                //Prevent blocks being set in or bellow bedrock
+                //Prevent blocks being set in or below bedrock
                 if (y <= world.getMinHeight() || block.getType() == Material.BEDROCK) return;
 
                 ExternalDataSVC external = IrisServices.getOrNull(ExternalDataSVC.class);

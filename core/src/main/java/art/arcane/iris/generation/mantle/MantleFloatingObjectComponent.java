@@ -18,20 +18,20 @@
 
 package art.arcane.iris.generation.mantle;
 
-import art.arcane.iris.generation.runtime.PackRuntime;
 import java.io.UncheckedIOException;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.generation.runtime.GenerationFailures;
 import art.arcane.iris.generation.runtime.GenerationMeter;
 import art.arcane.iris.generation.runtime.IrisComplex;
-import art.arcane.iris.generation.cache.Cache;
 import art.arcane.iris.generation.memory.MemoryBudget;
+import art.arcane.iris.generation.biome.FloatingIslandBoundarySampler;
 import art.arcane.iris.generation.biome.FloatingIslandSample;
 import art.arcane.iris.generation.stage.FloatingIslandColumnPainter;
 import art.arcane.iris.structure.object.FloatingObjectFootprint;
 import art.arcane.iris.structure.object.IObjectPlacer;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.biome.IrisFloatingChildBiomes;
+import art.arcane.iris.generation.biome.IslandList;
 import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.iris.structure.object.IrisObjectPlacement;
 import art.arcane.iris.structure.object.IrisObjectRotation;
@@ -45,24 +45,34 @@ import art.arcane.iris.generation.block.B;
 import art.arcane.iris.generation.geometry.IrisBlockVector;
 import art.arcane.iris.generation.context.ChunkContext;
 import art.arcane.volmlib.util.collection.KList;
+import art.arcane.volmlib.util.collection.KSet;
 import art.arcane.volmlib.util.documentation.ChunkCoordinates;
 import art.arcane.volmlib.util.mantle.flag.ReservedFlag;
 import art.arcane.volmlib.util.math.BlockPosition;
 import art.arcane.volmlib.util.math.RNG;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.IdentityHashMap;
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 
 @ComponentFlag(ReservedFlag.FLOATING_OBJECT)
 public class MantleFloatingObjectComponent extends IrisMantleComponent {
     private static final int MINIMUM_PLACEMENT_RADIUS = 16;
     private static final int INVERTED_PICK_ATTEMPTS = 8;
+    /** How far the ground under an object may lie above or below the column it stands on. */
+    private static final int FOOTPRINT_TOLERANCE = 4;
     private static final IrisObjectRotation ROTATION_NONE = IrisObjectRotation.of(0, 0, 0);
 
     private final ObjectSourcePlanCache sourcePlans;
     private final IslandChunks islandChunks;
     private volatile boolean collisionRules;
+    private volatile Map<IslandList, List<IrisObjectPlacement>> separated = Map.of();
 
     public MantleFloatingObjectComponent(EngineMantle engineMantle) {
         super(engineMantle, ReservedFlag.FLOATING_OBJECT, 4);
@@ -145,353 +155,227 @@ public class MantleFloatingObjectComponent extends IrisMantleComponent {
             IrisComplex complex = context.getComplex();
             int reach = MantleObjectComponent.sourceChunkRadius(radius);
             sourcePlans.write(writer, x, z, radius, (sourceX, sourceZ) -> mayPlace(complex, sourceX, sourceZ) ? reach : ObjectSourcePlanCache.NOWHERE,
-                    collisionRules, (plan, sourceX, sourceZ) -> placeObjects(plan, sourceX, sourceZ, context));
+                    collisionRules, (plan, sourceX, sourceZ) -> generateOrigin(plan, sourceX, sourceZ, context));
         }
     }
 
-    private void placeObjects(ObjectPassPlacer plan, int x, int z, ChunkContext context) {
+    void generateOrigin(ObjectPassPlacer plan, int x, int z, ChunkContext context) {
         IrisComplex complex = context.getComplex();
         if (!complex.allowsNewGenerationChunk(x, z)) {
             return;
         }
-        IrisData data = getData();
-        int minX = x << 4;
-        int minZ = z << 4;
-        RNG chunkRng = new RNG(Cache.key(x, z) + seed() + 0x0FA710BEL);
-        FloatingIslandSampleResolver sampleResolver = new FloatingIslandSampleResolver(getEngineMantle(), context.getFloatingIslandBoundarySampler());
-        FloatingIslandTerrain islandTerrain = new FloatingIslandTerrain(
+        FloatingIslandSampleResolver samples = new FloatingIslandSampleResolver(getEngineMantle(), context.getFloatingIslandBoundarySampler());
+        FloatingIslandTerrain terrain = new FloatingIslandTerrain(
                 new FloatingIslandColumnPainter(getEngineMantle().getEngine()), context.getFloatingIslandBoundarySampler(),
-                sampleResolver.runtime(), getEngineMantle().getEngine().getHeight());
+                samples.runtime(), getEngineMantle().getEngine().getHeight());
+        forEachSpot(complex, samples, x, z, spot -> place(plan, spot, samples, terrain));
+    }
 
-        FloatingIslandSample.clearChunkMemo(sampleResolver.runtime());
+    /** The objects the islands of a chunk have room for. What stands there already can still keep one out. */
+    @ChunkCoordinates
+    public Set<String> guess(int x, int z) {
+        Set<String> keys = new KSet<>();
+        IrisComplex complex = getComplex();
+        if (getRadius() > 0 && mayPlace(complex, x, z)) {
+            FloatingIslandBoundarySampler boundary = new FloatingIslandBoundarySampler((wx, wz) -> complex.getTrueBiomeStream().get(wx, wz));
+            forEachSpot(complex, new FloatingIslandSampleResolver(getEngineMantle(), boundary), x, z, spot -> keys.add(spot.object().getLoadKey()));
+        }
+        return keys;
+    }
 
-        FloatingIslandSample[] samples = new FloatingIslandSample[256];
-        for (int xf = 0; xf < 16; xf++) {
-            for (int zf = 0; zf < 16; zf++) {
-                int wx = minX + xf;
-                int wz = minZ + zf;
-                FloatingIslandSample sample = sampleResolver.sample(wx, wz);
+    private void forEachSpot(IrisComplex complex, FloatingIslandSampleResolver samples, int x, int z, Consumer<Spot> action) {
+        FloatingIslandSample.clearChunkMemo(samples.runtime());
+        List<Column> chunk = columns(samples, x, z);
+        for (IslandList list : IslandList.values()) {
+            IslandRules rules = new IslandRules(list, separated.getOrDefault(list, List.of()), complex, getData(), samples);
+            ObjectRolls rolls = new ObjectRolls(new ObjectSeparation(seed() + list.seedSalt(), samples.runtime(), rules), getData(), x, z);
+            for (Area area : areas(list, chunk)) {
+                IrisFloatingChildBiomes entry = area.entry();
+                Column first = area.columns().getFirst();
+                List<IrisObjectPlacement> placements = list.placements(entry, entry.getRealBiome(samples.parent(first.x(), first.z()), getData()));
+                if (placements.isEmpty()) {
+                    continue;
+                }
+                List<Column> pool = switch (list) {
+                    case FLOATING -> area.columns();
+                    case TOP -> inside(area, samples, IslandObjectPlacer.AnchorFace.TOP);
+                    case BOTTOM -> inside(area, samples, IslandObjectPlacer.AnchorFace.BOTTOM);
+                };
+                for (IrisObjectPlacement placement : placements) {
+                    ObjectSeparation.Roll roll = placement == null ? null : rolls.next(placement).orElse(null);
+                    for (int i = 0; roll != null && i < roll.count(); i++) {
+                        find(list, entry, placement, roll, pool, samples)
+                                .filter(spot -> MantleObjectComponent.allowsObjectPlacement(complex, spot.object(), spot.config(), spot.x(), spot.z()))
+                                .ifPresent(action);
+                    }
+                }
+            }
+        }
+    }
+
+    private static List<Column> columns(FloatingIslandSampleResolver samples, int chunkX, int chunkZ) {
+        List<Column> columns = new ArrayList<>();
+        for (int z = chunkZ << 4; z < (chunkZ + 1) << 4; z++) {
+            for (int x = chunkX << 4; x < (chunkX + 1) << 4; x++) {
+                FloatingIslandSample sample = samples.sample(x, z);
                 if (sample != null) {
-                    samples[(zf << 4) | xf] = sample;
+                    columns.add(new Column(x, z, sample));
                 }
             }
         }
-
-        // The IdentityHashMaps are lookup indices only. Iteration MUST follow the encounter
-        // order of the deterministic 0..255 column scan: identity-hash order changes per JVM
-        // run, and the shared chunkRng makes placement output depend on iteration order.
-        IdentityHashMap<IrisFloatingChildBiomes, KList<Integer>> entryColumns = new IdentityHashMap<>();
-        IdentityHashMap<IrisFloatingChildBiomes, KList<Integer>> bottomEntryColumns = new IdentityHashMap<>();
-        KList<IrisFloatingChildBiomes> entryOrder = new KList<>();
-        KList<IrisFloatingChildBiomes> bottomEntryOrder = new KList<>();
-        for (int i = 0; i < 256; i++) {
-            FloatingIslandSample s = samples[i];
-            if (s == null || s.entry == null) {
-                continue;
-            }
-            entryColumns.computeIfAbsent(s.entry, e -> {
-                entryOrder.add(e);
-                return new KList<>();
-            }).add(i);
-            IrisFloatingChildBiomes bottomEntry = s.bottomEntry();
-            if (bottomEntry != null) {
-                bottomEntryColumns.computeIfAbsent(bottomEntry, e -> {
-                    bottomEntryOrder.add(e);
-                    return new KList<>();
-                }).add(i);
-            }
-        }
-
-        for (IrisFloatingChildBiomes entry : entryOrder) {
-            KList<Integer> columns = entryColumns.get(entry);
-            if (columns.isEmpty()) {
-                continue;
-            }
-
-            int firstKey = columns.get(0);
-            IrisBiome parent = sampleResolver.parent(minX + (firstKey & 15), minZ + (firstKey >> 4));
-            IrisBiome target = entry.getRealBiome(parent, data);
-
-            KList<IrisObjectPlacement> floating = entry.getFloatingObjects();
-            if (floating != null && !floating.isEmpty()) {
-                for (IrisObjectPlacement placement : floating) {
-                    tryPlaceFloatingChunk(plan, complex, chunkRng, data, placement, columns, minX, minZ, entry);
-                }
-            }
-
-            KList<IrisObjectPlacement> surface = target != null ? entry.resolveTopObjects(target) : null;
-            KList<IrisObjectPlacement> extras = entry.getExtraObjects();
-            boolean hasSurface = surface != null && !surface.isEmpty();
-            boolean hasExtras = extras != null && !extras.isEmpty();
-            KList<Integer> interior = null;
-            if (hasSurface || hasExtras) {
-                interior = interiorColumns(sampleResolver, columns, minX, minZ, entry, IslandObjectPlacer.AnchorFace.TOP);
-                if (hasSurface) {
-                    for (IrisObjectPlacement placement : surface) {
-                        tryPlaceAnchoredChunk(plan, complex, chunkRng, data, placement, samples, sampleResolver, islandTerrain, columns, interior, minX, minZ, entry);
-                    }
-                }
-                if (hasExtras) {
-                    for (IrisObjectPlacement placement : extras) {
-                        tryPlaceAnchoredChunk(plan, complex, chunkRng, data, placement, samples, sampleResolver, islandTerrain, columns, interior, minX, minZ, entry);
-                    }
-                }
-            }
-        }
-
-        for (IrisFloatingChildBiomes entry : bottomEntryOrder) {
-            KList<Integer> columns = bottomEntryColumns.get(entry);
-            if (columns.isEmpty()) {
-                continue;
-            }
-
-            int firstKey = columns.get(0);
-            IrisBiome parent = sampleResolver.parent(minX + (firstKey & 15), minZ + (firstKey >> 4));
-            IrisBiome target = entry.getRealBiome(parent, data);
-            KList<IrisObjectPlacement> bottom = target != null ? entry.resolveBottomObjects(target) : null;
-            if (bottom != null && !bottom.isEmpty()) {
-                KList<Integer> interior = interiorColumns(sampleResolver, columns, minX, minZ, entry, IslandObjectPlacer.AnchorFace.BOTTOM);
-                for (IrisObjectPlacement placement : bottom) {
-                    tryPlaceInvertedChunk(plan, complex, chunkRng, data, placement, samples, sampleResolver, islandTerrain, columns, interior, minX, minZ, entry);
-                }
-            }
-        }
+        return columns;
     }
 
-    @ChunkCoordinates
-    private void tryPlaceFloatingChunk(ObjectPassPlacer plan, IrisComplex complex, RNG rng, IrisData data, IrisObjectPlacement placement, KList<Integer> columns, int minX, int minZ, IrisFloatingChildBiomes entry) {
-        if (placement == null || columns == null || columns.isEmpty()) {
+    /** In the order of the columns: which of two overlapping objects stays depends on who places first. */
+    private static List<Area> areas(IslandList list, List<Column> columns) {
+        List<Area> areas = new ArrayList<>();
+        for (Column column : columns) {
+            IrisFloatingChildBiomes entry = list.owner(column.sample());
+            if (entry == null) {
+                continue;
+            }
+            Area area = areas.stream().filter(known -> known.entry() == entry).findFirst().orElse(null);
+            if (area == null) {
+                area = new Area(entry, new ArrayList<>());
+                areas.add(area);
+            }
+            area.columns().add(column);
+        }
+        return areas;
+    }
+
+    /** The columns with the island on all four sides, or all of them on an island too narrow for that. */
+    private static List<Column> inside(Area area, FloatingIslandSampleResolver samples, IslandObjectPlacer.AnchorFace face) {
+        IrisFloatingChildBiomes entry = area.entry();
+        List<Column> inside = area.columns().stream().filter(column ->
+                IslandObjectPlacer.matchesAnchor(samples.sample(column.x() + 1, column.z()), entry, face)
+                        && IslandObjectPlacer.matchesAnchor(samples.sample(column.x() - 1, column.z()), entry, face)
+                        && IslandObjectPlacer.matchesAnchor(samples.sample(column.x(), column.z() + 1), entry, face)
+                        && IslandObjectPlacer.matchesAnchor(samples.sample(column.x(), column.z() - 1), entry, face)).toList();
+        return inside.isEmpty() ? area.columns() : inside;
+    }
+
+    /** Draws an object and finds a column of the island for it, empty when the island is too small or too steep there. */
+    private Optional<Spot> find(IslandList list, IrisFloatingChildBiomes entry, IrisObjectPlacement placement, ObjectSeparation.Roll roll, List<Column> pool,
+                                FloatingIslandSampleResolver samples) {
+        ObjectSeparation.Candidate candidate = roll.next();
+        RNG rng = candidate.rng();
+        List<Column> choice = roll.isFixed() ? pool.stream().filter(column -> column.x() == candidate.x() && column.z() == candidate.z()).toList() : pool;
+        if (choice.isEmpty()) {
+            return Optional.empty();
+        }
+        IrisObject drawn = placement.getObject(this::getData, rng);
+        IrisObject scaled = drawn == null ? null : placement.scaleObject(rng, drawn, getDimension());
+        IrisObject object = scaled != null && entry.hasObjectShrink() ? entry.getShrinkScale().get(rng, scaled) : scaled;
+        if (object == null) {
+            return Optional.empty();
+        }
+        return switch (list) {
+            case FLOATING -> {
+                Column column = choice.get(rng.i(choice.size()));
+                IrisObjectPlacement adrift = placement.toPlacement(object.getLoadKey());
+                adrift.setMode(ObjectPlaceMode.FLOATING);
+                yield Optional.of(new Spot(list, entry, object, placement, adrift, column.x(), -1, column.z(), -1, rng));
+            }
+            case TOP -> standing(entry, object, placement, choice, samples, rng);
+            case BOTTOM -> hanging(entry, object, placement, choice, samples, rng);
+        };
+    }
+
+    private static Optional<Spot> standing(IrisFloatingChildBiomes entry, IrisObject object, IrisObjectPlacement placement, List<Column> columns,
+                                           FloatingIslandSampleResolver samples, RNG rng) {
+        FloatingObjectFootprint footprint = FloatingObjectFootprint.compute(object);
+        Column column = columns.get(rng.i(columns.size()));
+        int top = column.sample().topY();
+        if (!isFootprintFlat(footprint, column.x(), column.z(), top, samples, entry, FOOTPRINT_TOLERANCE)) {
+            return Optional.empty();
+        }
+        return Optional.of(new Spot(IslandList.TOP, entry, object, placement, onIsland(placement, object, ROTATION_NONE),
+                column.x() - footprint.getFootKx(), top + 1 - footprint.getFootKy(), column.z() - footprint.getFootKz(), top, rng));
+    }
+
+    private static Optional<Spot> hanging(IrisFloatingChildBiomes entry, IrisObject object, IrisObjectPlacement placement, List<Column> columns,
+                                          FloatingIslandSampleResolver samples, RNG rng) {
+        FloatingObjectFootprint footprint = FloatingObjectFootprint.compute(object);
+        IrisObjectRotation rotation = IrisObjectRotation.xFlip180WithY(rng.i(4) * 90);
+        for (int attempt = 0; attempt < INVERTED_PICK_ATTEMPTS; attempt++) {
+            Column column = columns.get(rng.i(columns.size()));
+            int bottom = column.sample().bottomY();
+            if (bottom >= 0 && isFootprintFlatBottom(footprint, rotation, column.x(), column.z(), bottom, samples, entry, FOOTPRINT_TOLERANCE)) {
+                return Optional.of(new Spot(IslandList.BOTTOM, entry, object, placement, onIsland(placement, object, rotation),
+                        invertedBaseX(column.x(), 0, footprint, rotation), invertedBaseY(bottom, footprint, rotation), invertedBaseZ(column.z(), 0, footprint, rotation), bottom, rng));
+            }
+        }
+        return Optional.empty();
+    }
+
+    private static IrisObjectPlacement onIsland(IrisObjectPlacement placement, IrisObject object, IrisObjectRotation rotation) {
+        IrisObjectPlacement config = placement.toPlacement(object.getLoadKey());
+        config.setMode(translateStiltModeForFloating(config.getMode()));
+        config.setTranslate(new IrisObjectTranslate());
+        config.setRotation(rotation);
+        config.setForcePlace(true);
+        config.setBottom(false);
+        return config;
+    }
+
+    private void place(ObjectPassPlacer plan, Spot spot, FloatingIslandSampleResolver samples, FloatingIslandTerrain terrain) {
+        if (spot.list() == IslandList.FLOATING) {
+            placeAdrift(plan, spot);
             return;
         }
+        IslandObjectPlacer island = spot.list() == IslandList.TOP
+                ? IslandObjectPlacer.top(plan, samples, terrain, spot.entry(), spot.anchorY())
+                : IslandObjectPlacer.bottom(plan, samples, terrain, spot.entry(), spot.anchorY());
+        placeOnIsland(spot.object(), spot.x(), spot.y(), spot.z(), island, spot.config(), spot.placement().waterRule(), plan, spot.rng(), getData());
+    }
 
-        if (placement.isCompatExcluded(data)) {
-            return;
-        }
-        int density = placement.getDensity(rng, minX, minZ, PackRuntime.of(getEngineMantle().getEngine(), data));
-        double perAttempt = placement.getChance();
-        for (int i = 0; i < density; i++) {
-            if (!rng.chance(perAttempt + rng.d(-0.005, 0.005))) {
-                continue;
-            }
-            IrisObject raw = placement.getObject(complex, rng);
-            if (raw == null) {
-                continue;
-            }
-            IrisObject obj0 = placement.scaleObject(rng, raw, getDimension());
-            if (obj0 == null) {
-                continue;
-            }
-            if (entry != null && entry.hasObjectShrink()) {
-                obj0 = entry.getShrinkScale().get(rng, obj0);
-                if (obj0 == null) {
-                    continue;
-                }
-            }
-            final IrisObject obj = obj0;
-
-            int key = columns.get(rng.i(columns.size()));
-            int xx = minX + (key & 15);
-            int zz = minZ + (key >> 4);
-            IrisObjectPlacement floatingPlacement = placement.toPlacement(obj.getLoadKey());
-            if (!MantleObjectComponent.allowsObjectPlacement(
-                    complex,
-                    obj,
-                    floatingPlacement,
-                    xx,
-                    zz)) {
-                continue;
-            }
-            int id = rng.i(0, Integer.MAX_VALUE);
-
-            FloatingObjectPlacementTransaction transaction = new FloatingObjectPlacementTransaction(
-                    plan, plan, placement.waterRule());
-            try (GenerationMeter.Section ignored = GenerationMeter.part(GenerationMeter.Stage.FLOATING_OBJECTS, obj.getLoadKey())) {
-                int resultY = obj.place(xx, zz, transaction, floatingPlacement, rng, (b, bd) -> {
-                    String marker = placementMarker(obj, id);
-                    if (marker != null && shouldWritePlacementMarker(transaction, bd, b.getX(), b.getY(), b.getZ())) {
-                        transaction.setData(b.getX(), b.getY(), b.getZ(), marker);
-                    }
-                }, null, data);
-                if (resultY < 0) {
-                    transaction.discard();
-                } else {
-                    transaction.commit();
-                }
-            } catch (UncheckedIOException failure) {
+    private void placeAdrift(ObjectPassPlacer plan, Spot spot) {
+        IrisObject object = spot.object();
+        int id = spot.rng().i(0, Integer.MAX_VALUE);
+        FloatingObjectPlacementTransaction transaction = new FloatingObjectPlacementTransaction(plan, plan, spot.placement().waterRule());
+        try (GenerationMeter.Section ignored = GenerationMeter.part(GenerationMeter.Stage.FLOATING_OBJECTS, object.getLoadKey())) {
+            int resultY = object.place(spot.x(), spot.z(), transaction, spot.config(), spot.rng(), markerWriter(transaction, object, id), null, getData());
+            if (resultY < 0) {
                 transaction.discard();
-                throw failure;
-            } catch (Throwable e) {
-                transaction.discard();
-                GenerationFailures.skipPlacement(e, "floating object", obj.getLoadKey(), xx, -1, zz, "floating");
+            } else {
+                transaction.commit();
             }
+        } catch (UncheckedIOException failure) {
+            transaction.discard();
+            throw failure;
+        } catch (Throwable e) {
+            transaction.discard();
+            GenerationFailures.skipPlacement(e, "floating object", object.getLoadKey(), spot.x(), -1, spot.z(), "floating");
         }
     }
 
-    @ChunkCoordinates
-    private void tryPlaceAnchoredChunk(ObjectPassPlacer plan, IrisComplex complex, RNG rng, IrisData data, IrisObjectPlacement placement, FloatingIslandSample[] samples, IslandObjectPlacer.SampleProvider sampleProvider, IslandObjectPlacer.IslandTerrain islandTerrain, KList<Integer> columns, KList<Integer> interior, int minX, int minZ, IrisFloatingChildBiomes entry) {
-        if (placement == null || columns.isEmpty()) {
-            return;
-        }
-
-        if (placement.isCompatExcluded(data)) {
-            return;
-        }
-        int density = placement.getDensity(rng, minX, minZ, PackRuntime.of(getEngineMantle().getEngine(), data));
-        double perAttempt = placement.getChance();
-
-        for (int i = 0; i < density; i++) {
-            if (!rng.chance(perAttempt + rng.d(-0.005, 0.005))) {
-                continue;
+    private static BiConsumer<BlockPosition, NativeBlockState> markerWriter(FloatingObjectPlacementTransaction transaction, IrisObject object, int id) {
+        String marker = placementMarker(object, id);
+        return (position, state) -> {
+            if (marker != null && shouldWritePlacementMarker(transaction, state, position.getX(), position.getY(), position.getZ())) {
+                transaction.setData(position.getX(), position.getY(), position.getZ(), marker);
             }
-
-            IrisObject raw = placement.getObject(complex, rng);
-            if (raw == null) {
-                continue;
-            }
-            IrisObject obj0 = placement.scaleObject(rng, raw, getDimension());
-            if (obj0 == null) {
-                continue;
-            }
-            if (entry != null && entry.hasObjectShrink()) {
-                obj0 = entry.getShrinkScale().get(rng, obj0);
-                if (obj0 == null) {
-                    continue;
-                }
-            }
-            final IrisObject obj = obj0;
-
-            FloatingObjectFootprint fp = FloatingObjectFootprint.compute(obj);
-
-            KList<Integer> pool = interior.isEmpty() ? columns : interior;
-
-            int pickedKey = pool.get(rng.i(pool.size()));
-            int pickedXf = pickedKey & 15;
-            int pickedZf = pickedKey >> 4;
-            FloatingIslandSample pickedSample = samples[(pickedZf << 4) | pickedXf];
-            if (pickedSample == null) {
-                continue;
-            }
-            int pickTopY = pickedSample.topY();
-
-            int pickedX = minX + pickedXf;
-            int pickedZ = minZ + pickedZf;
-            if (!isFootprintFlat(fp, pickedX, pickedZ, pickTopY, sampleProvider, entry, 2)) {
-                if (!isFootprintFlat(fp, pickedX, pickedZ, pickTopY, sampleProvider, entry, 4)) {
-                    continue;
-                }
-            }
-
-            int wx = minX + pickedXf - fp.getTallestKx();
-            int wz = minZ + pickedZf - fp.getTallestKz();
-
-            IrisObjectPlacement anchored = placement.toPlacement(obj.getLoadKey());
-            anchored.setMode(translateStiltModeForFloating(anchored.getMode()));
-            anchored.setTranslate(new IrisObjectTranslate());
-            anchored.setRotation(ROTATION_NONE);
-            anchored.setForcePlace(true);
-            anchored.setBottom(false);
-            if (!MantleObjectComponent.allowsObjectPlacement(complex, obj, anchored, wx, wz)) {
-                continue;
-            }
-
-            int yv = pickTopY + 1 - fp.getLowestSolidKeyY();
-
-            IslandObjectPlacer islandPlacer = IslandObjectPlacer.top(plan, sampleProvider, islandTerrain, entry, pickTopY);
-            placeOnIsland(obj, wx, yv, wz, islandPlacer, anchored, placement.waterRule(),
-                    plan, rng, data);
-        }
+        };
     }
 
-    @ChunkCoordinates
-    private void tryPlaceInvertedChunk(ObjectPassPlacer plan, IrisComplex complex, RNG rng, IrisData data, IrisObjectPlacement placement, FloatingIslandSample[] samples, IslandObjectPlacer.SampleProvider sampleProvider, IslandObjectPlacer.IslandTerrain islandTerrain, KList<Integer> columns, KList<Integer> interior, int minX, int minZ, IrisFloatingChildBiomes entry) {
-        if (placement == null || columns.isEmpty()) {
-            return;
-        }
+    /** The columns of a chunk whose list one entry has. */
+    private record Area(IrisFloatingChildBiomes entry, List<Column> columns) {
+    }
 
-        if (placement.isCompatExcluded(data)) {
-            return;
-        }
-        int density = placement.getDensity(rng, minX, minZ, PackRuntime.of(getEngineMantle().getEngine(), data));
-        double perAttempt = placement.getChance();
+    private record Column(int x, int z, FloatingIslandSample sample) {
+    }
 
-        for (int i = 0; i < density; i++) {
-            if (!rng.chance(perAttempt + rng.d(-0.005, 0.005))) {
-                continue;
-            }
-
-            IrisObject raw = placement.getObject(complex, rng);
-            if (raw == null) {
-                continue;
-            }
-            IrisObject obj0 = placement.scaleObject(rng, raw, getDimension());
-            if (obj0 == null) {
-                continue;
-            }
-            if (entry != null && entry.hasObjectShrink()) {
-                obj0 = entry.getShrinkScale().get(rng, obj0);
-                if (obj0 == null) {
-                    continue;
-                }
-            }
-            final IrisObject obj = obj0;
-
-            FloatingObjectFootprint fp = FloatingObjectFootprint.compute(obj);
-            int invertedYRotation = rng.i(4) * 90;
-            IrisObjectRotation invertedRotation = IrisObjectRotation.xFlip180WithY(invertedYRotation);
-
-            KList<Integer> pool = interior.isEmpty() ? columns : interior;
-
-            int pickedXf = -1;
-            int pickedZf = -1;
-            int pickBottomY = -1;
-            boolean foundBottomAnchor = false;
-            for (int attempt = 0; attempt < INVERTED_PICK_ATTEMPTS; attempt++) {
-                int pickedKey = pool.get(rng.i(pool.size()));
-                int candidateXf = pickedKey & 15;
-                int candidateZf = pickedKey >> 4;
-                FloatingIslandSample candidateSample = samples[(candidateZf << 4) | candidateXf];
-                if (candidateSample == null) {
-                    continue;
-                }
-                int candidateBottomY = candidateSample.bottomY();
-                if (candidateBottomY < 0) {
-                    continue;
-                }
-                int candidateX = minX + candidateXf;
-                int candidateZ = minZ + candidateZf;
-                if (!isFootprintFlatBottom(fp, invertedRotation, candidateX, candidateZ, candidateBottomY, sampleProvider, entry, 2)
-                        && !isFootprintFlatBottom(fp, invertedRotation, candidateX, candidateZ, candidateBottomY, sampleProvider, entry, 4)) {
-                    continue;
-                }
-                pickedXf = candidateXf;
-                pickedZf = candidateZf;
-                pickBottomY = candidateBottomY;
-                foundBottomAnchor = true;
-                break;
-            }
-            if (!foundBottomAnchor) {
-                continue;
-            }
-
-            int wx = invertedBaseX(minX, pickedXf, fp, invertedRotation);
-            int wz = invertedBaseZ(minZ, pickedZf, fp, invertedRotation);
-
-            IrisObjectPlacement inverted = placement.toPlacement(obj.getLoadKey());
-            inverted.setMode(translateStiltModeForFloating(inverted.getMode()));
-            inverted.setTranslate(new IrisObjectTranslate());
-            inverted.setRotation(invertedRotation);
-            inverted.setForcePlace(true);
-            inverted.setBottom(false);
-            if (!MantleObjectComponent.allowsObjectPlacement(complex, obj, inverted, wx, wz)) {
-                continue;
-            }
-
-            int yv = invertedBaseY(pickBottomY, fp, invertedRotation);
-
-            IslandObjectPlacer islandPlacer = IslandObjectPlacer.bottom(plan, sampleProvider, islandTerrain, entry, pickBottomY);
-            placeOnIsland(obj, wx, yv, wz, islandPlacer, inverted, placement.waterRule(),
-                    plan, rng, data);
-        }
+    /**
+     * An object with the place an island has for it.
+     *
+     * @param placement what the pack says
+     * @param config    the same, made for this place
+     * @param y         -1 where the object finds its own height
+     * @param anchorY   the block of the island it stands on or hangs from
+     */
+    private record Spot(IslandList list, IrisFloatingChildBiomes entry, IrisObject object, IrisObjectPlacement placement, IrisObjectPlacement config,
+                        int x, int y, int z, int anchorY, RNG rng) {
     }
 
     /** @return the placed height, or -1 when the object was rejected or failed */
@@ -500,13 +384,7 @@ public class MantleFloatingObjectComponent extends IrisMantleComponent {
                              ObjectPassPlacer plan, RNG rng, IrisData data) {
         FloatingObjectPlacementTransaction transaction = new FloatingObjectPlacementTransaction(
                 islandPlacer, plan, waterRule);
-        int id = rng.i(0, Integer.MAX_VALUE);
-        BiConsumer<BlockPosition, NativeBlockState> listener = (b, bd) -> {
-            String marker = placementMarker(obj, id);
-            if (marker != null && shouldWritePlacementMarker(transaction, bd, b.getX(), b.getY(), b.getZ())) {
-                transaction.setData(b.getX(), b.getY(), b.getZ(), marker);
-            }
-        };
+        BiConsumer<BlockPosition, NativeBlockState> listener = markerWriter(transaction, obj, rng.i(0, Integer.MAX_VALUE));
 
         try (GenerationMeter.Section ignored = GenerationMeter.part(GenerationMeter.Stage.FLOATING_OBJECTS, obj.getLoadKey())) {
             int resultY = islandPlacer.face() == IslandObjectPlacer.AnchorFace.BOTTOM
@@ -581,11 +459,11 @@ public class MantleFloatingObjectComponent extends IrisMantleComponent {
     }
 
     private static IrisBlockVector invertedFootprintAnchor(FloatingObjectFootprint fp, IrisObjectRotation rotation) {
-        return rotation.rotate(new IrisBlockVector(fp.getTallestKx(), 0, fp.getTallestKz()), 0, 0, 0);
+        return rotation.rotate(new IrisBlockVector(fp.getFootKx(), 0, fp.getFootKz()), 0, 0, 0);
     }
 
     private static IrisBlockVector invertedSolidAnchor(FloatingObjectFootprint fp, IrisObjectRotation rotation) {
-        return rotation.rotate(new IrisBlockVector(fp.getTallestKx(), fp.getLowestSolidKeyY(), fp.getTallestKz()), 0, 0, 0);
+        return rotation.rotate(new IrisBlockVector(fp.getFootKx(), fp.getFootKy(), fp.getFootKz()), 0, 0, 0);
     }
 
     private static boolean shouldWritePlacementMarker(IObjectPlacer placer, NativeBlockState state, int x, int y, int z) {
@@ -602,8 +480,8 @@ public class MantleFloatingObjectComponent extends IrisMantleComponent {
     static boolean isFootprintFlat(FloatingObjectFootprint fp, int pickedX, int pickedZ, int pickTopY,
                                    IslandObjectPlacer.SampleProvider samples,
                                    IrisFloatingChildBiomes entry, int tolerance) {
-        int tallestKx = fp.getTallestKx();
-        int tallestKz = fp.getTallestKz();
+        int footKx = fp.getFootKx();
+        int footKz = fp.getFootKz();
         long[] cells = fp.footprintXZ();
         if (cells.length == 0) {
             return false;
@@ -612,8 +490,8 @@ public class MantleFloatingObjectComponent extends IrisMantleComponent {
             long encoded = cells[i];
             int kx = (int) (encoded >> 32);
             int kz = (int) (encoded & 0xFFFFFFFFL);
-            int columnX = pickedX + (kx - tallestKx);
-            int columnZ = pickedZ + (kz - tallestKz);
+            int columnX = pickedX + (kx - footKx);
+            int columnZ = pickedZ + (kz - footKz);
             FloatingIslandSample sample = samples.sample(columnX, columnZ);
             if (!IslandObjectPlacer.matchesAnchor(sample, entry, IslandObjectPlacer.AnchorFace.TOP)
                     || Math.abs(sample.topY() - pickTopY) > tolerance) {
@@ -621,31 +499,6 @@ public class MantleFloatingObjectComponent extends IrisMantleComponent {
             }
         }
         return true;
-    }
-
-    private static KList<Integer> interiorColumns(IslandObjectPlacer.SampleProvider samples,
-                                                  KList<Integer> columns, int minX, int minZ,
-                                                  IrisFloatingChildBiomes entry,
-                                                  IslandObjectPlacer.AnchorFace face) {
-        KList<Integer> interior = new KList<>();
-        for (int key : columns) {
-            int x = minX + (key & 15);
-            int z = minZ + (key >> 4);
-            if (!IslandObjectPlacer.matchesAnchor(samples.sample(x + 1, z), entry, face)) {
-                continue;
-            }
-            if (!IslandObjectPlacer.matchesAnchor(samples.sample(x - 1, z), entry, face)) {
-                continue;
-            }
-            if (!IslandObjectPlacer.matchesAnchor(samples.sample(x, z + 1), entry, face)) {
-                continue;
-            }
-            if (!IslandObjectPlacer.matchesAnchor(samples.sample(x, z - 1), entry, face)) {
-                continue;
-            }
-            interior.add(key);
-        }
-        return interior;
     }
 
     private static String placementMarker(IrisObject object, int id) {
@@ -676,6 +529,7 @@ public class MantleFloatingObjectComponent extends IrisMantleComponent {
     protected int computeRadius() {
         int maxObjectExtent = 0;
         collisionRules = false;
+        Map<IslandList, List<IrisObjectPlacement>> spaced = new EnumMap<>(IslandList.class);
         IrisData data = getData();
         FarthestReach farthest = new FarthestReach(data);
         try {
@@ -695,6 +549,7 @@ public class MantleFloatingObjectComponent extends IrisMantleComponent {
                         if (target != null) {
                             maxObjectExtent = Math.max(maxObjectExtent, scan.radius(entry.resolveTopObjects(target), true));
                             maxObjectExtent = Math.max(maxObjectExtent, scan.radius(entry.resolveBottomObjects(target), true));
+                            addSeparated(spaced, entry, target);
                         } else {
                             maxObjectExtent = Math.max(maxObjectExtent, MINIMUM_PLACEMENT_RADIUS);
                         }
@@ -710,7 +565,20 @@ public class MantleFloatingObjectComponent extends IrisMantleComponent {
             IrisLogging.reportError(e);
             maxObjectExtent = Math.max(maxObjectExtent, MINIMUM_PLACEMENT_RADIUS);
         }
+        separated = spaced;
         return farthest.find(getEngineMantle().getEngine(), new PlacementReach(maxObjectExtent, 0)).horizontal();
+    }
+
+    private void addSeparated(Map<IslandList, List<IrisObjectPlacement>> spaced, IrisFloatingChildBiomes entry, IrisBiome target) {
+        for (IslandList list : IslandList.values()) {
+            List<IrisObjectPlacement> known = spaced.computeIfAbsent(list, key -> new ArrayList<>());
+            for (IrisObjectPlacement placement : list.placements(entry, target)) {
+                if (placement != null && placement.isSeparated() && !placement.isCompatExcluded(getData())
+                        && known.stream().noneMatch(other -> other == placement)) {
+                    known.add(placement);
+                }
+            }
+        }
     }
 
     private final class PlacementScan {

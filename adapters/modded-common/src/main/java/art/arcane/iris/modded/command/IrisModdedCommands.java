@@ -487,8 +487,7 @@ public final class IrisModdedCommands {
                 && operation.kind() == LifecycleOperationCoordinator.OperationKind.PACK_DOWNLOAD) {
             return IrisLanguage.plain(PackDownloadMessages.IN_PROGRESS);
         }
-        return "Iris pack changes are busy with " + operation.kind().name().toLowerCase(Locale.ROOT)
-                + " for '" + operation.target() + "'. Try again when it completes.";
+        return operation.busyMessage();
     }
 
     static String downloadCompletionMessage(PackDownloader.PackInstallResult result) {

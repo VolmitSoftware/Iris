@@ -146,12 +146,12 @@ public class RoofSkirtTest {
         }
     }
 
-    private record Spot(int x, int y, int z) {
+    record Spot(int x, int y, int z) {
     }
 
     /** Keeps what is drawn on it. */
-    private static final class Memory implements BuildSite {
-        private final Map<Spot, BuildBlock> blocks = new HashMap<>();
+    static final class Memory implements BuildSite {
+        final Map<Spot, BuildBlock> blocks = new HashMap<>();
 
         private Set<List<Integer>> columns(int quarters) {
             Set<List<Integer>> columns = new HashSet<>();

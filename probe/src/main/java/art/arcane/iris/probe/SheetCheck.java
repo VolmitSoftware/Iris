@@ -93,7 +93,7 @@ final class SheetCheck {
             }
             return false;
         }
-        if (name.contains("weeping_vines") || state.contains("hanging=true")) {
+        if (name.contains("weeping_vines") || name.equals("hanging_roots") || state.contains("hanging=true")) {
             return !land.get(x, y + 1, z).isAir();
         }
         if (name.contains("wall_torch") || name.equals("ladder")) {

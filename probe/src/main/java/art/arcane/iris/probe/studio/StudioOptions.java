@@ -64,6 +64,7 @@ final class StudioOptions {
         options.add("interpolators", values(InterpolationMethod.class));
         options.add("curveShapes", curveShapes());
         options.add("partShapes", StudioParts.shapes(pack.getGson()));
+        options.add("handPoses", StudioHands.poses(pack.getGson()));
         options.add("buildRoles", StudioParts.roles());
         options.add("layoutRoles", StudioLayouts.roles());
         options.add("componentFlags", componentFlags());
@@ -80,6 +81,7 @@ final class StudioOptions {
         options.add("resourceTypes", resourceTypes(pack));
         options.add("replacedByLand", StudioValidationCases.replacedByLand());
         options.add("refusedBesideLand", StudioValidationCases.refusedBesideLand());
+        options.add("laidOnLand", StudioValidationCases.laidOnLand());
         return options;
     }
 

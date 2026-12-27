@@ -18,8 +18,8 @@ import java.util.List;
 import java.util.stream.Stream;
 
 /** The registries of vanilla as a started server has them, from the data inside the game's jar. */
-record GameRegistries(RegistryAccess.Frozen access) {
-    static GameRegistries load(PackResources... datapacks) {
+public record GameRegistries(RegistryAccess.Frozen access) {
+    public static GameRegistries load(PackResources... datapacks) {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
         List<RegistryDataLoader.RegistryData<?>> registries = new NativeLandGame().registries();

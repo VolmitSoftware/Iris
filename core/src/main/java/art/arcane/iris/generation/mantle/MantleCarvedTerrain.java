@@ -6,6 +6,7 @@ import art.arcane.iris.generation.hydrology.underground.CarvedTerrain;
 import art.arcane.iris.generation.hydrology.underground.CavePolicies;
 import art.arcane.iris.generation.hydrology.underground.CavePolicy;
 import art.arcane.iris.generation.hydrology.underground.CaveVoxel;
+import art.arcane.iris.generation.hydrology.underground.LavaCaves;
 import art.arcane.iris.generation.hydrology.underground.WaterCave;
 import art.arcane.iris.generation.hydrology.underground.WaterCaveRasterizer;
 import art.arcane.iris.generation.hydrology.underground.WaterCaveSpace;
@@ -47,6 +48,7 @@ final class MantleCarvedTerrain implements CarvedTerrain {
     private final IrisComplex complex;
     private final LandPlan land;
     private final Engine engine;
+    private final LavaCaves lavaCaves;
     private final IrisDimension dimension;
     private final int chunkX;
     private final int chunkZ;
@@ -71,11 +73,12 @@ final class MantleCarvedTerrain implements CarvedTerrain {
     private Integer lowestStructureY;
 
     @SuppressWarnings("unchecked")
-    MantleCarvedTerrain(MantleWriter writer, IrisComplex complex, Engine engine, int chunkX, int chunkZ) {
+    MantleCarvedTerrain(MantleWriter writer, IrisComplex complex, Engine engine, LavaCaves lavaCaves, int chunkX, int chunkZ) {
         this.writer = writer;
         this.complex = complex;
         this.land = complex.getLand() == null ? null : complex.getLand().plan();
         this.engine = engine;
+        this.lavaCaves = lavaCaves;
         this.dimension = engine.getDimension();
         this.chunkX = chunkX;
         this.chunkZ = chunkZ;
@@ -107,7 +110,7 @@ final class MantleCarvedTerrain implements CarvedTerrain {
     public CaveVoxel voxel(int x, int y, int z) {
         int column = column(x, z);
         if (y <= 0 || y >= height || existing(x, z) || land != null && CaveLandRoom.keepsRock(land, x, z)
-                || y > surface(x, z, column) || waterCaves.contains(x, y, z)) {
+                || y > surface(x, z, column) || waterCaves.contains(x, y, z) || lavaCaves != null && lavaCaves.holds(x, y, z)) {
             return CaveVoxel.FOREIGN;
         }
         if (planner != null && planner.sample(features, x, y + minimumY, z).owned()) {
@@ -156,7 +159,7 @@ final class MantleCarvedTerrain implements CarvedTerrain {
         filled[section] = wet;
     }
 
-    private static boolean holdsFluid(MatterCavern cavern) {
+    static boolean holdsFluid(MatterCavern cavern) {
         return cavern.isWater() || cavern.isLava() || cavern.getLiquid() >= NamedCaveFluid.WATER;
     }
 

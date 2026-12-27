@@ -35,6 +35,8 @@ import java.util.function.Predicate;
 final class Attachments {
     private static final BlockFace[] SIDES = {BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST};
     private static final List<BlockFace> ALONG = List.of(BlockFace.EAST, BlockFace.SOUTH);
+    /** Name endings of blocks that always hang. */
+    private static final List<String> HANGING = List.of("hanging_roots", "hanging_moss", "spore_blossom", "weeping_vines", "weeping_vines_plant", "cave_vines", "cave_vines_plant");
 
     private final PartCanvas canvas;
     private final Long2ObjectMap<NativeBlockState> painted;
@@ -89,6 +91,9 @@ final class Attachments {
         if (isOnWall(state)) {
             return isHeldFrom(key, state, facing(state).opposite());
         }
+        if (isBellOnWall(state)) {
+            return isHeldFrom(key, state, facing(state));
+        }
         if (isGlass(state)) {
             return painted.containsKey(beside(key, BlockFace.UP)) && ALONG.stream().filter(along -> isFramed(key, along, this::stood)).findFirst()
                     .map(along -> isFramed(key, along, painted::get)).orElse(besides);
@@ -99,7 +104,7 @@ final class Attachments {
         if (name.endsWith("_bars")) {
             return besides;
         }
-        if (name.endsWith("_fence") && hasLostItsLight(key)) {
+        if (name.endsWith("_fence") && hasLostWhatWasUnderIt(key)) {
             return false;
         }
         boolean fastened = name.endsWith("_trapdoor") || name.endsWith("_fence") || name.endsWith("_leaves");
@@ -164,14 +169,22 @@ final class Attachments {
         return fell;
     }
 
-    /** Whether this is the arm in the air that a fallen lantern hung on. */
-    private boolean hasLostItsLight(long key) {
+    /** Whether this is the arm in the air that a fallen lantern hung on, or the rest of a post without its foot. */
+    private boolean hasLostWhatWasUnderIt(long key) {
         long below = beside(key, BlockFace.DOWN);
-        return fallen.containsKey(below) && !painted.containsKey(below) && isHanging(fallen.get(below).state());
+        return fallen.containsKey(below) && !painted.containsKey(below)
+                && (isHanging(fallen.get(below).state()) || BlockForms.nameOf(fallen.get(below).state()).endsWith("_fence"));
     }
 
     private static boolean isHanging(NativeBlockState state) {
-        return "true".equals(ProceduralBlocks.propertyValue(state, "hanging"));
+        return "true".equals(ProceduralBlocks.propertyValue(state, "hanging")) || "ceiling".equals(ProceduralBlocks.propertyValue(state, "attachment"))
+                || "down".equals(ProceduralBlocks.propertyValue(state, "vertical_direction")) || HANGING.stream().anyMatch(BlockForms.nameOf(state)::endsWith);
+    }
+
+    /** A bell faces the wall that holds it. */
+    private static boolean isBellOnWall(NativeBlockState state) {
+        String attachment = ProceduralBlocks.propertyValue(state, "attachment");
+        return attachment != null && attachment.endsWith("_wall") && facing(state) != null;
     }
 
     /** Whether a pane has glass or the end of a wall on both sides. */
@@ -214,7 +227,7 @@ final class Attachments {
 
     private static boolean isOnWall(NativeBlockState state) {
         String name = BlockForms.nameOf(state);
-        return facing(state) != null && (name.contains("wall_") || name.endsWith("ladder"));
+        return facing(state) != null && (name.contains("wall_") || name.endsWith("ladder") || name.endsWith("tripwire_hook"));
     }
 
     private static boolean isDoor(NativeBlockState state) {
@@ -226,7 +239,7 @@ final class Attachments {
         return name.endsWith("glass_pane") || name.endsWith("glass");
     }
 
-    private static BlockFace facing(NativeBlockState state) {
+    static BlockFace facing(NativeBlockState state) {
         String facing = ProceduralBlocks.propertyValue(state, "facing");
         for (BlockFace side : SIDES) {
             if (side.key().equals(facing)) {

@@ -18,12 +18,15 @@
 
 package art.arcane.iris.structure.placement;
 
+import art.arcane.iris.structure.nativegen.IrisNativeStructure;
 import org.junit.Test;
 
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
@@ -32,50 +35,19 @@ import static org.junit.Assert.assertTrue;
 
 public class StructurePlacementGridTest {
     @Test
-    public void randomSpreadStartIsDeterministic() {
-        boolean first = StructurePlacementGrid.randomSpreadStart(5, 7, 32, 8, 165745296, 12345L);
-        boolean second = StructurePlacementGrid.randomSpreadStart(5, 7, 32, 8, 165745296, 12345L);
-        assertEquals(first, second);
-    }
-
-    @Test
-    public void randomSpreadStartYieldsExactlyOneStartPerGridCell() {
-        int spacing = 32;
-        int separation = 8;
-        int salt = 165745296;
-        long seed = 99L;
-        int count = 0;
-        for (int cx = 0; cx < spacing; cx++) {
-            for (int cz = 0; cz < spacing; cz++) {
-                if (StructurePlacementGrid.randomSpreadStart(cx, cz, spacing, separation, salt, seed)) {
-                    count++;
-                }
+    public void theFirstSpotOfACellIsDeterministicAndKeepsTheSeparation() {
+        Set<String> places = new HashSet<>();
+        for (int cellX = -4; cellX < 4; cellX++) {
+            for (int cellZ = -4; cellZ < 4; cellZ++) {
+                int[] first = StructurePlacementGrid.randomSpreadCellChunk(cellX, cellZ, 32, 8, 165745296, 99L);
+                assertArrayEquals(first, StructurePlacementGrid.randomSpreadCellChunk(cellX, cellZ, 32, 8, 165745296, 99L));
+                int x = first[0] - cellX * 32;
+                int z = first[1] - cellZ * 32;
+                assertTrue(x >= 0 && x < 24 && z >= 0 && z < 24);
+                places.add(x + "," + z);
             }
         }
-        assertEquals(1, count);
-    }
-
-    @Test
-    public void randomSpreadStartVariesAcrossCells() {
-        int spacing = 32;
-        int separation = 8;
-        int salt = 165745296;
-        long seed = 99L;
-        int starts = 0;
-        for (int cellX = 0; cellX < 4; cellX++) {
-            for (int cellZ = 0; cellZ < 4; cellZ++) {
-                for (int x = 0; x < spacing; x++) {
-                    for (int z = 0; z < spacing; z++) {
-                        int cx = cellX * spacing + x;
-                        int cz = cellZ * spacing + z;
-                        if (StructurePlacementGrid.randomSpreadStart(cx, cz, spacing, separation, salt, seed)) {
-                            starts++;
-                        }
-                    }
-                }
-            }
-        }
-        assertEquals(16, starts);
+        assertTrue("cells do not repeat each other", places.size() > 50);
     }
 
     @Test
@@ -87,25 +59,12 @@ public class StructurePlacementGridTest {
 
     @Test
     public void differentSaltsShiftStartPositions() {
-        int spacing = 32;
-        int separation = 8;
-        long seed = 7L;
-        int matches = 0;
-        int total = 0;
-        for (int cx = 0; cx < spacing; cx++) {
-            for (int cz = 0; cz < spacing; cz++) {
-                boolean a = StructurePlacementGrid.randomSpreadStart(cx, cz, spacing, separation, 10387312, seed);
-                boolean b = StructurePlacementGrid.randomSpreadStart(cx, cz, spacing, separation, 165745296, seed);
-                if (a) {
-                    total++;
-                }
-                if (a && b) {
-                    matches++;
-                }
-            }
+        int same = 0;
+        for (int cell = 0; cell < 32; cell++) {
+            same += Arrays.equals(StructurePlacementGrid.randomSpreadCellChunk(cell, 0, 32, 8, 10387312, 7L),
+                    StructurePlacementGrid.randomSpreadCellChunk(cell, 0, 32, 8, 165745296, 7L)) ? 1 : 0;
         }
-        assertEquals(1, total);
-        assertTrue(matches <= total);
+        assertTrue(same + " of 32 cells start in the same chunk", same < 3);
     }
 
     @Test
@@ -315,5 +274,44 @@ public class StructurePlacementGridTest {
                 assertEquals(expected, visited);
             }
         }
+    }
+
+    @Test
+    public void aCellOffersItsLayoutSeveralSpotsOnItsOwnGround() {
+        IrisStructurePlacement placement = placement(StructureDistribution.RANDOM_SPREAD).setSpacing(40).setSeparation(16);
+        int salt = StructurePlacementGrid.placementSalt(placement);
+        Set<String> starts = new HashSet<>();
+        int spots = 0;
+        for (int cellX = -3; cellX <= 3; cellX++) {
+            for (int cellZ = -3; cellZ <= 3; cellZ++) {
+                int[] first = StructurePlacementGrid.randomSpreadCellChunk(cellX, cellZ, 40, 16, salt, 1337L);
+                List<int[]> cell = StructurePlacementGrid.spots(placement, first[0], first[1], 1337L);
+                assertArrayEquals("the first is where the grid has its start", first, cell.getFirst());
+                assertTrue("spots " + cell.size(), cell.size() > 5);
+                for (int[] spot : cell) {
+                    assertTrue(spot[0] >= cellX * 40 && spot[0] < cellX * 40 + 24 && spot[1] >= cellZ * 40 && spot[1] < cellZ * 40 + 24);
+                    assertTrue(StructurePlacementGrid.startsInChunk(placement, spot[0], spot[1], 1337L));
+                    assertArrayEquals(first, StructurePlacementGrid.firstSpot(placement, spot[0], spot[1], 1337L));
+                    assertTrue("no spot twice", starts.add(spot[0] + "," + spot[1]));
+                }
+                spots += cell.size();
+            }
+        }
+        assertEquals(spots, starts.size());
+        Set<String> visited = new HashSet<>();
+        StructurePlacementGrid.forEachStart(placement, -120, -120, 159, 159, 1337L, (int x, int z) -> visited.add(x + "," + z));
+        assertEquals(starts, visited);
+        Set<String> firsts = new HashSet<>();
+        StructurePlacementGrid.forEachFirstSpot(placement, -120, -120, 159, 159, 1337L, (int x, int z) -> firsts.add(x + "," + z));
+        assertEquals(49, firsts.size());
+    }
+
+    @Test
+    public void onlyALayoutLooksForAnotherSpot() {
+        IrisStructurePlacement city = new IrisStructurePlacement().setDistribution(StructureDistribution.RANDOM_SPREAD).setSpacing(24).setSeparation(8);
+        city.getNativeStructures().add(new IrisNativeStructure().setStructure("minecraft:ancient_city"));
+        Set<String> starts = new HashSet<>();
+        StructurePlacementGrid.forEachStart(city, 0, 0, 23, 23, 1337L, (int x, int z) -> starts.add(x + "," + z));
+        assertEquals(1, starts.size());
     }
 }

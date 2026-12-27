@@ -27,7 +27,7 @@ final class PlacementModuleLimits implements PlacementModule {
                 state.reject("cave-clearance");
                 return;
             }
-            if (config.isUnderwater() && state.y + state.rty + state.ty >= state.placer.getFluidHeight(context.x, context.z)) {
+            if (config.isUnderwater() && !state.sunken && state.y + state.rty + state.ty >= state.placer.getFluidHeight(context.x, context.z)) {
                 state.reject("fluid-height");
                 return;
             }

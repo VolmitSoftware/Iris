@@ -28,6 +28,7 @@ import art.arcane.iris.generation.procedural.part.ProceduralPart;
 import art.arcane.iris.generation.procedural.part.ProceduralValue;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisRegion;
+import art.arcane.iris.structure.layout.IrisSiteLayout;
 import art.arcane.iris.studio.map.components.TileType;
 import art.arcane.volmlib.util.interpolation.InterpolationMethod;
 import art.arcane.volmlib.util.math.RNG;
@@ -161,7 +162,7 @@ public final class StudioOptionsTest {
         assertEquals("[\"furniture\"]", built.get("blocks"));
         assertEquals("[\"furniture\"]", built.get("drawing"));
         assertEquals(new Gson().toJson(every), built.get("building"));
-        assertEquals(Map.of("branches", "required", "cluster", "required", "colony", "optional"), copies);
+        assertEquals(Map.of("branches", "required", "cluster", "required", "colony", "optional", "hand", "optional"), copies);
     }
 
     @Test
@@ -242,6 +243,15 @@ public final class StudioOptionsTest {
         assertEquals(List.of("terrainTransform", "dimensionStack", "upperDimension"), refused);
         for (String setting : refused) {
             assertNotNull(IrisDimension.class.getDeclaredField(setting));
+        }
+    }
+
+    @Test
+    public void nothingIsLaidOnLandThatASiteKeeps() throws NoSuchFieldException {
+        List<String> laid = strings("laidOnLand");
+        assertEquals(List.of("path", "steps", "floor", "retaining", "fence"), laid);
+        for (String setting : laid) {
+            assertNotNull(IrisSiteLayout.class.getDeclaredField(setting));
         }
     }
 

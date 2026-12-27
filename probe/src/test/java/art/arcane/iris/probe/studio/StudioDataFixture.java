@@ -32,7 +32,7 @@ import java.util.SortedMap;
 /** One export shared by the tests, because building it takes seconds. */
 final class StudioDataFixture {
     static final String VERSION = "1.2.3";
-    static final byte[] REGISTRIES = registries();
+    static final byte[] REGISTRIES = minecraft("registries.json");
     static final List<String> BROWSER_MODULE = List.of("noise.js", "noise.wasm", "noise-script.js", "reads.json");
 
     static final byte[] PLACED_BLOCKS = "{\"spikes\":[\"minecraft:icicle\"]}".getBytes(StandardCharsets.UTF_8);
@@ -42,9 +42,9 @@ final class StudioDataFixture {
     private StudioDataFixture() {
     }
 
-    private static byte[] registries() {
+    private static byte[] minecraft(String file) {
         try {
-            return Files.readAllBytes(Path.of(System.getProperty("iris.studio.registries")));
+            return Files.readAllBytes(Path.of(System.getProperty("iris.studio.registries")).resolveSibling(file));
         } catch (IOException failure) {
             throw new UncheckedIOException(failure);
         }
@@ -65,7 +65,7 @@ final class StudioDataFixture {
                 for (String file : BROWSER_MODULE) {
                     Files.writeString(module.resolve(file), file);
                 }
-                return StudioDataExport.export(work, REGISTRIES, PLACED_BLOCKS, Path.of(System.getProperty("iris.studio.coreSources")), module, VERSION);
+                return StudioDataExport.export(work, REGISTRIES, PLACED_BLOCKS, minecraft("block-joins.json"), Path.of(System.getProperty("iris.studio.coreSources")), module, VERSION);
             } finally {
                 StudioDataExport.delete(work);
             }

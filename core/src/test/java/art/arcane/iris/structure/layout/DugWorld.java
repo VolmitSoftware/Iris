@@ -81,7 +81,7 @@ final class DugWorld implements GroundSpace {
 
     DugWorld build(IrisData data, String key, LayoutPlan plan) {
         around = plan.bounds().grown(margin);
-        PieceBaker.BakedSite site = PieceBaker.bake(data, key, plan);
+        PieceBaker.BakedSite site = PieceBaker.bake(new SiteObjects(data), key, plan);
         GroundWriter.write(data, site.ground(), land, this, 1);
         writePieces(site, null);
         site.caves().apply(this);
@@ -91,7 +91,7 @@ final class DugWorld implements GroundSpace {
     /** Builds the site the way chunks generate, each its own part and in any order. */
     DugWorld buildByChunk(IrisData data, String key, LayoutPlan plan, Random order) {
         around = plan.bounds().grown(margin);
-        PieceBaker.BakedSite site = PieceBaker.bake(data, key, plan);
+        PieceBaker.BakedSite site = PieceBaker.bake(new SiteObjects(data), key, plan);
         CaveWorks.Meeting meeting = new CaveWorks.Meeting(site.caves());
         DugWorld untouched = new DugWorld(land, caves);
         List<LayoutBounds> parts = new ArrayList<>();

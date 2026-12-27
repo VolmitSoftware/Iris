@@ -152,9 +152,13 @@ public class IrisEntitySpawn implements Rarity {
         return top > floor ? LootDraw.inclusive(rng, floor + 1, top) : null;
     }
 
-    public int spawn(Engine gen, IrisPosition position, RNG rng, SpawnContext context) {
+    /**
+     * @param position where the marker lies
+     * @param spot     the block the mobs stand on
+     */
+    public int spawn(Engine gen, IrisPosition position, IrisPosition spot, RNG rng, int remainingCapacity, SpawnContext context) {
         long batchSeed = rng.getSeed();
-        int count = LootDraw.inclusive(rng, minSpawns, maxSpawns);
+        int count = Math.min(remainingCapacity, LootDraw.inclusive(rng, minSpawns, maxSpawns));
         if (count <= 0 || !BukkitWorldBinding.tryBind(gen.getWorld())) {
             return 0;
         }
@@ -170,7 +174,7 @@ public class IrisEntitySpawn implements Rarity {
         }
         int spawned = 0;
         for (int ordinal = 0; ordinal < count; ordinal++) {
-            Location location = BukkitPlatform.toLocation(position, world).add(0, 1, 0);
+            Location location = BukkitPlatform.toLocation(spot, world).add(0, 1, 0);
             if (lightAllowed(location, context)
                     && spawn100(gen, location, EntitySpawnSeed.entity(batchSeed, ordinal), true) != null) {
                 spawned++;

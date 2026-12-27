@@ -46,7 +46,11 @@ public final class GenerationPackFingerprint {
 
     static String computeWithInput(Path packRoot, int version, InputSource inputSource) throws IOException {
         requireSupported(version);
-        return computeTree(packRoot, Objects.requireNonNull(inputSource, "Fingerprint input source"));
+        return computeTree(packRoot, Set.of(), Objects.requireNonNull(inputSource, "Fingerprint input source"));
+    }
+
+    static String computeWithout(Path packRoot, Set<String> folders) throws IOException {
+        return computeTree(packRoot, folders, GenerationPackFingerprint::openInput);
     }
 
     public static void requireSupported(int version) throws IOException {
@@ -55,14 +59,14 @@ public final class GenerationPackFingerprint {
         }
     }
 
-    private static String computeTree(Path packRoot, InputSource inputSource) throws IOException {
+    private static String computeTree(Path packRoot, Set<String> excludedFolders, InputSource inputSource) throws IOException {
         Path root = Objects.requireNonNull(packRoot, "packRoot").toAbsolutePath().normalize();
         if (!Files.isDirectory(root, LinkOption.NOFOLLOW_LINKS) || Files.isSymbolicLink(root)) {
             throw new IOException("Generation pack fingerprint root is missing or unsafe: " + root);
         }
         Path realRoot = root.toRealPath(LinkOption.NOFOLLOW_LINKS);
         List<FingerprintEntry> entries = new ArrayList<>();
-        collectTree(realRoot, entries);
+        collectTree(realRoot, excludedFolders, entries);
         entries.sort(Comparator.comparing(FingerprintEntry::relativePath));
         MessageDigest digest = sha256();
         byte[] buffer = new byte[BUFFER_BYTES];
@@ -222,6 +226,7 @@ public final class GenerationPackFingerprint {
 
     private static void collectTree(
             Path root,
+            Set<String> excludedFolders,
             List<FingerprintEntry> entries
     ) throws IOException {
         Files.walkFileTree(root, new SimpleFileVisitor<>() {
@@ -233,9 +238,10 @@ public final class GenerationPackFingerprint {
                 if (attributes.isSymbolicLink() || Files.isSymbolicLink(directory)) {
                     throw new IOException("Generation pack fingerprint rejected symbolic link: " + directory);
                 }
+                String name = directory.getFileName().toString();
                 if (!directory.equals(root)
                         && root.relativize(directory).getNameCount() == 1
-                        && PackDirectoryResolver.isHiddenName(directory.getFileName().toString())) {
+                        && (PackDirectoryResolver.isHiddenName(name) || excludedFolders.contains(name))) {
                     return FileVisitResult.SKIP_SUBTREE;
                 }
                 return FileVisitResult.CONTINUE;

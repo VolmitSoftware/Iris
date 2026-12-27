@@ -512,6 +512,11 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
         return objectLoader.load(key);
     }
 
+    /** The key of the variant {@link #loadObject(String, RNG)} gives for the same random, or null for a recipe the pack does not have. */
+    public String drawnKey(String key, RNG rng) {
+        return getObjectLoader() instanceof ObjectResourceLoader objects ? objects.procedural().drawnKey(key, rng).orElse(null) : key;
+    }
+
     /** The same for a cave room of this height in blocks, where a recipe with a room param gives an object grown to suit it. */
     public IrisObject loadObject(String key, int roomHeight, RNG rng) {
         if (objectLoader instanceof ObjectResourceLoader objects) {

@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.function.IntBinaryOperator;
 
 final class WaterInvariants {
     static final int EDGE_MARGIN = 32;
@@ -161,6 +162,7 @@ final class WaterInvariants {
         Reach feeder = junction.feeder();
         boolean endsAtTheJunction = WaterHeads.snap(feeder.grade()[feeder.grade().length - 1], seaLevel, feeder.tier().stepHeight()) <= junction.head();
         int[] box = junction.box();
+        List<int[]> raised = new ArrayList<>();
         for (int z = box[1]; z <= box[3]; z++) {
             for (int x = box[0]; x <= box[2]; x++) {
                 if (scene.feature(x, z) != feeder.id() || scene.head(x, z) <= junction.head()) {
@@ -170,12 +172,54 @@ final class WaterInvariants {
                 if (point < 0 || !junction.pool()[point]) {
                     continue;
                 }
-                if (!endsAtTheJunction || !junction.held()[point] || !fallsToTheJunction(feeder, point, seaLevel)) {
+                if (endsAtTheJunction && junction.held()[point] && fallsToTheJunction(feeder, point, seaLevel)) {
+                    continue;
+                }
+                if (!endsAtTheJunction || WaterHeads.snap(feeder.grade()[point], seaLevel, feeder.tier().stepHeight()) > junction.head()) {
                     return true;
                 }
+                raised.add(new int[]{x, z});
             }
         }
-        return false;
+        return !cornersOfSteps(scene::head, raised, junction.head());
+    }
+
+    /**
+     * Whether every column got above the level only as the inner corner of a step, where Minecraft would lift the water by itself: two of
+     * its sides reached each of its levels before it did.
+     */
+    static boolean cornersOfSteps(IntBinaryOperator heads, List<int[]> raised, int level) {
+        int highest = level;
+        for (int[] column : raised) {
+            highest = Math.max(highest, heads.applyAsInt(column[0], column[1]));
+        }
+        for (int reached = level + 1; reached <= highest; reached++) {
+            Set<Long> open = new HashSet<>();
+            for (int[] column : raised) {
+                if (heads.applyAsInt(column[0], column[1]) >= reached) {
+                    open.add(pack(column[0], column[1]));
+                }
+            }
+            int height = reached;
+            boolean lifted = true;
+            while (lifted) {
+                lifted = open.removeIf(column -> upperSides(heads, open, unpackX(column), unpackZ(column), height) >= 2);
+            }
+            if (!open.isEmpty()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static int upperSides(IntBinaryOperator heads, Set<Long> open, int x, int z, int height) {
+        int upper = 0;
+        for (int side = 0; side < DX.length; side++) {
+            int besideX = x + DX[side];
+            int besideZ = z + DZ[side];
+            upper += heads.applyAsInt(besideX, besideZ) >= height && !open.contains(pack(besideX, besideZ)) ? 1 : 0;
+        }
+        return upper;
     }
 
     private static boolean[] pool(Reach feeder, List<Reach> receiving, int level) {
@@ -351,6 +395,14 @@ final class WaterInvariants {
 
     private static long pack(int x, int z) {
         return ((long) x << 32) | (z & 0xFFFFFFFFL);
+    }
+
+    private static int unpackX(long column) {
+        return (int) (column >> 32);
+    }
+
+    private static int unpackZ(long column) {
+        return (int) column;
     }
 
     private record Junction(Reach feeder, int head, boolean[] pool, boolean[] held, int[] box) {

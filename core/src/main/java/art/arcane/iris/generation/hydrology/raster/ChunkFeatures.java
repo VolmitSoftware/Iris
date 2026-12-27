@@ -168,8 +168,8 @@ final class ChunkFeatures {
         for (Reach reach : reaches) {
             segments.addNear(reach, minX - 1f, minZ - 1f, maxX + 1f, maxZ + 1f, outward);
         }
-        int riffle = RiffleProfile.RADIUS + 1;
-        segments.coverChannels(minX - riffle, minZ - riffle, maxX + riffle, maxZ + riffle);
+        int read = WaterLevels.REACH;
+        segments.coverChannels(minX - read, minZ - read, maxX + read, maxZ + read);
         HydrologySettings.PondShore shore = settings.ponds().shore();
         int reach = Math.max(shore.taper(), ChunkWaterRaster.MAX_SHORE_DISTANCE) + 1;
         int shelf = shore.shelf() + 1;

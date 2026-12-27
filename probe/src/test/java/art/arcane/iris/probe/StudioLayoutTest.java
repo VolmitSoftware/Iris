@@ -7,6 +7,7 @@ import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.structure.placement.AssemblyReplay;
 import art.arcane.iris.structure.placement.IrisStructure;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
+import com.google.gson.Gson;
 import org.junit.AfterClass;
 import org.junit.BeforeClass;
 import org.junit.ClassRule;
@@ -17,12 +18,14 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.OptionalDouble;
 import java.util.Set;
 import java.util.TreeSet;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotEquals;
 
 public class StudioLayoutTest {
     @ClassRule
@@ -66,6 +69,26 @@ public class StudioLayoutTest {
         }
 
         assertEquals(Set.of("procedural/tower", "procedural/post", "procedural/cairn", "procedural/beacon"), drawn);
+    }
+
+    @Test
+    public void aSiteThatKeepsTheLandDigsNothingOutOfIt() throws IOException {
+        Path pack = SCRATCH.newFolder("kept").toPath();
+        write(pack, "procedural/vault.json", """
+                {"variants":1,"materials":[{"role":"wall","block":"minecraft:stone_bricks"}],"parts":[{"box":{"width":5,"height":5,"depth":5,"walls":1}}]}""");
+        for (String ground : List.of("KEEP", "FOLLOW")) {
+            write(pack, "structures/" + ground.toLowerCase(Locale.ROOT) + ".json", """
+                    {"layout":{"site":{"ground":"%s","center":[{"place":["procedural/vault"],"sink":4}]}}}""".formatted(ground));
+        }
+        IrisData data = IrisData.get(pack.toFile());
+
+        assertEquals("[]", dug(data, "keep"));
+        assertNotEquals("[]", dug(data, "follow"));
+    }
+
+    private static String dug(IrisData data, String key) {
+        Map<String, Object> site = StudioLayout.sample(data, data.load(IrisStructure.class, key, true), 1, OptionalDouble.empty());
+        return new Gson().toJsonTree(site.get("land")).getAsJsonObject().get("voxels").toString();
     }
 
     private static void write(Path pack, String path, String content) throws IOException {

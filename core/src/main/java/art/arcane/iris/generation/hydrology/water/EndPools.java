@@ -3,6 +3,7 @@ package art.arcane.iris.generation.hydrology.water;
 import art.arcane.iris.generation.hydrology.grid.CellHash;
 import art.arcane.iris.generation.hydrology.grid.HeightLattice;
 import art.arcane.iris.generation.hydrology.grid.HydrologySampleBuffer;
+import art.arcane.iris.generation.hydrology.grid.LatticeGround;
 import art.arcane.iris.generation.hydrology.plan.HydrologySettings;
 import art.arcane.iris.generation.hydrology.plan.WindowKey;
 import art.arcane.iris.generation.hydrology.raster.NaturalHeights;
@@ -28,11 +29,16 @@ public final class EndPools {
     private static final float LEAST_RADIUS = 4f;
     private static final float MOST_RADIUS = 40f;
     private static final float WIDENING = 1.7f;
-    private static final double ROUGHNESS = 0.3D;
+    private static final double ROUGHNESS = 0.4D;
     /** A river that ends this close to a pond already meets it. */
     private static final float TOUCHING = 4f;
     private static final double APART = 2D;
-    private static final double SHORE_SCALE = 3D;
+    /** The simplex noise has features of 100 blocks, so a cove of the shore spans about one radius. */
+    private static final double SHORE_FEATURES = 110D;
+    /** Blocks of ground beside a pool that must stand as high as its water. */
+    private static final int BANK = 4;
+    /** Share of the river's half-width around its end that a pool must hold. */
+    private static final float MOUTH = 0.5f;
     private static final long SALT_POOL = 0x454e44504f4f4cL;
     private static final long SALT_SHORE = 0x454e4453484f52L;
     private static final int[][] SIDES = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
@@ -69,7 +75,10 @@ public final class EndPools {
                 pools.add(pool);
             }
         }
-        List<Pond> settled = PondChannelSettlement.settle(key, new ShapedNetwork(network.reaches(), pools), settings.seed(), settings.seaLevel()).ponds();
+        List<Pond> settled = new ArrayList<>(new PondChannelSettlement(key, settings, fine).settle(new ShapedNetwork(network.reaches(), pools)).ponds());
+        for (int index = 0; index < pools.size(); index++) {
+            settled.set(index, dug(settled.get(index), pools.get(index)));
+        }
         Map<Long, Reach> ended = new HashMap<>();
         for (Reach river : RiverEnds.carryIntoWater(stopped, settled, open, settings.seaLevel())) {
             ended.put(river.id(), river);
@@ -77,6 +86,13 @@ public final class EndPools {
         List<Pond> ponds = new ArrayList<>(network.ponds());
         ponds.addAll(settled);
         return new ShapedNetwork(network.reaches().stream().map(reach -> ended.getOrDefault(reach.id(), reach)).toList(), ponds);
+    }
+
+    /** Lowers the floor of a pool as far as its water sank. */
+    private Pond dug(Pond settled, Pond pool) {
+        int floor = Math.max(settings.minY() + 1, pool.floor() + settled.level() - pool.level());
+        return new Pond(settled.id(), settled.kind(), settled.level(), floor, settled.spillX(), settled.spillZ(), settled.spillHeight(), settled.mask(),
+                settled.outletReachId(), settled.damRaise(), settled.fluid(), settled.floorX(), settled.floorZ());
     }
 
     /** The rim of the view is a sink of its own, which says nothing about where a river ends. */
@@ -113,6 +129,7 @@ public final class EndPools {
         return true;
     }
 
+    /** The pool at the highest level that the land around the end of the river holds, or null where it holds none. */
     private Pond pool(Reach river, List<Reach> reaches, List<Pond> water) {
         int last = river.xs().length - 1;
         int x = Math.round(river.xs()[last]);
@@ -125,13 +142,21 @@ public final class EndPools {
         }
         float half = river.halfWidth()[last];
         float radius = Math.clamp(half * WIDENING + 2f, LEAST_RADIUS, MOST_RADIUS);
-        int level = endLevel(river);
         double widest = radius * (1D + ROUGHNESS);
-        Site site = new Site(x, z, half, radius, level, higher(river, reaches, level, x, z, widest), near(water, x, z, widest));
+        int reach = (int) Math.ceil(widest) + 1;
+        LatticeGround ground = LatticeGround.of(fine, x - reach - BANK, z - reach - BANK, x + reach + BANK, z + reach + BANK);
+        List<Pond> near = near(water, x, z, widest);
         String fluid = end.fluidProfile()[0] == null ? river.tier().fluid() : end.fluidProfile()[0];
         int depth = Math.min(settings.ponds().shore().maxDepth(), 1 + (int) Math.ceil(radius / 4f));
-        return new Pond(CellHash.mix(settings.seed(), SALT_POOL, x, z), PondKind.NATURAL, level, Math.max(settings.minY() + 1, level - depth), x, z, level,
-                mask(site), 0L, 0, fluid, x, z);
+        int lowest = Math.max(settings.seaLevel(), endLevel(river) - settings.deformation().maxFill());
+        for (int level = endLevel(river); level >= lowest; level--) {
+            PondMask mask = mask(new Site(x, z, half, radius, level, higher(river, reaches, level, x, z, widest), near), ground, reach);
+            if (mask != null && mask.area() > Math.PI * half * half) {
+                return new Pond(CellHash.mix(settings.seed(), SALT_POOL, x, z), PondKind.NATURAL, level, Math.max(settings.minY() + 1, level - depth),
+                        x, z, level, mask, 0L, 0, fluid, x, z);
+            }
+        }
+        return null;
     }
 
     /** The points of higher rivers that a pool of this size could come too near to: x, z and the squared distance to keep. */
@@ -168,43 +193,68 @@ public final class EndPools {
         return near;
     }
 
-    private PondMask mask(Site site) {
-        int reach = (int) Math.ceil(site.radius() * (1D + ROUGHNESS)) + 1;
+    private PondMask mask(Site site, LatticeGround ground, int reach) {
         int size = 2 * reach + 1;
-        Ground ground = ground(site, reach);
+        BitSet held = held(site, ground, reach);
+        int mouth = Math.round(site.half() * MOUTH);
+        for (int row = -mouth; row <= mouth; row++) {
+            for (int column = -mouth; column <= mouth; column++) {
+                if (row * row + column * column <= mouth * mouth && !held.get((reach + row) * size + reach + column)) {
+                    return null;
+                }
+            }
+        }
+        int middle = reach * size + reach;
         long[] bits = new long[(size * size + 63) >>> 6];
-        BitSet asked = new BitSet(size * size);
         ArrayDeque<int[]> open = new ArrayDeque<>();
         open.add(new int[]{reach, reach});
-        bits[(reach * size + reach) >>> 6] |= 1L << reach * size + reach;
-        asked.set(reach * size + reach);
+        bits[middle >>> 6] |= 1L << middle;
         while (!open.isEmpty()) {
             int[] cell = open.poll();
             for (int[] side : SIDES) {
                 int i = cell[0] + side[0];
                 int j = cell[1] + side[1];
                 int index = j * size + i;
-                if (i <= 0 || j <= 0 || i >= size - 1 || j >= size - 1 || asked.get(index)) {
+                if (i <= 0 || j <= 0 || i >= size - 1 || j >= size - 1 || !held.get(index)) {
                     continue;
                 }
-                asked.set(index);
-                if (!holds(site, ground, site.x() + i - reach, site.z() + j - reach)) {
-                    continue;
+                held.clear(index);
+                if (holds(site, site.x() + i - reach, site.z() + j - reach)) {
+                    bits[index >>> 6] |= 1L << index;
+                    open.add(new int[]{i, j});
                 }
-                bits[index >>> 6] |= 1L << index;
-                open.add(new int[]{i, j});
             }
         }
         return new PondMask(site.x() - reach, site.z() - reach, 1, size, size, bits);
     }
 
-    private boolean holds(Site site, Ground ground, int x, int z) {
-        double distance = Math.hypot(x - site.x(), z - site.z());
-        double edge = site.radius() * (1D + ROUGHNESS * Math.clamp(shore.noiseSigned(x * SHORE_SCALE, z * SHORE_SCALE), -1D, 1D));
-        if (distance > edge) {
-            return false;
+    /** The columns with a bank of ground around them that stands as high as the water. */
+    private static BitSet held(Site site, LatticeGround ground, int reach) {
+        int size = 2 * reach + 1;
+        BitSet held = new BitSet(size * size);
+        held.set(0, size * size);
+        for (int j = -BANK; j < size + BANK; j++) {
+            for (int i = -BANK; i < size + BANK; i++) {
+                if (Math.round(ground.height(site.x() + i - reach, site.z() + j - reach)) >= site.level()) {
+                    continue;
+                }
+                for (int row = Math.max(0, j - BANK); row <= Math.min(size - 1, j + BANK); row++) {
+                    int across = (int) Math.sqrt(BANK * BANK - (row - j) * (row - j));
+                    int from = Math.max(0, i - across);
+                    int to = Math.min(size, i + across + 1);
+                    if (from < to) {
+                        held.clear(row * size + from, row * size + to);
+                    }
+                }
+            }
         }
-        if (distance > site.half() + 1D && ground.height(x, z) < site.level() - settings.deformation().maxFill()) {
+        return held;
+    }
+
+    private boolean holds(Site site, int x, int z) {
+        double scale = SHORE_FEATURES / site.radius();
+        double edge = site.radius() * (1D + ROUGHNESS * Math.clamp(shore.noiseSigned(x * scale, z * scale), -1D, 1D));
+        if (Math.hypot(x - site.x(), z - site.z()) > edge) {
             return false;
         }
         for (Pond pond : site.water()) {
@@ -221,17 +271,6 @@ public final class EndPools {
             }
         }
         return !fine.source().closed().contains(x, z);
-    }
-
-    private Ground ground(Site site, int reach) {
-        int step = fine.cell();
-        int minI = Math.floorDiv(site.x() - reach, step);
-        int minJ = Math.floorDiv(site.z() - reach, step);
-        int width = Math.floorDiv(site.x() + reach, step) + 2 - minI;
-        int depth = Math.floorDiv(site.z() + reach, step) + 2 - minJ;
-        HydrologySampleBuffer samples = new HydrologySampleBuffer(width * depth);
-        fine.fill(minI, minJ, width, depth, samples);
-        return new Ground(samples.height(), minI * step, minJ * step, step, width);
     }
 
     private static boolean covers(Reach reach, float x, float z) {
@@ -251,16 +290,5 @@ public final class EndPools {
     }
 
     private record Site(int x, int z, float half, float radius, int level, double[] higher, List<Pond> water) {
-    }
-
-    private record Ground(float[] height, int originX, int originZ, int step, int width) {
-        private float height(int x, int z) {
-            int i = (x - originX) / step;
-            int j = (z - originZ) / step;
-            float u = (x - originX) / (float) step - i;
-            float v = (z - originZ) / (float) step - j;
-            int at = j * width + i;
-            return (1f - v) * ((1f - u) * height[at] + u * height[at + 1]) + v * ((1f - u) * height[at + width] + u * height[at + width + 1]);
-        }
     }
 }

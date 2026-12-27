@@ -29,6 +29,7 @@ import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.UpperDimensionContext;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.cave.IrisCaveProfile;
+import art.arcane.iris.generation.cave.field.HeightBand;
 import art.arcane.iris.generation.terrain.IrisDimensionCarvingEntry;
 import art.arcane.iris.generation.terrain.IrisDimensionCarvingResolver;
 import art.arcane.iris.generation.terrain.IrisRegion;
@@ -155,6 +156,11 @@ public class MantleCarvingComponent extends IrisMantleComponent {
 
     @Override
     public void generateLayer(MantleWriter writer, int x, int z, ChunkContext context) {
+        carve(writer, x, z, context, HeightBand.UNLIMITED);
+    }
+
+    /** Carves only the heights of the band, exactly as the whole chunk has them. */
+    void carve(MantleWriter writer, int x, int z, ChunkContext context, HeightBand band) {
         IrisComplex complex = context.getComplex();
         if (!complex.allowsMantleChunkWrite(x, z)) {
             return;
@@ -166,14 +172,14 @@ public class MantleCarvingComponent extends IrisMantleComponent {
         BlendScratch scratch = BLEND_SCRATCH.borrow();
         try {
             scratch.landRoom = landRoom;
-            generateLayer(writer, x, z, context, scratch);
+            carve(writer, x, z, context, band, scratch);
         } finally {
             scratch.release();
             BLEND_SCRATCH.release(scratch);
         }
     }
 
-    private void generateLayer(MantleWriter writer, int x, int z, ChunkContext context, BlendScratch blendScratch) {
+    private void carve(MantleWriter writer, int x, int z, ChunkContext context, HeightBand band, BlendScratch blendScratch) {
         IrisComplex complex = context.getComplex();
         IrisDimensionCarvingResolver.State resolverState = IrisDimensionCarvingResolver.threadState(getEngineMantle().getEngine());
         int[] chunkSurfaceHeights = prepareChunkSurfaceHeights(x, z, context, blendScratch.chunkSurfaceHeights,
@@ -211,12 +217,12 @@ public class MantleCarvingComponent extends IrisMantleComponent {
                 }
             }
             carveProfile(weightedProfile, writer, x, z, chunkSurfaceHeights, surfaceFluidBoundaries, caps, valleyCeilings,
-                    fluidSupportPlan, corridor);
+                    fluidSupportPlan, corridor, band);
         }
 
         UpperDimensionContext upperCtx = getEngineMantle().getEngine().getUpperContext();
         if (upperCtx != null && getDimension().isUpperDimensionCarving()) {
-            carveUpperTerrain(upperCtx, weightedProfiles, writer, x, z, fluidSupportPlan, corridor);
+            carveUpperTerrain(upperCtx, weightedProfiles, writer, x, z, fluidSupportPlan, corridor, band);
         }
         MantleChunk<Matter> carved = writer.acquireChunk(x, z);
         if (carved != null) fluidSupportPlan.resolve(new MantleCaveCellSink(carved, getEngineMantle().getEngine().getHeight()));
@@ -232,12 +238,13 @@ public class MantleCarvingComponent extends IrisMantleComponent {
                     corridor
             );
         }
-        carveNamed(writer, x, z, blendScratch, caveCeilings, valleyCeilings, resolverState, upperCtx, corridor);
+        carveNamed(writer, x, z, blendScratch, caveCeilings, valleyCeilings, resolverState, upperCtx, corridor, band);
         rasterizeSubterrain(writer, x, z, complex, caveCeilings);
     }
 
     private void carveNamed(MantleWriter writer, int cx, int cz, BlendScratch scratch, int[] caps, int[] valleyCeilings,
-                            IrisDimensionCarvingResolver.State state, UpperDimensionContext upper, WaterCaveCorridor corridor) {
+                            IrisDimensionCarvingResolver.State state, UpperDimensionContext upper, WaterCaveCorridor corridor,
+                            HeightBand band) {
         Engine engine = getEngineMantle().getEngine();
         var loader = engine.getData() == null ? null : engine.getData().getCaveLoader();
         if (loader == null || loader.getPossibleKeys().length == 0) return;
@@ -258,7 +265,7 @@ public class MantleCarvingComponent extends IrisMantleComponent {
                 valleyCeilings, ceiling, BLEND_RADIUS, scratch.fieldRegions, scratch.fieldSurfaceBiomes, scratch.fieldCaveBiomes, corridor,
                 scratch.landRoom);
         CaveCellBuffer cells = new CaveCellBuffer(writer.acquireChunk(cx, cz), engine.getHeight());
-        carving.carve(x, z, terrain, cells, state);
+        carving.carve(x, z, terrain, cells, state, band);
         cells.flush();
     }
 
@@ -303,16 +310,16 @@ public class MantleCarvingComponent extends IrisMantleComponent {
     @ChunkCoordinates
     private void carveProfile(WeightedProfile weightedProfile, MantleWriter writer, int cx, int cz,
                               int[] chunkSurfaceHeights, long[] surfaceFluidBoundaries, int[] caveCeilings, int[] valleyCeilings,
-                              CaveFluidSupportPlan fluidSupportPlan, WaterCaveCorridor corridor) {
+                              CaveFluidSupportPlan fluidSupportPlan, WaterCaveCorridor corridor, HeightBand band) {
         IrisCaveCarver3D carver = getCarver(weightedProfile.profile);
         carver.carve(writer, cx, cz, weightedProfile.columnWeights, MIN_WEIGHT, THRESHOLD_PENALTY,
                 weightedProfile.worldYRange, chunkSurfaceHeights, surfaceFluidBoundaries, caveCeilings, valleyCeilings, null,
-                fluidSupportPlan, corridor);
+                fluidSupportPlan, corridor, band);
     }
 
     private void carveUpperTerrain(UpperDimensionContext upperCtx, List<WeightedProfile> normalProfiles,
                                    MantleWriter writer, int cx, int cz,
-                                   CaveFluidSupportPlan fluidSupportPlan, WaterCaveCorridor corridor) {
+                                   CaveFluidSupportPlan fluidSupportPlan, WaterCaveCorridor corridor, HeightBand band) {
         int chunkHeight = getEngineMantle().getEngine().getHeight();
         int worldMinHeight = getEngineMantle().getEngine().getWorld().minHeight();
         int baseX = PowerOfTwoCoordinates.chunkToBlock(cx);
@@ -357,7 +364,8 @@ public class MantleCarvingComponent extends IrisMantleComponent {
             }
             IrisCaveCarver3D carver = getCarver(weightedProfile.profile);
             carver.carve(writer, cx, cz, weightedProfile.columnWeights, MIN_WEIGHT, THRESHOLD_PENALTY,
-                    constrainedRange, ceilingSurfaceHeights, null, weightedProfile.roof, null, fullVerticalRange, fluidSupportPlan, corridor);
+                    constrainedRange, ceilingSurfaceHeights, null, weightedProfile.roof, null, fullVerticalRange, fluidSupportPlan, corridor,
+                    band);
         }
     }
 

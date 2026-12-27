@@ -27,20 +27,19 @@ import org.bukkit.block.Block;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.block.data.Waterlogged;
 import org.bukkit.entity.Player;
-import org.bukkit.event.world.TimeSkipEvent;
-import org.bukkit.plugin.PluginManager;
 import org.bukkit.util.BoundingBox;
 import org.bukkit.util.VoxelShape;
 
 import java.util.LinkedHashSet;
 import java.util.Objects;
-import java.util.OptionalLong;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
 public final class WorldRuntimeControlService {
+    private static final long DAY = 24_000L;
+    private static final long NOON = 6_000L;
     private static final int MAX_SAFE_ENTRY_HORIZONTAL_RADIUS = 15;
     private static final int SAFE_ENTRY_UPWARD_ALLOWANCE = 32;
     private static final double BLOCK_CENTER = 0.5D;
@@ -107,10 +106,6 @@ public final class WorldRuntimeControlService {
         return capabilityDescription;
     }
 
-    public OptionalLong readDayTime(World world) {
-        return backend.readDayTime(world);
-    }
-
     public boolean applyStudioWorldRules(World world) {
         if (world == null) {
             return false;
@@ -146,64 +141,14 @@ public final class WorldRuntimeControlService {
             return false;
         }
 
-        OptionalLong currentTime = readDayTime(world);
-        if (currentTime.isEmpty()) {
-            return false;
-        }
-
-        long skipAmount = (6000L - currentTime.getAsLong()) % 24000L;
-        if (skipAmount < 0L) {
-            skipAmount += 24000L;
-        }
-
-        long effectiveSkip = skipAmount;
-        if (TIME_SKIP_EVENT_AVAILABLE) {
-            long fired = fireTimeSkipEvent(world, skipAmount);
-            if (fired == TIME_SKIP_CANCELLED) {
-                return false;
-            }
-            effectiveSkip = fired;
-        }
-
         try {
-            boolean written = backend.writeDayTime(world, currentTime.getAsLong() + effectiveSkip);
-            if (!written) {
-                return false;
-            }
-            backend.syncTime(world);
+            long time = world.getFullTime();
+            world.setFullTime(time + Math.floorMod(NOON - time, DAY));
             return true;
-        } catch (Throwable e) {
+        } catch (RuntimeException failure) {
             IrisLogging.reportError("Failed to lock the clock of world \"" + world.getName()
-                    + "\" to noon; the world keeps its own time.", e);
+                    + "\" to noon; the world keeps its own time.", failure);
             return false;
-        }
-    }
-
-    private static final long TIME_SKIP_CANCELLED = Long.MIN_VALUE;
-    private static final boolean TIME_SKIP_EVENT_AVAILABLE = probeTimeSkipEvent();
-
-    private static boolean probeTimeSkipEvent() {
-        try {
-            Class.forName("org.bukkit.event.world.TimeSkipEvent$SkipReason");
-            return true;
-        } catch (Throwable e) {
-            return false;
-        }
-    }
-
-    private long fireTimeSkipEvent(World world, long skipAmount) {
-        try {
-            TimeSkipEvent event = new TimeSkipEvent(world, TimeSkipEvent.SkipReason.CUSTOM, skipAmount);
-            PluginManager pluginManager = Bukkit.getPluginManager();
-            if (pluginManager != null) {
-                pluginManager.callEvent(event);
-            }
-            if (event.isCancelled()) {
-                return TIME_SKIP_CANCELLED;
-            }
-            return event.getSkipAmount();
-        } catch (Throwable e) {
-            return skipAmount;
         }
     }
 

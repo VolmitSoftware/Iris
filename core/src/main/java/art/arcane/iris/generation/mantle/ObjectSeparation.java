@@ -27,7 +27,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * The chance and spacing of surface object placements.
+ * The chance and spacing of object placements, on the surface or in caves.
  *
  * <p>A separated placement rolls one candidate spot per chunk. The candidate stands only when no candidate of a lower rank,
  * among equally spaced rules, or one with a shorter radius, lies closer than the separation. Spots and ranks come from the seed, the chunk
@@ -37,20 +37,24 @@ import java.util.Optional;
 final class ObjectSeparation {
     private static final int CHUNK_WIDTH_BLOCKS = 16;
     private static final int CHUNK_SHIFT = 4;
+    private static final long TURN_SEED_SALT = 0x1F83D9ABFB41BD6BL;
 
     private final long seed;
+    /** Seeds the density noise of every chunk alike. */
+    private final RNG noise;
     private final PackRuntime runtime;
-    private final SurfacePlacements surfacePlacements;
+    private final ChunkPlacements chunkPlacements;
 
-    ObjectSeparation(long seed, PackRuntime runtime, SurfacePlacements surfacePlacements) {
+    ObjectSeparation(long seed, PackRuntime runtime, ChunkPlacements chunkPlacements) {
         this.seed = seed;
+        this.noise = new RNG(seed);
         this.runtime = runtime;
-        this.surfacePlacements = surfacePlacements;
+        this.chunkPlacements = chunkPlacements;
     }
 
-    /** The placements a chunk places on the surface, in placing order. A chunk places the biome's before the region's. */
+    /** The placements of a chunk, in placing order. */
     @FunctionalInterface
-    interface SurfacePlacements {
+    interface ChunkPlacements {
         List<IrisObjectPlacement> at(int chunkX, int chunkZ);
 
         /** Whether a placement of the chunk may stand on this column of it. */
@@ -80,6 +84,11 @@ final class ObjectSeparation {
     // Terrain checks and object writes consume random draws. Give each attempt its own
     // stream so a read-only location prediction can skip those draws entirely.
     record Roll(int count, int minX, int minZ, RNG rng, Candidate fixed) {
+        /** Whether the object goes to the column of its candidate or nowhere. */
+        boolean isFixed() {
+            return fixed != null;
+        }
+
         Candidate next() {
             if (fixed != null) {
                 return fixed;
@@ -88,22 +97,26 @@ final class ObjectSeparation {
         }
     }
 
-    Optional<Roll> roll(int chunkX, int chunkZ, IrisObjectPlacement placement) {
+    /** @param turn how many placements of the chunk with the same objects rolled before this one, which would share its spots otherwise */
+    Optional<Roll> roll(int chunkX, int chunkZ, IrisObjectPlacement placement, int turn) {
         if (placement.isSeparated()) {
             return keptCandidate(chunkX, chunkZ, placement).map(c -> new Roll(1, c.x(), c.z(), c.rng(), c));
         }
         int x = chunkX << CHUNK_SHIFT;
         int z = chunkZ << CHUNK_SHIFT;
-        RNG rng = new RNG(chunkSeed(chunkX, chunkZ, placement.getPlace().hashCode()));
+        RNG rng = new RNG(chunkSeed(chunkX, chunkZ, placement.getPlace().hashCode() + (turn + 1L) * TURN_SEED_SALT));
         if (!rng.chance(chanceAt(placement, x + 8, z + 8))) {
             return Optional.empty();
         }
-        return Optional.of(new Roll(placement.getDensity(rng, x, z, runtime), x, z, rng, null));
+        return Optional.of(new Roll(placement.getDensity(noise, x, z, runtime), x, z, rng, null));
     }
 
     Optional<Candidate> keptCandidate(int chunkX, int chunkZ, IrisObjectPlacement placement) {
         int reach = placement.getSeparation();
         if (reach <= 0 || reach > IrisObjectPlacement.MAX_SEPARATION) {
+            return Optional.empty();
+        }
+        if (candidateOf(chunkX, chunkZ, placement).isEmpty()) {
             return Optional.empty();
         }
         Winner winner = winnerAt(chunkX, chunkZ, placement);
@@ -117,11 +130,11 @@ final class ObjectSeparation {
         int maxZ = Math.floorDiv(own.z() + reach - 1, CHUNK_WIDTH_BLOCKS);
         for (int x = minX; x <= maxX; x++) {
             for (int z = minZ; z <= maxZ; z++) {
-                if (x == chunkX && z == chunkZ) {
+                if (x == chunkX && z == chunkZ || !spotAt(x, z, placement).isCloserThan(own, reach)) {
                     continue;
                 }
                 Winner other = winnerAt(x, z, placement);
-                if (other != null && other.beats(winner) && other.candidate().isCloserThan(own, reach)) {
+                if (other != null && other.beats(winner)) {
                     return Optional.empty();
                 }
             }
@@ -147,7 +160,7 @@ final class ObjectSeparation {
     // The strongest passing rule owns a shared spot. Declaration order breaks ties.
     private Winner winnerAt(int x, int z, IrisObjectPlacement placement) {
         Winner winner = null;
-        for (IrisObjectPlacement other : surfacePlacements.at(x, z)) {
+        for (IrisObjectPlacement other : chunkPlacements.at(x, z)) {
             if (!other.isSeparated() || other.getSeparation() > IrisObjectPlacement.MAX_SEPARATION
                     || !other.getPlace().equals(placement.getPlace())
                     || winner != null && other.getSeparation() <= winner.placement().getSeparation()) {
@@ -162,19 +175,26 @@ final class ObjectSeparation {
     }
 
     private Optional<Candidate> candidateOf(int chunkX, int chunkZ, IrisObjectPlacement placement) {
+        Candidate spot = spotAt(chunkX, chunkZ, placement);
+        RNG rng = spot.rng();
+        if (!rng.chance(chanceAt(placement, spot.x(), spot.z())) || !chunkPlacements.allows(chunkX, chunkZ, placement, spot.x(), spot.z())) {
+            return Optional.empty();
+        }
+        return Optional.of(new Candidate(spot.x(), spot.z(), rng.nextLong(), rng));
+    }
+
+    /** Where separated placements of these objects stand in the chunk when they pass, known without asking which ones it has. */
+    private Candidate spotAt(int chunkX, int chunkZ, IrisObjectPlacement placement) {
         RNG rng = new RNG(chunkSeed(chunkX, chunkZ, placement.getPlace().hashCode()));
         int x = (chunkX << CHUNK_SHIFT) + rng.nextInt(CHUNK_WIDTH_BLOCKS);
         int z = (chunkZ << CHUNK_SHIFT) + rng.nextInt(CHUNK_WIDTH_BLOCKS);
-        if (!rng.chance(chanceAt(placement, x, z)) || !surfacePlacements.allows(chunkX, chunkZ, placement, x, z)) {
-            return Optional.empty();
-        }
-        return Optional.of(new Candidate(x, z, rng.nextLong(), rng));
+        return new Candidate(x, z, 0, rng);
     }
 
     // Each input is mixed in after the previous one: XORing scaled coordinates gave chunk x,z and -x,-z the same seed
     // whenever both were odd.
-    private long chunkSeed(int chunkX, int chunkZ, int objectsHash) {
-        return splitMix(splitMix(splitMix(seed + objectsHash) + chunkX) + chunkZ);
+    private long chunkSeed(int chunkX, int chunkZ, long salt) {
+        return splitMix(splitMix(splitMix(seed + salt) + chunkX) + chunkZ);
     }
 
     private static long splitMix(long value) {

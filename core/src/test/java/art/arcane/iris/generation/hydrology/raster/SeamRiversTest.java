@@ -62,6 +62,31 @@ public class SeamRiversTest {
     }
 
     @Test
+    public void riverRunsIntoTheHeadOfAWiderRiverItOnlyTouches() {
+        Reach river = line(1L, 2L, 400, 100, 500, 100, 4f, 60);
+        Reach onward = line(2L, 0L, 500, 100, 700, 100, 4f, 58);
+        Reach planned = line(9L, 0L, 600, 112, 600, 300, 9f, 55);
+
+        Reach end = join(window(WEST, List.of(river), List.of(), List.of(onward), List.of()), window(EAST, List.of(planned))).get(1).index().reach(2L);
+
+        int last = end.xs().length - 1;
+        assertEquals(600f, end.xs()[last], 0f);
+        assertEquals(112f, end.zs()[last], 0f);
+        assertEquals(55, end.grade()[last]);
+    }
+
+    @Test
+    public void riverPassesTheSpringOfASmallerOne() {
+        Reach river = line(1L, 2L, 400, 100, 500, 100, 4f, 60);
+        Reach onward = line(2L, 0L, 500, 100, 700, 100, 4f, 58);
+        Reach spring = line(9L, 0L, 600, 105, 600, 300, 2f, 55);
+
+        List<IndexedWindow> joined = join(window(WEST, List.of(river), List.of(), List.of(onward), List.of()), window(EAST, List.of(spring)));
+
+        assertEquals(onward, joined.get(1).index().reach(2L));
+    }
+
+    @Test
     public void riverInsideAWiderRiverOfItsOwnWindowGoesNoFurther() {
         Reach river = line(1L, 2L, 400, 100, 500, 100, 1f, 66, 60);
         Reach onward = line(2L, 0L, 500, 100, 700, 100, 1f, 60, 50);

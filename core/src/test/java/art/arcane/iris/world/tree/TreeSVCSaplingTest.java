@@ -1,6 +1,7 @@
 package art.arcane.iris.world.tree;
 
 import art.arcane.iris.generation.biome.IrisBiome;
+import art.arcane.iris.generation.decoration.IrisProceduralObjects;
 import art.arcane.iris.generation.decoration.tree.IrisTree;
 import art.arcane.iris.generation.decoration.tree.IrisTreeSize;
 import art.arcane.iris.generation.runtime.Engine;
@@ -93,6 +94,20 @@ public class TreeSVCSaplingTest {
 
         verify(fixture.saplings).forEach(any());
         verify(fixture.objects, never()).load(anyString());
+    }
+
+    @Test
+    public void saplingGrowsATreeOfTheRecipeList() {
+        Fixture fixture = new Fixture(SAPLING_Y, "trees/oak");
+        IrisBiome biome = fixture.engine.getBiome(8, SAPLING_Y, 8);
+        biome.setProceduralObjects(new IrisProceduralObjects().setRecipes(biome.getObjects()));
+        biome.setObjects(new KList<>());
+        StructureGrowEvent event = fixture.event();
+
+        fixture.grow(event);
+
+        assertTrue(event.isCancelled());
+        verify(fixture.saplings).forEach(any());
     }
 
     @Test

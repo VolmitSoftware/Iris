@@ -158,6 +158,12 @@ public class SavedTerrainCaptureEquivalenceTest {
                     int waterSurface = source.waterSurface(x, z).orElse(ground);
                     int capBottom = referenceCapBottom(voxels, ground, waterSurface);
                     floor = referenceFloor(voxels, ground, capBottom, waterSurface);
+                    boolean openGround = voxels.get(ground).phase() == BoundaryColumnGeometry.Phase.AIR
+                            && (ground + 1 == HEIGHT || voxels.get(ground + 1).fluidStateKey().isEmpty());
+                    boolean capped = waterSurface > ground && capBottom <= waterSurface;
+                    if (openGround && !capped && floor < ground - 1) {
+                        floor = ground;
+                    }
                     if (capBottom <= waterSurface && waterSurface > floor && (capBottom - 1 == floor
                             || capBottom > 0 && !voxels.get(capBottom - 1).fluidStateKey().isEmpty())) {
                         fluid = waterSurface;

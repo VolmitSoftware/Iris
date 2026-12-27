@@ -136,7 +136,7 @@ final class TownWall {
     }
 
     private static boolean isBuilt(TownUse use) {
-        return use == TownUse.BUILDING || use == TownUse.GARDEN || use == TownUse.PATH || use == TownUse.SQUARE;
+        return use == TownUse.BUILDING || use == TownUse.GARDEN || use == TownUse.PATH || use == TownUse.SQUARE || use == TownUse.FURNITURE;
     }
 
     private static boolean isNearBuilt(TownMap map, int x, int z) {

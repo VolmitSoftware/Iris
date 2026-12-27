@@ -195,12 +195,12 @@ final class WorldFiles implements TerrainFiles {
     private static void requireDrawable(PreviewPack.Known<IrisDimension> known, PackProblem.Place file) {
         IrisDimension dimension = known.value;
         if (!dimension.getLandmarks().isEmpty()) {
-            throw file.of("landmarks").problem("The preview does not show a dimension with landmarks");
+            throw file.of("landmarks").limit("The preview does not show a dimension with landmarks");
         }
         for (Reading.Part part : known.parts) {
             if (part.value() instanceof IrisImageMapBinding map && (map.getApplication() == IrisImageMapApplication.REGION
                     || map.getApplication() == IrisImageMapApplication.BIOME || map.getApplication() == IrisImageMapApplication.TERRAIN_HEIGHT)) {
-                throw part.place().problem("The preview does not show an image map that sets the " + switch (map.getApplication()) {
+                throw part.place().limit("The preview does not show an image map that sets the " + switch (map.getApplication()) {
                     case REGION -> "region";
                     case BIOME -> "biome";
                     default -> "terrain height";

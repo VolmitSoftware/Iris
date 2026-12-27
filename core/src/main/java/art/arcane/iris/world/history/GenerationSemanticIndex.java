@@ -1,6 +1,7 @@
 package art.arcane.iris.world.history;
 
 import art.arcane.iris.generation.hydrology.query.HydrologyFeatureType;
+import art.arcane.iris.generation.procedural.ProceduralObjectCatalog;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.world.storage.AppendFiles;
 import art.arcane.iris.world.storage.Durability;
@@ -812,7 +813,7 @@ public final class GenerationSemanticIndex {
                     break;
                 }
                 RegionSummary summary = loadSummaryLocked(candidateRegion.regionKey());
-                if (!summary.keys(query.kind()).contains(query.key())
+                if (!hasKey(summary.keys(query.kind()), query)
                         || !summary.mayContainActivation(query.activationFilter())) {
                     continue;
                 }
@@ -824,7 +825,7 @@ public final class GenerationSemanticIndex {
                 for (ChunkGenerationSemantics semantics : region.records()) {
                     if (!matchesActivation(semantics.activationId(), query.activationFilter())
                             || !eligibility.test(semantics)
-                            || !keys(semantics, query.kind()).contains(query.key())) {
+                            || !hasKey(keys(semantics, query.kind()), query)) {
                         continue;
                     }
                     long deltaX = (long) semantics.chunkX() - originChunkX;
@@ -1364,6 +1365,10 @@ public final class GenerationSemanticIndex {
 
     private static boolean waterChanged(ChunkGenerationSemantics existing, ChunkGenerationSemantics merged) {
         return existing == null ? !merged.riverFeatures().isEmpty() : !existing.riverFeatures().equals(merged.riverFeatures());
+    }
+
+    private static boolean hasKey(Set<String> keys, Query query) {
+        return query.kind() == SemanticKind.OBJECT ? ProceduralObjectCatalog.contains(keys, query.key()) : keys.contains(query.key());
     }
 
     private static Set<String> keys(ChunkGenerationSemantics semantics, SemanticKind kind) {

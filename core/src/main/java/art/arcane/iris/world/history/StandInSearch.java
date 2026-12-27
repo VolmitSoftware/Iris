@@ -19,11 +19,14 @@
 package art.arcane.iris.world.history;
 
 import art.arcane.iris.generation.cache.Cache;
+import art.arcane.iris.generation.mantle.IrisStructureComponent;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.pack.value.IrisPosition;
 import art.arcane.iris.structure.placement.IrisStructureLocator;
 import art.arcane.volmlib.nativelib.terrain.structure.StructureStagePolicy.StandIn;
+import art.arcane.volmlib.nativelib.terrain.structure.StructureStagePolicy.StandInPart;
 import art.arcane.volmlib.nativelib.terrain.structure.StructureStagePolicy.StandInRequest;
+import art.arcane.volmlib.util.mantle.flag.ReservedFlag;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -52,6 +55,12 @@ public final class StandInSearch {
             mapped.add(Cache.key(found.chunkX(), found.chunkZ()));
         }
         return new StandIn(found.key(), found.goal().getX(), found.goal().getY(), found.goal().getZ());
+    }
+
+    /** What a chunk has of the structures that stand in for one of the game's. */
+    public static List<StandInPart> inChunk(Engine engine, int chunkX, int chunkZ) {
+        return engine.getMantle().getRegisteredComponents().get(ReservedFlag.JIGSAW) instanceof IrisStructureComponent structures
+                ? structures.standInsAt(chunkX, chunkZ) : List.of();
     }
 
     /** False in land of an older pack, and where the chunk is generated and nothing starts in it. */

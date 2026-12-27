@@ -32,6 +32,7 @@ import art.arcane.volmlib.nativelib.terrain.structure.StructureStrata;
 import art.arcane.volmlib.nativelib.terrain.structure.StructureWater;
 import art.arcane.volmlib.util.math.RNG;
 
+import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.IntBinaryOperator;
 
@@ -82,6 +83,11 @@ class ModdedNativeStructurePolicy implements NativeModdedStructureStage.Policy<
     @Override
     public StructureStagePolicy.StandIn nearestStandIn(Engine context, StructureStagePolicy.StandInRequest request) {
         return StandInSearch.nearest(context, request);
+    }
+
+    @Override
+    public List<StructureStagePolicy.StandInPart> standInsAt(Engine context, int chunkX, int chunkZ) {
+        return StandInSearch.inChunk(context, chunkX, chunkZ);
     }
 
     @Override

@@ -69,7 +69,7 @@ public class SavedBiomeRuntimeTest {
         GenerationEpoch epoch = mock(GenerationEpoch.class);
         when(history.manifest()).thenReturn(manifest);
         when(manifest.activation(1L)).thenReturn(Optional.of(GenerationActivation.initial(epochId, 1L)));
-        when(manifest.activation(2L)).thenReturn(Optional.of(GenerationActivation.next(2L, epochId, 1L, 2L, 64)));
+        when(manifest.activation(2L)).thenReturn(Optional.of(GenerationActivation.next(2L, epochId, 1L, 2L, GenerationTransition.pending(64, false))));
         when(manifest.epoch(epochId)).thenReturn(Optional.of(epoch));
         when(epoch.epochId()).thenReturn(epochId);
     }
@@ -229,7 +229,7 @@ public class SavedBiomeRuntimeTest {
         when(history.packRoot(1L)).thenReturn(pack);
         when(history.packRoot(2L)).thenReturn(pack);
         when(manifest.activation(1L)).thenReturn(Optional.of(GenerationActivation.initial(epochId, 1L)));
-        when(manifest.activation(2L)).thenReturn(Optional.of(GenerationActivation.next(2L, epochId, 1L, 2L, 64)));
+        when(manifest.activation(2L)).thenReturn(Optional.of(GenerationActivation.next(2L, epochId, 1L, 2L, GenerationTransition.pending(64, false))));
         when(manifest.epoch(epochId)).thenReturn(Optional.of(epoch));
         when(epoch.epochId()).thenReturn(epochId);
         when(epoch.registryContract()).thenReturn(GenerationRegistryContract.empty());

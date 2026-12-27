@@ -19,6 +19,7 @@
 package art.arcane.iris.structure.layout;
 
 import art.arcane.iris.generation.procedural.BlockFace;
+import art.arcane.iris.generation.terrain.IrisMaterialPalette;
 import art.arcane.iris.structure.layout.GroundColumn.Kind;
 import art.arcane.iris.structure.layout.PieceCatalog.PieceSize;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
@@ -40,6 +41,8 @@ public final class WallPlanner {
     private static final long WEAR_SALT = 563L;
     private static final long STAKE_SALT = 569L;
     private static final long OBJECT_SALT = 571L;
+    /** How far the ground under a tower has to stand over the land beside it to show stone, and how wide its rim is, in blocks. */
+    private static final int PLINTH = 2;
     private static final int LEAST_HEIGHT = 3;
     /** How far behind the wall the yard is kept from rising over it, the land in front of it too where that is possible, and how much higher the walk is at least. */
     private static final int YARD = 4;
@@ -732,9 +735,33 @@ public final class WallPlanner {
         if (!draft.isFree(plot, 0)) {
             return;
         }
-        draft.pad(plot, ground, GroundSurface.BARE.withFill(WallMaterials.of(settings, context.style().theme()).main().blocks()), size.height() + CLEARANCE);
+        IrisMaterialPalette stone = WallMaterials.of(settings, context.style().theme()).main().blocks();
+        draft.pad(plot, ground, GroundSurface.BARE.withFill(stone), size.height() + CLEARANCE);
+        capPlinth(plot, ground, stone);
         draft.place(object.key(), size, x, ground + 1 - object.entry().getSink(), z, front, context.style().with(RAMPART, walk - ground),
                 (long) (seeds.grain(x, z) * Long.MAX_VALUE));
+    }
+
+    /** Puts stone instead of grass on the rim of a tower's plot where that stands over the land beside it. */
+    private void capPlinth(LayoutBounds plot, int ground, IrisMaterialPalette stone) {
+        for (int x = plot.minX(); x <= plot.maxX(); x++) {
+            for (int z = plot.minZ(); z <= plot.maxZ(); z++) {
+                for (int side = 0; side < 4; side++) {
+                    if (ground - draft.ground(x + LayoutDraft.BESIDE[side][0], z + LayoutDraft.BESIDE[side][1]) >= PLINTH) {
+                        capped(x, z, plot, stone);
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    private void capped(int rimX, int rimZ, LayoutBounds plot, IrisMaterialPalette stone) {
+        for (int x = Math.max(plot.minX(), rimX - PLINTH); x <= Math.min(plot.maxX(), rimX + PLINTH); x++) {
+            for (int z = Math.max(plot.minZ(), rimZ - PLINTH); z <= Math.min(plot.maxZ(), rimZ + PLINTH); z++) {
+                draft.shape(x, z, draft.column(x, z).withSurface(new GroundSurface(stone, stone, false)));
+            }
+        }
     }
 
     /** Levels the ground in the gates and beside their posts at the height of the road, and a few steps before and behind them too, where only a street may lead up or down. */

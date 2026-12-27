@@ -34,7 +34,6 @@ import art.arcane.iris.generation.terrain.Terrain3DColumn;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.loading.IrisRegistrant;
-import art.arcane.iris.generation.decoration.IrisProceduralObjects;
 import art.arcane.iris.generation.mantle.ChunkArea;
 import art.arcane.iris.generation.mantle.EngineMantle;
 import art.arcane.iris.generation.procedural.ProceduralObjectCatalog;
@@ -861,27 +860,30 @@ public interface Engine extends DataProvider, BlockUpdater, Hotloadable {
 
         String recipe = procedural ? ProceduralObjectCatalog.KEY_PREFIX + ProceduralObjectCatalog.definitionPath(object) : object;
         IrisRegion region = getComplex().getRegionStream().get(x, z);
-        IrisObjectPlacement placement = findPlacement(region.getObjects(), region.getProceduralObjects(), object, recipe);
+        IrisObjectPlacement placement = findPlacement(region.placements(), object, recipe);
         if (placement == null) {
             IrisBiome biome = getComplex().getTrueBiomeStream().get(x, z);
-            placement = findPlacement(biome.getObjects(), biome.getProceduralObjects(), object, recipe);
+            placement = findPlacement(biome.placements(), object, recipe);
+            if (placement == null) {
+                placement = findPlacement(biome.getIslandPlacements(getData()), object, recipe);
+            }
+        }
+        UpperDimensionContext upper = placement == null ? UpperDimensionContext.placingObjects(this) : null;
+        if (upper != null) {
+            placement = findPlacement(upper.getUpperBiome(x, z).placements(), object, recipe);
+            if (placement == null) {
+                placement = findPlacement(upper.getUpperRegion(x, z).placements(), object, recipe);
+            }
         }
         return new PlacedObject(placement, placedObject, id);
     }
 
     /** The first placement that names the object, or the recipe it is one variant of. */
-    private IrisObjectPlacement findPlacement(KList<IrisObjectPlacement> objects, IrisProceduralObjects procedural,
-                                              String object, String recipe) {
-        List<IrisObjectPlacement> recipes = procedural == null ? List.of() : procedural.placements();
-        for (List<IrisObjectPlacement> placements : Arrays.asList(objects, recipes)) {
-            if (placements == null) {
-                continue;
-            }
-            for (IrisObjectPlacement placement : placements) {
-                KList<String> place = placement.compatPlace(getData());
-                if (place.contains(object) || place.contains(recipe)) {
-                    return placement;
-                }
+    private IrisObjectPlacement findPlacement(List<IrisObjectPlacement> placements, String object, String recipe) {
+        for (IrisObjectPlacement placement : placements) {
+            KList<String> place = placement.compatPlace(getData());
+            if (place.contains(object) || place.contains(recipe)) {
+                return placement;
             }
         }
         return null;
@@ -897,35 +899,31 @@ public interface Engine extends DataProvider, BlockUpdater, Hotloadable {
 
         IrisData data = getData();
         Set<String> biomeKeys = getDimension().getReachableBiomes(this).stream()
-                .filter((i) -> containsObjectPlacement(i.getObjects(), normalizedObjectKey, data))
+                .filter((i) -> containsObjectPlacement(i.placements(), normalizedObjectKey, data)
+                        || containsObjectPlacement(i.getIslandPlacements(data), normalizedObjectKey, data))
                 .map(IrisRegistrant::getLoadKey)
                 .collect(Collectors.toSet());
         Set<String> regionKeys = getDimension().getAllRegions(this).stream()
                 .filter((i) -> i.getAllBiomeIds(getDimension(), this).stream().anyMatch(biomeKeys::contains)
-                        || containsObjectPlacement(i.getObjects(), normalizedObjectKey, data))
+                        || containsObjectPlacement(i.placements(), normalizedObjectKey, data))
                 .map(IrisRegistrant::getLoadKey)
                 .collect(Collectors.toSet());
-        return !regionKeys.isEmpty();
+        UpperDimensionContext upper = UpperDimensionContext.placingObjects(this);
+        return !regionKeys.isEmpty() || upper != null && upper.objectHosts().stream()
+                .anyMatch(host -> containsObjectPlacement(host.placements(), normalizedObjectKey, upper.getData()));
     }
 
-    private static boolean containsObjectPlacement(KList<IrisObjectPlacement> placements, String normalizedObjectKey, IrisData data) {
-        if (placements == null || placements.isEmpty() || normalizedObjectKey.isBlank()) {
-            return false;
-        }
-
+    private static boolean containsObjectPlacement(List<IrisObjectPlacement> placements, String normalizedObjectKey, IrisData data) {
         for (IrisObjectPlacement placement : placements) {
-            if (placement == null || placement.getPlace() == null || placement.getPlace().isEmpty()) {
+            if (placement.getPlace() == null || placement.getPlace().isEmpty()) {
                 continue;
             }
-
             for (String placedObject : placement.compatPlace(data)) {
-                String normalizedPlacedObject = normalizeObjectPlacementKey(placedObject);
-                if (!normalizedPlacedObject.isBlank() && normalizedPlacedObject.equals(normalizedObjectKey)) {
+                if (ProceduralObjectCatalog.mayBeSame(normalizeObjectPlacementKey(placedObject), normalizedObjectKey)) {
                     return true;
                 }
             }
         }
-
         return false;
     }
 

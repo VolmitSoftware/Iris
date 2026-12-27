@@ -11,7 +11,7 @@ public final class PlantBlockState implements NativeBlockState {
     private static final Map<String, PlantBlockState> STATES = new ConcurrentHashMap<>();
     private static final Set<String> PLANTS = Set.of("minecraft:seagrass", "minecraft:tall_seagrass", "minecraft:kelp", "minecraft:kelp_plant",
             "minecraft:sugar_cane", "minecraft:fern", "minecraft:short_grass", "minecraft:tall_grass", "minecraft:large_fern",
-            "minecraft:lily_pad", "minecraft:sea_pickle", "minecraft:tube_coral");
+            "minecraft:lily_pad", "minecraft:sea_pickle", "minecraft:tube_coral", "minecraft:moss_carpet", "minecraft:wall_torch");
     private static final Set<String> CANE_GROUND = Set.of("minecraft:dirt", "minecraft:sand", "minecraft:grass_block", "minecraft:sugar_cane");
 
     private final String key;

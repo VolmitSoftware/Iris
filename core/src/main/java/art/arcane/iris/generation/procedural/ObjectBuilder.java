@@ -26,6 +26,7 @@ import art.arcane.iris.generation.procedural.built.BlockForms;
 import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.generation.terrain.IrisMaterialPalette;
 import art.arcane.iris.pack.loading.IrisData;
+import art.arcane.iris.pack.validation.ContentGate;
 import art.arcane.iris.structure.object.FixtureTiles;
 import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
@@ -55,13 +56,7 @@ public final class ObjectBuilder {
 
     /** The platform's state for {@code key}; null when the platform has no such block. */
     public NativeBlockState block(String key) {
-        return states.computeIfAbsent(key, name -> {
-            NativeBlockState state = B.getStateOrNull(name, false);
-            if (state != null) return state;
-            var gate = data.getContentGate();
-            var fallback = gate == null ? null : gate.resolveBlock(name);
-            return fallback == null ? null : fallback.state();
-        });
+        return states.computeIfAbsent(key, name -> ContentGate.stateOrNull(data, name));
     }
 
     /** The block {@code palette} gives at the position when its noise is seeded with {@code seed}. */

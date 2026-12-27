@@ -1,5 +1,7 @@
 package art.arcane.iris.generation.hydrology.raster;
 
+import art.arcane.iris.generation.hydrology.grid.HeightLattice;
+import art.arcane.iris.generation.hydrology.plan.HydrologySettings;
 import art.arcane.iris.generation.hydrology.plan.WindowKey;
 import art.arcane.iris.generation.hydrology.water.Pond;
 import art.arcane.iris.generation.hydrology.water.PondKind;
@@ -9,20 +11,32 @@ import art.arcane.iris.generation.hydrology.water.ShapedNetwork;
 
 import java.util.ArrayList;
 import java.util.BitSet;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public final class PondChannelSettlement {
     private static final int[][] SIDES = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
 
-    private PondChannelSettlement() {
+    private final WindowKey window;
+    private final HydrologySettings settings;
+    private final HeightLattice lattice;
+    /** What was found last for every pond. Shaping goes over most of them again with the same rivers beside them. */
+    private final Map<Long, Seated> known = new HashMap<>();
+
+    public PondChannelSettlement(WindowKey window, HydrologySettings settings, HeightLattice lattice) {
+        this.window = window;
+        this.settings = settings;
+        this.lattice = lattice;
     }
 
-    public static ShapedNetwork settle(WindowKey window, ShapedNetwork network, long seed, int seaLevel) {
+    /** Lowers every pond to the water that touches it and to the land that the rivers leave around it. */
+    public ShapedNetwork settle(ShapedNetwork network) {
         int[] initial = new int[network.ponds().size()];
         for (int index = 0; index < initial.length; index++) {
             initial[index] = network.ponds().get(index).level();
         }
-        int[] levels = levels(window, network.reaches(), network.ponds(), initial, seed, seaLevel);
+        int[] levels = levels(network.reaches(), network.ponds(), initial);
         List<Pond> water = new ArrayList<>(initial.length);
         for (int index = 0; index < initial.length; index++) {
             Pond pond = network.ponds().get(index);
@@ -32,7 +46,8 @@ public final class PondChannelSettlement {
         return new ShapedNetwork(network.reaches(), water);
     }
 
-    static int[] levels(WindowKey window, List<Reach> reaches, List<Pond> ponds, int[] initial, long seed, int seaLevel) {
+    int[] levels(List<Reach> reaches, List<Pond> ponds, int[] initial) {
+        int seaLevel = settings.seaLevel();
         int[] levels = initial.clone();
         if (reaches.isEmpty() || ponds.isEmpty()) {
             return levels;
@@ -45,7 +60,8 @@ public final class PondChannelSettlement {
             return levels;
         }
         ReachIndex index = ReachIndex.build(window, reaches, List.of());
-        ReachGeometry.Lookup brinks = new ReachGeometry.Lookup(seed, seaLevel);
+        ReachGeometry.Lookup brinks = new ReachGeometry.Lookup(settings.seed(), seaLevel);
+        PondSeats seats = new PondSeats(settings, lattice, brinks);
         List<Reach> nearby = new ArrayList<>();
         List<Pond> unused = new ArrayList<>();
         for (int pond = 0; pond < ponds.size(); pond++) {
@@ -63,8 +79,23 @@ public final class PondChannelSettlement {
             if (!nearby.isEmpty()) {
                 levels[pond] = lower(nearby, water.mask(), bounds, levels[pond], brinks, seaLevel);
             }
+            if (water.damRaise() == 0) {
+                levels[pond] = seated(seats, water, levels[pond], seats.near(water.mask(), levels[pond], index));
+            }
         }
         return levels;
+    }
+
+    private int seated(PondSeats seats, Pond pond, int level, List<Reach> near) {
+        if (near.isEmpty()) {
+            return level;
+        }
+        Seated last = known.get(pond.id());
+        if (last == null || last.level != level || !last.mask.equals(pond.mask()) || !last.near.equals(near)) {
+            last = new Seated(pond.mask(), level, near, seats.level(pond.mask(), level, near));
+            known.put(pond.id(), last);
+        }
+        return last.settled;
     }
 
     private static int lower(List<Reach> reaches, PondMask mask, Bounds bounds, int level, ReachGeometry.Lookup brinks, int seaLevel) {
@@ -115,6 +146,9 @@ public final class PondChannelSettlement {
         }
         int head = brinks.head(channel);
         return head < WaterHeads.standing(level, seaLevel) ? head : level;
+    }
+
+    private record Seated(PondMask mask, int level, List<Reach> near, int settled) {
     }
 
     private record Bounds(int minX, int minZ, int maxX, int maxZ) {

@@ -12,6 +12,7 @@ import java.io.File;
 import java.nio.file.Files;
 
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assume.assumeFalse;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.contains;
@@ -56,6 +57,7 @@ public class IrisSettingsRewriteFailureTest {
         File settingsFile = temporaryFolder.newFile("iris.json");
         Files.writeString(settingsFile.toPath(), "{}");
         assertTrue("this test needs a file the JVM can mark read-only", settingsFile.setWritable(false));
+        assumeFalse("the super user writes it anyway", Files.isWritable(settingsFile.toPath()));
         doReturn(settingsFile).when(capturingPlatform).dataFile("iris.json");
 
         IrisSettings.invalidate();

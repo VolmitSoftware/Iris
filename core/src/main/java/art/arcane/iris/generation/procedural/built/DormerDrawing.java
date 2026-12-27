@@ -168,6 +168,10 @@ final class DormerDrawing {
                     // Opens the roof behind the window to the attic.
                     mason.air(x, y, z);
                 }
+                boolean opened = side == 0 && roof.topY(x, z) < firstY;
+                if ((at == front || !opened) && roof.topY(x, z) < small.topY(x, z)) {
+                    roof.fillTop(x, z);
+                }
                 for (int y = roof.topY(x, z) + 1; y <= small.topY(x, z); y++) {
                     if (at == front && side == 0 && y < firstY) {
                         mason.put(x, y, z, BuildRole.WINDOW, BlockShape.of(BlockForm.PANE));

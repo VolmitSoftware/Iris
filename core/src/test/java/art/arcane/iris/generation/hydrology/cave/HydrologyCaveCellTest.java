@@ -13,8 +13,9 @@ import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 public class HydrologyCaveCellTest {
-    private static final List<HydrologyCaveAction> STRONGEST_FIRST = List.of(HydrologyCaveAction.WET_SOURCE, HydrologyCaveAction.POOL_SOURCE,
-            HydrologyCaveAction.POOL_LINING, HydrologyCaveAction.SEAL_GUARD, HydrologyCaveAction.POOL_CRUST, HydrologyCaveAction.POOL_AIR,
+    private static final List<HydrologyCaveAction> STRONGEST_FIRST = List.of(HydrologyCaveAction.WET_SOURCE,
+            HydrologyCaveAction.POOL_SOURCE, HydrologyCaveAction.POOL_FALL, HydrologyCaveAction.POOL_LIP, HydrologyCaveAction.POOL_LINING,
+            HydrologyCaveAction.SEAL_GUARD, HydrologyCaveAction.POOL_CRUST, HydrologyCaveAction.POOL_AIR,
             HydrologyCaveAction.CREVASSE_SOURCE, HydrologyCaveAction.CREVASSE_LID, HydrologyCaveAction.CREVASSE_AIR,
             HydrologyCaveAction.CREVASSE_BLOCK, HydrologyCaveAction.SPRING_SOURCE, HydrologyCaveAction.POOL_RIM);
 

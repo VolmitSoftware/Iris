@@ -50,15 +50,26 @@ public final class UnsupportedBlocks {
         return floating;
     }
 
-    /** What grew below the row the object stands on, where it would take the place of the ground beside a wall. */
+    /** What grew below the row the object stands on, where it would take the place of the ground beside a wall. A crypt is dug and may be overgrown. */
     public static List<String> overgrowthInTheGround(IrisObject object) {
         int groundY = object.getDetails().origin().getBlockY();
-        List<String> buried = new ArrayList<>();
+        Map<Long, String> growth = new TreeMap<>();
         object.getBlocks().forEach((position, state) -> {
             if (position.getBlockY() < groundY && OVERGROWTH.matcher(state.key()).matches()) {
-                buried.add(state.key() + " " + position.getBlockX() + " " + (position.getBlockY() - groundY) + " " + position.getBlockZ() + " lies in the ground");
+                growth.put(key(position.getBlockX(), position.getBlockY(), position.getBlockZ()), state.key());
             }
         });
+        ArrayDeque<Long> open = new ArrayDeque<>();
+        object.getDetails().cleared().forEach(position -> open.add(key(position.getBlockX(), position.getBlockY(), position.getBlockZ())));
+        while (!open.isEmpty()) {
+            for (long beside : beside(open.remove())) {
+                if (growth.remove(beside) != null) {
+                    open.add(beside);
+                }
+            }
+        }
+        List<String> buried = new ArrayList<>();
+        growth.forEach((key, state) -> buried.add(state + " " + x(key) + " " + (y(key) - groundY) + " " + z(key) + " lies in the ground"));
         return buried;
     }
 
@@ -89,6 +100,10 @@ public final class UnsupportedBlocks {
             }
         }
         return held;
+    }
+
+    private static long[] beside(long key) {
+        return new long[]{key + (1L << 40), key - (1L << 40), key + (1L << 20), key - (1L << 20), key + 1L, key - 1L};
     }
 
     private static long key(int x, int y, int z) {

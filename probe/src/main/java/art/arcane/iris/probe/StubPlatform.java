@@ -20,7 +20,6 @@ package art.arcane.iris.probe;
 
 import art.arcane.iris.BuildConstants;
 import art.arcane.iris.generation.decoration.DecoratorPlatformHooks;
-import art.arcane.iris.generation.block.BlockDataMergeSupport;
 import art.arcane.iris.structure.object.IrisObjectRotation;
 import art.arcane.iris.generation.block.TileData;
 import art.arcane.iris.spi.IrisPlatform;
@@ -90,17 +89,12 @@ public final class StubPlatform implements IrisPlatform {
                     return surface.isOccluding();
                 });
         IrisObjectRotation.bindPlatformRotator(StubPlatform::rotateState);
-        BlockDataMergeSupport.bindPlatformMerger(StubPlatform::mergeStates);
         TileData.bindPlatformReader(StubTileData::read);
         TileData.bindPlatformFactory(StubTileData::fromProperties);
     }
 
     static NativeBlockState rotateForTest(IrisObjectRotation rotation, NativeBlockState state) {
         return rotateState(rotation, state, 0, 0, 0);
-    }
-
-    static NativeBlockState mergeForTest(NativeBlockState base, NativeBlockState update) {
-        return mergeStates(base, update);
     }
 
     static NativeBlockState blockStateForTest(String key) {
@@ -382,26 +376,6 @@ public final class StubPlatform implements IrisPlatform {
             return state;
         }
         return StubBlockState.of(parsed);
-    }
-
-    private static NativeBlockState mergeStates(NativeBlockState base, NativeBlockState update) {
-        if (base == null) {
-            return update;
-        }
-        if (update == null) {
-            return base;
-        }
-        ParsedState parsedBase = parsedState(base);
-        ParsedState parsedUpdate = parsedState(update);
-        if (!parsedBase.blockKey().equals(parsedUpdate.blockKey())) {
-            return update;
-        }
-        if (parsedUpdate.properties().isEmpty()) {
-            return base;
-        }
-        LinkedHashMap<String, String> original = new LinkedHashMap<>(parsedBase.properties());
-        parsedBase.properties().putAll(parsedUpdate.properties());
-        return original.equals(parsedBase.properties()) ? base : StubBlockState.of(parsedBase);
     }
 
     private static ParsedState parsedState(NativeBlockState state) {

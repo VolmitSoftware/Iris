@@ -35,6 +35,11 @@ import art.arcane.volmlib.util.math.Rarity;
 import art.arcane.volmlib.util.function.Consumer4;
 import art.arcane.volmlib.util.matter.Matter;
 import art.arcane.volmlib.util.matter.MatterMarker;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerPlayer;
+import art.arcane.iris.world.entity.IrisEntitySpawn.SpawnContext;
+import art.arcane.iris.pack.value.IrisPosition;
 import net.minecraft.SharedConstants;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.server.level.ServerLevel;
@@ -48,6 +53,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.LongConsumer;
 import java.lang.reflect.Method;
 
 import static org.junit.Assert.assertEquals;
@@ -63,6 +69,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -218,6 +225,70 @@ public class ModdedInitialEntitySpawnTest {
         }
     }
 
+    @Test
+    public void ongoingMarkersStopAtTheChunkLimit() throws ReflectiveOperationException {
+        try (Fixture fixture = new Fixture()) {
+            IrisEntitySpawn entry = spy(new IrisEntitySpawn().setMinSpawns(4).setMaxSpawns(4));
+            doReturn(new IrisEntity().setType("minecraft:cow")).when(entry).getRealEntity(fixture.engine);
+            IrisSpawner watch = spy(new IrisSpawner().setSpawns(new KList<>(entry)).setMaxEntitiesPerChunk(3));
+            doReturn(true).when(watch).canSpawn(eq(fixture.engine), anyInt(), anyInt());
+            Method spawn = ModdedWorldManager.class.getDeclaredMethod("spawnFromSpawner", NativeWorld.class,
+                    IrisPosition.class, IrisPosition.class, RNG.class, SpawnContext.class);
+            spawn.setAccessible(true);
+            SpawnContext ongoing = new SpawnContext(watch, new IrisMarker(), false);
+            spawn.invoke(fixture.manager, fixture.world, new IrisPosition(1, 50, 3), new IrisPosition(1, 50, 3), new RNG(4L), ongoing);
+            assertEquals(List.of(), fixture.spawned);
+            fixture.queries.when(() -> NativeSpawnQueries.livingEntityCategories(eq(fixture.world), anyInt(), anyInt()))
+                    .thenReturn(Map.of("creature", 1));
+            spawn.invoke(fixture.manager, fixture.world, new IrisPosition(1, 50, 3), new IrisPosition(1, 50, 3), new RNG(4L), ongoing);
+            assertEquals(2, fixture.spawned.size());
+        }
+    }
+
+    @Test
+    public void chunksThatWereGeneratedLongAgoGetTheirInhabitantsBeforeAPlayerReachesThem() {
+        try (Fixture fixture = new Fixture()) {
+            when(fixture.serverLevel.getForceLoadedChunks()).thenReturn(new LongOpenHashSet());
+            ServerPlayer player = mock(ServerPlayer.class);
+            when(player.blockPosition()).thenReturn(new BlockPos(0, 60, 0));
+            when(fixture.serverLevel.players()).thenReturn(List.of(player));
+            when(fixture.world.isChunkLoaded(anyInt(), anyInt())).thenReturn(true);
+            fixture.queries.when(() -> NativeSpawnQueries.forEachReadyChunk(eq(fixture.world), any())).thenAnswer(invocation -> {
+                LongConsumer action = invocation.getArgument(1);
+                action.accept(key(9, 0));
+                action.accept(key(1, 1));
+                return null;
+            });
+            fixture.manager.recoverLoadedInitialSpawns(fixture.world);
+            fixture.manager.drainInitialSpawns(fixture.world);
+            assertEquals(Set.of(key(9, 0), key(1, 1)), fixture.completed);
+            int count = fixture.spawned.size();
+            fixture.manager.recoverLoadedInitialSpawns(fixture.world);
+            fixture.manager.drainInitialSpawns(fixture.world);
+            assertEquals(count, fixture.spawned.size());
+        }
+    }
+
+    @Test
+    public void aPlaceThePlayerLeftBehindDoesNotHoldUpTheNextOne() {
+        try (Fixture fixture = new Fixture()) {
+            when(fixture.serverLevel.getForceLoadedChunks()).thenReturn(new LongOpenHashSet());
+            ServerPlayer player = mock(ServerPlayer.class);
+            when(player.blockPosition()).thenReturn(new BlockPos(0, 60, 0));
+            when(fixture.serverLevel.players()).thenReturn(List.of(player));
+            when(fixture.world.isChunkLoaded(1, 1)).thenReturn(false);
+            fixture.queries.when(() -> NativeSpawnQueries.forEachReadyChunk(eq(fixture.world), any())).thenAnswer(invocation -> {
+                LongConsumer action = invocation.getArgument(1);
+                action.accept(key(1, 1));
+                return null;
+            });
+            fixture.manager.recoverLoadedInitialSpawns(fixture.world);
+            fixture.manager.drainInitialSpawns(fixture.world);
+            fixture.manager.drainInitialSpawns(fixture.world);
+            verify(fixture.world, times(1)).isChunkLoaded(1, 1);
+        }
+    }
+
     private static long key(int x, int z) {
         return (long) x & 0xFFFFFFFFL | (long) z << 32;
     }
@@ -228,6 +299,7 @@ public class ModdedInitialEntitySpawnTest {
     private static final class Fixture implements AutoCloseable {
         private final Engine engine = mock(Engine.class);
         private final NativeWorld world = mock(NativeWorld.class);
+        private final ServerLevel serverLevel = mock(ServerLevel.class);
         private final ModdedWorldManager manager = new ModdedWorldManager(engine);
         private final MockedStatic<IrisSettings> configured = mockStatic(IrisSettings.class);
         private final MockedStatic<NativeSpawnQueries> queries = mockStatic(NativeSpawnQueries.class);
@@ -253,7 +325,7 @@ public class ModdedInitialEntitySpawnTest {
             when(engine.getComplex()).thenReturn(mock(IrisComplex.class));
             when(engine.getMantle()).thenReturn(engineMantle);
             when(engineMantle.getMantle()).thenReturn(mantle);
-            when(world.nativeHandle()).thenReturn(mock(ServerLevel.class));
+            when(world.nativeHandle()).thenReturn(serverLevel);
             when(world.minHeight()).thenReturn(-64);
             when(world.maxHeight()).thenReturn(320);
             NativeBlockState support = mock(NativeBlockState.class);

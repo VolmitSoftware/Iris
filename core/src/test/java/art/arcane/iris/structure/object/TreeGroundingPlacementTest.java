@@ -488,6 +488,7 @@ public class TreeGroundingPlacementTest {
 
         private Terrain() {
             when(placer.beginTreeCanopy(any())).thenCallRealMethod();
+            when(placer.waterlogged(anyInt(), anyInt(), anyInt(), any())).thenCallRealMethod();
             when(placer.getHighest(anyInt(), anyInt(), any())).thenAnswer(invocation ->
                     surface(invocation.getArgument(0), invocation.getArgument(1)));
             when(placer.getHighest(anyInt(), anyInt(), any(), anyBoolean())).thenAnswer(invocation ->

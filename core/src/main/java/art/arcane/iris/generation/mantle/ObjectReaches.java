@@ -5,6 +5,7 @@ import art.arcane.iris.generation.block.DataProvider;
 import art.arcane.iris.generation.cave.CarvingMode;
 import art.arcane.iris.generation.cave.IrisCaveProfile;
 import art.arcane.iris.generation.decoration.IrisProceduralObjects;
+import art.arcane.iris.generation.decoration.ObjectHost;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisRegion;
@@ -54,17 +55,17 @@ final class ObjectReaches {
                 .withReadMargin(PlacementReach.supportReadMargin(dimension.getObjectSurfaceSupportBuffer()));
     }
 
-    /** The reach of the dimension's surface objects where it hangs upside down over another one. */
+    /** The reach of what the dimension places on its surface where it hangs upside down over another one. */
     PlacementReach upperDimension() {
         FarthestReach farthest = new FarthestReach(dataProvider.getData());
         for (IrisRegion region : dimension.getAllRegions(dataProvider)) {
             if (region != null) {
-                addUpper(farthest, region.getSurfaceObjects());
+                addUpper(farthest, region);
             }
         }
         for (IrisBiome biome : dimension.getReachableBiomes(dataProvider)) {
             if (biome != null) {
-                addUpper(farthest, biome.getSurfaceObjects());
+                addUpper(farthest, biome);
             }
         }
         return farthest.find(engine, PlacementReach.NONE);
@@ -111,25 +112,24 @@ final class ObjectReaches {
         for (IrisObjectPlacement placement : procedural.placements()) {
             FarthestReach.Placed placed = reachOf(placement, profiles(placement));
             farthest.add(placement, placed);
-            if (placement.getCarvingSupport() == CarvingMode.CARVING_ONLY) {
+            if (placement.getCarvingSupport().supportsCarving()) {
                 farthest.addInRooms(placement, placed);
             }
         }
     }
 
-    private void addUpper(FarthestReach farthest, KList<IrisObjectPlacement> placements) {
-        if (placements == null) {
-            return;
-        }
-        for (IrisObjectPlacement placement : placements) {
-            if (placement == null) {
-                continue;
+    private void addUpper(FarthestReach farthest, ObjectHost host) {
+        for (PlacementList list : PlacementList.values()) {
+            for (IrisObjectPlacement placement : list.surface(host)) {
+                if (placement == null) {
+                    continue;
+                }
+                IrisObjectPlacement upper = placement.toPlacement(placement.getPlace().toArray(new String[0]));
+                upper.setMode(ObjectPlaceMode.CENTER_HEIGHT);
+                upper.setRotation(MantleObjectComponent.upsideDownRotation());
+                upper.setCarvingSupport(CarvingMode.ANYWHERE);
+                farthest.add(placement, reachOf(placement, new KList<>(PlacementReach.profile(upper))));
             }
-            IrisObjectPlacement upper = placement.toPlacement(placement.getPlace().toArray(new String[0]));
-            upper.setMode(ObjectPlaceMode.CENTER_HEIGHT);
-            upper.setRotation(MantleObjectComponent.upsideDownRotation());
-            upper.setCarvingSupport(CarvingMode.ANYWHERE);
-            farthest.add(placement, reachOf(placement, new KList<>(PlacementReach.profile(upper))));
         }
     }
 

@@ -32,7 +32,7 @@ public class SubterrainRasterizerTest {
                         .setFluid(IrisSubterrainFluid.LAVA).setProbability(1).setLength(64).setRadius(12)
                         .setHeight(24).setPillarSpacing(0).setFormationFraction(0)
                         .setBiome("underground/lava").setWorldYRange(new IrisRange(-48, 60));
-                SubterrainPlanner planner = new SubterrainPlanner(new SubterrainPlanner.Options(List.of(feature), 83L, -64, 128, (x, z) -> "test-region"));
+                SubterrainPlanner planner = new SubterrainPlanner(new SubterrainPlanner.Options(List.of(feature), 83L, -64, 128, (x, z) -> "test-region", B::getState));
                 SubterrainPlan plan = planner.plansForBounds(-512, -512, 512, 512).getFirst();
                 int[] fluids = {0};
                 SubterrainRasterizer.rasterize(planner, plan.centerX() >> 4, plan.centerZ() >> 4, (x, y, z, cell) -> {
@@ -71,11 +71,11 @@ public class SubterrainRasterizerTest {
             blocks.when(() -> B.getStateOrNull("minecraft:sea_lantern", false)).thenReturn(lantern);
             blocks.when(() -> B.getStateOrNull("minecraft:shroomlight", false)).thenReturn(light);
             IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
-                    () -> SubterrainRasterizer.validateMaterials(List.of(feature)));
+                    () -> SubterrainRasterizer.validateMaterials(List.of(feature), null));
             assertTrue(error.getMessage().contains("prismatic-white"));
             assertTrue(error.getMessage().contains("minecraft:sea_lantern"));
             feature.setAccent("minecraft:shroomlight");
-            SubterrainRasterizer.validateMaterials(List.of(feature));
+            SubterrainRasterizer.validateMaterials(List.of(feature), null);
         }
     }
 
@@ -86,23 +86,23 @@ public class SubterrainRasterizerTest {
         when(partial.isSolid()).thenReturn(true);
         try (MockedStatic<B> blocks = mockStatic(B.class)) {
             blocks.when(() -> B.getStateOrNull("minecraft:oak_slab", false)).thenReturn(partial);
-            assertThrows(IllegalArgumentException.class, () -> SubterrainRasterizer.validateMaterials(List.of(feature)));
+            assertThrows(IllegalArgumentException.class, () -> SubterrainRasterizer.validateMaterials(List.of(feature), null));
             feature.setSolid("minecraft:missing_block");
-            assertThrows(IllegalArgumentException.class, () -> SubterrainRasterizer.validateMaterials(List.of(feature)));
+            assertThrows(IllegalArgumentException.class, () -> SubterrainRasterizer.validateMaterials(List.of(feature), null));
             NativeBlockState full = mock(NativeBlockState.class);
             when(full.key()).thenReturn("minecraft:stone");
             when(full.isSolid()).thenReturn(true);
             when(full.isOccluding()).thenReturn(true);
             feature.setSolid("minecraft:stone");
             blocks.when(() -> B.getStateOrNull("minecraft:stone", false)).thenReturn(full);
-            SubterrainRasterizer.validateMaterials(List.of(feature));
+            SubterrainRasterizer.validateMaterials(List.of(feature), null);
             when(full.isWaterLogged()).thenReturn(true);
-            assertThrows(IllegalArgumentException.class, () -> SubterrainRasterizer.validateMaterials(List.of(feature)));
+            assertThrows(IllegalArgumentException.class, () -> SubterrainRasterizer.validateMaterials(List.of(feature), null));
             when(full.isWaterLogged()).thenReturn(false);
             when(full.key()).thenReturn("minecraft:gravel");
             feature.setSolid("minecraft:gravel");
             blocks.when(() -> B.getStateOrNull("minecraft:gravel", false)).thenReturn(full);
-            assertThrows(IllegalArgumentException.class, () -> SubterrainRasterizer.validateMaterials(List.of(feature)));
+            assertThrows(IllegalArgumentException.class, () -> SubterrainRasterizer.validateMaterials(List.of(feature), null));
         }
     }
 
@@ -111,7 +111,7 @@ public class SubterrainRasterizerTest {
         IrisSubterrainFeature feature = new IrisSubterrainFeature().setId("retained-cenote")
                 .setProbability(1).setRadius(20).setHeight(24).setPillarSpacing(12)
                 .setWorldYRange(new IrisRange(-48, 60));
-        SubterrainPlanner planner = new SubterrainPlanner(new SubterrainPlanner.Options(List.of(feature), 83L, -64, 128, (x, z) -> "test-region"));
+        SubterrainPlanner planner = new SubterrainPlanner(new SubterrainPlanner.Options(List.of(feature), 83L, -64, 128, (x, z) -> "test-region", B::getState));
         SubterrainPlan plan = planner.plansForBounds(-512, -512, 512, 512).getFirst();
         int firstX = plan.centerX() >> 4;
         int firstZ = plan.centerZ() >> 4;

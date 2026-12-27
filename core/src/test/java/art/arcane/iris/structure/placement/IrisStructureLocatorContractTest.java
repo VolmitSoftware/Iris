@@ -524,23 +524,14 @@ public class IrisStructureLocatorContractTest {
     }
 
     @Test
-    public void selectedStructureKeyDoesNotMatchUnselectedPlacementMember() {
+    public void aStartIsKnownByItsOwnStructureOnly() {
         IrisStructurePlacement placement = new IrisStructurePlacement();
         placement.getStructures().add("test:first");
         placement.getStructures().add("test:second");
-        RNG selectsLast = new RNG(1L) {
-            @Override
-            public int nextInt(int bound) {
-                return bound - 1;
-            }
-        };
-        String selectedKey = IrisStructureLocator.selectStructureKey(placement, selectsLast);
-        assertEquals("test:second", selectedKey);
-
         IrisStructure selected = new IrisStructure();
         selected.setLoadKey("test:second");
         IrisStructureLocator.ResolvedPlacement resolved = new IrisStructureLocator.ResolvedPlacement(
-                placement, selectedKey, selected, null, selectsLast, new IrisPosition(0, 64, 0));
+                placement, "test:second", selected, null, new RNG(1L), new IrisPosition(0, 64, 0));
         assertFalse(IrisStructureLocator.matchesResolved(resolved, Set.of("test:first")));
         assertTrue(IrisStructureLocator.matchesResolved(resolved, Set.of("test:second", "test:third")));
     }

@@ -1,5 +1,6 @@
 package art.arcane.iris.generation.subterrain;
 
+import art.arcane.iris.generation.block.B;
 import art.arcane.iris.pack.value.IrisRange;
 import art.arcane.volmlib.util.collection.KList;
 import com.google.gson.Gson;
@@ -65,6 +66,6 @@ public class SubterrainRegionSelectionTest {
     }
 
     private SubterrainPlanner planner(IrisSubterrainFeature feature, SubterrainPlanner.RegionResolver regions) {
-        return new SubterrainPlanner(new SubterrainPlanner.Options(List.of(feature), 1337L, -64, 128, regions));
+        return new SubterrainPlanner(new SubterrainPlanner.Options(List.of(feature), 1337L, -64, 128, regions, B::getState));
     }
 }

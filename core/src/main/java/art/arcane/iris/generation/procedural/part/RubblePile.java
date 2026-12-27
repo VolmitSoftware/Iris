@@ -24,6 +24,7 @@ import art.arcane.iris.generation.procedural.built.BlockForm;
 import art.arcane.iris.generation.procedural.built.BlockForms;
 import art.arcane.iris.generation.procedural.built.BlockShape;
 import art.arcane.iris.generation.procedural.built.BuildBlock;
+import art.arcane.iris.generation.procedural.built.MaterialForms;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.LongSet;
@@ -50,7 +51,8 @@ final class RubblePile {
     private static final int LOW_WALL = 2;
     private static final int NOWHERE = Integer.MIN_VALUE;
 
-    record Fallen(long key, PartCanvas.Cell cell, NativeBlockState state) {
+    /** @param forms the cut blocks its material names; null when it names none */
+    record Fallen(long key, PartCanvas.Cell cell, NativeBlockState state, MaterialForms forms) {
     }
 
     private final PartCanvas canvas;
@@ -175,7 +177,7 @@ final class RubblePile {
         BlockShape shape = whole ? BlockShape.facing(BlockForm.FULL, side)
                 : roll < 0.35 ? BlockShape.facing(BlockForm.STAIRS, side) : BlockShape.of(BlockForm.SLAB);
         BlockForms.Weathering weathering = roll < 0.4 ? BlockForms.Weathering.COBBLED : roll < 0.7 ? BlockForms.Weathering.MOSSY : BlockForms.Weathering.CRACKED;
-        NativeBlockState state = BlockForms.shaped(blocks, blocks.worn(stone.state(), weathering), shape, null);
+        NativeBlockState state = blocks.worn(BlockForms.shaped(blocks, blocks.worn(stone.state(), weathering), shape, stone.forms()), weathering);
         if (!whole && BlockForms.fillsBlock(state)) {
             return;
         }

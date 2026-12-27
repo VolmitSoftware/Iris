@@ -349,6 +349,42 @@ public class GenerationRegistryContractFactoryTest {
         assertEquals(List.of("minecraft:plains", firstKey, secondKey), physicalKeys);
     }
 
+    /** The zombie horse is a creature in 1.21.1 and a monster since, so a world keeps the group it was made with. */
+    @Test
+    public void aMobTheServerCountsInAnotherGroupKeepsThatGroupInTheWorld() throws Exception {
+        File pack = temporary.newFolder("moved-mob");
+        IrisData data = mock(IrisData.class);
+        when(data.getDataFolder()).thenReturn(pack);
+        ContentGate contentGate = mock(ContentGate.class);
+        when(contentGate.spawnCategory("minecraft:zombie_horse")).thenReturn("creature");
+        when(data.getContentGate()).thenReturn(contentGate);
+        IrisBiomeCustom valley = new IrisBiomeCustom().setId("small_valley").setSpawns(new KList<>(
+                new IrisBiomeCustomSpawn().setType("minecraft:zombie_horse").setGroup(IrisBiomeCustomSpawnType.MONSTER)));
+        IrisDimension dimension = spy(new IrisDimension());
+        dimension.setLoadKey("overworld");
+        stubDimensions(data, dimension);
+        IrisBiome biome = new IrisBiome().setCustomDerivitives(new KList<>(valley));
+        doReturn(new KList<>(biome)).when(dimension).getAllBiomes(any());
+        doReturn(new KList<>(biome)).when(dimension).getReachableBiomes(any());
+        doReturn(new KList<>()).when(dimension).getAllRegions(any());
+        PlatformRegistries registries = mock(PlatformRegistries.class);
+        when(registries.blockTypeKeys()).thenReturn(List.of());
+        when(registries.entityKeys()).thenReturn(List.of());
+        FakeGenerationRegistry registry = new FakeGenerationRegistry("moved-mob-runtime");
+        IDataFixer fixer = DataVersion.getLatest().get();
+
+        GenerationRegistryContract contract = GenerationRegistryContractFactory.create(data, dimension,
+                GenerationPackFingerprint.compute(pack.toPath(), GenerationPackFingerprint.CURRENT_VERSION),
+                fixer, registries, registry);
+
+        GenerationRegistryContract.PhysicalResourceKey recorded = key(GenerationRegistryContractFactory.BIOME_REGISTRY,
+                GenerationRegistryContractFactory.customBiomeResourceKey("overworld", valley, contentGate, registry));
+        assertEquals(JsonParser.parseString(valley.generateJson(fixer, contentGate)),
+                JsonParser.parseString(GenerationRegistryContractFactory.renderGeneratedSource(contract, recorded, fixer)));
+        assertEquals(recorded.resourceKey(), new GenerationRegistryContractFactory.CustomBiomeResourceResolver(
+                contract, registry::customBiomeResourceKey).resolve("overworld", valley));
+    }
+
     @Test
     public void contentGateEffectsParticipateInCustomBiomeIdentity() {
         IrisBiomeCustom custom = new IrisBiomeCustom()

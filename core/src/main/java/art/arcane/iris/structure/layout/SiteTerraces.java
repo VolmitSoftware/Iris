@@ -29,7 +29,7 @@ import java.util.Arrays;
  */
 record SiteTerraces(double[] edges, int[] levels, int cut) {
     /** The tallest step between two terraces. */
-    private static final int MAX_STEP = 6;
+    private static final int MAX_STEP = 4;
     /** What another terrace costs against one more block dug away. */
     private static final double TERRACE_COST = 0.7D;
 

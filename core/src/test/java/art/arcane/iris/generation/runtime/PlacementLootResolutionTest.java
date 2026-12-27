@@ -1,10 +1,13 @@
 package art.arcane.iris.generation.runtime;
 
 import art.arcane.iris.generation.biome.IrisBiome;
+import art.arcane.iris.generation.biome.IrisFloatingChildBiomes;
 import art.arcane.iris.generation.decoration.IrisProceduralObjects;
+import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.loading.ResourceLoader;
+import art.arcane.iris.pack.value.OverrideMode;
 import art.arcane.iris.structure.placement.IrisStructure;
 import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.iris.structure.object.IrisObjectLoot;
@@ -23,6 +26,7 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyDouble;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
@@ -38,6 +42,7 @@ public class PlacementLootResolutionTest {
     private final IrisRegion region = new IrisRegion();
     private final IrisBiome biome = new IrisBiome();
     private final ResourceLoader<IrisObject> objects = mock(ResourceLoader.class);
+    private final IrisDimension dimension = mock(IrisDimension.class);
     private IrisData data;
     private Engine engine;
 
@@ -55,6 +60,7 @@ public class PlacementLootResolutionTest {
         engine = mock(Engine.class, CALLS_REAL_METHODS);
         doReturn(data).when(engine).getData();
         doReturn(complex).when(engine).getComplex();
+        doReturn(dimension).when(engine).getDimension();
     }
 
     @Test
@@ -77,6 +83,27 @@ public class PlacementLootResolutionTest {
         assertEquals(9, resolve("procedural/crypt#5@9").getId());
         verify(objects, never()).load(anyString());
         verify(data, never()).loadObject(anyString(), any());
+    }
+
+    @Test
+    public void whatStandsOnAnIslandOrHangsFromAboveFindsItsPlacement() {
+        IrisObjectPlacement inherited = placement("procedural/hut");
+        IrisObjectPlacement hanging = placement("procedural/crypt");
+        IrisObjectPlacement above = placement("procedural/tower");
+        ResourceLoader<IrisBiome> biomes = mock(ResourceLoader.class);
+        when(biomes.load("forest")).thenReturn(new IrisBiome().setProceduralObjects(new IrisProceduralObjects().setRecipes(new KList<>(inherited))));
+        when(data.getBiomeLoader()).thenReturn(biomes);
+        biome.getFloatingChildBiomes().add(new IrisFloatingChildBiomes().setBiome("forest")
+                .setBottomObjectMode(OverrideMode.REPLACE).setBottomObjectOverrides(new KList<>(hanging)));
+        UpperDimensionContext upper = mock(UpperDimensionContext.class);
+        when(upper.getUpperBiome(anyInt(), anyInt())).thenReturn(new IrisBiome().setProceduralObjects(new IrisProceduralObjects().setRecipes(new KList<>(above))));
+        when(upper.getUpperRegion(anyInt(), anyInt())).thenReturn(new IrisRegion());
+        doReturn(upper).when(engine).getUpperContext();
+        when(dimension.isUpperDimensionObjects()).thenReturn(true);
+
+        assertSame(inherited, resolve("procedural/hut#0@9").getPlacement());
+        assertSame(hanging, resolve("procedural/crypt#0@9").getPlacement());
+        assertSame(above, resolve("procedural/tower#0@9").getPlacement());
     }
 
     @Test

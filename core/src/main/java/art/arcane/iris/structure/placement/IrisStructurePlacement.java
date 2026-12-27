@@ -41,7 +41,7 @@ import lombok.experimental.Accessors;
 public class IrisStructurePlacement {
     @ArrayType(type = String.class, min = 1)
     @RegistryListStructure
-    @Description("Iris structures offered by this placement. Leave empty when nativeStructures supplies the source.")
+    @Description("Iris structures offered by this placement. Each start takes one whose family has no start near it, or else the one whose family is farthest away. Leave empty when nativeStructures supplies the source.")
     private KList<String> structures = new KList<>();
 
     @ArrayType(type = IrisNativeStructure.class, min = 1)
@@ -60,7 +60,7 @@ public class IrisStructurePlacement {
 
     @MinNumber(1)
     @MaxNumber(4096)
-    @Description("RANDOM_SPREAD only: the grid cell size in chunks. One placement attempt per cell. Larger = rarer.")
+    @Description("RANDOM_SPREAD only: the grid cell size in chunks. Each cell gets one start. Where the land or another structure is in its way, an Iris structure tries up to 17 other spots of its cell, no farther away than 10 chunks or a quarter of the spacing. The last of them try two other structures of the list. Larger = rarer.")
     private int spacing = 32;
 
     @MinNumber(0)

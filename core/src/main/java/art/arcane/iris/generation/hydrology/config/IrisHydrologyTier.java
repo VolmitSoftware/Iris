@@ -57,7 +57,7 @@ public class IrisHydrologyTier {
 
     @MinNumber(1)
     @MaxNumber(2)
-    @Description("Smallest step in blocks between this tier's water surfaces. 2 keeps channel surfaces on every second height above the sea. 1 lets a channel fall one block at a time and works best with cascades false, which spreads drops into a gentle slope. Where a one-block step runs diagonally, a dry sill of bed blocks holds the upper water, since Minecraft would otherwise turn the water at its inner corners into sources and lift the pool below. Falls and plunge pools are unchanged. Ponds and lakes always use 2. A tier cannot use a larger step than the next larger tier.")
+    @Description("Smallest step in blocks between this tier's water surfaces. 2 keeps channel surfaces on every second height above the sea. 1 lets a channel fall one block at a time and works best with cascades false, which spreads drops into a gentle slope. Minecraft fills the inner corners of a one-block step with sources, so such a step runs straight along the block grid or in long stairs. Falls and plunge pools are unchanged. Ponds and lakes always use 2. A tier cannot use a larger step than the next larger tier.")
     private int stepHeight = 2;
 
     @MinNumber(0)
@@ -95,7 +95,7 @@ public class IrisHydrologyTier {
     @Description("Paints the ground this tier's channels cut away with the layers the uncut slope would have had, so a lowered bank keeps its grass instead of turning to the steep-slope layers the cut exposes.")
     private boolean coverCuts = false;
 
-    @Description("Floods ground one block wide that stands between two sides of the same water beside this tier's channels, so a ragged shore leaves no lone pillars.")
+    @Description("Floods ground one block wide that stands between two sides of the water beside this tier's channels, so a ragged shore leaves no thin strips. Single blocks in the water are flooded without it too.")
     private boolean cleanShores = false;
 
     @Description("Gravel bars on the inner bank of bends. Needs edge CONTOUR.")

@@ -31,7 +31,7 @@ public enum IrisDecorationPart {
     @Description("Target sea surfaces (typically for lilypads)")
     SEA_SURFACE,
 
-    @Description("Targets the sea floor (entire placement must be bellow sea level)")
+    @Description("Targets the sea floor (entire placement must be below sea level)")
     SEA_FLOOR,
 
     @Description("Decorates on cave & carving ceilings or underside of overhangs")

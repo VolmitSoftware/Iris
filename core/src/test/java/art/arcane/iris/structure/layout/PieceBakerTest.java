@@ -112,7 +112,7 @@ public class PieceBakerTest {
         PlannedPiece gone = new PlannedPiece("gone", 110, 71, -40, BlockFace.EAST, ProceduralInputs.NONE, 1, plot);
         LayoutPlan plan = new LayoutPlan(List.of(gone, stands), new GroundWorks(), List.of(), plot, 71, 80, new IrisPosition(100, 70, -40), new IrisPosition(100, 70, -40), null);
 
-        List<PlacedStructurePiece> pieces = PieceBaker.bake(data, "camp", plan).pieces();
+        List<PlacedStructurePiece> pieces = PieceBaker.bake(new SiteObjects(data), "camp", plan).pieces();
 
         assertEquals(1, pieces.size());
         assertEquals(hut, pieces.getFirst().getObject());
@@ -134,7 +134,7 @@ public class PieceBakerTest {
                 new PlannedPiece("procedural/pen", 100, 71, -40, BlockFace.EAST, ProceduralInputs.NONE, 1, plot),
                 new PlannedPiece("procedural/gone", 100, 71, -40, BlockFace.EAST, old, 1, plot));
         try (MockedStatic<GenerationFailures> failures = mockStatic(GenerationFailures.class)) {
-            assertEquals(0, PieceBaker.bake(data, "town", new LayoutPlan(planned, new GroundWorks(), List.of(), plot, 71, 80, new IrisPosition(100, 70, -40), new IrisPosition(100, 70, -40), null)).pieces().size());
+            assertEquals(0, PieceBaker.bake(new SiteObjects(data), "town", new LayoutPlan(planned, new GroundWorks(), List.of(), plot, 71, 80, new IrisPosition(100, 70, -40), new IrisPosition(100, 70, -40), null)).pieces().size());
 
             failures.verify(() -> GenerationFailures.skipStructureObject("town", "procedural/pen", "it has no blocks", 6, -3));
             failures.verify(() -> GenerationFailures.skipStructureObject("town", "procedural/gone", "it has no blocks", 6, -3));
@@ -148,7 +148,7 @@ public class PieceBakerTest {
         when(data.load(IrisObject.class, "hut", false)).thenReturn(hut);
         LayoutBounds plot = new PieceSize(3, 3, 3, 0).footprint(100, -40, BlockFace.EAST);
 
-        assertEquals(0, PieceBaker.bake(data, "camp", new LayoutPlan(List.of(planned(BlockFace.EAST, plot)), new GroundWorks(), List.of(), plot, 71, 80, new IrisPosition(100, 70, -40), new IrisPosition(100, 70, -40), null)).pieces().size());
+        assertEquals(0, PieceBaker.bake(new SiteObjects(data), "camp", new LayoutPlan(List.of(planned(BlockFace.EAST, plot)), new GroundWorks(), List.of(), plot, 71, 80, new IrisPosition(100, 70, -40), new IrisPosition(100, 70, -40), null)).pieces().size());
     }
 
     @Test
@@ -169,7 +169,7 @@ public class PieceBakerTest {
             draft.approach(piece, piece.columnX(9, 0), piece.columnZ(9, 0), 1, gravel, gravel, 3);
             LayoutPlan plan = draft.finish();
 
-            GroundWorks ground = PieceBaker.bake(data, "camp", plan).ground();
+            GroundWorks ground = PieceBaker.bake(new SiteObjects(data), "camp", plan).ground();
 
             for (int[] step : new int[][]{{9, 0}, {2, 0}, {1, 0}, {1, 1}, {1, 2}, {0, 2}, {-1, 2}}) {
                 assertEquals(front + " " + step[0] + "," + step[1], gravel, ground.at(piece.columnX(step[0], step[1]), piece.columnZ(step[0], step[1])).surface());
@@ -195,7 +195,7 @@ public class PieceBakerTest {
             int middleX = piece.columnX(-4, 0);
             int middleZ = piece.columnZ(-4, 0);
 
-            GroundWorks ground = PieceBaker.bake(data, "camp", plan).ground();
+            GroundWorks ground = PieceBaker.bake(new SiteObjects(data), "camp", plan).ground();
 
             for (int x = piece.plot().minX(); x <= piece.plot().maxX(); x++) {
                 for (int z = piece.plot().minZ(); z <= piece.plot().maxZ(); z++) {
@@ -222,7 +222,7 @@ public class PieceBakerTest {
         draft.pad(new LayoutBounds(100, -40, 100, -40), 74, GroundSurface.NATURAL, 2);
         draft.place("posts", new PieceSize(9, 1, 2, 0), 100, 71, -40, BlockFace.SOUTH, ProceduralInputs.NONE, 1);
 
-        GroundWorks ground = PieceBaker.bake(data, "camp", draft.finish()).ground();
+        GroundWorks ground = PieceBaker.bake(new SiteObjects(data), "camp", draft.finish()).ground();
 
         assertEquals(GroundSurface.BARE, ground.at(96, -40).surface());
         assertEquals(GroundSurface.NATURAL, ground.at(97, -40).surface());
@@ -236,7 +236,7 @@ public class PieceBakerTest {
         draft.pad(size.footprint(100, -40, BlockFace.SOUTH), 70, GroundSurface.BARE, 4);
         PlannedPiece gone = draft.place("gone", size, 100, 71, -40, BlockFace.SOUTH, ProceduralInputs.NONE, 1);
 
-        GroundWorks ground = PieceBaker.bake(data, "camp", draft.finish()).ground();
+        GroundWorks ground = PieceBaker.bake(new SiteObjects(data), "camp", draft.finish()).ground();
 
         for (int x = gone.plot().minX(); x <= gone.plot().maxX(); x++) {
             for (int z = gone.plot().minZ(); z <= gone.plot().maxZ(); z++) {

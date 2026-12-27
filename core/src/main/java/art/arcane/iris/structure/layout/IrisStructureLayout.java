@@ -86,6 +86,11 @@ public class IrisStructureLayout {
         return set.isEmpty() ? null : set.getFirst();
     }
 
+    /** Whether the pieces go into the land as it is, and take nothing of it away. */
+    public boolean keepsLand() {
+        return site != null && site.getGround() == SiteGround.KEEP;
+    }
+
     /** Every layout that is set. A valid pack sets one. */
     public List<LayoutPlanner> planners() {
         List<LayoutPlanner> set = new ArrayList<>();

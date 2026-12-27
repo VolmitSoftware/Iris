@@ -343,6 +343,16 @@ public final class GenerationEpoch {
                     && dimensionTypeFingerprint.equals(other.dimensionTypeFingerprint);
         }
 
+        /** The upper terrain comes from the same pack, so its fingerprint also changes with files that shape no land. */
+        boolean hasSameLand(DimensionContract other) {
+            return hasSameLayout(other)
+                    && generationMode.equals(other.generationMode)
+                    && internalFluidHeight == other.internalFluidHeight
+                    && upperTerrainEnabled == other.upperTerrainEnabled
+                    && upperDimensionKey.equals(other.upperDimensionKey)
+                    && upperDimensionGap == other.upperDimensionGap;
+        }
+
         JsonObject toJson() {
             JsonObject json = new JsonObject();
             json.addProperty("dimensionKey", dimensionKey);

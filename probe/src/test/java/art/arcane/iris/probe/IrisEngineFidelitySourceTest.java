@@ -30,10 +30,10 @@ public final class IrisEngineFidelitySourceTest {
 
     @Test(timeout = 180_000L)
     public void realPackChunksScanIntoComparableStats() throws Exception {
-        URL resource = IrisEngineFidelitySourceTest.class.getResource("/seed-cohesion");
+        URL resource = IrisEngineFidelitySourceTest.class.getResource("/bare-land");
         assertNotNull(resource);
         File pack = new File(resource.toURI());
-        try (RealPackProbeSupport.Workspace workspace = RealPackProbeSupport.openWorkspace(pack, "cohesion", "[fidelity]");
+        try (RealPackProbeSupport.Workspace workspace = RealPackProbeSupport.openWorkspace(pack, "bare-land", "[fidelity]");
              RealPackProbeSupport.EngineSession session = workspace.openEngine(1337L, false, "fidelity");
              IrisEngineFidelitySource source = new IrisEngineFidelitySource(session.engine())) {
             FidelityStats stats = FidelityScanner.scan(source, 0, 0, 1, 4, 2);

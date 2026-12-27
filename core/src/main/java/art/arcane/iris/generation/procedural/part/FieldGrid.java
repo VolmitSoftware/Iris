@@ -158,14 +158,15 @@ final class FieldGrid {
     void settle() {
         for (int pass = 0; pass < SETTLE_PASSES; pass++) {
             BitSet settled = (BitSet) solid.clone();
+            int at = 0;
             for (int y = 0; y < layers; y++) {
                 for (int z = -reach; z <= reach; z++) {
-                    for (int x = -reach; x <= reach; x++) {
-                        int neighbors = neighbors(x, y, z);
+                    for (int x = -reach; x <= reach; x++, at++) {
+                        int neighbors = neighbors(at, x, y, z);
                         if (neighbors <= 1) {
-                            settled.clear(index(x, y, z));
+                            settled.clear(at);
                         } else if (neighbors >= 5) {
-                            settled.set(index(x, y, z));
+                            settled.set(at);
                         }
                     }
                 }
@@ -174,14 +175,16 @@ final class FieldGrid {
         }
     }
 
-    private int neighbors(int x, int y, int z) {
-        int count = 0;
-        for (int[] step : STEPS) {
-            // The ground carries the lowest layer.
-            if (y + step[1] < 0 || isSolid(x + step[0], y + step[1], z + step[2])) {
-                count++;
-            }
-        }
+    /** @param at the {@link #index} of the block */
+    private int neighbors(int at, int x, int y, int z) {
+        int layer = side * side;
+        // The ground carries the lowest layer.
+        int count = y == 0 || solid.get(at - layer) ? 1 : 0;
+        count += y < layers - 1 && solid.get(at + layer) ? 1 : 0;
+        count += z > -reach && solid.get(at - side) ? 1 : 0;
+        count += z < reach && solid.get(at + side) ? 1 : 0;
+        count += x > -reach && solid.get(at - 1) ? 1 : 0;
+        count += x < reach && solid.get(at + 1) ? 1 : 0;
         return count;
     }
 

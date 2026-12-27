@@ -91,6 +91,9 @@ public final class BuiltPartCheck {
         if (part.colony() != null) {
             part(part.colony().part(), path + ".colony.part");
         }
+        if (part.hand() != null) {
+            part(part.hand().part(), path + ".hand.part");
+        }
         for (ProceduralChoice choice : part.choose()) {
             part(choice == null ? null : choice.part(), path + ".choose.part");
         }

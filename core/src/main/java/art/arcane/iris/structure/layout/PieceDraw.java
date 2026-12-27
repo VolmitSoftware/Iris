@@ -22,6 +22,7 @@ import art.arcane.iris.structure.layout.PieceCatalog.PieceSize;
 import art.arcane.volmlib.util.math.RNG;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.function.ToIntFunction;
 
@@ -154,6 +155,34 @@ public final class PieceDraw {
             }
         }
         return missing;
+    }
+
+    /** How many objects are still missing from the entries' minimums. */
+    int missing() {
+        return entries.stream().mapToInt(entry -> Math.max(0, entry.piece.getMin() - entry.placed)).sum();
+    }
+
+    /** How many objects stand beyond what the entries ask for at least. */
+    int extra() {
+        return entries.stream().mapToInt(entry -> Math.max(0, entry.placed - entry.piece.getMin())).sum();
+    }
+
+    /** The entries that still miss some of their minimum. */
+    List<IrisLayoutPiece> lacking() {
+        return entries.stream().filter(entry -> entry.placed < entry.piece.getMin()).map(entry -> entry.piece).toList();
+    }
+
+    /** Whether the object's entry still misses some of its minimum. */
+    boolean lacks(Option option) {
+        return entries.stream().anyMatch(entry -> entry.piece == option.entry() && entry.placed < entry.piece.getMin());
+    }
+
+    /** All objects of the entry an object was drawn from: that one first, then the others from the smallest on. */
+    List<Option> choices(Option drawn) {
+        List<Option> choices = new ArrayList<>();
+        entries.stream().filter(entry -> entry.piece == drawn.entry()).forEach(entry -> choices.addAll(entry.options));
+        choices.sort(Comparator.comparing((Option option) -> option != drawn).thenComparingInt(option -> option.size().width() * option.size().depth()));
+        return choices;
     }
 
     /** Whether the object's entry is still below its maximum. */

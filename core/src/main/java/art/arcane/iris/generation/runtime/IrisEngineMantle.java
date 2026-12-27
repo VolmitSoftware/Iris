@@ -21,6 +21,7 @@ package art.arcane.iris.generation.runtime;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.world.WorldMaintenance;
+import art.arcane.volmlib.util.documentation.ChunkCoordinates;
 import art.arcane.volmlib.util.cache.AtomicCache;
 import art.arcane.iris.generation.mantle.EngineMantle;
 import art.arcane.iris.generation.memory.MemoryBudget;
@@ -91,6 +92,7 @@ public class IrisEngineMantle implements EngineMantle {
     private final AtomicCache<Integer> structureQueryRadius = new AtomicCache<>();
     private final AtomicCache<Set<MantleFlag>> disabledFlags = new AtomicCache<>();
     private final MantleObjectComponent object;
+    private final MantleFloatingObjectComponent floatingObject;
     @Getter(AccessLevel.NONE)
     private final TectonicPlateParticipant plates;
 
@@ -101,13 +103,15 @@ public class IrisEngineMantle implements EngineMantle {
         this.mantle = createMantle(engine, this.storageDirectory, runtimeData::get);
         components = new KMap<>();
         MantleObjectComponent createdObject;
+        MantleFloatingObjectComponent createdFloatingObject;
         try {
             registerComponent(new MantleCarvingComponent(this));
             registerComponent(new MantleLooseRockComponent(this));
             registerComponent(new MantleHydrologyComponent(this));
             createdObject = new MantleObjectComponent(this);
             registerComponent(createdObject);
-            registerComponent(new MantleFloatingObjectComponent(this));
+            createdFloatingObject = new MantleFloatingObjectComponent(this);
+            registerComponent(createdFloatingObject);
             registerComponent(new IrisStructureComponent(this));
         } catch (Throwable failure) {
             try {
@@ -118,6 +122,7 @@ public class IrisEngineMantle implements EngineMantle {
             throw EngineShutdownSequence.propagate(failure);
         }
         object = createdObject;
+        floatingObject = createdFloatingObject;
         plates = new TectonicPlateParticipant("Tectonic plates (" + engine.getWorld().name() + ")", mantle);
         MemoryBudget.get().register(plates);
     }
@@ -271,8 +276,11 @@ public class IrisEngineMantle implements EngineMantle {
     }
 
     @Override
-    public MantleObjectComponent getObjectComponent() {
-        return object;
+    @ChunkCoordinates
+    public Set<String> guessObjects(int x, int z) {
+        Set<String> keys = object.guess(x, z);
+        keys.addAll(floatingObject.guess(x, z));
+        return keys;
     }
 
     static Path worldStorageDirectory(EngineTarget target) {

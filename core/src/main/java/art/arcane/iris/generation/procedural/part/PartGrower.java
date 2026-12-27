@@ -128,6 +128,9 @@ final class PartGrower {
         if (part.colony() != null) {
             return colony(part.colony(), spot, fill, rng, nesting);
         }
+        if (part.hand() != null) {
+            return hand(part.hand(), spot, fill, rng, nesting);
+        }
         if (part.object() != null) {
             return objects.place(part.object(), part.role(), spot, fill, rng);
         }
@@ -167,12 +170,23 @@ final class PartGrower {
 
     private PartShape colony(PartColony colony, PartSpot spot, PartFill fill, RNG rng, int nesting) {
         ColonyShape shape = ColonyShape.grow(colony, spot, fill, rng);
-        if (colony.part() != null) {
-            for (PartShape twig : shape.twigs()) {
-                growPlaced(colony.part(), Place.on(twig, twig.spotAt(1)), Handed.by(fill), new RNG(rng.nextLong()), List.of(), nesting + 1);
+        onEach(shape.twigs(), colony.part(), fill, rng, nesting);
+        return shape;
+    }
+
+    private PartShape hand(PartHand hand, PartSpot spot, PartFill fill, RNG rng, int nesting) {
+        HandShape shape = HandShape.grow(hand, spot, fill, rng);
+        onEach(shape.digits(), hand.part(), fill, rng, nesting);
+        return shape;
+    }
+
+    /** Grows a copy at the tip of every twig or finger. */
+    private void onEach(List<PartShape> twigs, ProceduralPart part, PartFill fill, RNG rng, int nesting) {
+        if (part != null) {
+            for (PartShape twig : twigs) {
+                growPlaced(part, Place.on(twig, twig.spotAt(1)), Handed.by(fill), new RNG(rng.nextLong()), List.of(), nesting + 1);
             }
         }
-        return shape;
     }
 
     private void branch(PartBranches branches, PartShape parent, Handed handed, RNG rng, int depthLeft, int nesting) {

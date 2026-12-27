@@ -14,14 +14,16 @@ import org.junit.Before;
 import org.junit.Test;
 
 import java.lang.reflect.Constructor;
-import java.util.OptionalLong;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.contains;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -96,6 +98,16 @@ public class WorldRuntimeControlServiceTimeLockTest {
         assertTrue(dayTime.get() == 6000L);
     }
 
+    @Test
+    public void aLaterDayStopsAtItsNextNoon() throws Exception {
+        AtomicLong dayTime = new AtomicLong(3L * 24000L + 7000L);
+        World world = createWorldProxy("later", false, new AtomicBoolean(false), dayTime, false);
+
+        assertTrue(createService().applyNoonTimeLock(world));
+
+        assertEquals(4L * 24000L + 6000L, dayTime.get());
+    }
+
     private WorldRuntimeControlService createService() throws Exception {
         Constructor<CapabilitySnapshot> snapshotConstructor = CapabilitySnapshot.class.getDeclaredConstructor(
                 ServerFamily.class, boolean.class, Object.class, Class.class, Class.class, String.class,
@@ -118,15 +130,14 @@ public class WorldRuntimeControlServiceTimeLockTest {
         when(world.getFullTime()).thenAnswer(invocation -> dayTime.get());
         clock = mock(NativeWorldClock.class);
         when(clock.hasMutableClock(world)).thenReturn(!fixedTime);
-        when(clock.readDayTime(world)).thenAnswer(invocation -> OptionalLong.of(dayTime.get()));
-        when(clock.writeDayTime(world, 6000L)).thenAnswer(invocation -> {
+        doAnswer(invocation -> {
             setTimeCalled.set(true);
             if (throwOnSetTime) {
                 throw new IllegalArgumentException("Cannot set time in world without world clock");
             }
-            dayTime.set(6000L);
-            return true;
-        });
+            dayTime.set(invocation.getArgument(0));
+            return null;
+        }).when(world).setFullTime(anyLong());
         return world;
     }
 }

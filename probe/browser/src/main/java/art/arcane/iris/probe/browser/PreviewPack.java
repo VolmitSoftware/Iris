@@ -266,7 +266,7 @@ public final class PreviewPack {
                 reading.files.addAll(expression.files);
                 reading.content.append(expression.content);
             } else if (style.getImageMap() != null) {
-                throw part.place().of("imageMap").problem("The image map " + style.getImageMap() + " needs the engine");
+                throw part.place().of("imageMap").limit("The image map " + style.getImageMap() + " needs the engine");
             }
             try {
                 style.createNoCache(ANY_SEED, runtime);
@@ -283,12 +283,12 @@ public final class PreviewPack {
         }
         for (IrisExpressionLoad variable : expression.getVariables()) {
             if (variable.getEngineStreamValue() != null || variable.getEngineValue() != null) {
-                throw whole.of("variables").problem("The variable " + variable.getName() + " needs the engine");
+                throw whole.of("variables").limit("The variable " + variable.getName() + " needs the engine");
             }
         }
         for (IrisExpressionFunction function : expression.getFunctions()) {
             if (function.getEngineStreamValue() != null) {
-                throw whole.of("functions").problem("The function " + function.getName() + " needs the engine");
+                throw whole.of("functions").limit("The function " + function.getName() + " needs the engine");
             }
         }
         try {

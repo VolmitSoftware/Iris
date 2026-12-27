@@ -20,8 +20,6 @@ package art.arcane.iris.structure.layout;
 
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.structure.object.IObjectPlacer;
-import art.arcane.iris.structure.object.IrisObjectPlacement;
-import art.arcane.iris.structure.object.ObjectPlaceMode;
 import art.arcane.iris.structure.placement.AssemblyReplay;
 import art.arcane.iris.structure.placement.IrisStructure;
 import art.arcane.iris.structure.placement.PlacedStructurePiece;
@@ -68,13 +66,7 @@ public final class LayoutPlacer {
         GroundWriter.write(data, site.ground(), terrain, space, seed);
         RNG rng = new RNG(seed);
         for (PlacedStructurePiece piece : site.pieces()) {
-            IrisObjectPlacement config = structure.createLootPlacement(piece.getObject().getLoadKey());
-            config.setMode(ObjectPlaceMode.STRUCTURE_PIECE);
-            config.setRotation(piece.getRotation());
-            if (!structure.getEdit().isEmpty()) {
-                config.setEdit(structure.getEdit());
-            }
-            piece.getObject().place(piece.getX(), piece.getY(), piece.getZ(), placer, config, rng, data);
+            piece.getObject().place(piece.getX(), piece.getY(), piece.getZ(), placer, structure.piecePlacement(piece), rng, data);
         }
         site.caves().apply(space);
     }

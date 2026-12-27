@@ -8,6 +8,7 @@ import art.arcane.iris.pack.datapack.IDataFixer;
 import art.arcane.iris.pack.datapack.v1206.DataFixerV1206;
 import art.arcane.iris.pack.datapack.v1217.DataFixerV1217;
 import art.arcane.iris.spi.PlatformRegistries;
+import art.arcane.volmlib.nativelib.entity.NativeEntityType;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.json.JSONArray;
 import art.arcane.volmlib.util.json.JSONObject;
@@ -102,6 +103,27 @@ public class IrisBiomeCustomCompatTest {
             assertEquals(1, spawns.length());
             assertEquals("minecraft:zombie", spawns.getJSONObject(0).getString("type"));
         }
+    }
+
+    /** The zombie horse is a creature in 1.21.1 and a monster since. */
+    @Test
+    public void aMobGoesIntoTheGroupThisServerCountsItIn() {
+        NativeEntityType creature = mock(NativeEntityType.class);
+        when(creature.spawnCategory()).thenReturn("creature");
+        PlatformRegistries registries = mock(PlatformRegistries.class);
+        when(registries.blockKeys()).thenReturn(List.of("minecraft:stone"));
+        when(registries.entityKeys()).thenReturn(List.of("minecraft:zombie_horse", "minecraft:zombie"));
+        when(registries.entity("minecraft:zombie_horse")).thenReturn(creature);
+        IrisBiomeCustom biome = new IrisBiomeCustom().setId("small_valley").setSpawns(new KList<>(
+                new IrisBiomeCustomSpawn().setType("minecraft:zombie_horse").setGroup(IrisBiomeCustomSpawnType.MONSTER),
+                new IrisBiomeCustomSpawn().setType("minecraft:zombie").setGroup(IrisBiomeCustomSpawnType.MONSTER)));
+
+        JSONObject spawners = new JSONObject(biome.generateJson(PASSTHROUGH, new ContentGate(registries, Map.of(), new PackCompatReport())))
+                .getJSONObject("spawners");
+
+        assertEquals("minecraft:zombie_horse", spawners.getJSONArray("creature").getJSONObject(0).getString("type"));
+        assertEquals(1, spawners.getJSONArray("monster").length());
+        assertEquals("minecraft:zombie", spawners.getJSONArray("monster").getJSONObject(0).getString("type"));
     }
 
     @Test

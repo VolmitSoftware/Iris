@@ -70,10 +70,13 @@ final class PartOutline {
         numberAll(part.children());
     }
 
-    /** What a shape grows as part of itself: a colony's tips, or the alternatives to choose from. */
+    /** What a shape grows as part of itself: the tips of a colony or a hand, or the alternatives to choose from. */
     private void numberInside(ProceduralPart part) {
         if (part.colony() != null && part.colony().part() != null) {
             number(part.colony().part());
+        }
+        if (part.hand() != null && part.hand().part() != null) {
+            number(part.hand().part());
         }
         for (ProceduralChoice choice : part.choose()) {
             if (choice.part() != null) {

@@ -26,9 +26,6 @@ import art.arcane.iris.generation.mantle.EngineMantle;
 import art.arcane.iris.world.history.TransitionGenerationPlan;
 import art.arcane.iris.world.history.GenerationKernelRegistry;
 import art.arcane.iris.generation.biome.IrisBiome;
-import art.arcane.iris.generation.biome.IrisBiomePaletteLayer;
-import art.arcane.iris.generation.decoration.IrisDecorator;
-import art.arcane.iris.structure.object.IrisObjectPlacement;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.generation.context.IrisContext;
@@ -345,27 +342,9 @@ final class EngineRuntimeBuilder {
         double layerDensity = 0D;
         double decoratorDensity = 0D;
         for (IrisBiome i : engine.getDimension().getReachableBiomes(engine)) {
-            double density = 0;
-
-            for (IrisObjectPlacement j : i.getObjects()) {
-                density += j.getDensity() * j.getChance();
-            }
-
-            objectDensity = Math.max(objectDensity, density);
-            density = 0;
-
-            for (IrisDecorator j : i.getDecorators()) {
-                density += Math.max(j.getStackMax(), 1) * j.getChance();
-            }
-
-            decoratorDensity = Math.max(decoratorDensity, density);
-            density = 0;
-
-            for (IrisBiomePaletteLayer j : i.getLayers()) {
-                density++;
-            }
-
-            layerDensity = Math.max(layerDensity, density);
+            objectDensity = Math.max(objectDensity, i.objectLoad());
+            decoratorDensity = Math.max(decoratorDensity, i.decoratorLoad());
+            layerDensity = Math.max(layerDensity, i.getLayers().size());
         }
         return new BiomeMaxes(objectDensity, layerDensity, decoratorDensity);
     }

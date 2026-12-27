@@ -91,7 +91,9 @@ final class StudioLayout implements GroundSpace {
             }
             StudioLayout space = new StudioLayout();
             GroundWriter.write(data, site.ground(), level, space, seed);
-            site.pieces().forEach(space::open);
+            if (!structure.getLayout().keepsLand()) {
+                site.pieces().forEach(space::open);
+            }
             space.write(site.plan().bounds(), ground, land);
         }
         return Map.of("replay", LayoutPlacer.replay(attempt, log), "transforms", transforms,

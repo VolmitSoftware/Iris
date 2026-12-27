@@ -42,11 +42,9 @@ final class PlacementModuleTreeGrounding implements PlacementModule {
         if (state.grounding == null) {
             return;
         }
-        boolean waterlogCandidate = state.config.isWaterloggable() || state.config.isUnderwater();
         for (TreeGrounding.Extension extension : state.grounding.extensions()) {
             for (int rootY = extension.topY(); rootY >= extension.bottomY(); rootY--) {
-                NativeBlockState root = ObjectBlockPass.normalizePlacedWaterlogging(extension.state(), state.placer,
-                        extension.x(), rootY, extension.z(), waterlogCandidate);
+                NativeBlockState root = state.placer.waterlogged(extension.x(), rootY, extension.z(), extension.state());
                 state.placer.set(extension.x(), rootY, extension.z(), root);
                 context.report(extension.x(), rootY, extension.z(), root);
             }

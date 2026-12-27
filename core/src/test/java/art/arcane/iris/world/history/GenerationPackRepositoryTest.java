@@ -215,11 +215,11 @@ public class GenerationPackRepositoryTest {
         repository.publish(first.epochId(), first.packFingerprint(), first.packFingerprintVersion(), firstSource);
         GenerationHistoryStore store = GenerationHistoryStore.initialize(repository.generationRoot(), first);
         repository.publish(second.epochId(), second.packFingerprint(), second.packFingerprintVersion(), secondSource);
-        GenerationActivation activation = store.preparePendingActivation(second, 256);
+        GenerationActivation activation = store.preparePendingActivation(second, GenerationTransition.pending(256, false));
         store.completePendingTransition(activation.activationId(), digest('d'), digest('e'));
         store.activatePending(activation.activationId());
         repository.publish(pending.epochId(), pending.packFingerprint(), pending.packFingerprintVersion(), pendingSource);
-        store.preparePendingActivation(pending, 256);
+        store.preparePendingActivation(pending, GenerationTransition.pending(256, false));
 
         assertTrue(Files.isDirectory(repository.packRoot(first.epochId())));
         assertEquals(first.packFingerprint(), fingerprint(repository.packRoot(first.epochId())));

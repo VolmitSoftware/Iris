@@ -43,7 +43,6 @@ import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeProtocolServer;
 import art.arcane.volmlib.nativelib.modded.EntityBehaviorTags;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeEntityBehavior;
 
-import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeStateMerger;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.ModdedServerAccess;
 
 import art.arcane.iris.localization.IrisLanguage;
@@ -53,7 +52,6 @@ import art.arcane.iris.generation.runtime.EngineEffectsProvider;
 import art.arcane.iris.generation.runtime.EnginePlatformHooks;
 import art.arcane.iris.generation.runtime.EngineWorldManagerProvider;
 import art.arcane.iris.generation.runtime.PreservationRegistry;
-import art.arcane.iris.generation.block.BlockDataMergeSupport;
 import art.arcane.iris.structure.object.IrisObjectRotation;
 import art.arcane.iris.generation.block.TileData;
 import art.arcane.iris.modded.api.ModdedCustomContentRegistry;
@@ -477,9 +475,6 @@ public final class ModdedEngineBootstrap {
 
                 IrisObjectRotation.StateRotator previousRotator = IrisObjectRotation.bindPlatformRotator(new ModdedStateRotator());
                 rollback.add(() -> IrisObjectRotation.restorePlatformRotator(previousRotator));
-
-                BlockDataMergeSupport.StateMerger previousMerger = BlockDataMergeSupport.bindPlatformMerger(new NativeStateMerger(ModdedBlockResolution.BLOCKS)::merge);
-                rollback.add(() -> BlockDataMergeSupport.restorePlatformMerger(previousMerger));
 
                 TileData.TileReader previousTileReader = TileData.bindPlatformReader(in -> ModdedTileData.wrap(NativeTileData.read(in)));
                 rollback.add(() -> TileData.restorePlatformReader(previousTileReader));

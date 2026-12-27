@@ -35,6 +35,7 @@ import art.arcane.volmlib.util.matter.MatterMarker;
 import art.arcane.volmlib.util.mantle.flag.MantleFlag;
 import org.bukkit.Chunk;
 import org.bukkit.World;
+import org.bukkit.block.Block;
 
 import java.util.Map;
 import java.util.ArrayList;
@@ -103,12 +104,14 @@ final class MarkerSpawnScanner {
                                 if (data.spawners.isEmpty()) {
                                     continue;
                                 }
-                                if (isMarkerObstructed(loaded, position, data.requiresEmptyAbove)) {
+                                IrisPosition marked = new IrisPosition(position.getX(), position.getY() + minimumY, position.getZ());
+                                IrisPosition spot = data.requiresEmptyAbove
+                                        ? MarkerSpot.find(marked, world.getMaxHeight(), at -> room(loaded, at)) : marked;
+                                if (spot == null) {
                                     removeMarkerAsync(position);
                                     continue;
                                 }
-                                prepared.add(new PreparedMarkerSpawn(new IrisPosition(position.getX(),
-                                        position.getY() + minimumY, position.getZ()), data.spawners, data.environment, data.marker));
+                                prepared.add(new PreparedMarkerSpawn(marked, spot, data.spawners, data.environment, data.marker));
                             }
                             consumer.accept(List.copyOf(prepared));
                         } finally {
@@ -183,21 +186,16 @@ final class MarkerSpawnScanner {
         return markerData;
     }
 
-    private boolean isMarkerObstructed(Chunk chunk, IrisPosition relative, boolean requiresEmptyAbove) {
-        if (!requiresEmptyAbove) {
-            return false;
+    private static MarkerSpot.Room room(Chunk chunk, IrisPosition at) {
+        if (at.getY() < chunk.getWorld().getMinHeight()) {
+            return MarkerSpot.Room.BLOCKED;
         }
-
-        int minY = manager.getEngine().getWorld().minHeight();
-        int markerY = WorldBlockDropRouter.toWorldY(relative.getY(), minY);
-        if (markerY + 2 >= chunk.getWorld().getMaxHeight()) {
-            return true;
+        Block block = chunk.getBlock(at.getX() & 15, at.getY(), at.getZ() & 15);
+        if (block.isLiquid()) {
+            return MarkerSpot.Room.FLUID;
         }
-
-        int localX = relative.getX() & 15;
-        int localZ = relative.getZ() & 15;
-        return chunk.getBlock(localX, markerY + 1, localZ).getBlockData().getMaterial().isSolid()
-                || chunk.getBlock(localX, markerY + 2, localZ).getBlockData().getMaterial().isSolid();
+        // Banners and signs count as solid, but mobs walk through them.
+        return block.getBlockData().getMaterial().isSolid() && !block.isPassable() ? MarkerSpot.Room.BLOCKED : MarkerSpot.Room.DRY;
     }
 
     private void removeMarkerAsync(IrisPosition marker) {
@@ -210,7 +208,10 @@ final class MarkerSpawnScanner {
         }));
     }
 
-    record PreparedMarkerSpawn(IrisPosition position, KSet<IrisSpawner> spawners, BiomeEnvironment environment, IrisMarker marker) {
+    /**
+     * @param spot the block the mobs stand on
+     */
+    record PreparedMarkerSpawn(IrisPosition position, IrisPosition spot, KSet<IrisSpawner> spawners, BiomeEnvironment environment, IrisMarker marker) {
     }
 
     private static final class MarkerSpawnData {

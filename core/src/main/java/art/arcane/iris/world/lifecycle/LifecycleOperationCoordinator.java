@@ -175,16 +175,22 @@ public final class LifecycleOperationCoordinator {
     }
 
     public enum OperationKind {
-        WORLD_CREATE,
-        WORLD_LOAD,
-        WORLD_UNLOAD,
-        WORLD_REMOVE,
-        WORLD_REPLACE,
-        STUDIO_CLOSE,
-        PACK_CREATE,
-        PACK_DOWNLOAD,
-        PACK_PUBLISH,
-        SERVER_RESTART
+        WORLD_CREATE("creating the world"),
+        WORLD_LOAD("loading the world"),
+        WORLD_UNLOAD("unloading the world"),
+        WORLD_REMOVE("removing the world"),
+        WORLD_REPLACE("replacing the world"),
+        STUDIO_CLOSE("closing the Studio world"),
+        PACK_CREATE("creating the pack"),
+        PACK_DOWNLOAD("downloading the pack"),
+        PACK_PUBLISH("updating the pack of"),
+        SERVER_RESTART("restarting");
+
+        private final String work;
+
+        OperationKind(String work) {
+            this.work = work;
+        }
     }
 
     public record ActiveOperation(long id, Domain domain, OperationKind kind, String target) {
@@ -199,16 +205,19 @@ public final class LifecycleOperationCoordinator {
                 throw new IllegalArgumentException("target must not be blank");
             }
         }
+
+        /** What someone reads who has to wait for this operation. */
+        public String busyMessage() {
+            return kind == OperationKind.SERVER_RESTART ? "The server is about to restart. Try again when it is back."
+                    : "Iris is still " + kind.work + " '" + target + "'. Try again when that is done.";
+        }
     }
 
     public static final class BusyException extends IllegalStateException {
         private final ActiveOperation currentOperation;
 
         private BusyException(ActiveOperation currentOperation) {
-            super("Lifecycle domain " + currentOperation.domain()
-                    + " is busy with " + currentOperation.kind()
-                    + " target=" + currentOperation.target()
-                    + " id=" + currentOperation.id());
+            super(currentOperation.busyMessage());
             this.currentOperation = currentOperation;
         }
 

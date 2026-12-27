@@ -122,6 +122,12 @@ public final class GenerationBoundaryStore {
         return publishCatalog(activationId, builder);
     }
 
+    synchronized GenerationBoundary publishCopy(long activationId, GenerationBoundary source) throws IOException {
+        MaskCatalogBuilder builder = new MaskCatalogBuilder();
+        source.forEachHistoricalChunk(builder::add);
+        return publishCatalog(activationId, builder);
+    }
+
     synchronized void discardSnapshot(long activationId) throws IOException {
         Path target = snapshotPath(activationId);
         if (!Files.exists(directory, LinkOption.NOFOLLOW_LINKS)) {

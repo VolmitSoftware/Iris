@@ -63,8 +63,7 @@ final class PieceRecorder implements IObjectPlacer {
     }
 
     @Override
-    public NativeBlockState waterlogged(int x, int y, int z, NativeBlockState state, boolean entersWater) {
-        expect(x, y, z, RecordedPieces.SOAKS | (entersWater ? RecordedPieces.SOAKS_DRY : 0));
+    public NativeBlockState waterlogged(int x, int y, int z, NativeBlockState state) {
         return state;
     }
 

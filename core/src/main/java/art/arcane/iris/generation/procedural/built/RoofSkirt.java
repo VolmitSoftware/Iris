@@ -97,6 +97,11 @@ final class RoofSkirt implements RoofVolume.Shell {
     }
 
     @Override
+    public boolean covers(int x, int z) {
+        return walls.at(x, z);
+    }
+
+    @Override
     public double from() {
         return y - 2;
     }

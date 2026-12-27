@@ -96,6 +96,26 @@ public class JoinedPartsTest {
     }
 
     @Test
+    public void addedBlocksCountForTheRulesOfThoseBeside() {
+        String recipe = """
+                {"variants":6,"joined":true,"materials":[{"role":"rock","block":"minecraft:stone","rules":[
+                 {"block":"minecraft:moss_block","face":"UP"},{"block":"minecraft:dirt","face":"DOWN"},{"block":"minecraft:tuff","face":"SIDE"}]}],"parts":[%s]}""";
+        for (Map.Entry<String, String> part : THIN.entrySet()) {
+            for (IrisObject variant : fixture.written(recipe.formatted(part.getValue().formatted(""))).variants()) {
+                Map<String, String> blocks = BakedBlocks.of(variant);
+                for (Map.Entry<String, String> block : blocks.entrySet()) {
+                    int[] at = BakedBlocks.position(block.getKey());
+                    String expected = !blocks.containsKey(at[0] + "," + (at[1] + 1) + "," + at[2]) ? "moss_block"
+                            : !blocks.containsKey(at[0] + "," + (at[1] - 1) + "," + at[2]) ? "dirt"
+                            : blocks.containsKey(at[0] + 1 + "," + at[1] + "," + at[2]) && blocks.containsKey(at[0] - 1 + "," + at[1] + "," + at[2])
+                            && blocks.containsKey(at[0] + "," + at[1] + "," + (at[2] + 1)) && blocks.containsKey(at[0] + "," + at[1] + "," + (at[2] - 1)) ? "stone" : "tuff";
+                    assertEquals(part.getKey() + " at " + block.getKey(), "minecraft:" + expected, block.getValue());
+                }
+            }
+        }
+    }
+
+    @Test
     public void theSettingComesFromTheParentOrTheRecipe() {
         String leaning = "{\"stem\":{\"length\":8,\"lean\":40,\"facing\":90}%s,\"children\":[{\"role\":\"cap\",\"stem\":{\"length\":9,\"lean\":40,\"facing\":90}%s}]}";
         List<Map<String, String>> all = baked(leaning.formatted(JOINED, ""));

@@ -153,11 +153,11 @@ public class ObjectSeparationTest {
             probes[0]++;
             return x == -6 && z == 3 ? List.of(rule) : List.of();
         });
-        assertTrue(planner.roll(-6, 3, rule).isEmpty());
+        assertTrue(planner.roll(-6, 3, rule, 0).isEmpty());
         assertEquals(0, probes[0]);
         rule.setSeparation(IrisObjectPlacement.MAX_SEPARATION);
         rule.setDensity(500);
-        assertEquals(1, planner.roll(-6, 3, rule).orElseThrow().count());
+        assertEquals(1, planner.roll(-6, 3, rule, 0).orElseThrow().count());
         assertTrue(probes[0] <= 17 * 17);
     }
 
@@ -169,8 +169,8 @@ public class ObjectSeparationTest {
         ObjectSeparation planner = separation((x, z) -> List.of(rule));
         int hits = 0;
         for (int x = -40; x < 40; x++) {
-            var generation = planner.roll(x, 4, rule);
-            var prediction = planner.roll(x, 4, rule);
+            var generation = planner.roll(x, 4, rule, 0);
+            var prediction = planner.roll(x, 4, rule, 0);
             assertEquals(generation.isPresent(), prediction.isPresent());
             if (generation.isEmpty()) {
                 continue;
@@ -199,8 +199,8 @@ public class ObjectSeparationTest {
         return kept;
     }
 
-    private static ObjectSeparation separation(ObjectSeparation.SurfacePlacements surfacePlacements) {
-        return new ObjectSeparation(SEED, PackRuntime.standalone(null), surfacePlacements);
+    private static ObjectSeparation separation(ObjectSeparation.ChunkPlacements chunkPlacements) {
+        return new ObjectSeparation(SEED, PackRuntime.standalone(null), chunkPlacements);
     }
 
     private static IrisObjectPlacement separated(double chance, int separationBlocks, String... objects) {

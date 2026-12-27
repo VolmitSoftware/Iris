@@ -431,7 +431,8 @@ public class WindowPlannerTest {
         for (Pond pond : planner(settings, valley).compute(key, regionPlans(settings, valley, key, new HashMap<>())).allPonds()) {
             assertFalse(pond + " lies in the lake", pond.mask().overlaps(lake.mask()));
         }
-        assertTrue("without the lake the pit holds a pond", inPond(planner(settings, valley).compute(key, noRegions(key)).allPonds(), 5300f, 2248f));
+        assertTrue("without the lake the pit holds a pond", planner(settings, valley).compute(key, noRegions(key)).allPonds().stream()
+                .anyMatch(pond -> pond.mask().nearest(5300f, 2248f, 70f) != null));
     }
 
     @Test
@@ -517,6 +518,7 @@ public class WindowPlannerTest {
         IrisHydrology config = new IrisHydrology();
         for (IrisHydrologyTier tier : config.getTiers()) {
             tier.setEdge(IrisChannelEdge.CONTOUR);
+            tier.getValley().setEnabled(true);
         }
         for (long seed : new long[]{SEED, SEED + 1L, SEED + 2L}) {
             assertSeamsAgree(settings(config), seed);

@@ -4,6 +4,7 @@ import art.arcane.iris.pack.loading.IrisRegistrant;
 import art.arcane.iris.generation.runtime.IrisEngine;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.biome.IrisBiome;
+import art.arcane.iris.generation.procedural.ProceduralObjectCatalog;
 import art.arcane.iris.generation.locator.LandBiomeSampler;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.volmlib.util.collection.KList;
@@ -14,6 +15,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
@@ -173,8 +175,9 @@ public final class GenerationFindCatalog {
         if (keys.contains(key)) {
             return true;
         }
+        String lowerCase = key.toLowerCase(Locale.ROOT);
         for (String candidate : keys) {
-            if (candidate.equalsIgnoreCase(key)) {
+            if (ProceduralObjectCatalog.mayBeSame(candidate.toLowerCase(Locale.ROOT), lowerCase)) {
                 return true;
             }
         }

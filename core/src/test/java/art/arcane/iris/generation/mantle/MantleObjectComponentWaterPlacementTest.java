@@ -29,7 +29,9 @@ import org.mockito.InOrder;
 import org.mockito.stubbing.Answer;
 
 import java.util.Arrays;
+import java.util.concurrent.atomic.AtomicInteger;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -43,6 +45,7 @@ import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockingDetails;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -97,6 +100,32 @@ public class MantleObjectComponentWaterPlacementTest {
     }
 
     @Test
+    public void aRareObjectUnderWaterIsDrawnAgainUntilOneFits() {
+        AtomicInteger draws = new AtomicInteger();
+        Fixture fixture = new Fixture(call -> draws.incrementAndGet() < 3 ? -1 : 64);
+        fixture.biome.setObjects(new KList<>(fixture.rarePlacement(true)));
+
+        fixture.generate();
+
+        assertEquals(3, draws.get());
+        verify(fixture.placer, times(1)).recordObjectPlacement(anyInt());
+    }
+
+    @Test
+    public void aRareObjectOnLandIsDrawnOnce() {
+        AtomicInteger draws = new AtomicInteger();
+        Fixture fixture = new Fixture(call -> {
+            draws.incrementAndGet();
+            return -1;
+        });
+        fixture.biome.setObjects(new KList<>(fixture.rarePlacement(false)));
+
+        fixture.generate();
+
+        assertEquals(1, draws.get());
+    }
+
+    @Test
     public void rejectedCavePlacementEndsWithoutBeingRecorded() {
         Fixture fixture = new Fixture(REJECTS);
         fixture.biome.setObjects(new KList<>(fixture.cavePlacement()));
@@ -117,14 +146,14 @@ public class MantleObjectComponentWaterPlacementTest {
     }
 
     @Test
-    public void proceduralPlacementOutsideTheTransitionFootprintEndsWithoutBeingRecorded() {
+    public void proceduralPlacementOutsideTheTransitionFootprintIsLeftOut() {
         Fixture fixture = new Fixture(PLACES);
         fixture.biome.setProceduralObjects(fixture.proceduralObjects());
         when(fixture.complex.allowsNewGenerationFootprint(anyInt(), anyInt(), anyInt(), anyInt())).thenReturn(false);
 
         fixture.generate();
 
-        fixture.assertEndedUnrecorded();
+        verify(fixture.placer, never()).beginObjectPlacement(any());
     }
 
     @Test
@@ -151,7 +180,7 @@ public class MantleObjectComponentWaterPlacementTest {
     public void aRecipeThatCannotBeBakedLeavesTheOthersInTheChunk() {
         Fixture fixture = new Fixture(PLACES);
         IrisObjectPlacement broken = fixture.scatterPlacement(CarvingMode.SURFACE_ONLY);
-        when(broken.getScatteredObject(any(), any(), any())).thenThrow(new IllegalArgumentException("Stem radius too large"));
+        when(broken.getObject(any(), any(), any())).thenThrow(new IllegalArgumentException("Stem radius too large"));
         fixture.biome.setProceduralObjects(fixture.scattered(broken, fixture.scatterPlacement(CarvingMode.SURFACE_ONLY)));
 
         fixture.generate();
@@ -168,8 +197,8 @@ public class MantleObjectComponentWaterPlacementTest {
 
         fixture.generate();
 
-        verify(cave).getScatteredObject(any(), any(), eq(new CaveRoom(20, 27)));
-        verify(surface).getScatteredObject(any(), any(), isNull());
+        verify(cave).getObject(any(), any(), eq(new CaveRoom(20, 27)));
+        verify(surface).getObject(any(), any(), isNull());
     }
 
     @Test
@@ -303,14 +332,22 @@ public class MantleObjectComponentWaterPlacementTest {
         private IrisObjectPlacement surfacePlacement() {
             IrisObjectPlacement placement = placement(CarvingMode.SURFACE_ONLY);
             when(placement.getDensity(any(RNG.class), anyDouble(), anyDouble(), any())).thenReturn(1);
-            when(placement.getObject(any(), any(RNG.class))).thenReturn(object);
+            when(placement.getObject(any(), any(RNG.class), any())).thenReturn(object);
+            return placement;
+        }
+
+        private IrisObjectPlacement rarePlacement(boolean underwater) {
+            IrisObjectPlacement placement = surfacePlacement();
+            when(placement.isSeparated()).thenReturn(true);
+            when(placement.getSeparation()).thenReturn(1);
+            when(placement.isUnderwater()).thenReturn(underwater);
             return placement;
         }
 
         private IrisObjectPlacement cavePlacement() {
             IrisObjectPlacement placement = placement(CarvingMode.CARVING_ONLY);
             when(placement.getDensity(any(RNG.class), anyDouble(), anyDouble(), any())).thenReturn(1);
-            when(placement.getObject(any(), any(RNG.class))).thenReturn(object);
+            when(placement.getObject(any(), any(RNG.class), any())).thenReturn(object);
             return placement;
         }
 
@@ -320,8 +357,8 @@ public class MantleObjectComponentWaterPlacementTest {
 
         private IrisObjectPlacement scatterPlacement(CarvingMode carving) {
             IrisObjectPlacement placement = placement(carving);
-            when(placement.getDensity()).thenReturn(1);
-            when(placement.getScatteredObject(any(), any(), any())).thenReturn(object);
+            when(placement.getDensity(any(RNG.class), anyDouble(), anyDouble(), any())).thenReturn(1);
+            when(placement.getObject(any(), any(), any())).thenReturn(object);
             return placement;
         }
 
@@ -335,7 +372,7 @@ public class MantleObjectComponentWaterPlacementTest {
             IrisObjectPlacement forced = placement(CarvingMode.ANYWHERE);
             IrisObjectPlacement source = placement(CarvingMode.SURFACE_ONLY);
             when(source.getDensity(any(RNG.class), anyDouble(), anyDouble(), any())).thenReturn(1);
-            when(source.getObject(any(UpperDimensionContext.class), any(RNG.class))).thenReturn(object);
+            when(source.getObject(any(UpperDimensionContext.class), any(RNG.class), any())).thenReturn(object);
             when(source.toPlacement(anyString())).thenReturn(forced);
             IrisBiome upperBiome = new IrisBiome();
             upperBiome.setLoadKey("upper-biome");

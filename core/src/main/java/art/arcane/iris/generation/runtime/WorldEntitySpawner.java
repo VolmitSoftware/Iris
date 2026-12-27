@@ -320,7 +320,7 @@ final class WorldEntitySpawner {
         if (IrisSettings.get().getWorld().isMarkerEntitySpawningSystem()) {
             manager.markerScanner.scanMarkerSpawners(c, false, markers -> {
                 for (PreparedMarkerSpawn marker : markers) {
-                    spawnPreparedMarker(marker, false);
+                    spawnPreparedMarker(c, marker, false);
                 }
             });
         }
@@ -372,7 +372,7 @@ final class WorldEntitySpawner {
                 .thenComparingInt(marker -> marker.position().getZ()));
         manager.chunkMaintenance.runInitialSpawn(chunk.getWorld(), chunk.getX(), chunk.getZ(), () -> {
             for (PreparedMarkerSpawn marker : ordered) {
-                spawnPreparedMarker(marker, true);
+                spawnPreparedMarker(chunk, marker, true);
             }
             if (preparedEnvironment.isPresent()) {
                 BiomeEnvironment selected = preparedEnvironment.get();
@@ -383,7 +383,7 @@ final class WorldEntitySpawner {
         });
     }
 
-    private void spawnPreparedMarker(PreparedMarkerSpawn marker, boolean initial) {
+    private void spawnPreparedMarker(Chunk chunk, PreparedMarkerSpawn marker, boolean initial) {
         if (manager.getEngine().isClosed()) {
             return;
         }
@@ -398,7 +398,7 @@ final class WorldEntitySpawner {
             return;
         }
         try (BiomeEnvironment.Scope ignored = manager.getEngine().openBiomeEnvironmentScope(marker.environment())) {
-            spawnMarker(marker.position(), spawner, marker.marker(), random, initial);
+            spawnMarker(chunk, marker, spawner, random, initial);
         }
     }
 
@@ -514,9 +514,9 @@ final class WorldEntitySpawner {
                 && (initial || chunk.getLoadLevel() == Chunk.LoadLevel.ENTITY_TICKING);
     }
 
-    private void spawnMarker(IrisPosition position, IrisSpawner spawner, IrisMarker marker, RNG random, boolean initial) {
-        int chunkX = PowerOfTwoCoordinates.blockToChunkFloor(position.getX());
-        int chunkZ = PowerOfTwoCoordinates.blockToChunkFloor(position.getZ());
+    private void spawnMarker(Chunk chunk, PreparedMarkerSpawn marker, IrisSpawner spawner, RNG random, boolean initial) {
+        int chunkX = PowerOfTwoCoordinates.blockToChunkFloor(marker.position().getX());
+        int chunkZ = PowerOfTwoCoordinates.blockToChunkFloor(marker.position().getZ());
         if (!spawnerAllowed(spawner, manager.getEngine(), chunkX, chunkZ, initial)) {
             return;
         }
@@ -525,7 +525,10 @@ final class WorldEntitySpawner {
         if (selected == null) {
             return;
         }
-        int spawned = selected.spawn(manager.getEngine(), position, random, new SpawnContext(spawner, marker, initial));
+        int capacity = initial ? Integer.MAX_VALUE
+                : new ChunkCounter(chunk.getEntities()).remainingCapacity(selected, spawner, manager.getEngine());
+        int spawned = selected.spawn(manager.getEngine(), marker.position(), marker.spot(), random, capacity,
+                new SpawnContext(spawner, marker.marker(), initial));
         actuallySpawned.addAndGet(spawned);
         if (spawned > 0 && !initial) {
             spawner.spawn(manager.getEngine(), chunkX, chunkZ);

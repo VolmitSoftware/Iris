@@ -67,6 +67,32 @@ public final class IrisProceduralBlocks {
                 || key.endsWith("_concrete_powder");
     }
 
+    /** Whether the block only lives in water: seagrass, kelp, sea pickles and living corals, but not blocks of coral. */
+    public static boolean isWaterPlant(NativeBlockState state) {
+        String material = materialKey(state);
+        return switch (material) {
+            case "minecraft:seagrass", "minecraft:tall_seagrass", "minecraft:kelp", "minecraft:kelp_plant", "minecraft:sea_pickle" -> true;
+            default -> isLivingCoral(material) && !material.endsWith("_coral_block");
+        };
+    }
+
+    /** Whether water that reaches the block takes its place: flowers, carpets, torches and nearly all else that is not solid and holds no water itself. */
+    public static boolean isWashedOff(NativeBlockState state) {
+        if (state.isAir() || state.isFluid() || hasProperty(state, "waterlogged") || isWaterPlant(state)) {
+            return false;
+        }
+        return switch (materialKey(state)) {
+            case "minecraft:straw_bed" -> true;
+            case "minecraft:sugar_cane", "minecraft:bubble_column", "minecraft:structure_void",
+                 "minecraft:nether_portal", "minecraft:end_portal", "minecraft:end_gateway" -> false;
+            default -> !state.isSolid();
+        };
+    }
+
+    static boolean isLivingCoral(String material) {
+        return material.startsWith("minecraft:") && material.contains("_coral") && !material.contains(":dead_");
+    }
+
     public static String materialKey(NativeBlockState state) {
         String memoized = state.materialKey();
         if (memoized != null) {

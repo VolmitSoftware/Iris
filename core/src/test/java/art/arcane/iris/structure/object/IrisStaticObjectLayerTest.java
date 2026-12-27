@@ -482,6 +482,7 @@ public class IrisStaticObjectLayerTest {
         ContinuationFixture fixture = new ContinuationFixture();
         when(fixture.chunk(0, 0).isFlagged(MantleFlag.REAL)).thenReturn(true);
         when(fixture.chunk(1, 0).isFlagged(MantleFlag.REAL)).thenReturn(true);
+        layer.apply(fixture.engine, 0, 0, Hunk.newArrayHunk(16, 384, 16));
         clearInvocations(stone);
 
         layer.apply(fixture.engine, 0, 0, Hunk.newArrayHunk(16, 384, 16));

@@ -55,7 +55,8 @@ final class PieceBaker {
     record BakedSite(KList<PlacedStructurePiece> pieces, GroundWorks ground, CaveWorks caves) {
     }
 
-    static BakedSite bake(IrisData data, String structure, LayoutPlan plan) {
+    static BakedSite bake(SiteObjects objects, String structure, LayoutPlan plan) {
+        IrisData data = objects.data();
         KList<PlacedStructurePiece> placed = new KList<>();
         GroundWorks ground = plan.ground().copy();
         CaveWorks caves = CaveWorks.NONE;
@@ -67,7 +68,7 @@ final class PieceBaker {
                 object = drawn.object();
                 caves = drawn.caves();
             } else {
-                object = object(data, piece);
+                object = objects.of(piece);
             }
             if (object == null || object.getBlocks().isEmpty() && (object.getDetails() == null || object.getDetails().cleared().isEmpty())) {
                 if (!wornAway(data, piece)) {

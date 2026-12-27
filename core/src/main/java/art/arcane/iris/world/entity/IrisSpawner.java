@@ -60,7 +60,7 @@ public class IrisSpawner extends IrisRegistrant {
     @Description("The seeded entity pool used once per chunk or marker for initial inhabitants. Live time, weather, light, population, and cooldowns do not restrict this pool.")
     private KList<IrisEntitySpawn> initialSpawns = new KList<>();
 
-    @Description("Maximum ambient entities of the selected entity's native spawn category in one chunk. Ongoing groups use remaining capacity; initial groups use this limit independently of existing mobs.")
+    @Description("The most entities of the selected entity's native spawn category in one chunk. Ongoing spawns fill up what is left of it, at markers too. Initial groups use the whole number no matter what already stands there, and initial inhabitants of markers ignore it.")
     private int maxEntitiesPerChunk = 1;
 
     @Description("The 24-hour time window for ongoing spawns.")

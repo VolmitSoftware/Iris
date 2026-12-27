@@ -30,7 +30,7 @@ import static org.junit.Assert.assertTrue;
 
 public class SiteTerracesTest {
     private static final int ALONG = 24;
-    private static final int MAX_STEP = 6;
+    private static final int MAX_STEP = 4;
 
     @Test
     public void theTerracesMoveTheLeastLandOfAllThereCouldBe() {

@@ -171,6 +171,7 @@ public final class PartRoof implements BuiltPart {
         roof.add(wing);
         roof.draw((x, y, z) -> false);
         roof.closeGables((x, z) -> !round && walls.contains(x, 0, z) && (x == walls.minX() || x == walls.maxX() || z == walls.minZ() || z == walls.maxZ()), firstY, List.of());
+        roof.raiseWalls(firstY);
         return new BuildBox(walls.minX() - style.overhang(), Math.min(roof.lowestY(), roof.highestY()), walls.minZ() - style.overhang(),
                 walls.maxX() + style.overhang(), roof.highestY(), walls.maxZ() + style.overhang());
     }

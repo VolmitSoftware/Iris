@@ -252,7 +252,7 @@ final class FurniturePlacer {
                 };
                 boolean againstWall = AGAINST_WALL.contains(piece.at()) && block.out() == 0;
                 if (againstWall && (!isBacked(x, z, spot.back())
-                        || block.isOnWall() && !mason.site().isUncut(x + spot.back().stepX(), y, z + spot.back().stepZ())
+                        || block.isOnWall() && !mason.isUncut(x + spot.back().stepX(), y, z + spot.back().stepZ())
                         || storey.isOpening(x + spot.back().stepX(), y, z + spot.back().stepZ()))) {
                     return false;
                 }

@@ -1,13 +1,13 @@
 package art.arcane.iris.generation.image;
 
 import art.arcane.iris.pack.loading.IrisData;
+import art.arcane.iris.pack.validation.ContentGate;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.generation.terrain.InferredType;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
-import art.arcane.iris.generation.block.B;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -245,18 +245,8 @@ public final class IrisImageMapRuntime {
         if (definition == null) {
             throw validation("Dimension image-map '" + key + "' references missing image-map resource '" + mapKey + "'");
         }
-        String source = requireText(definition.getSource(), "Image-map resource '" + mapKey + "' source");
-        IrisImage image = data.getImageLoader().load(source);
-        if (image == null) {
-            throw validation("Image-map resource '" + mapKey + "' references missing or invalid PNG '" + source + "'");
-        }
-        CompiledIrisImageMap compiled;
-        try {
-            validateApplication(key, application, definition.getType(), binding.getMasks());
-            compiled = CompiledIrisImageMap.compile(definition, image);
-        } finally {
-            data.getImageLoader().unload(source);
-        }
+        validateApplication(key, application, definition.getType(), binding.getMasks());
+        CompiledIrisImageMap compiled = definition.compiled(data);
         Map<String, IrisRegion> regions = new LinkedHashMap<>();
         Map<String, IrisBiome> biomes = new LinkedHashMap<>();
         Map<String, NativeBlockState> blocks = new LinkedHashMap<>();
@@ -284,7 +274,7 @@ public final class IrisImageMapRuntime {
             }
         } else if (application == IrisImageMapApplication.SURFACE_BLOCK) {
             for (String target : targets) {
-                NativeBlockState block = B.getStateOrNull(target, false);
+                NativeBlockState block = ContentGate.stateOrNull(data, target);
                 if (block == null) {
                     throw validation("Image-map '" + key + "' references unknown surface block target '" + target + "'");
                 }

@@ -129,7 +129,7 @@ public class PieceDoorTest {
             PlannedPiece piece = draft.place("hut", pieces.size("hut"), 100, 70, -40, side, ProceduralInputs.NONE, 1);
             draft.approach(piece, piece.columnX(9, 0), piece.columnZ(9, 0), 1, gravel, gravel, 3);
 
-            GroundWorks ground = PieceBaker.bake(data, "camp", draft.finish()).ground();
+            GroundWorks ground = PieceBaker.bake(new SiteObjects(data), "camp", draft.finish()).ground();
 
             PieceDoor door = PieceDoor.of(front, pieces.size("hut")).turned(side);
             for (int out = 1; out <= 2; out++) {

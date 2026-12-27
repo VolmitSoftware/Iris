@@ -1,79 +1,61 @@
 package art.arcane.iris.generation.biome;
 
+import art.arcane.iris.generation.cave.CarvingMode;
+import art.arcane.iris.generation.decoration.IrisProceduralObjects;
 import art.arcane.iris.pack.value.OverrideMode;
 import art.arcane.iris.structure.object.IrisObjectPlacement;
 
 import art.arcane.volmlib.util.collection.KList;
 import org.junit.Test;
 
+import java.util.List;
+
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 public class IrisFloatingChildBiomesResolverTest {
+    private static final IrisObjectPlacement OBJECT = new IrisObjectPlacement().setPlace(new KList<>("rocks/one"));
+    private static final IrisObjectPlacement RECIPE = new IrisObjectPlacement().setPlace(new KList<>("procedural/tree"));
+    private static final IrisObjectPlacement OVERRIDE = new IrisObjectPlacement().setPlace(new KList<>("rocks/two"));
+
     @Test
-    public void resolveTopObjects_inheritOnly_withInheritTrue_returnsSurfaceObjects() {
-        IrisObjectPlacement placement = new IrisObjectPlacement();
-        KList<IrisObjectPlacement> surface = new KList<>();
-        surface.add(placement);
+    public void theTopInheritsTheSurfaceObjectsAndRecipesOfItsBiome() {
+        IrisFloatingChildBiomes entry = entry(OverrideMode.INHERIT_ONLY);
 
-        IrisFloatingChildBiomes entry = new IrisFloatingChildBiomes();
-        entry.setInheritObjects(true);
-        entry.setTopObjectMode(OverrideMode.INHERIT_ONLY);
-
-        KList<IrisObjectPlacement> result = entry.resolveTopObjectsFromSurface(surface);
-
-        assertEquals(surface, result);
+        assertEquals(List.of(OBJECT, RECIPE), entry.resolveTopObjects(target()));
     }
 
     @Test
-    public void resolveTopObjects_replace_returnsTopOverridesIgnoringSurface() {
-        IrisObjectPlacement surfacePlacement = new IrisObjectPlacement();
-        IrisObjectPlacement overridePlacement = new IrisObjectPlacement();
-        KList<IrisObjectPlacement> surface = new KList<>();
-        surface.add(surfacePlacement);
-        KList<IrisObjectPlacement> overrides = new KList<>();
-        overrides.add(overridePlacement);
+    public void whatBelongsIntoCavesIsNotInherited() {
+        IrisObjectPlacement cave = new IrisObjectPlacement().setCarvingSupport(CarvingMode.CARVING_ONLY);
+        IrisBiome target = new IrisBiome().setObjects(new KList<>(cave)).setProceduralObjects(new IrisProceduralObjects().setRecipes(new KList<>(cave)));
 
-        IrisFloatingChildBiomes entry = new IrisFloatingChildBiomes();
-        entry.setInheritObjects(true);
-        entry.setTopObjectMode(OverrideMode.REPLACE);
-        entry.setTopObjectOverrides(overrides);
-
-        KList<IrisObjectPlacement> result = entry.resolveTopObjectsFromSurface(surface);
-
-        assertEquals(1, result.size());
-        assertEquals(overridePlacement, result.get(0));
+        assertTrue(entry(OverrideMode.MERGE).setTopObjectOverrides(new KList<>()).resolveTopObjects(target).isEmpty());
     }
 
     @Test
-    public void resolveTopObjects_merge_returnsCombinedSurfacePlusOverrides() {
-        IrisObjectPlacement surfacePlacement = new IrisObjectPlacement();
-        IrisObjectPlacement overridePlacement = new IrisObjectPlacement();
-        KList<IrisObjectPlacement> surface = new KList<>();
-        surface.add(surfacePlacement);
-        KList<IrisObjectPlacement> overrides = new KList<>();
-        overrides.add(overridePlacement);
-
-        IrisFloatingChildBiomes entry = new IrisFloatingChildBiomes();
-        entry.setInheritObjects(true);
-        entry.setTopObjectMode(OverrideMode.MERGE);
-        entry.setTopObjectOverrides(overrides);
-
-        KList<IrisObjectPlacement> result = entry.resolveTopObjectsFromSurface(surface);
-
-        assertEquals(2, result.size());
-        assertTrue(result.contains(surfacePlacement));
-        assertTrue(result.contains(overridePlacement));
+    public void overridesReplaceObjectsAndRecipes() {
+        assertEquals(List.of(OVERRIDE), entry(OverrideMode.REPLACE).resolveTopObjects(target()));
     }
 
     @Test
-    public void resolveTopObjects_inheritOnly_emptySurface_returnsEmpty() {
-        IrisFloatingChildBiomes entry = new IrisFloatingChildBiomes();
-        entry.setTopObjectMode(OverrideMode.INHERIT_ONLY);
+    public void mergedOverridesComeAfterObjectsAndRecipes() {
+        assertEquals(List.of(OBJECT, RECIPE, OVERRIDE), entry(OverrideMode.MERGE).resolveTopObjects(target()));
+    }
 
-        KList<IrisObjectPlacement> result = entry.resolveTopObjectsFromSurface(new KList<>());
+    @Test
+    public void anEntryThatInheritsNothingKeepsItsOverrides() {
+        assertEquals(List.of(OVERRIDE), entry(OverrideMode.MERGE).setInheritObjects(false).resolveTopObjects(target()));
+        assertTrue(entry(OverrideMode.INHERIT_ONLY).setInheritObjects(false).resolveTopObjects(target()).isEmpty());
+    }
 
-        assertTrue(result.isEmpty());
+    private static IrisFloatingChildBiomes entry(OverrideMode mode) {
+        return new IrisFloatingChildBiomes().setTopObjectMode(mode).setTopObjectOverrides(new KList<>(OVERRIDE));
+    }
+
+    private static IrisBiome target() {
+        return new IrisBiome().setObjects(new KList<>(OBJECT))
+                .setProceduralObjects(new IrisProceduralObjects().setRecipes(new KList<>(RECIPE)));
     }
 
     @Test

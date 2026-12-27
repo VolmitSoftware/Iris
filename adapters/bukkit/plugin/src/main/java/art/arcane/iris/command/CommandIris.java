@@ -409,9 +409,7 @@ public class CommandIris implements DirectorExecutor {
                     + result.target().logicalName() + "' and deleted its folder.");
             case DELETE_QUEUED -> responseSender.sendMessage(C.YELLOW + "Removed Iris world '"
                     + result.target().logicalName() + "'; its quarantined folder will be deleted at startup.");
-            case BUSY -> responseSender.sendMessage(C.YELLOW + "World changes are busy with "
-                    + result.blockingOperation().kind().name().toLowerCase(Locale.ROOT) + " for '"
-                    + result.blockingOperation().target() + "'. Try again when it completes.");
+            case BUSY -> responseSender.sendMessage(C.YELLOW + result.blockingOperation().busyMessage());
             case INVALID_IDENTIFIER, PROTECTED_WORLD, NOT_IRIS_WORLD, UNSAFE_PATH, NOT_FOUND ->
                     responseSender.sendMessage(C.RED + removalFailureDetail(result));
             default -> {

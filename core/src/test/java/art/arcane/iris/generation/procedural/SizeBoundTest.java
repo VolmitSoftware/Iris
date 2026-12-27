@@ -72,6 +72,13 @@ public class SizeBoundTest {
         parts.put("branches", "{\"stem\":{\"length\":10},\"children\":[{\"role\":\"cap\",\"branches\":{\"count\":[3,9],\"pitch\":[-20,60],\"part\":{\"stem\":{\"length\":[3,8]},"
                 + "\"children\":[{\"at\":1,\"role\":\"leaf\",\"blob\":{\"radius\":[1,3]}}]}}}]}");
         parts.put("colony", "{\"colony\":{\"radius\":[3,8],\"height\":[5,9],\"droop\":0.5,\"sweep\":0.5,\"part\":{\"stem\":{\"length\":3}}}}");
+        parts.put("hand", "{\"hand\":{\"size\":[6,16],\"gnarl\":1,\"buried\":[0,1.4],\"wrist\":[-60,60],\"elbow\":[-60,90],\"claws\":[0,2],\"broken\":0.3,\"missing\":0.2,"
+                + "\"pitch\":[-40,90],\"arm\":{\"elbows\":[1,3],\"length\":[0,3]},\"part\":{\"role\":\"cap\",\"stem\":{\"length\":[2,5]}}}}");
+        parts.put("bare hand", "{\"hand\":{\"pose\":\"CLAW\",\"into\":\"LIMP\",\"blend\":[0,1],\"size\":14,\"flesh\":0,\"sinews\":2,\"joints\":2}}");
+        parts.put("hand with a pool", "{\"hand\":{\"pose\":\"CUPPED\",\"size\":[10,24],\"poolRole\":\"leaf\",\"fallRole\":\"cap\"}}");
+        for (String pair : List.of("PALMS", "EDGES", "TIPS", "CROSSED")) {
+            parts.put(pair + " hands", "{\"hand\":{\"pair\":\"" + pair + "\",\"size\":[6,12],\"gap\":[0,3],\"facing\":[0,360]}}");
+        }
         parts.put("cluster", "{\"cluster\":{\"layout\":\"RING\",\"count\":[3,9],\"radius\":[2,7],\"tilt\":[0,60],\"part\":{\"stem\":{\"length\":[2,7]}}}}");
         parts.put("scattered on what is there", "{\"blob\":{\"radius\":5},\"children\":[{\"role\":\"cap\",\"cluster\":{\"layout\":\"SURFACE\",\"count\":8,\"part\":{\"stem\":{\"length\":3}}}}]}");
         parts.put("carved", "{\"blob\":{\"radius\":6}},{\"mode\":\"CARVE\",\"offset\":{\"x\":3},\"blob\":{\"radius\":5}}");

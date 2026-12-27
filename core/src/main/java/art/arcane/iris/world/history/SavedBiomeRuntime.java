@@ -3,6 +3,7 @@ package art.arcane.iris.world.history;
 import art.arcane.iris.generation.land.LandBiomes;
 import art.arcane.iris.generation.runtime.GenerationClosedException;
 import art.arcane.iris.pack.loading.IrisData;
+import art.arcane.iris.pack.validation.ContentGate;
 import art.arcane.iris.generation.runtime.IrisEngine;
 import art.arcane.iris.generation.runtime.SeedManager;
 import art.arcane.iris.generation.subterrain.SubterrainCell;
@@ -539,7 +540,7 @@ public final class SavedBiomeRuntime implements AutoCloseable {
                     throw new IOException("Historical dimension is no longer supported: " + epoch.dimensionContract().dimensionKey());
                 }
                 if (dimension.allowsSubterrainFeatures()) {
-                    SubterrainRasterizer.validateMaterials(dimension.getSubterrainFeatures());
+                    SubterrainRasterizer.validateMaterials(dimension.getSubterrainFeatures(), data);
                 }
                 AtomicCache<ProceduralStream<IrisRegion>> regionSelection = new AtomicCache<>();
                 Definitions loaded = new Definitions(data, dimension, NativeBiomeSpawnSelection.retainedDerivatives(data),
@@ -549,7 +550,8 @@ public final class SavedBiomeRuntime implements AutoCloseable {
                         dimension.getMinHeight(), dimension.getMaxHeight(),
                         (x, z) -> regionSelection.aquire(() -> RegionSelection.restore(new RegionSelection.Snapshot(
                                 dimension, data, new SeedManager(epoch.worldSeed()).getComplex())))
-                                .get(x, z).getLoadKey())));
+                                .get(x, z).getLoadKey(),
+                        block -> ContentGate.stateOrNull(data, block))));
                 data.prepareBlockDropRules();
                 definitions.put(epochId, loaded);
                 return loaded;

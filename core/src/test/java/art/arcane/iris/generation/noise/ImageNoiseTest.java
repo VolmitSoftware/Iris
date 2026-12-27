@@ -5,6 +5,9 @@ import art.arcane.iris.generation.image.IrisImageMapValidationException;
 import art.arcane.iris.generation.image.IrisImageMap;
 import art.arcane.iris.generation.image.IrisImageMapOutOfBounds;
 import art.arcane.iris.generation.image.IrisImageMapType;
+import art.arcane.iris.generation.runtime.PackRuntime;
+import art.arcane.volmlib.util.math.RNG;
+import art.arcane.volmlib.util.noise.CNG;
 import com.google.gson.Gson;
 import org.junit.Rule;
 import org.junit.Test;
@@ -15,6 +18,8 @@ import java.awt.image.BufferedImage;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.List;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
@@ -41,6 +46,41 @@ public class ImageNoiseTest {
             assertEquals(0D, noise.noise(0D, 0D), 0D);
             assertEquals(1D, noise.noise(1D, 0D), 0D);
             assertEquals(0L, data.getImageLoader().getSize());
+        } finally {
+            data.close();
+        }
+    }
+
+    @Test
+    public void stylesAndSeedsShareOneDecodedImage() throws Exception {
+        File pack = temporaryFolder.newFolder("shared-pack");
+        BufferedImage image = new BufferedImage(2, 1, BufferedImage.TYPE_BYTE_GRAY);
+        image.getRaster().setSample(1, 0, 0, 255);
+        writeImage(pack, "height", image);
+        writeMap(pack, "height", new IrisImageMap()
+                .setSource("height")
+                .setType(IrisImageMapType.GRAYSCALE_HEIGHT)
+                .setOutOfBounds(IrisImageMapOutOfBounds.CLAMP));
+
+        IrisData data = IrisData.openDatapackCompiler(pack);
+        try {
+            PackRuntime runtime = PackRuntime.standalone(data);
+            List<CNG> generators = new ArrayList<>();
+            generators.add(new IrisGeneratorStyle().setImageMap("height").create(1L, runtime));
+            // Without the file, only a generator that reuses the decoded image can be built.
+            Files.delete(pack.toPath().resolve("images/height.png"));
+            for (long seed = 2L; seed <= 20L; seed++) {
+                generators.add(new IrisGeneratorStyle().setImageMap("height").create(seed, runtime));
+                generators.add(new IrisGeneratorStyle().setImageMap("height").createNoCache(new RNG(seed), runtime));
+            }
+
+            double low = generators.getFirst().noise(0D, 0D);
+            double high = generators.getFirst().noise(1D, 0D);
+            assertEquals(1D, high - low, 0D);
+            for (CNG generator : generators) {
+                assertEquals(low, generator.noise(0D, 0D), 0D);
+                assertEquals(high, generator.noise(1D, 0D), 0D);
+            }
         } finally {
             data.close();
         }

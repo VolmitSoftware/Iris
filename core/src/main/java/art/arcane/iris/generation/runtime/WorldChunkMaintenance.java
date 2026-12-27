@@ -62,12 +62,12 @@ final class WorldChunkMaintenance {
     private static final int MAX_FORCED_CHUNK_UPDATES = 128;
     private static final int MAX_PENDING_MATERIALIZATIONS = 128;
     private static final int MAX_COMPLETED_MATERIALIZATIONS = 8192;
-    private static final int MAX_COMPLETED_INITIAL_SPAWNS = 8192;
+    private static final int MAX_INHABITED_PER_PASS = 256;
 
     private final IrisWorldManager manager;
     private final Set<Long> mantleWarmupQueue = ConcurrentHashMap.newKeySet();
     private final Set<Long> markerFlagQueue = ConcurrentHashMap.newKeySet();
-    private final Set<Long> completedInitialSpawns = Collections.synchronizedSet(new LinkedHashSet<>());
+    private final InhabitedChunks inhabited = new InhabitedChunks();
     private final Set<Long> discoveredFlagQueue = ConcurrentHashMap.newKeySet();
     private final Set<Long> chunkUpdateQueue = ConcurrentHashMap.newKeySet();
     private final Map<Long, RoutedMaterialization> materializations = new ConcurrentHashMap<>();
@@ -92,7 +92,7 @@ final class WorldChunkMaintenance {
         }
         completedMaterializations.clear();
         failedMaterializations.clear();
-        completedInitialSpawns.clear();
+        inhabited.clear();
     }
 
     void invalidateMaterialization(int chunkX, int chunkZ) {
@@ -230,6 +230,9 @@ final class WorldChunkMaintenance {
                 currentLoadedChunkPositions[i] = new Position2(loadedChunks[i].getX(), loadedChunks[i].getZ());
             }
             loadedChunkPositions = currentLoadedChunkPositions;
+            List<Position2> loaded = List.of(currentLoadedChunkPositions);
+            inhabited.keepLoaded(loaded);
+            List<Position2> waiting = manager.entitySpawner.isEntitySpawningEnabledForCurrentWorld() ? inhabited.waiting(loaded) : List.of();
             manager.playersPresent = !players.isEmpty();
             manager.loadedChunkCount = currentLoadedChunkPositions.length;
             for (Player player : players) {
@@ -239,7 +242,7 @@ final class WorldChunkMaintenance {
 
                 J.runEntity(player, manager.managedTask(
                         "bukkit_world_manager_player_chunk_updates",
-                        () -> schedulePlayerChunkUpdates(world, player)));
+                        () -> schedulePlayerChunkUpdates(world, player, waiting)));
             }
 
             scheduleForcedChunkUpdates(world);
@@ -250,7 +253,7 @@ final class WorldChunkMaintenance {
         }
     }
 
-    private void schedulePlayerChunkUpdates(World world, Player player) {
+    private void schedulePlayerChunkUpdates(World world, Player player, List<Position2> waiting) {
         if (!player.isOnline() || !world.equals(player.getWorld())) {
             return;
         }
@@ -263,6 +266,18 @@ final class WorldChunkMaintenance {
                 scheduleChunkUpdate(world, centerX + x, centerZ + z);
             }
         }
+        for (Position2 chunk : InhabitedChunks.nearest(waiting, centerX, centerZ, MAX_INHABITED_PER_PASS)) {
+            scheduleInitialSpawn(world, chunk.getX(), chunk.getZ());
+        }
+    }
+
+    /** A place has its inhabitants before a player reaches it, as if they had come with its blocks. */
+    private void scheduleInitialSpawn(World world, int chunkX, int chunkZ) {
+        J.runRegion(world, chunkX, chunkZ, manager.managedTask("bukkit_world_manager_initial_spawn", () -> {
+            if (!closed && world.isChunkLoaded(chunkX, chunkZ) && Chunks.isSafe(world, chunkX, chunkZ)) {
+                spawnInitially(world.getChunkAt(chunkX, chunkZ));
+            }
+        }));
     }
 
     private void scheduleForcedChunkUpdates(World world) {
@@ -410,11 +425,16 @@ final class WorldChunkMaintenance {
     }
 
     boolean isInitialSpawnComplete(int chunkX, int chunkZ) {
-        return completedInitialSpawns.contains(Cache.key(chunkX, chunkZ));
+        return inhabited.contains(chunkX, chunkZ);
     }
 
     void recordInitialSpawnCompletion(int chunkX, int chunkZ) {
-        rememberInitialSpawn(Cache.key(chunkX, chunkZ));
+        inhabited.add(chunkX, chunkZ);
+    }
+
+    /** The chunk was made anew and has no inhabitants any more. */
+    void forgetInitialSpawn(int chunkX, int chunkZ) {
+        inhabited.remove(chunkX, chunkZ);
     }
 
     void runInitialSpawn(World world, int chunkX, int chunkZ, Runnable initialSpawn) {
@@ -422,7 +442,7 @@ final class WorldChunkMaintenance {
             return;
         }
         long key = Cache.key(chunkX, chunkZ);
-        if (completedInitialSpawns.contains(key) || !markerFlagQueue.add(key)) {
+        if (inhabited.contains(chunkX, chunkZ) || !markerFlagQueue.add(key)) {
             return;
         }
         J.a(manager.managedTask("bukkit_world_manager_initial_spawn_prepare",
@@ -433,7 +453,7 @@ final class WorldChunkMaintenance {
     private void prepareInitialSpawnFlag(World world, int chunkX, int chunkZ, long key, Runnable initialSpawn) {
         try {
             if (manager.getMantle().hasFlag(chunkX, chunkZ, MantleFlag.INITIAL_SPAWNED_MARKER)) {
-                rememberInitialSpawn(key);
+                inhabited.add(chunkX, chunkZ);
                 markerFlagQueue.remove(key);
                 return;
             }
@@ -465,7 +485,7 @@ final class WorldChunkMaintenance {
             }
             completionLease = admitted.get();
             initialSpawn.run();
-            rememberInitialSpawn(key);
+            inhabited.add(chunkX, chunkZ);
             completionLease.detachThread();
             GenerationSessionLease transferred = completionLease;
             J.a(() -> persistInitialSpawnFlag(chunkX, chunkZ, key, transferred));
@@ -500,15 +520,6 @@ final class WorldChunkMaintenance {
             IrisLogging.reportError("Failed to save initial Iris entity completion in chunk " + chunkX + "," + chunkZ + ".", failure);
         } finally {
             markerFlagQueue.remove(key);
-        }
-    }
-
-    private void rememberInitialSpawn(long key) {
-        synchronized (completedInitialSpawns) {
-            completedInitialSpawns.add(key);
-            if (completedInitialSpawns.size() > MAX_COMPLETED_INITIAL_SPAWNS) {
-                completedInitialSpawns.remove(completedInitialSpawns.iterator().next());
-            }
         }
     }
 

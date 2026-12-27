@@ -79,6 +79,11 @@ public final class StudioValidationCases {
         return settings(PackDimensionValidator.REFUSED_BESIDE_LAND);
     }
 
+    /** The settings of a site that ground KEEP refuses. */
+    public static JsonArray laidOnLand() {
+        return settings(PackLayoutValidator.LAID_ON_LAND);
+    }
+
     private static JsonArray settings(List<String> names) {
         JsonArray settings = new JsonArray();
         names.forEach(settings::add);

@@ -41,6 +41,7 @@ final class FieldForm {
     private static final double CRACK_WIDTH_BLOCKS = 1.1;
     private static final double CRACK_WANDER_BLOCKS = 1.6;
     private static final double MOST_SLIP = 0.3;
+    private static final double ROUNDING = 1.0E-6;
 
     private final double radius;
     private final int layers;
@@ -257,7 +258,8 @@ final class FieldForm {
             limit *= 1 - ledges * layerCut(x, y, z);
         }
         double left = limit - across(warpX, warpZ, t);
-        if (left <= -depth || depth <= 0) {
+        // Between these the wear decides.
+        if (depth <= 0 || left < -depth * (FieldNoise.FARTHEST_OUT + ROUNDING) || left > depth * (1 + ROUNDING)) {
             return left >= 0;
         }
         return left - depth * FieldNoise.eroded(x, y, z, scale, seed + 3) >= 0;

@@ -132,7 +132,7 @@ final class StudioMaps {
             } catch (Error failure) {
                 StudioServer.endWithoutMemory(failure);
                 failure.printStackTrace();
-                problem = new String[]{"", "", failure.toString()};
+                problem = PackProblem.unexpected(failure.toString());
             }
             byte[] content = problem == null ? body[0] : written(strings(List.of(problem), false));
             return ByteBuffer.allocate(Integer.BYTES + 1 + content.length).order(ByteOrder.LITTLE_ENDIAN)

@@ -29,6 +29,8 @@ import java.util.List;
 import java.util.Set;
 
 final class PackObjectSurfaceValidator {
+    private static final List<String> ISLAND_OBJECT_LISTS = List.of("topObjectOverrides", "bottomObjectOverrides", "extraObjects", "floatingObjects");
+
     private PackObjectSurfaceValidator() {
     }
 
@@ -125,11 +127,28 @@ final class PackObjectSurfaceValidator {
                     PackJsonFieldChecks.validateOptionalBoolean(
                             path, resource, "requireObjectSurfaceSupport", blockingErrors);
                 }
-                validateObjectPlacementSurfaceSupport(path, resource.optJSONArray("objects"), blockingErrors);
+                validateObjectPlacementSurfaceSupport(path + ".objects", resource.optJSONArray("objects"), blockingErrors);
+                JSONObject recipes = resource.optJSONObject("proceduralObjects");
+                if (recipes != null) {
+                    validateObjectPlacementSurfaceSupport(path + ".proceduralObjects.recipes", recipes.optJSONArray("recipes"), blockingErrors);
+                }
+                validateIslands(path, resource.optJSONArray("floatingChildBiomes"), blockingErrors);
             }
         }
         selections.checkCycles(blockingErrors);
         return blockingErrors;
+    }
+
+    private static void validateIslands(String path, JSONArray islands, List<String> blockingErrors) {
+        for (int i = 0; islands != null && i < islands.length(); i++) {
+            JSONObject island = islands.optJSONObject(i);
+            if (island == null) {
+                continue;
+            }
+            for (String list : ISLAND_OBJECT_LISTS) {
+                validateObjectPlacementSurfaceSupport(path + ".floatingChildBiomes[" + i + "]." + list, island.optJSONArray(list), blockingErrors);
+            }
+        }
     }
 
     private static void validateObjectPlacementSurfaceSupport(String path, JSONArray placements,
@@ -142,7 +161,7 @@ final class PackObjectSurfaceValidator {
             if (placement == null) {
                 continue;
             }
-            String placementPath = path + ".objects[" + i + "]";
+            String placementPath = path + "[" + i + "]";
             PackJsonFieldChecks.validateOptionalIntegerRange(
                     placementPath, placement, "separation", IrisObjectPlacement.MIN_SEPARATION, IrisObjectPlacement.MAX_SEPARATION, blockingErrors);
             PackJsonFieldChecks.validateOptionalIntegerRange(

@@ -21,6 +21,7 @@ package art.arcane.iris.generation.procedural;
 import art.arcane.iris.generation.procedural.part.PartBlob;
 import art.arcane.iris.generation.procedural.part.PartCluster;
 import art.arcane.iris.generation.procedural.part.PartColony;
+import art.arcane.iris.generation.procedural.part.PartHand;
 import art.arcane.iris.generation.procedural.part.PartStem;
 import art.arcane.iris.generation.procedural.part.ProceduralPart;
 import art.arcane.iris.generation.procedural.part.ProceduralValue;
@@ -46,7 +47,8 @@ public class UnsetSettingsTest {
             ProceduralPart.class, "{\"stem\":{\"length\":9,\"pitch\":50},\"children\":[{\"blob\":{\"radius\":3}%s}]}",
             PartBlob.class, "{\"blob\":{\"shell\":0%s}}",
             PartCluster.class, "{\"cluster\":{\"layout\":\"RING\",\"count\":7,\"part\":{\"stem\":{\"length\":3}}%s}}",
-            PartColony.class, "{\"colony\":{\"pitch\":20,\"trunk\":5%s}}");
+            PartColony.class, "{\"colony\":{\"pitch\":20,\"trunk\":5%s}}",
+            PartHand.class, "{\"hand\":{\"pitch\":20%s}}");
     private static final String CHILD = "{\"stem\":{\"length\":6,\"pitch\":37,\"azimuth\":113},\"children\":[{\"stem\":{\"length\":7%s}}]}";
     private static final String COPY = "{\"cluster\":{\"layout\":\"RING\",\"count\":1,\"facing\":90,\"radius\":3,\"part\":{\"stem\":{\"length\":8,\"lean\":40%s}}}}";
     private static final String BENT = "{\"stem\":{\"length\":12,\"radius\":2,\"lean\":30,\"bend\":80%s}}";
@@ -90,7 +92,7 @@ public class UnsetSettingsTest {
                 }
             }
         }
-        assertEquals(List.of("PartBlob.depth", "PartBlob.height", "PartCluster.radius", "PartColony.azimuth", "ProceduralPart.at"),
+        assertEquals(List.of("PartBlob.depth", "PartBlob.height", "PartCluster.radius", "PartColony.azimuth", "PartHand.azimuth", "ProceduralPart.at"),
                 compared.stream().sorted().toList());
     }
 

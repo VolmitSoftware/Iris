@@ -3,6 +3,7 @@ package art.arcane.iris.pack;
 import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.spi.PlatformRegistries;
+import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.testsupport.PlatformLeakGuard;
 import org.junit.After;
 import org.junit.Before;
@@ -235,6 +236,31 @@ public class PackImageMapValidatorTest {
         assertTrue(validation.errors().toString(), contains(validation.errors(),
                 "references missing PNG source 'absent'"));
         assertTrue(validation.errors().toString(), contains(validation.errors(), "is corrupt or unsupported"));
+    }
+
+    @Test
+    public void aSurfaceBlockTheServerLacksIsFineWithAFallback() throws Exception {
+        File pack = createPack("fallback", """
+                {
+                  "regions": ["region"],
+                  "blockFallbacks": {"minecraft:not_real": "minecraft:stone"},
+                  "imageMaps": [{"key": "surface", "map": "surface-map", "application": "SURFACE_BLOCK"}]
+                }
+                """);
+        writeRgb(pack, "surface", 1, 1, "png");
+        write(pack, "image-maps/surface-map.json", colorMap("surface", "minecraft:not_real"));
+        PlatformRegistries registries = mock(PlatformRegistries.class);
+        IrisPlatform platform = mock(IrisPlatform.class);
+        NativeBlockState stone = mock(NativeBlockState.class);
+        when(platform.registries()).thenReturn(registries);
+        when(registries.blockKeys()).thenReturn(List.of("minecraft:stone"));
+        when(registries.blockOrNull("minecraft:stone", false)).thenReturn(stone);
+        when(registries.blockStateProperties()).thenReturn(Map.of());
+        IrisPlatforms.bind(platform);
+
+        PackImageMapValidator.Validation validation = validate(pack, true);
+
+        assertFalse(validation.errors().toString(), contains(validation.errors(), "surface block target"));
     }
 
     @Test

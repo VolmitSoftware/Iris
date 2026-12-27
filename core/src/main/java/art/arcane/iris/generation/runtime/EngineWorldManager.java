@@ -31,6 +31,10 @@ public interface EngineWorldManager {
 
     double getEntitySaturation();
 
+    /** The chunk was made anew, and what the pack puts into it once is not there yet. */
+    default void onRegenerated(int chunkX, int chunkZ) {
+    }
+
     void onTick();
 
     void onSave();

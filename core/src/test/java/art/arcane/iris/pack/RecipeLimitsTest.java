@@ -19,8 +19,13 @@
 package art.arcane.iris.pack;
 
 import art.arcane.iris.generation.procedural.built.BuiltPart;
+import art.arcane.iris.generation.procedural.part.HandArm;
+import art.arcane.iris.generation.procedural.part.HandFinger;
+import art.arcane.iris.generation.procedural.part.HandPalm;
+import art.arcane.iris.generation.procedural.part.HandThumb;
 import art.arcane.iris.generation.procedural.part.PartColony;
 import art.arcane.iris.generation.procedural.part.PartField;
+import art.arcane.iris.generation.procedural.part.PartHand;
 import art.arcane.iris.generation.procedural.part.PartObject;
 import art.arcane.iris.generation.procedural.part.ProceduralChoice;
 import art.arcane.iris.generation.procedural.part.ProceduralObject;
@@ -53,7 +58,8 @@ public class RecipeLimitsTest {
     private static final String RECIPE = "{\"materials\":[{\"role\":\"wall\"}],\"parts\":[%s]%s}";
     private static final Set<String> PACKAGES = Set.of(ProceduralObject.class.getPackageName(), BuiltPart.class.getPackageName(), IrisStructureLayout.class.getPackageName());
     /** Parts grown from lines and blobs have numbers that may be anything, so only these are held to have limits. */
-    private static final Set<Class<?>> LIMITED_PARTS = Set.of(PartField.class, PartColony.class, PartObject.class, ProceduralChoice.class, ProceduralTheme.class, ProceduralWear.class);
+    private static final Set<Class<?>> LIMITED_PARTS = Set.of(PartField.class, PartColony.class, PartHand.class, HandPalm.class, HandArm.class, HandThumb.class,
+            HandFinger.class, PartObject.class, ProceduralChoice.class, ProceduralTheme.class, ProceduralWear.class);
 
     @Test
     public void aBuiltPartNamesTheNumberOutsideItsLimits() {
@@ -151,6 +157,15 @@ public class RecipeLimitsTest {
         assertPartRefused("colony.pitch must be between -90 and 90", "\"colony\":{\"pitch\":120}");
         assertPartRefused("colony.azimuth must be between -360 and 360", "\"colony\":{\"azimuth\":400}");
         assertPartRefused("colony.facing must be between -360 and 360", "\"colony\":{\"facing\":-400}");
+        assertPartRefused("hand.size must be between 2 and 128", "\"hand\":{\"size\":[12,130]}");
+        assertPartRefused("hand.fingers must be between 0 and 8", "\"hand\":{\"fingers\":9}");
+        assertPartRefused("hand.curl must be between -1 and 1.5", "\"hand\":{\"curl\":2}");
+        assertPartRefused("hand.buried must be between 0 and 2.8", "\"hand\":{\"buried\":3}");
+        assertPartRefused("hand.thumb.missing must be between 0 and 1", "\"hand\":{\"thumb\":{\"missing\":2}}");
+        assertPartRefused("hand.each[1].finger must be between 1 and 8", "\"hand\":{\"each\":[{\"finger\":1},{\"finger\":0}]}");
+        assertPartRefused("hand.arm.elbows must be between 0 and 6", "\"hand\":{\"arm\":{\"elbows\":7}}");
+        assertPartRefused("hand.palm.width must be between 0 and 4", "\"hand\":{\"palm\":{\"width\":5}}");
+        assertPartRefused("hand.part.wall.broken must be between 0 and 1", "\"hand\":{\"part\":{\"wall\":{\"broken\":2}}}");
         assertPartRefused("cluster.facing must be between -360 and 360", "\"cluster\":{\"facing\":400,\"part\":{}}");
         assertPartRefused("cluster.rows must be between 1 and 256", "\"cluster\":{\"rows\":0,\"part\":{}}");
         assertPartRefused("cluster.spacing must be between 0 and 256", "\"cluster\":{\"spacing\":-1,\"part\":{}}");

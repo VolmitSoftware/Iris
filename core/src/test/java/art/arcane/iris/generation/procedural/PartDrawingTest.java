@@ -18,6 +18,7 @@
 
 package art.arcane.iris.generation.procedural;
 
+import art.arcane.iris.generation.geometry.IrisBlockVector;
 import art.arcane.iris.pack.ProceduralObjectValidator;
 import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.iris.structure.object.ObjectFixture;
@@ -116,6 +117,32 @@ public class PartDrawingTest {
                 "{\"role\":\"roof\",\"blocks\":[{\"up\":1,\"out\":2,\"form\":\"STAIRS\"},{\"up\":2,\"out\":2,\"form\":\"STAIRS\"}]}"), drawn);
         assertEquals(75 - 12, blocks(drawn).size());
         assertEquals(0, drawn.getDetails().cleared().size());
+    }
+
+    @Test
+    public void aClearCellBelowTheGroundIsDugOut() {
+        String cellar = "{\"rows\":[\"###\",\"###\",\"###\"]},{\"height\":3,\"rows\":[\"###\",\"#.#\",\"###\"]}";
+        IrisObject drawn = bake("{\"offset\":{\"y\":-3}," + drawing(cellar).substring(1));
+
+        IrisBlockVector ground = drawn.getDetails().origin();
+        assertEquals(Set.of(List.of(0, -2, 0), List.of(0, -1, 0)), drawn.getDetails().cleared().stream()
+                .map(cell -> List.of(cell.getBlockX() - ground.getBlockX(), cell.getBlockY() - ground.getBlockY(), cell.getBlockZ() - ground.getBlockZ()))
+                .collect(Collectors.toSet()));
+        assertEquals(9 + 3 * 8, blocks(drawn).size());
+    }
+
+    @Test
+    public void aMaterialIsCutToTheBlocksItNames() {
+        String cloth = "{\"role\":\"cloth\",\"block\":\"minecraft:white_wool\",\"forms\":{\"slab\":\"minecraft:white_carpet\"}}";
+        String stripe = "{\"role\":\"stripe\",\"block\":\"minecraft:%s_wool\",\"forms\":{\"slab\":\"minecraft:%s_carpet\"}}";
+        IrisObject drawn = fixture.written("{\"variants\":1,\"themes\":[{\"name\":\"green\",\"materials\":[" + stripe.formatted("green", "green") + "]}],"
+                + "\"materials\":[" + cloth + "," + stripe.formatted("red", "red") + "],\"parts\":[{\"drawing\":{\"legend\":[{\"symbol\":\"w\",\"role\":\"cloth\"},"
+                + "{\"symbol\":\"-\",\"role\":\"cloth\",\"form\":\"SLAB\"},{\"symbol\":\"~\",\"role\":\"stripe\",\"form\":\"SLAB\"}],"
+                + "\"layers\":[{\"rows\":[\"www\"]},{\"rows\":[\"-w~\"]}]}}]}").bake(ProceduralInputs.NONE, 1).orElseThrow();
+
+        assertEquals("minecraft:white_carpet", blocks(drawn).get(List.of(-1, 1, 0)));
+        assertEquals("minecraft:white_wool", blocks(drawn).get(List.of(0, 1, 0)));
+        assertEquals("minecraft:green_carpet", blocks(drawn).get(List.of(1, 1, 0)));
     }
 
     @Test

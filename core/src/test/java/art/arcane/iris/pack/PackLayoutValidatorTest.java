@@ -187,11 +187,27 @@ public class PackLayoutValidatorTest {
     }
 
     @Test
-    public void onlyAnAssemblyFollowsTheGround() throws IOException {
-        assertError("layout.site.objects[0].followGround only works in an assembly. Every other layout levels the ground under its objects.",
+    public void onlyAssembliesAndTheBuildingsOfATownFollowTheGround() throws IOException {
+        assertError("layout.site.objects[0].followGround only works in an assembly and for the buildings of a town. Everything else gets level ground.",
                 "{\"layout\":{\"site\":{\"objects\":[{\"place\":[\"stone\"],\"followGround\":true}]}}}");
         assertEquals(List.of(), validate("{\"layout\":{\"site\":{\"objects\":[{\"place\":[\"stone\"],\"followGround\":false}]}}}"));
         assertEquals(List.of(), validate("{\"layout\":{\"assembly\":{\"count\":1,\"start\":[{\"place\":[\"stone\"],\"sink\":1,\"followGround\":true}]}}}"));
+        assertEquals(List.of(), validate("{\"layout\":{\"town\":{\"buildings\":[{\"place\":[\"stone\"],\"followGround\":true}]}}}"));
+    }
+
+    @Test
+    public void nothingIsLaidOrOpenedOnKeptLand() throws IOException {
+        String kept = "{\"layout\":{\"site\":{\"ground\":\"KEEP\",\"center\":[{\"place\":[\"stone\"],\"sink\":4}]%s}}}";
+        assertEquals(List.of(), validate(kept.formatted("")));
+        for (String laid : List.of("path", "steps", "floor", "retaining")) {
+            assertError("layout.site." + laid + " has no place on ground KEEP, which leaves the land as it is.",
+                    kept.formatted(",\"" + laid + "\":{\"palette\":[{\"block\":\"gravel\"}]}"));
+        }
+        assertError("layout.site.fence has no place on ground KEEP, which leaves the land as it is.", kept.formatted(",\"fence\":{\"blocks\":{\"palette\":[{\"block\":\"oak_fence\"}]}}"));
+        assertError("layout.compound.ground can not be KEEP. Only a site leaves the land as it is.", "{\"layout\":{\"compound\":{\"ground\":\"KEEP\",\"main\":[{\"place\":[\"stone\"]}]}}}");
+        write("doors/stone.json", "{\"doors\":[{\"side\":\"SOUTH\",\"position\":{\"x\":1,\"y\":0,\"z\":2}}]}");
+        new IrisObject(3, 3, 3).write(Files.createDirectories(pack.getRoot().toPath().resolve("objects")).resolve("stone.iob").toFile());
+        assertError("layout.site.center places 'stone', which has doors, and nothing leads to them on ground KEEP.", kept.formatted(""));
     }
 
     private void assertError(String expected, String structure) throws IOException {

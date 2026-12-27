@@ -33,9 +33,18 @@ public interface PieceCatalog {
     /** The doors listed for a saved object, as it is placed unturned; empty for one without a list. */
     List<PieceDoor> doors(String key);
 
-    /** Where the object meets the ground when it is placed on ground of height 0. Unlike the rest it may take baking the object. */
-    default PieceOutline outline(PlannedPiece piece) {
+    /**
+     * Where the object meets the ground when it is placed on ground of height 0. Unlike the rest it may take baking the object.
+     *
+     * @param objects the objects of the site, which keep what is baked
+     */
+    default PieceOutline outline(PlannedPiece piece, SiteObjects objects) {
         return PieceOutline.whole(piece.plot());
+    }
+
+    /** Whether {@link #outline} knows where an object meets the ground, and not only the plot it lies in. */
+    default boolean knowsOutlines() {
+        return true;
     }
 
     /**

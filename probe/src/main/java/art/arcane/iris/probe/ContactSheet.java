@@ -55,7 +55,8 @@ import java.util.OptionalDouble;
  * {@code sheet.themes} (comma separated theme snippets, one column each), {@code sheet.columns}, {@code sheet.size},
  * {@code sheet.yaw}, {@code sheet.pitch}, {@code sheet.registries} and {@code sheet.textures}. Tells which variants have
  * loose blocks; with {@code sheet.check=true} it only does that, for every recipe whose key starts with one of the keys, and
- * tells how many different shapes the variants of each have.
+ * tells how many different shapes the variants of each have. With {@code sheet.holes=true} it also tells where the walls,
+ * floors and roofs of new buildings are open.
  */
 public final class ContactSheet {
     private ContactSheet() {
@@ -133,6 +134,9 @@ public final class ContactSheet {
             return recipe.key() + ": can not be baked, " + failure;
         }
         List<String> lines = new ArrayList<>(LooseBlocks.warnings(recipe));
+        if (Boolean.getBoolean("sheet.holes")) {
+            lines.addAll(BuildingHoles.warnings(recipe));
+        }
         lines.add(shapes.line(recipe.key()));
         return String.join(System.lineSeparator(), lines);
     }

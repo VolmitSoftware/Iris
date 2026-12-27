@@ -84,7 +84,6 @@ import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
@@ -1332,8 +1331,7 @@ public class StudioSVC implements IrisService {
                 && operation.kind() == LifecycleOperationCoordinator.OperationKind.PACK_DOWNLOAD) {
             return IrisLanguage.plain(PackDownloadMessages.IN_PROGRESS);
         }
-        return "Iris pack changes are busy with " + operation.kind().name().toLowerCase(Locale.ROOT)
-                + " for '" + operation.target() + "'. Try again when it completes.";
+        return operation.busyMessage();
     }
 
     private static void closeLease(LifecycleOperationCoordinator.Lease lease) {

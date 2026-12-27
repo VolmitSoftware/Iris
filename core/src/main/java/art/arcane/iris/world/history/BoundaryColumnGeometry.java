@@ -156,6 +156,12 @@ public final class BoundaryColumnGeometry implements NativeBlockColumn {
         return bottom > waterSurfaceOffset ? WaterCap.none() : new WaterCap(bottom, waterSurfaceOffset);
     }
 
+    /** Whether the ground is open where it was planned and no surface water stands over it, as in a cave mouth. */
+    boolean isDryOpening(int groundOffset) {
+        return groundOffset >= 0 && groundOffset < height() && voxelAtOffset(groundOffset).phase() == Phase.AIR
+                && (groundOffset + 1 == height() || voxelAtOffset(groundOffset + 1).fluidStateKey().isEmpty());
+    }
+
     public boolean capsWater(WaterCap cap, int floorOffset) {
         if (!cap.present() || cap.top() <= floorOffset) {
             return false;

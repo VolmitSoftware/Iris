@@ -37,7 +37,7 @@ public interface BuildSite {
     /** Places a block unless the part's density thins it out. Returns whether it was placed. */
     boolean put(int x, int y, int z, BuildBlock block);
 
-    /** Takes away the block there and leaves the terrain as it is. */
+    /** Takes away the block there. Only below the ground the object stands on is the terrain dug out as well. */
     void remove(int x, int y, int z);
 
     /** Empties the position and keeps it empty, carving the terrain there when the object is placed. */

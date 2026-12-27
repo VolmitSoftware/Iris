@@ -2,7 +2,6 @@ package art.arcane.iris.structure.object;
 
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.PackRuntime;
-import art.arcane.iris.generation.block.BlockDataMergeSupport;
 import art.arcane.iris.generation.block.BoundBlockState;
 import art.arcane.iris.generation.block.TileData;
 import art.arcane.iris.generation.decoration.IrisProceduralBlocks;
@@ -53,11 +52,12 @@ final class ObjectBlockPass {
         PlacementWarp warp = PlacementWarp.of(context, state);
         boolean warped = warp != null;
         boolean hasEdits = !state.config.getEdit().isEmpty();
-        boolean waterlogCandidate = state.config.isWaterloggable() || state.config.isUnderwater();
         double[] exact = warped || hasEdits ? bake.exact(context.self, state.spin) : null;
         int count = bake.count();
         PlacementContents contents = bake.contents();
-        clear(contents, warp, waterlogCandidate);
+        if (!state.config.isKeepingLand()) {
+            clear(contents, warp, state.config.isWaterloggable() || state.config.isUnderwater());
+        }
 
         var attachments = bake.attachments();
         var delayed = attachments.isEmpty() ? null : attachments.keySet().iterator();
@@ -133,7 +133,7 @@ final class ObjectBlockPass {
 
             if (attachment != null) {
                 if (!attachment.adjacent()) continue;
-                if (!state.placer.isFree(xx, yy, zz, facts.waterloggable() && (waterlogCandidate || facts.authoredWaterlogged()))) continue;
+                if (!state.placer.isFree(xx, yy, zz, facts.waterloggable())) continue;
                 int sx = xx + attachment.dx(), sy = yy + attachment.dy(), sz = zz + attachment.dz();
                 if (attachment.ground() ? !state.placer.isSurfaceSolid(sx, sy, sz)
                         : !written.contains(new BlockPosition(sx, sy, sz))) continue;
@@ -151,9 +151,7 @@ final class ObjectBlockPass {
                     data = state.placer.emptied(xx, yy, zz);
                 }
                 if (facts.waterloggable()) {
-                    data = waterlogCandidate || facts.authoredWaterlogged()
-                            ? state.placer.waterlogged(xx, yy, zz, data, waterlogCandidate)
-                            : facts.dry();
+                    data = state.placer.waterlogged(xx, yy, zz, data);
                 }
 
                 if (!is(ObjectPlaceMode.STRUCTURE_PIECE) && B.isVineBlock(data)) {
@@ -166,7 +164,7 @@ final class ObjectBlockPass {
                     marker = fixture.marker() == null ? marker : fixture.marker();
                     table = rolledTable(fixture, xx, yy, zz);
                     if (tile == null) {
-                        tile = FixtureTiles.of(data, fixture, B.isStorageChest(data) ? null : table, lootSeed(xx, yy, zz));
+                        tile = FixtureTiles.of(data, fixture, B.isStorageChest(data) ? null : table, lootSeed(xx, yy, zz), isFullbright());
                     }
                 }
                 if (handleCustomData(data, facts.air(), tile, marker, xx, yy, zz)) {
@@ -226,6 +224,11 @@ final class ObjectBlockPass {
         return LootDraw.containerSeed(world ^ LOOT_SALT, x, y, z);
     }
 
+    private boolean isFullbright() {
+        Engine engine = state.placer.getEngine();
+        return engine != null && engine.getDimension() != null && engine.getDimension().isFullbright();
+    }
+
     private boolean is(ObjectPlaceMode mode) {
         return state.config.getMode() == mode;
     }
@@ -239,7 +242,7 @@ final class ObjectBlockPass {
         // for vine blocks and leaves. Both operands are pure, so the value is unchanged.
         boolean wouldReplace = !is(ObjectPlaceMode.STRUCTURE_PIECE) && readsExistingBlock(data)
                 && keepsExisting(data, state.placer.get(xx, yy, zz));
-        boolean place = shouldPlaceObjectBlock(is(ObjectPlaceMode.STRUCTURE_PIECE), air, wouldReplace);
+        boolean place = shouldPlaceObjectBlock(is(ObjectPlaceMode.STRUCTURE_PIECE) && !state.config.isKeepingLand(), air, wouldReplace);
         if (data.isCustom() || place) {
             state.placer.set(xx, yy, zz, data);
             if (tile != null) {
@@ -272,13 +275,13 @@ final class ObjectBlockPass {
         boolean edited = false;
         for (IrisObjectReplace j : state.config.getEdit()) {
             if (context.rng.chance(j.getChance())) {
-                for (NativeBlockState k : j.getFind(context.rdata)) {
-                    if (j.isExact() ? k.matches(data) : IrisObjectShaping.materialKey(k).equals(IrisObjectShaping.materialKey(data))) {
+                for (IrisObjectReplace.Wanted wanted : j.getFind(context.rdata)) {
+                    if (wanted.matches(data)) {
                         NativeBlockState newData = j.getReplace(context.rng, exactX + context.x, exactY + state.y, exactZ + context.z, context.runtime);
 
                         boolean sameMaterial = IrisObjectShaping.materialKey(newData).equals(IrisObjectShaping.materialKey(data));
                         if (sameMaterial && !(newData.isCustom() || data.isCustom()))
-                            data = BlockDataMergeSupport.merge(data, newData);
+                            data = j.restate(data, newData, context.rdata);
                         else
                             data = newData;
                         edited = true;
@@ -294,17 +297,6 @@ final class ObjectBlockPass {
             }
         }
         return new EditResult(data, tile, edited);
-    }
-
-    static NativeBlockState normalizePlacedWaterlogging(NativeBlockState state, IObjectPlacer placer,
-                                                        int x, int y, int z, boolean enabled) {
-        if (state == null || !IrisProceduralBlocks.hasProperty(state, "waterlogged")) {
-            return state;
-        }
-        if (!enabled && !"true".equals(IrisProceduralBlocks.propertyValue(state, "waterlogged"))) {
-            return IrisProceduralBlocks.normalizeWaterlogging(state, null, false);
-        }
-        return IrisProceduralBlocks.normalizeWaterlogging(state, placer.get(x, y, z), enabled);
     }
 
     static NativeBlockState attachVineFaces(IObjectPlacer placer, NativeBlockState data, int x, int y, int z) {

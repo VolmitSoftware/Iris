@@ -48,6 +48,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.IdentityHashMap;
@@ -411,6 +412,7 @@ public final class GenerationRegistryContractFactory {
         return customBiomeSemanticJson(
                 customBiome,
                 entityKey -> contentGate == null || contentGate.entity(entityKey) != KeyStatus.MISSING,
+                entityKey -> contentGate == null ? null : contentGate.spawnCategory(entityKey),
                 particleKey -> contentGate == null || contentGate.particle(particleKey) != KeyStatus.MISSING
         );
     }
@@ -418,6 +420,7 @@ public final class GenerationRegistryContractFactory {
     private static String customBiomeSemanticJson(
             IrisBiomeCustom customBiome,
             Predicate<String> includeEntity,
+            UnaryOperator<String> spawnCategory,
             Predicate<String> includeParticle
     ) {
         IrisBiomeCustom requiredBiome = Objects.requireNonNull(customBiome, "customBiome");
@@ -457,9 +460,10 @@ public final class GenerationRegistryContractFactory {
                 if (!includeEntity.test(spawn.getTypeKey())) {
                     continue;
                 }
-                IrisBiomeCustomSpawnType group = spawn.getGroup() == null
-                        ? IrisBiomeCustomSpawnType.MISC
-                        : spawn.getGroup();
+                IrisBiomeCustomSpawnType group = IrisBiomeCustomSpawnType.of(
+                        spawnCategory.apply(spawn.getTypeKey()),
+                        spawn.getGroup()
+                );
                 JsonObject authoredSpawn = new JsonObject();
                 authoredSpawn.addProperty("type", spawn.getTypeKey());
                 authoredSpawn.addProperty("weight", spawn.getWeight());
@@ -1330,6 +1334,24 @@ public final class GenerationRegistryContractFactory {
         return scan.referenced();
     }
 
+    /** Whether a pack file outside the excluded folders names one of the given blocks, entity types or absent mod keys. */
+    static boolean namesAny(Path packRoot, Set<String> excludedFolders, Set<String> keys) throws IOException {
+        Set<String> values = ConcurrentHashMap.newKeySet();
+        try (Stream<Path> stream = Files.walk(packRoot)) {
+            List<Path> files = stream.filter(path -> isVisibleRegularFile(packRoot, path)
+                    && !excludedFolders.contains(packRoot.relativize(path).getName(0).toString())).toList();
+            files.parallelStream().forEach(file -> collectValues(file, values, values));
+        } catch (RuntimeException exception) {
+            throw new IOException("Unable to inspect Iris pack platform registry references.", exception);
+        }
+        for (String value : values) {
+            if (keys.contains(platformKey(value)) || keys.contains(ContentGate.baseKey(ContentGate.normalizeState(value)))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private static void collectValues(Path file, Set<String> values, Set<String> blockStates) {
         String fileName = file.getFileName().toString();
         try {
@@ -1381,17 +1403,19 @@ public final class GenerationRegistryContractFactory {
         if (value == null) {
             return;
         }
+        String normalized = platformKey(value);
+        if (known.contains(normalized)) {
+            destination.add(normalized);
+        }
+    }
+
+    private static String platformKey(String value) {
         String normalized = value.trim().toLowerCase(Locale.ROOT);
         int stateStart = normalized.indexOf('[');
         if (stateStart >= 0) {
             normalized = normalized.substring(0, stateStart);
         }
-        if (!normalized.contains(":")) {
-            normalized = "minecraft:" + normalized;
-        }
-        if (known.contains(normalized)) {
-            destination.add(normalized);
-        }
+        return normalized.contains(":") ? normalized : "minecraft:" + normalized;
     }
 
     private static Set<String> normalizedKeys(List<String> keys) throws IOException {
@@ -1533,7 +1557,7 @@ public final class GenerationRegistryContractFactory {
     public static final class CustomBiomeResourceResolver {
         private final GenerationRegistryContract contract;
         private final UnaryOperator<String> resourceKeyFactory;
-        private final Set<String> includedEntities;
+        private final Map<String, String> includedEntities;
         private final Set<String> includedParticles;
         private final Map<String, Map<IrisBiomeCustom, String>> resolved = new LinkedHashMap<>();
 
@@ -1543,7 +1567,7 @@ public final class GenerationRegistryContractFactory {
         ) {
             this.contract = Objects.requireNonNull(contract, "contract");
             this.resourceKeyFactory = Objects.requireNonNull(resourceKeyFactory, "resourceKeyFactory");
-            Set<String> entities = new HashSet<>();
+            Map<String, String> entities = new HashMap<>();
             Set<String> particles = new HashSet<>();
             for (Map.Entry<GenerationRegistryContract.PhysicalResourceKey, GenerationRegistryContract.GeneratedSource>
                     entry : contract.generatedSources().entrySet()) {
@@ -1554,13 +1578,13 @@ public final class GenerationRegistryContractFactory {
                 }
                 IrisBiomeCustom frozenBiome = customBiomeFromSemantic(entry.getKey(), source.semanticJson());
                 for (IrisBiomeCustomSpawn spawn : frozenBiome.getSpawns()) {
-                    entities.add(spawn.getTypeKey());
+                    entities.put(spawn.getTypeKey(), spawn.getGroup().name());
                 }
                 if (frozenBiome.getAmbientParticle() != null) {
                     particles.add(frozenBiome.getAmbientParticle().getParticleKey());
                 }
             }
-            includedEntities = Set.copyOf(entities);
+            includedEntities = Map.copyOf(entities);
             includedParticles = Set.copyOf(particles);
         }
 
@@ -1576,7 +1600,12 @@ public final class GenerationRegistryContractFactory {
                 return existing;
             }
             String semanticFingerprint = fingerprintCustomBiomeAuthoredDefinition(
-                    customBiomeSemanticJson(requiredBiome, includedEntities::contains, includedParticles::contains)
+                    customBiomeSemanticJson(
+                            requiredBiome,
+                            includedEntities::containsKey,
+                            includedEntities::get,
+                            includedParticles::contains
+                    )
             );
             String resourceKey = resourceKeyFactory.apply(fingerprintCustomBiomeIdentity(
                     semanticFingerprint,

@@ -47,7 +47,7 @@ final class YardGround {
         this.heights = new int[area.width() * depth];
         this.levels = new int[heights.length];
         this.even = switch (ground) {
-            case FOLLOW -> natural();
+            case FOLLOW, KEEP -> natural();
             case SMOOTH -> evened(natural());
             case LEVEL -> levelled(natural());
         };

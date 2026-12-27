@@ -13,12 +13,15 @@ import art.arcane.iris.world.history.ChunkGenerationSemantics;
 import art.arcane.iris.world.history.GenerationHistory;
 import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;
 import art.arcane.iris.generation.biome.IrisBiome;
+import art.arcane.iris.generation.decoration.IrisProceduralObjects;
 import art.arcane.iris.generation.biome.IrisBiomeEntry;
+import art.arcane.iris.generation.biome.IrisFloatingChildBiomes;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.structure.object.IrisObjectPlacement;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.generation.hydrology.config.IrisHydrology;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyPolicy;
+import art.arcane.iris.generation.runtime.UpperDimensionContext;
 import art.arcane.iris.world.history.GenerationSemanticIndex;
 import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.spi.IrisPlatforms;
@@ -444,6 +447,78 @@ public class HintedLocatorTest {
         assertEquals(1, plan.getStrideChunks());
         assertTrue(plan.getCoarse().test(2000, 0));
         assertFalse(plan.getCoarse().test(0, 0));
+    }
+
+    @Test
+    public void objectPlanLooksIntoTheRecipesOfAHost() {
+        IrisRegion regionA = region("reg_a");
+        regionA.setLandBiomes(IrisBiomeEntry.plainList("host_biome"));
+        IrisBiome host = biome("host_biome");
+        host.setProceduralObjects(new IrisProceduralObjects().setRecipes(new KList<>(
+                new IrisObjectPlacement().setPlace(keys("procedural/trees/redwood")))));
+        stubBiome(host);
+        stubRegions(regionA);
+
+        when(complex.getRegionStream()).thenReturn(constantStream(regionA));
+        when(complex.getLandBiomeStream()).thenReturn(positionalStream((x, z) -> x >= 1024D ? host : biome("plains"), host));
+        when(complex.getSeaBiomeStream()).thenReturn(constantStream(biome("sea_root")));
+        when(complex.getShoreBiomeStream()).thenReturn(constantStream(biome("shore_root")));
+
+        for (String key : List.of("procedural/trees/redwood", "procedural/trees/redwood#2")) {
+            HintedLocator.SearchPlan plan = HintedLocator.objectPlan(engine, key);
+
+            assertTrue(key, plan.isPossible());
+            assertTrue(key, plan.getCoarse().test(2000, 0));
+            assertFalse(key, plan.getCoarse().test(0, 0));
+        }
+    }
+
+    @Test
+    public void objectPlanLooksOnTheIslandsOfAHost() {
+        IrisRegion regionA = region("reg_a");
+        regionA.setLandBiomes(IrisBiomeEntry.plainList("host_biome"));
+        IrisBiome forest = biome("forest");
+        forest.setProceduralObjects(new IrisProceduralObjects().setRecipes(new KList<>(
+                new IrisObjectPlacement().setPlace(keys("procedural/trees/redwood")))));
+        IrisBiome host = biome("host_biome");
+        host.setFloatingChildBiomes(new KList<>(new IrisFloatingChildBiomes().setBiome("forest")
+                .setExtraObjects(new KList<>(new IrisObjectPlacement().setPlace(keys("rocks/one"))))));
+        stubBiome(forest);
+        stubBiome(host);
+        stubRegions(regionA);
+
+        when(complex.getRegionStream()).thenReturn(constantStream(regionA));
+        when(complex.getLandBiomeStream()).thenReturn(positionalStream((x, z) -> x >= 1024D ? host : biome("plains"), host));
+        when(complex.getSeaBiomeStream()).thenReturn(constantStream(biome("sea_root")));
+        when(complex.getShoreBiomeStream()).thenReturn(constantStream(biome("shore_root")));
+
+        for (String key : List.of("procedural/trees/redwood#2", "rocks/one")) {
+            HintedLocator.SearchPlan plan = HintedLocator.objectPlan(engine, key);
+
+            assertTrue(key, plan.isPossible());
+            assertTrue(key, plan.getCoarse().test(2000, 0));
+            assertFalse(key, plan.getCoarse().test(0, 0));
+        }
+    }
+
+    @Test
+    public void objectPlanIsUnprunedForWhatTheDimensionAbovePlaces() {
+        IrisBiome above = biome("above");
+        above.setProceduralObjects(new IrisProceduralObjects().setRecipes(new KList<>(
+                new IrisObjectPlacement().setPlace(keys("procedural/trees/redwood")))));
+        IrisDimension upperDimension = mock(IrisDimension.class);
+        UpperDimensionContext upper = mock(UpperDimensionContext.class);
+        when(upper.getDimension()).thenReturn(upperDimension);
+        when(upper.getData()).thenReturn(data);
+        when(upper.objectHosts()).thenReturn(List.of(above));
+        when(engine.getUpperContext()).thenReturn(upper);
+        stubRegions();
+
+        assertFalse(HintedLocator.objectPlan(engine, "procedural/trees/redwood").isPossible());
+        when(engine.getDimension().isUpperDimensionObjects()).thenReturn(true);
+        assertTrue(HintedLocator.objectPlan(engine, "procedural/trees/redwood").isPossible());
+        assertNull(HintedLocator.objectPlan(engine, "procedural/trees/redwood").getCoarse());
+        assertFalse(HintedLocator.objectPlan(engine, "procedural/trees/oak").isPossible());
     }
 
     @Test

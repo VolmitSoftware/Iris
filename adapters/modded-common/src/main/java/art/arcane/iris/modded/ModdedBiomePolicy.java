@@ -46,6 +46,7 @@ import art.arcane.iris.generation.context.IrisContext;
 import art.arcane.iris.generation.land.LandRuntime;
 import art.arcane.iris.generation.locator.BiomeSearchFilter;
 import art.arcane.iris.structure.nativegen.LandBiomeHolders;
+import art.arcane.iris.structure.nativegen.NativeStructureGround;
 import art.arcane.volmlib.util.math.RNG;
 
 import java.io.IOException;
@@ -291,11 +292,16 @@ final class ModdedBiomePolicy<H, S> implements NativeModdedBiomePolicy<H, S> {
             if (lease == null) {
                 throw new IllegalStateException("Iris structure biome lookup was rejected during an engine transition");
             }
-            try (lease; IrisContext.Scope ignored = IrisContext.open(engine, lease.sessionId(), null)) {
+            try (lease) {
                 if (!isReady(engine)) {
                     throw new IllegalStateException("Iris structure biome lookup has no active engine runtime");
                 }
-                return getNoiseBiome(engine, quartX, quartY, quartZ, sampler);
+                if (NativeStructureGround.refuses(engine, quartX << 2, quartY << 2, quartZ << 2)) {
+                    return landBiomes.nowhere();
+                }
+                try (IrisContext.Scope ignored = IrisContext.open(engine, lease.sessionId(), null)) {
+                    return getNoiseBiome(engine, quartX, quartY, quartZ, sampler);
+                }
             }
         }
     }

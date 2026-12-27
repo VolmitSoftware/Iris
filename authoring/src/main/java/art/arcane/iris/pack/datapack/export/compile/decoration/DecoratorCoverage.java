@@ -2,6 +2,8 @@ package art.arcane.iris.pack.datapack.export.compile.decoration;
 
 import art.arcane.iris.generation.datapack.noise.NoiseParameters;
 import art.arcane.iris.generation.datapack.noise.NormalNoise;
+import art.arcane.iris.generation.decoration.IrisDecorator;
+import art.arcane.iris.generation.decoration.PatchShape;
 import art.arcane.iris.generation.noise.IrisGeneratorStyle;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.volmlib.util.math.RNG;
@@ -29,32 +31,50 @@ final class DecoratorCoverage {
     private DecoratorCoverage() {
     }
 
-    static Coverage measure(IrisGeneratorStyle style, double chance, IrisData data) {
+    static Coverage measure(IrisDecorator decorator, double chance, IrisData data) {
+        IrisGeneratorStyle style = decorator.getStyle();
         CNG generator = style.createNoCache(new RNG(STYLE_SEED), data.standalonePackRuntime());
         double zoom = style.getZoom();
-        return measure((x, z) -> generator.fitDouble(0.0, 1.0, x / zoom, z / zoom) <= chance);
+        double[] noise = sorted((x, z) -> generator.fitDouble(0.0, 1.0, x / zoom, z / zoom));
+        double share = 0.0;
+        for (double value : noise) {
+            share += value <= chance ? 1.0 / noise.length : 0.0;
+        }
+        if (!decorator.formsPatches()) {
+            return new Coverage(share, patch((x, z) -> generator.fitDouble(0.0, 1.0, x / zoom, z / zoom) <= chance), share, 1.0, 0.0);
+        }
+        PatchShape shape = PatchShape.of(share, decorator.getPatchFill());
+        double ground = shape.reach() < 1.0 ? shape.reach() : 0.5;
+        double edge = quantile(noise, ground);
+        return new Coverage(share, patch((x, z) -> generator.fitDouble(0.0, 1.0, x / zoom, z / zoom) <= edge),
+                ground, shape.between(0.0, ground), shape.between(ground, 1.0));
     }
 
     static Pattern pattern(Coverage coverage) {
         NormalNoise noise = NormalNoise.forWorld(PATTERN_NOISE, NoiseParameters.plain(PATTERN_OCTAVE, PATTERN_AMPLITUDES), 0L);
-        double[] sorted = new double[GRID * GRID];
-        int index = 0;
-        for (int i = 0; i < GRID; i++) {
-            for (int j = 0; j < GRID; j++) {
-                sorted[index++] = noise.get(i * STEP_X * VANILLA_SCALE, VANILLA_Y * VANILLA_SCALE, j * STEP_Z * VANILLA_SCALE);
-            }
-        }
-        Arrays.sort(sorted);
-        double position = coverage.share() * (sorted.length - 1);
-        int lower = (int) Math.floor(position);
-        int upper = Math.min(sorted.length - 1, lower + 1);
-        double threshold = sorted[lower] + (sorted[upper] - sorted[lower]) * (position - lower);
-        double clamped = Math.max(-MAX_THRESHOLD, Math.min(MAX_THRESHOLD, threshold));
-        Coverage vanilla = measure((x, z) -> noise.get(x * VANILLA_SCALE, VANILLA_Y * VANILLA_SCALE, z * VANILLA_SCALE) < clamped);
-        return new Pattern(clamped, VANILLA_SCALE * vanilla.patch() / coverage.patch());
+        Noise field = (x, z) -> noise.get(x * VANILLA_SCALE, VANILLA_Y * VANILLA_SCALE, z * VANILLA_SCALE);
+        double threshold = Math.clamp(quantile(sorted(field), coverage.ground()), -MAX_THRESHOLD, MAX_THRESHOLD);
+        return new Pattern(threshold, VANILLA_SCALE * patch((x, z) -> field.at(x, z) < threshold) / coverage.patch());
     }
 
-    private static Coverage measure(Gate gate) {
+    private static double[] sorted(Noise noise) {
+        double[] sorted = new double[GRID * GRID];
+        for (int index = 0; index < sorted.length; index++) {
+            sorted[index] = noise.at(index / GRID * STEP_X, index % GRID * STEP_Z);
+        }
+        Arrays.sort(sorted);
+        return sorted;
+    }
+
+    private static double quantile(double[] sorted, double rank) {
+        double position = rank * (sorted.length - 1);
+        int lower = (int) Math.floor(position);
+        int upper = Math.min(sorted.length - 1, lower + 1);
+        return sorted[lower] + (sorted[upper] - sorted[lower]) * (position - lower);
+    }
+
+    /** Half the width of a patch, or 0 if the gate has none. */
+    private static double patch(Gate gate) {
         int hits = 0;
         int[] both = new int[LAGS.length];
         for (int i = 0; i < GRID; i++) {
@@ -72,10 +92,7 @@ final class DecoratorCoverage {
             }
         }
         double share = (double) hits / (GRID * GRID);
-        if (hits < MIN_HITS || share >= 1.0) {
-            return new Coverage(share, 0.0);
-        }
-        return new Coverage(share, patch(both, hits, share));
+        return hits < MIN_HITS || share >= 1.0 ? 0.0 : patch(both, hits, share);
     }
 
     private static double patch(int[] both, int hits, double share) {
@@ -97,7 +114,18 @@ final class DecoratorCoverage {
         return LAGS[LAGS.length - 1];
     }
 
-    record Coverage(double share, double patch) {
+    /**
+     * @param share  the plants on all ground
+     * @param patch  the size of a patch
+     * @param ground the ground that patches take
+     * @param fill   the plants on that ground
+     * @param loners the plants on the ground between
+     */
+    record Coverage(double share, double patch, double ground, double fill, double loners) {
+        static Coverage even(double share) {
+            return new Coverage(share, 0.0, 1.0, share, share);
+        }
+
         boolean patterned() {
             return share > 0.0 && share < 1.0 && patch >= MIN_PATCH;
         }
@@ -109,5 +137,10 @@ final class DecoratorCoverage {
     @FunctionalInterface
     private interface Gate {
         boolean passes(double x, double z);
+    }
+
+    @FunctionalInterface
+    private interface Noise {
+        double at(double x, double z);
     }
 }

@@ -188,7 +188,7 @@ public class AssemblyCornersTest {
     }
 
     private LayoutContext context(LayoutTerrain land, long seed, JoinLog log) {
-        return new LayoutContext(DungeonSamples.data, 0, LEVEL, 0, true, 64, seed, false, ProceduralInputs.NONE, land, pieces, new LayoutObjections(), log);
+        return new LayoutContext(DungeonSamples.data, 0, LEVEL, 0, true, 64, seed, false, ProceduralInputs.NONE, land, pieces, new SiteObjects(DungeonSamples.data), new LayoutObjections(), log);
     }
 
     private static IrisAssemblyLayout layout(String json) {

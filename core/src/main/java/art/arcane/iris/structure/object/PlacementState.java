@@ -37,6 +37,8 @@ public final class PlacementState {
     WorldBounds worldBounds;
     /** Null when the whole object is at one height. */
     SettledParts settled;
+    /** Whether each part was measured against the water and the sea floor. */
+    boolean sunken;
     IrisPaintSurfaceProjection paintProjection;
     art.arcane.volmlib.util.collection.KList<IrisBlockVector> paintSupport;
     TreeGrounding.Plan grounding;

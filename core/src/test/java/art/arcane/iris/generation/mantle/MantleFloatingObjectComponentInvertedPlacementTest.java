@@ -15,11 +15,11 @@ import static org.junit.Assert.assertTrue;
 
 public class MantleFloatingObjectComponentInvertedPlacementTest {
 
-    private FloatingObjectFootprint footprint(int lowestSolidKeyY, int tallestKx, int tallestKz) throws Exception {
-        return footprint(lowestSolidKeyY, tallestKx, tallestKz, new long[0]);
+    private FloatingObjectFootprint footprint(int footKy, int footKx, int footKz) throws Exception {
+        return footprint(footKy, footKx, footKz, new long[0]);
     }
 
-    private FloatingObjectFootprint footprint(int lowestSolidKeyY, int tallestKx, int tallestKz, long[] cells) throws Exception {
+    private FloatingObjectFootprint footprint(int footKy, int footKx, int footKz, long[] cells) throws Exception {
         Constructor<FloatingObjectFootprint> constructor = FloatingObjectFootprint.class.getDeclaredConstructor(
                 int.class,
                 int.class,
@@ -28,9 +28,9 @@ public class MantleFloatingObjectComponentInvertedPlacementTest {
         );
         constructor.setAccessible(true);
         return constructor.newInstance(
-                lowestSolidKeyY,
-                tallestKx,
-                tallestKz,
+                footKy,
+                footKx,
+                footKz,
                 cells
         );
     }

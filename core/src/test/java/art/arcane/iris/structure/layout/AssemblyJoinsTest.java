@@ -386,12 +386,12 @@ public class AssemblyJoinsTest {
     }
 
     private LayoutContext context(LayoutTerrain land, long seed, JoinLog log) {
-        return new LayoutContext(DungeonSamples.data, 0, land.ground(0, 0), 0, false, RADIUS, seed, false, ProceduralInputs.NONE, land, pieces, new LayoutObjections(), log);
+        return new LayoutContext(DungeonSamples.data, 0, land.ground(0, 0), 0, false, RADIUS, seed, false, ProceduralInputs.NONE, land, pieces, new SiteObjects(DungeonSamples.data), new LayoutObjections(), log);
     }
 
     /** A site of a placement that gives it a height of its own. */
     private LayoutContext band(LayoutTerrain land, int height, long seed) {
-        return new LayoutContext(DungeonSamples.data, 0, height, 0, true, RADIUS, seed, false, ProceduralInputs.NONE, land, pieces, new LayoutObjections(), JoinLog.NONE);
+        return new LayoutContext(DungeonSamples.data, 0, height, 0, true, RADIUS, seed, false, ProceduralInputs.NONE, land, pieces, new SiteObjects(DungeonSamples.data), new LayoutObjections(), JoinLog.NONE);
     }
 
     private static IrisAssemblyLayout layout(String json) {

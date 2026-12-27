@@ -1,5 +1,6 @@
 package art.arcane.iris.generation.hydrology.raster;
 
+import art.arcane.iris.generation.hydrology.water.Reach;
 import org.junit.Test;
 
 import java.util.HashMap;
@@ -249,14 +250,17 @@ public class RiffleProfileTest {
         }
     }
 
-    private static RiffleProfile.Water channel(IntBinaryOperator heads) {
+    private static WaterLevels.Water channel(IntBinaryOperator heads) {
         return water(heads, (x, z) -> 1, (x, z) -> WaterRole.CHANNEL);
     }
 
-    private static RiffleProfile.Water water(IntBinaryOperator heads, IntBinaryOperator features, Roles roles) {
+    private static WaterLevels.Water water(IntBinaryOperator heads, IntBinaryOperator features, Roles roles) {
+        Map<Integer, Reach> reaches = new HashMap<>();
         return (x, z, sample) -> {
             int head = heads.applyAsInt(x, z);
-            sample.set(head, features.applyAsInt(x, z), head == DRY ? WaterRole.NONE : roles.at(x, z));
+            if (head != DRY) {
+                sample.flowing(head, roles.at(x, z), reaches.computeIfAbsent(features.applyAsInt(x, z), StillReach::of));
+            }
         };
     }
 
@@ -290,14 +294,14 @@ public class RiffleProfileTest {
 
     private static final class Surface {
         private final IntBinaryOperator heads;
-        private final RiffleProfile.Water water;
+        private final WaterLevels.Water water;
         private final Map<Long, RiffleProfile> chunks = new HashMap<>();
 
         private Surface(IntBinaryOperator heads) {
             this(heads, channel(heads));
         }
 
-        private Surface(IntBinaryOperator heads, RiffleProfile.Water water) {
+        private Surface(IntBinaryOperator heads, WaterLevels.Water water) {
             this.heads = heads;
             this.water = water;
         }

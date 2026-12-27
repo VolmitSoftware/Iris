@@ -18,10 +18,16 @@
 
 package art.arcane.iris.structure.layout;
 
-import java.util.Arrays;
+import art.arcane.iris.generation.procedural.BlockFace;
 
-/** The heights of a field: level, or following the land by at most one block per block, so that it can be walked and worked. */
+/** The heights of a field, which follows the land by at most one block per block, so that it can be walked and worked. */
 final class FieldGround {
+    private static final BlockFace[] SIDES = {BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST};
+    /** How far around a column the land is averaged, in blocks. */
+    private static final int SMOOTH = 2;
+    private static final int SMOOTH_COLUMNS = (2 * SMOOTH + 1) * (2 * SMOOTH + 1);
+    private static final int BUMP_PASSES = 4;
+
     private final LayoutBounds bounds;
     private final int[] heights;
 
@@ -30,39 +36,93 @@ final class FieldGround {
         this.heights = heights;
     }
 
-    static FieldGround level(LayoutBounds bounds, int y) {
-        int[] heights = new int[bounds.width() * bounds.depth()];
-        Arrays.fill(heights, y);
-        return new FieldGround(bounds, heights);
-    }
-
     /**
-     * Follows the land from the height of the plot at the way to it.
+     * The land of a plot, from its height at the way to it.
      *
      * @param cut how far a column may be moved, in blocks
      * @return null where the land is steeper than that allows
      */
     static FieldGround along(TownPlot plot, LayoutTerrain terrain, int cut) {
-        LayoutBounds bounds = plot.bounds();
-        int[] land = new int[bounds.width() * bounds.depth()];
-        int[] highest = new int[land.length];
-        int[] lowest = new int[land.length];
-        for (int index = 0; index < land.length; index++) {
-            land[index] = terrain.ground(bounds.minX() + index / bounds.depth(), bounds.minZ() + index % bounds.depth());
-            highest[index] = land[index];
-            lowest[index] = -land[index];
+        return along(plot.bounds(), plot.y(), (x, z) -> Math.abs(x - plot.doorX()) + Math.abs(z - plot.doorZ()) - 1, terrain, cut);
+    }
+
+    /** The land behind the house of a plot, from its height along the house. */
+    static FieldGround behind(TownPlot plot, LayoutBounds bounds, LayoutTerrain terrain, int cut) {
+        LayoutBounds house = plot.bounds();
+        return along(bounds, plot.y(), (x, z) -> Math.max(0, Math.max(house.minX() - x, x - house.maxX()))
+                + Math.max(0, Math.max(house.minZ() - z, z - house.maxZ())) - 1, terrain, cut);
+    }
+
+    private static FieldGround along(LayoutBounds bounds, int y, Distance from, LayoutTerrain terrain, int cut) {
+        double[] even = evened(bounds, terrain);
+        int[] highest = new int[bounds.width() * bounds.depth()];
+        int[] lowest = new int[highest.length];
+        for (int index = 0; index < highest.length; index++) {
+            highest[index] = (int) Math.round(even[index]);
+            lowest[index] = -highest[index];
         }
         spread(highest, bounds.depth());
         spread(lowest, bounds.depth());
-        for (int index = 0; index < land.length; index++) {
-            int away = Math.abs(bounds.minX() + index / bounds.depth() - plot.doorX()) + Math.abs(bounds.minZ() + index % bounds.depth() - plot.doorZ()) - 1;
-            int height = Math.clamp(Math.floorDiv(highest[index] - lowest[index], 2), plot.y() - away, plot.y() + away);
-            if (Math.abs(height - land[index]) > cut) {
+        for (int index = 0; index < highest.length; index++) {
+            int x = bounds.minX() + index / bounds.depth();
+            int z = bounds.minZ() + index % bounds.depth();
+            int away = from.to(x, z);
+            int height = Math.clamp(Math.floorDiv(highest[index] - lowest[index], 2), y - away, y + away);
+            if (Math.abs(height - terrain.ground(x, z)) > cut) {
                 return null;
             }
             highest[index] = height;
         }
-        return new FieldGround(bounds, highest);
+        FieldGround ground = new FieldGround(bounds, highest);
+        ground.removeBumps();
+        return ground;
+    }
+
+    /** The land with its bumps and dips averaged out. */
+    private static double[] evened(LayoutBounds bounds, LayoutTerrain terrain) {
+        LayoutBounds wide = bounds.grown(SMOOTH);
+        double[] land = new double[wide.width() * wide.depth()];
+        for (int index = 0; index < land.length; index++) {
+            land[index] = terrain.ground(wide.minX() + index / wide.depth(), wide.minZ() + index % wide.depth());
+        }
+        double[] even = new double[bounds.width() * bounds.depth()];
+        for (int index = 0; index < even.length; index++) {
+            int middle = (index / bounds.depth() + SMOOTH) * wide.depth() + index % bounds.depth() + SMOOTH;
+            double sum = 0;
+            for (int near = 0; near < SMOOTH_COLUMNS; near++) {
+                sum += land[middle + (near / (2 * SMOOTH + 1) - SMOOTH) * wide.depth() + near % (2 * SMOOTH + 1) - SMOOTH];
+            }
+            even[index] = sum / SMOOTH_COLUMNS;
+        }
+        return even;
+    }
+
+    /** Brings every column that stands over or lies under all beside it to the nearest of them. */
+    private void removeBumps() {
+        boolean moved = true;
+        for (int pass = 0; pass < BUMP_PASSES && moved; pass++) {
+            moved = false;
+            for (int x = bounds.minX(); x <= bounds.maxX(); x++) {
+                for (int z = bounds.minZ(); z <= bounds.maxZ(); z++) {
+                    int lowest = Integer.MAX_VALUE;
+                    int highest = Integer.MIN_VALUE;
+                    for (BlockFace side : SIDES) {
+                        if (bounds.contains(x + side.stepX(), z + side.stepZ())) {
+                            lowest = Math.min(lowest, at(x + side.stepX(), z + side.stepZ()));
+                            highest = Math.max(highest, at(x + side.stepX(), z + side.stepZ()));
+                        }
+                    }
+                    int even = highest < lowest ? at(x, z) : Math.clamp(at(x, z), lowest, highest);
+                    moved |= even != at(x, z);
+                    heights[(x - bounds.minX()) * bounds.depth() + z - bounds.minZ()] = even;
+                }
+            }
+        }
+    }
+
+    /** How many columns it is from where a field has a set height. */
+    private interface Distance {
+        int to(int x, int z);
     }
 
     /** Lowers every column until none is more than one over the ones beside it. */
@@ -83,6 +143,10 @@ final class FieldGround {
                 heights[index] = Math.min(heights[index], heights[index + 1] + 1);
             }
         }
+    }
+
+    LayoutBounds bounds() {
+        return bounds;
     }
 
     int at(int x, int z) {

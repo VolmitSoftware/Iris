@@ -63,6 +63,11 @@ public class HeightmapObjectPlacer implements IObjectPlacer {
     }
 
     @Override
+    public NativeBlockState waterlogged(int x, int y, int z, NativeBlockState state) {
+        return oplacer.waterlogged(x, y, z, state);
+    }
+
+    @Override
     public NativeBlockState getTerrain(int x, int y, int z) {
         return oplacer.getTerrain(x, y, z);
     }

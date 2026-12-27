@@ -28,8 +28,8 @@ import java.util.stream.Stream;
  *
  * @param reading the same with the tags of blocks, which only a started server has bound
  */
-record GameRegistries(RegistryAccess.Frozen access, HolderLookup.Provider reading) {
-    static GameRegistries load(PackResources... datapacks) {
+public record GameRegistries(RegistryAccess.Frozen access, HolderLookup.Provider reading) {
+    public static GameRegistries load(PackResources... datapacks) {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
         List<RegistryDataLoader.RegistryData<?>> registries = new NativeLandGame().registries();

@@ -215,6 +215,10 @@ public class IrisCarveModifierBoundarySupportTest {
 
         doReturn(stone).when(output).getRaw(0, 4, 0);
         assertTrue(IrisCarveModifier.hasStableCaveFloorSupport(output, 0, 6, 0));
+
+        doReturn(stone).when(output).getRaw(0, 5, 0);
+        doReturn(state("minecraft:lava", false, true)).when(output).getRaw(0, 4, 0);
+        assertFalse("a decorator stands on crust that drifts on lava", IrisCarveModifier.hasStableCaveFloorSupport(output, 0, 6, 0));
     }
 
     @Test

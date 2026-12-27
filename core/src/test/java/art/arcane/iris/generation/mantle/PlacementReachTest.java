@@ -218,7 +218,7 @@ public class PlacementReachTest {
             for (IrisObjectRotation rotation : List.of(IrisObjectRotation.of(0D, 0D, 0D),
                     IrisObjectRotation.xFlip180WithY(0D), IrisObjectRotation.xFlip180WithY(90D),
                     IrisObjectRotation.xFlip180WithY(180D), IrisObjectRotation.xFlip180WithY(270D))) {
-                IrisBlockVector anchor = rotation.rotate(new IrisBlockVector(footprint.getTallestKx(), 0, footprint.getTallestKz()), 0, 0, 0);
+                IrisBlockVector anchor = rotation.rotate(new IrisBlockVector(footprint.getFootKx(), 0, footprint.getFootKz()), 0, 0, 0);
                 object.getBlocks().forEach((position, state) -> {
                     IrisBlockVector rotated = rotation.rotate(position, 0, 0, 0);
                     assertTrue(Math.abs((int) Math.round(rotated.getX()) - anchor.getBlockX()) <= reach.horizontal());

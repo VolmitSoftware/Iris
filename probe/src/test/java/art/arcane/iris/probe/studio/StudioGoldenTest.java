@@ -20,6 +20,7 @@ package art.arcane.iris.probe.studio;
 
 import art.arcane.iris.generation.cave.CavePillarShape;
 import art.arcane.iris.generation.procedural.BlockFace;
+import art.arcane.iris.generation.procedural.part.HandPose;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -142,6 +143,16 @@ public final class StudioGoldenTest {
     }
 
     @Test
+    public void whatFencesAndWallsJoinIsNamed() {
+        assertTrue(blocks("joinRefusingBlocks").containsAll(List.of("minecraft:oak_leaves", "minecraft:melon", "minecraft:shulker_box")));
+        assertTrue(blocks("wallPostBlocks").containsAll(List.of("minecraft:torch", "minecraft:oak_sign")));
+        assertEquals(List.of("minecraft:honey_block"), blocks("wallSideBlocks"));
+        assertEquals(List.of("minecraft:end_stone"), blocks("chorusSoilBlocks"));
+        assertTrue(blocks("woodenFences").contains("minecraft:oak_fence"));
+        assertFalse(blocks("woodenFences").contains("minecraft:nether_brick_fence"));
+    }
+
+    @Test
     public void blocksThatStandOrLieAreNamed() {
         List<String> along = blocks("axisBlocks");
         assertTrue(along.containsAll(List.of("minecraft:oak_log", "minecraft:stripped_oak_wood", "minecraft:hay_block", "minecraft:quartz_pillar", "minecraft:iron_chain")));
@@ -168,6 +179,23 @@ public final class StudioGoldenTest {
         assertTrue(loose.toString(), loose.containsAll(List.of("minecraft:air", "minecraft:water", "minecraft:oak_leaves", "minecraft:vine",
                 "minecraft:iron_chain", "minecraft:pointed_dripstone", "minecraft:short_grass")));
         assertFalse(loose.contains("minecraft:stone") || loose.contains("minecraft:oak_slab") || loose.contains("minecraft:lantern"));
+    }
+
+    @Test
+    public void handsInEveryPoseShowAllTheirRoles() {
+        Set<String> blocks = new HashSet<>();
+        for (JsonElement element : StudioDataFixture.json("golden/hands.json").getAsJsonArray()) {
+            JsonArray drawn = element.getAsJsonObject().getAsJsonArray("blocks");
+            assertTrue(element.getAsJsonObject().get("recipe").toString(), drawn.size() > 30);
+            drawn.forEach(block -> blocks.add(block.getAsJsonArray().get(3).getAsString().split("\\[")[0]));
+        }
+        assertEquals("every role is seen", 9, blocks.size());
+        JsonArray poses = StudioDataFixture.json("options.json").getAsJsonObject().getAsJsonArray("handPoses");
+        assertEquals(HandPose.values().length, poses.size());
+        JsonObject creating = poses.get(HandPose.CREATING.ordinal()).getAsJsonObject();
+        assertEquals("TIPS AWAKENING", creating.get("pair").getAsString() + " " + creating.get("partner").getAsString());
+        assertEquals("a bend for each finger", 4, creating.getAsJsonObject("numbers").getAsJsonArray("bend").size());
+        assertEquals(22, creating.getAsJsonObject("numbers").get("lean").getAsDouble(), 0);
     }
 
     @Test

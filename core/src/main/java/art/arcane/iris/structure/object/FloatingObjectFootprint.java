@@ -18,21 +18,19 @@
 
 package art.arcane.iris.structure.object;
 
-import art.arcane.iris.structure.object.IrisObject;
-
 import java.util.HashMap;
 import java.util.Map;
 
 public class FloatingObjectFootprint {
-    private final int lowestSolidKeyY;
-    private final int tallestKx;
-    private final int tallestKz;
+    private final int footKy;
+    private final int footKx;
+    private final int footKz;
     private final long[] footprintXZ;
 
-    private FloatingObjectFootprint(int lowestSolidKeyY, int tallestKx, int tallestKz, long[] footprintXZ) {
-        this.lowestSolidKeyY = lowestSolidKeyY;
-        this.tallestKx = tallestKx;
-        this.tallestKz = tallestKz;
+    private FloatingObjectFootprint(int footKy, int footKx, int footKz, long[] footprintXZ) {
+        this.footKy = footKy;
+        this.footKx = footKx;
+        this.footKz = footKz;
         this.footprintXZ = footprintXZ;
     }
 
@@ -76,40 +74,41 @@ public class FloatingObjectFootprint {
             footprintArray[idx++] = packed;
         }
 
-        long tallestPacked = resolveTallestColumn(columnStats);
-        int lowestSolidKeyY = columnStats.isEmpty() ? cy : columnStats.get(tallestPacked)[0];
-        int tallestKx = columnStats.isEmpty() ? 0 : (int) (tallestPacked >> 32);
-        int tallestKz = columnStats.isEmpty() ? 0 : (int) (tallestPacked & 0xFFFFFFFFL);
-        return new FloatingObjectFootprint(lowestSolidKeyY, tallestKx, tallestKz, footprintArray);
+        if (columnStats.isEmpty()) {
+            return new FloatingObjectFootprint(cy, 0, 0, footprintArray);
+        }
+        long foot = resolveFootColumn(columnStats);
+        return new FloatingObjectFootprint(columnStats.get(foot)[0], (int) (foot >> 32), (int) (foot & 0xFFFFFFFFL), footprintArray);
     }
 
-    private static long resolveTallestColumn(Map<Long, int[]> columnStats) {
+    /** The column the object stands on: the tallest of those that reach its lowest layer, as a crown may lean out over the trunk. */
+    private static long resolveFootColumn(Map<Long, int[]> columnStats) {
         long bestPacked = 0L;
         int tallestCount = 0;
-        int tallestLow = Integer.MAX_VALUE;
+        int lowest = Integer.MAX_VALUE;
         for (Map.Entry<Long, int[]> e : columnStats.entrySet()) {
             int[] stats = e.getValue();
             int count = stats[1];
             int low = stats[0];
-            if (count > tallestCount || (count == tallestCount && low < tallestLow)) {
+            if (low < lowest || (low == lowest && count > tallestCount)) {
                 tallestCount = count;
-                tallestLow = low;
+                lowest = low;
                 bestPacked = e.getKey();
             }
         }
         return bestPacked;
     }
 
-    public int getLowestSolidKeyY() {
-        return lowestSolidKeyY;
+    public int getFootKy() {
+        return footKy;
     }
 
-    public int getTallestKx() {
-        return tallestKx;
+    public int getFootKx() {
+        return footKx;
     }
 
-    public int getTallestKz() {
-        return tallestKz;
+    public int getFootKz() {
+        return footKz;
     }
 
     public long[] footprintXZ() {

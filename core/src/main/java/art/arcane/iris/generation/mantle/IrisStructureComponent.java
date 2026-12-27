@@ -33,6 +33,7 @@ import art.arcane.iris.structure.placement.IrisStructure;
 import art.arcane.iris.structure.placement.IrisStructureLocator;
 import art.arcane.iris.structure.placement.IrisStructurePlacement;
 import art.arcane.iris.structure.placement.IrisStructureTerrain;
+import art.arcane.volmlib.nativelib.terrain.structure.StructureStagePolicy.StandInPart;
 import art.arcane.volmlib.util.documentation.ChunkCoordinates;
 import art.arcane.volmlib.util.mantle.flag.MantleFlag;
 import art.arcane.volmlib.util.mantle.flag.ReservedFlag;
@@ -78,9 +79,24 @@ public class IrisStructureComponent extends IrisMantleComponent {
         return works().in(chunkX, chunkZ);
     }
 
+    /** What the chunk has of the structures that stand in for one of the game's. */
+    public List<StandInPart> standInsAt(int chunkX, int chunkZ) {
+        List<StandInPart> found = new ArrayList<>();
+        for (StructureWork structure : structures(chunkX, chunkZ)) {
+            structure.addStandInsAt(chunkX, chunkZ, found);
+        }
+        return found;
+    }
+
     /** The lowest world height a structure that may touch the chunk builds at, see {@link StructureStartReach#lowestTouching}. */
     public int lowestTouching(int chunkX, int chunkZ) {
         return works().starts().lowestTouching(chunkX, chunkZ);
+    }
+
+    /** The lowest world height a structure that may touch the chunk builds at, {@link Integer#MAX_VALUE} when none does. */
+    static int lowestTouching(EngineMantle mantle, int chunkX, int chunkZ) {
+        return mantle.getRegisteredComponents().get(ReservedFlag.JIGSAW) instanceof IrisStructureComponent structures
+                && structures.isEnabled() ? structures.lowestTouching(chunkX, chunkZ) : Integer.MAX_VALUE;
     }
 
     /** Hands over all that is still to find out about the structures that could reach one of the chunks. */
@@ -91,6 +107,11 @@ public class IrisStructureComponent extends IrisMantleComponent {
     @Override
     public void hotload() {
         super.hotload();
+        forgetSites();
+    }
+
+    /** Asks every start again what it touches. */
+    public void forgetSites() {
         replaceWorks(null);
     }
 

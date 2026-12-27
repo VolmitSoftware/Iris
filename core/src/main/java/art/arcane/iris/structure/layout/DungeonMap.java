@@ -118,6 +118,15 @@ final class DungeonMap {
         return links;
     }
 
+    /** Everything that is dug: rooms, the steps of the passages and the caps of doors. */
+    List<LayoutBox> boxes() {
+        List<LayoutBox> boxes = new ArrayList<>();
+        rooms.forEach(room -> boxes.add(room.box()));
+        links.forEach(link -> boxes.addAll(link.boxes()));
+        caps.forEach(cap -> boxes.add(cap.box()));
+        return boxes;
+    }
+
     List<Standing> standing() {
         return standing;
     }

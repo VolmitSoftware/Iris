@@ -113,6 +113,16 @@ public final class PackLimits {
     public static final int MAX_PROCEDURAL_COLONY_TAPER = 8;
     public static final int MAX_PROCEDURAL_COLONY_POINTS = 2_000;
     public static final int MAX_PROCEDURAL_COLONY_NODES = 8_192;
+    public static final int MIN_PROCEDURAL_HAND_SIZE = 2;
+    public static final int MAX_PROCEDURAL_HAND_SIZE = 128;
+    public static final int MAX_PROCEDURAL_HAND_FINGERS = 8;
+    public static final int MAX_PROCEDURAL_HAND_ELBOWS = 6;
+    /** How often as long, wide or thick as usual a piece of a hand gets. */
+    public static final int MAX_PROCEDURAL_HAND_SCALE = 4;
+    /** How many hands long an arm gets. */
+    public static final int MAX_PROCEDURAL_HAND_ARM = 8;
+    public static final double MAX_PROCEDURAL_HAND_CURL = 1.5;
+    public static final int MAX_PROCEDURAL_HAND_CLAWS = 4;
     public static final int MAX_PROCEDURAL_FIELD_STRETCH = 8;
     public static final int MAX_PROCEDURAL_FIELD_FACETS = 24;
     public static final int MAX_PROCEDURAL_FIELD_CRACKS = 12;
@@ -165,6 +175,8 @@ public final class PackLimits {
     public static final int MAX_SITE_SLOPE = 4;
     public static final int MIN_SITE_CUT = 1;
     public static final int MAX_SITE_CUT = 32;
+    public static final int MIN_SITE_SHORE = -32;
+    public static final int MAX_SITE_SHORE = 32;
     public static final int MIN_SITE_TERRACES = 1;
     public static final int MAX_SITE_TERRACES = 6;
     public static final int MIN_DUNGEON_ROOMS = 2;

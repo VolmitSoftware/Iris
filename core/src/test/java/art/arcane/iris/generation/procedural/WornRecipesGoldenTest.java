@@ -41,15 +41,15 @@ public class WornRecipesGoldenTest {
     private static final double[] DECAYS = {0, 0.15, 0.4, 0.75};
     private static final Map<String, String> DIGESTS = Map.ofEntries(
             Map.entry("branches", "59621f1cb99228f0"),
-            Map.entry("building COURTYARD", "e698eb6c008befd7"),
-            Map.entry("building L", "31c975d559d320e8"),
-            Map.entry("building OCTAGON", "e97d7bef3508ce17"),
-            Map.entry("building RECTANGLE", "4ec181d6f514ce42"),
-            Map.entry("building ROUND", "7a2a6e05287fbcd4"),
-            Map.entry("building T", "25c07eb986e18bb3"),
-            Map.entry("building U", "33cd3a0f99c7a214"),
+            Map.entry("building COURTYARD", "9af09d22f6556d4d"),
+            Map.entry("building L", "d5cbe0aa3e3cdd81"),
+            Map.entry("building OCTAGON", "dfecdb16ebf884af"),
+            Map.entry("building RECTANGLE", "fd21df2b790a090c"),
+            Map.entry("building ROUND", "a3ebc8f9194ffed4"),
+            Map.entry("building T", "f7ad5cb30450a74a"),
+            Map.entry("building U", "ddfb6590db5ce12b"),
             Map.entry("field", "d42819bc704f498f"),
-            Map.entry("roofs with overgrowth", "c636db2ca8c4a59b"),
+            Map.entry("roofs with overgrowth", "46aa6dd2a96cfc17"),
             Map.entry("rough rock", "595188aa8d1ae611"),
             Map.entry("winding stem", "52fcc51d88ac343c")
     );

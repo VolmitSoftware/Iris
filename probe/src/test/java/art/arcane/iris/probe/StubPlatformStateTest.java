@@ -99,15 +99,11 @@ public final class StubPlatformStateTest {
     }
 
     @Test
-    public void propertyUpdatesAndMergesPreserveCanonicalState() {
+    public void propertyUpdatesPreserveCanonicalState() {
         NativeBlockState base = state("minecraft:oak_leaves[distance=7,persistent=false]");
         NativeBlockState updated = base.withProperty("distance", "2").withProperty("persistent", "true");
 
         assertEquals("minecraft:oak_leaves[distance=2,persistent=true]", updated.key());
-
-        NativeBlockState merged = StubPlatform.mergeForTest(
-                base, state("minecraft:oak_leaves[persistent=true]"));
-        assertEquals("minecraft:oak_leaves[distance=7,persistent=true]", merged.key());
     }
 
     @Test
@@ -117,10 +113,6 @@ public final class StubPlatformStateTest {
 
         assertSame(stone, StubPlatform.rotateForTest(IrisObjectRotation.of(0, 90, 0), stone));
         assertSame(leaves, leaves.withProperty("distance", "7"));
-        assertSame(leaves, StubPlatform.mergeForTest(
-                leaves,
-                state("minecraft:oak_leaves[persistent=false]")
-        ));
     }
 
     @Test

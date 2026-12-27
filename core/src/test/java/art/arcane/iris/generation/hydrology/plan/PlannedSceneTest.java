@@ -22,6 +22,7 @@ import java.util.Set;
 import java.util.function.IntBinaryOperator;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 public class PlannedSceneTest {
@@ -70,6 +71,57 @@ public class PlannedSceneTest {
             }
         }
         assertTrue("outlets checked " + outlets, outlets > 0);
+    }
+
+    @Test
+    public void onlyInnerCornersOfAStepMayStandAboveTheJunction() {
+        assertTrue("the corner of a staircase", raisedAsCorners("""
+                222222
+                2222R1
+                222R11
+                22R111
+                221111"""));
+        assertTrue("a corner two levels up", raisedAsCorners("""
+                333333
+                33RR22
+                33R222
+                332211"""));
+        assertFalse("a row past a straight step", raisedAsCorners("""
+                222222
+                RRRRRR
+                111111"""));
+        assertFalse("a tongue into the pool", raisedAsCorners("""
+                222222
+                11RR11
+                11RR11
+                111111"""));
+        assertFalse("a tongue beside a corner", raisedAsCorners("""
+                222222
+                2R11R1
+                2111R1"""));
+        assertFalse("water that stands a level above its corner", raisedAsCorners("""
+                2222
+                2T11
+                2111"""));
+    }
+
+    /** Digits are water levels, the junction lies at 1. R marks a raised column at the level of the first row, T one a level higher. */
+    private static boolean raisedAsCorners(String drawing) {
+        String[] rows = drawing.split("\n");
+        List<int[]> raised = new ArrayList<>();
+        int[][] heads = new int[rows.length][];
+        for (int z = 0; z < rows.length; z++) {
+            heads[z] = new int[rows[z].length()];
+            for (int x = 0; x < heads[z].length; x++) {
+                char column = rows[z].charAt(x);
+                heads[z][x] = Character.isDigit(column) ? column - '0' : rows[0].charAt(0) - '0' + (column == 'T' ? 1 : 0);
+                if (!Character.isDigit(column)) {
+                    raised.add(new int[]{x, z});
+                }
+            }
+        }
+        return WaterInvariants.cornersOfSteps((x, z) -> z < 0 || z >= heads.length || x < 0 || x >= heads[z].length ? Integer.MIN_VALUE : heads[z][x],
+                raised, 1);
     }
 
     @Test

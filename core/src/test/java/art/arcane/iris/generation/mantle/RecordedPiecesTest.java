@@ -30,6 +30,9 @@ import art.arcane.iris.generation.runtime.SeedManager;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.spi.IrisPlatforms;
+import art.arcane.iris.structure.layout.IrisSiteLayout;
+import art.arcane.iris.structure.layout.IrisStructureLayout;
+import art.arcane.iris.structure.layout.SiteGround;
 import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.iris.structure.object.IrisObjectRotation;
 import art.arcane.iris.structure.object.ObjectDetails;
@@ -64,6 +67,7 @@ import java.util.Set;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -151,6 +155,29 @@ public class RecordedPiecesTest {
     }
 
     @Test
+    public void onKeptLandNothingGivesWayToWhatIsEmptyInAPiece() {
+        IrisObject object = new IrisObject(5, 5, 5);
+        object.setLoadKey("town/rock");
+        object.getBlocks().put(new IrisBlockVector(0, 0, 0), B.getState("minecraft:oak_log"));
+        object.getBlocks().put(new IrisBlockVector(0, 1, 0), B.getState("minecraft:air"));
+        object.setDetails(new ObjectDetails(null, Map.of(), List.of(new IrisBlockVector(0, 2, 0)), List.of(), false));
+        PlacedStructurePiece piece = new PlacedStructurePiece(object, SHORE_X + 2, LAND, 1, IrisObjectRotation.of(0, 0, 0), SHORE_X, LAND - 2, -1, SHORE_X + 4, LAND + 2, 3);
+        IrisStructure structure = structure();
+        structure.setLayout(new IrisStructureLayout().setSite(new IrisSiteLayout().setGround(SiteGround.KEEP)));
+        chunks = new MantleChunks(HEIGHT);
+
+        try (MantleWriter writer = writer()) {
+            RNG rng = new RNG(5L);
+            StructureWork.Pieces recorded = StructureWork.Pieces.record(engineMantle, new IrisStructurePlacement(), structure, new KList<>(piece), rng);
+            writer.withComponentPriority(IrisStructureComponent.PRIORITY, () -> recorded.write(writer, engineMantle, new IrisStructurePlacement(), rng, 0, 0));
+        }
+
+        assertTrue(chunks.at(SHORE_X + 2, LAND, 1, NativeBlockState.class).key().startsWith("minecraft:oak_log"));
+        assertNull(chunks.at(SHORE_X + 2, LAND + 1, 1, NativeBlockState.class));
+        assertNull(chunks.at(SHORE_X + 2, LAND + 2, 1, NativeBlockState.class));
+    }
+
+    @Test
     public void whatAPieceClearedOfAMarkerStaysWithoutOne() {
         RecordedPieces pieces = new RecordedPieces();
         pieces.add(1, 30, 1, rock, 0);
@@ -235,7 +262,7 @@ public class RecordedPiecesTest {
             for (PlacedStructurePiece piece : pieces) {
                 String key = piece.getObject().getLoadKey();
                 String marker = StructurePlacementMarker.encodeStructure(key, StructureWork.structurePlacementId("town", key, piece.getX(), piece.getY(), piece.getZ()), "town");
-                int placed = piece.getObject().place(piece.getX(), piece.getY(), piece.getZ(), writer, StructureWork.piecePlacement(structure, piece), rng,
+                int placed = piece.getObject().place(piece.getX(), piece.getY(), piece.getZ(), writer, structure.piecePlacement(piece).setWaterloggable(placement.isAllowWater()), rng,
                         (position, state) -> {
                             if (StructureWork.shouldWriteStructureMarker(state)) {
                                 writer.setData(position.getX(), position.getY(), position.getZ(), marker);

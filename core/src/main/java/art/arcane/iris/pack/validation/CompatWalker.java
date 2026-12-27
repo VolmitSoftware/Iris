@@ -76,7 +76,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * the table says to drop, and records findings on the gate's report.
  * <p>
  * A missing block of Minecraft excludes the registrant, so an older game never gets half a biome. A missing block of a
- * mod only leaves its palette. What is made of nothing else goes with it: {@link #OWNER_VALUE}.
+ * mod only leaves its palette. What is made of nothing else goes with it: {@link #OWNER_VALUE}. A biome that Minecraft
+ * added later gives way to the older one it grew from: {@link LaterBiomes}.
  * <p>
  * Boundaries: {@link IrisObjectPlacement} and {@link IrisStaticObject} are never descended (placements and static
  * objects evaluate their own pools, so their edit palettes exclude only themselves), match-side block lists are
@@ -192,7 +193,11 @@ final class CompatWalker {
                 continue;
             }
             String missing = normalizedKey(raw);
-            if (node != registrant) {
+            String older = key.registry() == CompatRegistry.BIOME ? gate.olderBiome(raw) : null;
+            if (older != null) {
+                substituted(CompatRegistry.BIOME, missing, fieldPath, "older biome " + older);
+                write(key.field(), node, older);
+            } else if (node != registrant) {
                 dropped(key.registry(), missing, fieldPath);
                 drop = true;
             } else if (key.exclusionSite()) {
@@ -313,7 +318,7 @@ final class CompatWalker {
             return missingBlock(key, path);
         }
         if (resolution.source() == ContentGate.BlockResolution.Source.FALLBACK) {
-            substituted(key, path, "fallback " + resolution.resolvedKey());
+            substituted(CompatRegistry.BLOCK, key, path, "fallback " + resolution.resolvedKey());
         }
         return false;
     }
@@ -336,13 +341,13 @@ final class CompatWalker {
         String key = normalizedKey(state);
         if (resolution != null) {
             if (resolution.source() == ContentGate.BlockResolution.Source.FALLBACK) {
-                substituted(key, path, "fallback " + resolution.resolvedKey());
+                substituted(CompatRegistry.BLOCK, key, path, "fallback " + resolution.resolvedKey());
             }
             return false;
         }
         String revived = resolveBackup(entry.getBackup(), 0);
         if (revived != null) {
-            substituted(key, path, "backup " + revived);
+            substituted(CompatRegistry.BLOCK, key, path, "backup " + revived);
             return false;
         }
         return missingBlock(key, path);
@@ -408,8 +413,8 @@ final class CompatWalker {
         record(new CompatFinding(registry, key, CompatAction.DROPPED, subjectType, subjectKey, detail));
     }
 
-    private void substituted(String key, String path, String how) {
-        record(new CompatFinding(CompatRegistry.BLOCK, key, CompatAction.SUBSTITUTED, subjectType, subjectKey, path + " (" + how + ")"));
+    private void substituted(CompatRegistry registry, String key, String path, String how) {
+        record(new CompatFinding(registry, key, CompatAction.SUBSTITUTED, subjectType, subjectKey, path + " (" + how + ")"));
     }
 
     private void record(CompatFinding finding) {

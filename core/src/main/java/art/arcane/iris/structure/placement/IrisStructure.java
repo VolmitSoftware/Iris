@@ -23,6 +23,7 @@ import art.arcane.iris.pack.PackLimits;
 import art.arcane.iris.structure.object.IrisObjectLoot;
 import art.arcane.iris.structure.object.IrisObjectPlacement;
 import art.arcane.iris.structure.object.IrisObjectReplace;
+import art.arcane.iris.structure.object.ObjectPlaceMode;
 import art.arcane.iris.world.loot.IrisLootTable;
 
 import art.arcane.iris.pack.validation.CompatAction;
@@ -32,6 +33,7 @@ import art.arcane.iris.pack.validation.ContentGate;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.loading.IrisRegistrant;
 import art.arcane.iris.pack.schema.annotation.ArrayType;
+import art.arcane.iris.pack.schema.annotation.FreeText;
 import art.arcane.volmlib.util.documentation.Description;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
@@ -61,6 +63,10 @@ public class IrisStructure extends IrisRegistrant {
     @Description("How far the structure may reach from its start, in chunks.")
     private int maxSizeChunks = 8;
 
+    @FreeText
+    @Description("What this structure looks like at a glance, such as ruin or hamlet. A start takes a structure whose family has none near, on whatever grid, in whatever region or biome. Unset is the name of the folder the file lies in, so this is only for a structure that looks like those of another folder.")
+    private String family = "";
+
     @ArrayType(min = 1, type = IrisObjectReplace.class)
     @Description("Find-and-replace block edits applied to every piece of this structure, using the exact same syntax as an object's 'edit'. For example, replace stone bricks with obsidian.")
     private KList<IrisObjectReplace> edit = new KList<>();
@@ -88,6 +94,23 @@ public class IrisStructure extends IrisRegistrant {
             }
         }
         return placement;
+    }
+
+    /** How one of its pieces is placed, in a new chunk as in a world that already stands. */
+    public IrisObjectPlacement piecePlacement(PlacedStructurePiece piece) {
+        IrisObjectPlacement placement = createLootPlacement(piece.getObject().getLoadKey());
+        placement.setMode(ObjectPlaceMode.STRUCTURE_PIECE);
+        placement.setRotation(piece.getRotation());
+        if (!edit.isEmpty()) {
+            placement.setEdit(edit);
+        }
+        placement.setKeepingLand(keepsLand());
+        return placement;
+    }
+
+    /** Whether its pieces go into the land as it is, and take nothing of it away. */
+    public boolean keepsLand() {
+        return layout != null && layout.keepsLand();
     }
 
     /**

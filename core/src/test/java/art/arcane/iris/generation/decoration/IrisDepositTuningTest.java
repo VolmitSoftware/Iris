@@ -78,7 +78,7 @@ public class IrisDepositTuningTest {
         IrisDepositGenerator generator = new IrisDepositGenerator();
 
         assertTrue(generator.getSurfaceReplaceableBlocks().isEmpty());
-        assertTrue(generator.canReplaceSurface(mock(NativeBlockState.class)));
+        assertTrue(generator.canReplaceSurface(mock(NativeBlockState.class), null));
     }
 
     @Test
@@ -94,12 +94,12 @@ public class IrisDepositTuningTest {
             blocks.when(() -> B.getStateOrNull("minecraft:stone", false)).thenReturn(stone);
             blocks.when(() -> B.getStateOrNull("minecraft:dirt", false)).thenReturn(dirt);
 
-            assertTrue(generator.canReplaceSurface(stone));
-            assertFalse(generator.canReplaceSurface(dirt));
+            assertTrue(generator.canReplaceSurface(stone, null));
+            assertFalse(generator.canReplaceSurface(dirt, null));
 
             generator.setSurfaceReplaceableBlocks(new KList<String>().qadd("minecraft:dirt"));
-            assertFalse(generator.canReplaceSurface(stone));
-            assertTrue(generator.canReplaceSurface(dirt));
+            assertFalse(generator.canReplaceSurface(stone, null));
+            assertTrue(generator.canReplaceSurface(dirt, null));
         }
     }
 
@@ -122,11 +122,11 @@ public class IrisDepositTuningTest {
             blocks.when(() -> B.getStateOrNull("minecraft:stone", false)).thenReturn(stone);
             blocks.when(() -> B.getStateOrNull("minecraft:sand", false)).thenReturn(sand);
 
-            assertTrue(generator.canReplaceSurface(stone, inherited));
-            assertFalse(generator.canReplaceSurface(sand, inherited));
-            assertTrue(generator.canReplaceSurface(sand, desert));
+            assertTrue(generator.canReplaceSurface(stone, inherited, null));
+            assertFalse(generator.canReplaceSurface(sand, inherited, null));
+            assertTrue(generator.canReplaceSurface(sand, desert, null));
             assertTrue(generator.hasSurfaceReplaceableBlocks(disabled));
-            assertFalse(generator.canReplaceSurface(stone, disabled));
+            assertFalse(generator.canReplaceSurface(stone, disabled, null));
         }
     }
 

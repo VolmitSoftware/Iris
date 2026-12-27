@@ -73,13 +73,23 @@ final class ContourBanks {
         return water.spot;
     }
 
-    static boolean anyContoured(ReachCursor.Waters waters) {
+    private static boolean anyContoured(ReachCursor.Waters waters) {
         for (int index = 0; index < waters.size(); index++) {
             if (waters.get(index).reach.tier().form().contoured()) {
                 return true;
             }
         }
         return false;
+    }
+
+    /** Leaves the cursor only the channels whose water covers its column. */
+    void keepWet(ReachCursor cursor) {
+        if (!anyContoured(cursor.waters)) {
+            return;
+        }
+        double join = cursor.waters.size() > 1 ? join(cursor.waters) : 0D;
+        cursor.keepWet(water -> !water.reach.tier().form().contoured() || midstream(water)
+                || gap(water) <= join && !walledOff(water, cursor.waters));
     }
 
     boolean anyMidstream(ReachCursor.Waters waters) {

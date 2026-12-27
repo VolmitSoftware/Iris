@@ -243,7 +243,8 @@ public class IrisCaveCarver3D {
     ) {
         CaveFluidSupportPlan fluidSupportPlan = new CaveFluidSupportPlan();
         int carved = carve(writer, chunkX, chunkZ, columnWeights, minWeight, thresholdPenalty,
-                worldYRange, precomputedSurfaceHeights, null, null, null, overrideVerticalRange, fluidSupportPlan, WaterCaveCorridor.NONE);
+                worldYRange, precomputedSurfaceHeights, null, null, null, overrideVerticalRange, fluidSupportPlan, WaterCaveCorridor.NONE,
+                HeightBand.UNLIMITED);
         MantleChunk<Matter> chunk = writer.acquireChunk(chunkX, chunkZ);
         if (chunk != null) fluidSupportPlan.resolve(new MantleCaveCellSink(chunk, world.height()));
         return carved;
@@ -263,13 +264,14 @@ public class IrisCaveCarver3D {
             int[] cutOffCeilings,
             IrisRange overrideVerticalRange,
             CaveFluidSupportPlan fluidSupportPlan,
-            WaterCaveCorridor corridor
+            WaterCaveCorridor corridor,
+            HeightBand band
     ) {
         PrecisionStopwatch applyStopwatch = PrecisionStopwatch.start();
         MantleChunk<Matter> chunk = writer.acquireChunk(chunkX, chunkZ);
         int carved = chunk == null ? 0 : carve(new MantleCaveCellSink(chunk, world.height()), chunkX, chunkZ, columnWeights, minWeight,
                 thresholdPenalty, worldYRange, precomputedSurfaceHeights, surfaceFluidBoundaries, columnCeilings, cutOffCeilings,
-                overrideVerticalRange, fluidSupportPlan, corridor, HeightBand.UNLIMITED);
+                overrideVerticalRange, fluidSupportPlan, corridor, band);
         if (metrics != null) metrics.getCarveApply().put(applyStopwatch.getMilliseconds());
         return carved;
     }

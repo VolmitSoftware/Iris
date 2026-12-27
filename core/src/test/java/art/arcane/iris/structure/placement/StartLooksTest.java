@@ -30,7 +30,7 @@ public class StartLooksTest {
     public void looksAreTakenSideBySideOnceAStartIsRefused() {
         CountDownLatch third = new CountDownLatch(1);
         List<Integer> seen = Collections.synchronizedList(new ArrayList<>());
-        StartLooks looks = new StartLooks(chunk -> true, chunk -> true, chunk -> {
+        StartLooks<int[]> looks = new StartLooks<>(chunk -> true, chunk -> true, chunk -> {
             if (chunk[0] == 2) {
                 await(third);
             }
@@ -83,7 +83,7 @@ public class StartLooksTest {
     public void moreGuessesAreMadeAheadWithEveryStartThatIsRefused() {
         List<Integer> guessedBeforeTheLook = Collections.synchronizedList(new ArrayList<>());
         Set<Integer> guessed = Collections.synchronizedSet(new HashSet<>());
-        StartLooks looks = new StartLooks(chunk -> true, chunk -> {
+        StartLooks<int[]> looks = new StartLooks<>(chunk -> true, chunk -> {
             guessed.add(chunk[0]);
             return chunk[0] == 1;
         }, chunk -> {
@@ -102,7 +102,7 @@ public class StartLooksTest {
     @Test
     public void guessesAreMadeOnThreadsThatEndWithTheGuess() throws InterruptedException {
         Set<Thread> guessing = Collections.synchronizedSet(new HashSet<>());
-        StartLooks looks = new StartLooks(chunk -> true, chunk -> guessing.add(Thread.currentThread()), chunk -> false);
+        StartLooks<int[]> looks = new StartLooks<>(chunk -> true, chunk -> guessing.add(Thread.currentThread()), chunk -> false);
         for (int start = 0; start < 8; start++) {
             looks.add(new int[]{start, 0});
         }
@@ -119,7 +119,7 @@ public class StartLooksTest {
     @Test
     public void aGuessThatFailsFailsTheSearch() {
         IllegalStateException broken = new IllegalStateException("no plan");
-        StartLooks looks = new StartLooks(chunk -> true, chunk -> {
+        StartLooks<int[]> looks = new StartLooks<>(chunk -> true, chunk -> {
             throw broken;
         }, chunk -> false);
         looks.add(new int[]{1, 0});
@@ -128,7 +128,7 @@ public class StartLooksTest {
     }
 
     private void search(Set<Integer> standing, Set<Integer> likely, int... starts) {
-        StartLooks looks = new StartLooks(chunk -> chunk[0] < nearest, chunk -> likely.contains(chunk[0]), chunk -> {
+        StartLooks<int[]> looks = new StartLooks<>(chunk -> chunk[0] < nearest, chunk -> likely.contains(chunk[0]), chunk -> {
             looked.add(chunk[0]);
             if (!standing.contains(chunk[0])) {
                 return false;

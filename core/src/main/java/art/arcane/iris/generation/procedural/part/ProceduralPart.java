@@ -57,7 +57,7 @@ public final class ProceduralPart {
     @Unset(UnsetValue.PARENT)
     private String role;
 
-    @Description("Where on its parent this part sits, from the base (0) to the tip (1). Unset, it sits at the tip of a stem or the top of a blob. A copy slides there from its place in the layout, and one on a colony slides back along its branch.")
+    @Description("Where on its parent this part sits, from the base (0) to the tip (1). Unset, it sits at the tip of a stem, the top of a blob or in the palm of a hand. A copy slides there from its place in the layout, and one on a colony or a hand slides back along its branch or finger.")
     @Unset(value = UnsetValue.NUMBER, number = PartShape.TIP)
     private ProceduralValue at;
 
@@ -101,6 +101,9 @@ public final class ProceduralPart {
 
     @Description("Branches that grow toward free space inside a crown.")
     private PartColony colony;
+
+    @Description("A hand on an arm, or two that meet, held in a pose.")
+    private PartHand hand;
 
     @Description("A solid cut from noise.")
     private PartField field;
@@ -214,6 +217,10 @@ public final class ProceduralPart {
         return colony;
     }
 
+    public PartHand hand() {
+        return hand;
+    }
+
     public PartField field() {
         return field;
     }
@@ -293,6 +300,7 @@ public final class ProceduralPart {
         shapes.put("branches", part -> part.branches);
         shapes.put("cluster", part -> part.cluster);
         shapes.put("colony", part -> part.colony);
+        shapes.put("hand", part -> part.hand);
         shapes.put("field", part -> part.field);
         shapes.put("object", part -> part.object);
         shapes.put("box", part -> part.box);
@@ -328,7 +336,10 @@ public final class ProceduralPart {
         if (cluster != null) {
             return cluster.part();
         }
-        return colony == null ? null : colony.part();
+        if (colony != null) {
+            return colony.part();
+        }
+        return hand == null ? null : hand.part();
     }
 
     /** Whether nothing grows from this part at all, which leaves the spot empty when it is an alternative. */

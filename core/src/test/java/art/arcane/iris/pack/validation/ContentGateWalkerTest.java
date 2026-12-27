@@ -367,6 +367,25 @@ public class ContentGateWalkerTest {
     }
 
     @Test
+    public void aDerivativeOfALaterMinecraftGivesWayToTheOlderBiome() throws Exception {
+        CompatFixtures.FakeRegistries registries = CompatFixtures.registries();
+        registries.biomes.add("minecraft:dark_forest");
+        IrisBiome biome = new IrisBiome();
+        biome.setLoadKey("pale");
+        biome.setDerivative("pale_garden");
+        biome.setVanillaDerivative("minecraft:pale_garden");
+
+        CompatStatus status = new ContentGate(registries, Map.of(), new PackCompatReport()).evaluate(biome);
+
+        assertFalse(status.excluded());
+        assertEquals("minecraft:dark_forest", rawField(biome, "derivative"));
+        assertEquals("minecraft:dark_forest", rawField(biome, "vanillaDerivative"));
+        assertEquals(2, status.reasons().size());
+        assertFinding(status.reasons().getFirst(), CompatRegistry.BIOME, "minecraft:pale_garden", CompatAction.SUBSTITUTED,
+                "biome", "pale", "derivative (older biome minecraft:dark_forest)");
+    }
+
+    @Test
     public void missingVanillaDerivativeIsNulled() throws Exception {
         ContentGate gate = gate();
         IrisBiome biome = biome("pale");

@@ -27,12 +27,15 @@ import it.unimi.dsi.fastutil.longs.LongCollection;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import org.junit.Test;
 
+import java.util.HashSet;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.IntStream;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 public class LayoutDraftTest {
@@ -72,7 +75,7 @@ public class LayoutDraftTest {
         LayoutDraft draft = draft(SampleLand.flat());
         draft.pad(new LayoutBounds(-3, -3, 3, 3), 76, GroundSurface.NATURAL, 3);
 
-        draft.soften(LayoutDraft.SOFTEN_REACH);
+        draft.soften();
 
         int before = 76;
         for (int x = 4; x < 16; x++) {
@@ -81,6 +84,68 @@ public class LayoutDraftTest {
             before = here;
         }
         assertEquals(70, before);
+    }
+
+    /** The wall it could have is for steps no slope fits into. Here is room on every side. */
+    @Test
+    public void aPlatformOnAHillsideRunsOutAsAnUnevenSlope() {
+        SampleLand hill = SampleLand.slope(0.5);
+        LayoutDraft draft = draft(hill);
+        LayoutBounds platform = new LayoutBounds(-6, -6, 6, 6);
+        draft.pad(platform, 70, GroundSurface.BARE, 3);
+
+        draft.soften(LayoutDraft.SOFTEN_RISE, palette());
+
+        Set<Integer> ends = new HashSet<>();
+        for (int z = -5; z <= 5; z++) {
+            int end = 0;
+            for (int x = -30; x < 30; x++) {
+                int step = height(draft, hill, x + 1, z) - height(draft, hill, x, z);
+                assertTrue("a step of " + step + " at " + x + "," + z, Math.abs(step) <= 2);
+                if (!platform.contains(x, z) && height(draft, hill, x, z) != hill.ground(x, z)) {
+                    assertNull("a wall at " + x + "," + z, draft.column(x, z).surface().fill());
+                    end = Math.min(end, x);
+                }
+            }
+            ends.add(end);
+        }
+        assertTrue("the edge is a line: " + ends, ends.size() > 1);
+    }
+
+    @Test
+    public void aStepWithNoRoomForASlopeIsHeldByTheWall() {
+        IrisMaterialPalette wall = palette();
+        LayoutDraft draft = draft(SampleLand.flat());
+        draft.pad(new LayoutBounds(0, -6, 9, 6), 74, GroundSurface.paved(palette()), 3);
+        draft.pad(new LayoutBounds(-9, -6, -1, 6), 70, GroundSurface.paved(palette()), 3);
+
+        draft.soften(LayoutDraft.SOFTEN_RISE, wall);
+
+        assertEquals(74, draft.ground(0, 0));
+        assertSame(wall, draft.column(0, 0).surface().fill());
+        assertNull("nothing to hold in the middle", draft.column(5, 0).surface().fill());
+    }
+
+    @Test
+    public void aLooseColumnGoesWithTheSlope() {
+        SampleLand flat = SampleLand.flat();
+        LayoutDraft draft = draft(flat);
+        draft.pad(new LayoutBounds(-3, -3, 3, 3), 76, GroundSurface.BARE, 3);
+        for (int x = 4; x <= 10; x++) {
+            draft.loosen(x, 0, 9);
+        }
+
+        draft.soften();
+
+        assertTrue("raised", draft.ground(4, 0) > 72);
+        for (int x = 4; x <= 10; x++) {
+            assertEquals("still cleared at " + x, 9, draft.column(x, 0).headroom());
+            assertTrue("a step at " + x, Math.abs(draft.ground(x, 0) - height(draft, flat, x, 1)) <= 2);
+        }
+    }
+
+    private static int height(LayoutDraft draft, SampleLand land, int x, int z) {
+        return draft.isShaped(x, z) ? draft.ground(x, z) : land.ground(x, z);
     }
 
     /** A yard that rises two blocks at a time, with a path that climbs one at a time. */
@@ -92,7 +157,7 @@ public class LayoutDraftTest {
         }
 
         draft.path(-20, 0, 20, 0, 3, GroundSurface.paved(palette()), GroundSurface.paved(palette()), 3);
-        draft.soften(LayoutDraft.SOFTEN_REACH);
+        draft.soften();
 
         for (int x = -20; x <= 20; x++) {
             for (int side : new int[]{-1, 1}) {
@@ -109,7 +174,7 @@ public class LayoutDraftTest {
         draft.pad(new LayoutBounds(-3, -2, 3, 1), 68, GroundSurface.NATURAL, 3);
 
         draft.path(-20, 0, 20, 0, 3, GroundSurface.paved(palette()), GroundSurface.paved(palette()), 3);
-        draft.soften(LayoutDraft.SOFTEN_REACH);
+        draft.soften();
 
         for (int x = -20; x <= 20; x++) {
             assertEquals("the path at " + x, 70, draft.ground(x, 0));

@@ -123,6 +123,8 @@ public class HydrologyCaveMatterTest {
         codes.put(HydrologyCaveAction.DRY_AIR, 3);
         codes.put(HydrologyCaveAction.SEAL_GUARD, 4);
         codes.put(HydrologyCaveAction.POOL_SOURCE, 5);
+        codes.put(HydrologyCaveAction.POOL_FALL, 15);
+        codes.put(HydrologyCaveAction.POOL_LIP, 16);
         codes.put(HydrologyCaveAction.SPRING_SOURCE, 6);
         codes.put(HydrologyCaveAction.POOL_LINING, 7);
         codes.put(HydrologyCaveAction.POOL_CRUST, 8);

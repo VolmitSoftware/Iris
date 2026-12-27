@@ -31,24 +31,31 @@ import art.arcane.iris.pack.loading.IrisData;
  * @param seed        the site's own seed; the same one always plans the same site
  * @param entersWater whether the placement lets objects stand in water
  * @param style       the theme and decay the whole site shares; empty when it sets neither
+ * @param objects     what the plan bakes of its objects, for the site to use again
  * @param objections  what is wrong with the land here, as far as the planner has looked
  * @param log         takes down how hand-built pieces are joined
  */
 public record LayoutContext(IrisData data, int x, int y, int z, boolean fixedHeight, int radius, long seed, boolean entersWater,
-                            ProceduralInputs style, LayoutTerrain terrain, PieceCatalog pieces, LayoutObjections objections, JoinLog log) {
+                            ProceduralInputs style, LayoutTerrain terrain, PieceCatalog pieces, SiteObjects objects,
+                            LayoutObjections objections, JoinLog log) {
     public LayoutContext(IrisData data, int x, int y, int z, int radius, long seed, boolean entersWater,
                          ProceduralInputs style, LayoutTerrain terrain, PieceCatalog pieces) {
-        this(data, x, y, z, false, radius, seed, entersWater, style, terrain, pieces, new LayoutObjections(), JoinLog.NONE);
+        this(data, x, y, z, false, radius, seed, entersWater, style, terrain, pieces, new SiteObjects(data), new LayoutObjections(), JoinLog.NONE);
     }
 
     /** The same site on land that is looked at another way. */
     LayoutContext on(LayoutTerrain land) {
-        return new LayoutContext(data, x, y, z, fixedHeight, radius, seed, entersWater, style, land, pieces, objections, log);
+        return new LayoutContext(data, x, y, z, fixedHeight, radius, seed, entersWater, style, land, pieces, objects, objections, log);
     }
 
     /** The same site for a layout that only goes on through walls. */
     LayoutContext throughWalls() {
-        return new LayoutContext(data, x, y, z, fixedHeight, radius, seed, entersWater, style, terrain, new WallDoors(pieces), objections, log);
+        return new LayoutContext(data, x, y, z, fixedHeight, radius, seed, entersWater, style, terrain, new WallDoors(pieces), objects, objections, log);
+    }
+
+    /** Where the object of a piece meets the ground when it is placed on ground of height 0. */
+    PieceOutline outline(PlannedPiece piece) {
+        return pieces.outline(piece, objects);
     }
 
     /** Every column the plan may touch. */

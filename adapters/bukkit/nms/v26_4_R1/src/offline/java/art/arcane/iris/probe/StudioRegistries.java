@@ -12,6 +12,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.FileToIdConverter;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.Block;
@@ -26,10 +27,11 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeSet;
+import java.util.function.Predicate;
 
 /**
- * Writes the ids of the Minecraft registries a pack can refer to, and how Iris turns the blocks it places, for the
- * Studio data archive.
+ * Writes the ids of the Minecraft registries a pack can refer to, how Iris turns the blocks it places and which blocks
+ * fences, walls and chorus plants join, for the Studio data archive.
  */
 public final class StudioRegistries {
     private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
@@ -53,6 +55,7 @@ public final class StudioRegistries {
         try (HeadlessNativeRegistries registries = HeadlessNativeRegistries.load(Map.of())) {
             Files.writeString(output.resolve("registries.json"), GSON.toJson(export(registries)), StandardCharsets.UTF_8);
             Files.writeString(output.resolve("placed-blocks.json"), GSON.toJson(StudioPlacedBlocks.export()), StandardCharsets.UTF_8);
+            Files.writeString(output.resolve("block-joins.json"), GSON.toJson(blockJoins(registries)), StandardCharsets.UTF_8);
         }
     }
 
@@ -80,6 +83,24 @@ public final class StudioRegistries {
                     .map(files::fileToId).toList()));
         }
         return exported;
+    }
+
+    /** The lists Studio joins fences, walls, panes and chorus plants by, under the names it reads them. */
+    static JsonObject blockJoins(HeadlessNativeRegistries registries) {
+        Registry<Block> blocks = registries.registries().lookupOrThrow(Registries.BLOCK);
+        JsonObject joins = new JsonObject();
+        joins.add("joinRefusingBlocks", usually(blocks, Block::isExceptionForConnection));
+        joins.add("wallPostBlocks", usually(blocks, state -> state.is(BlockTags.WALL_POST_OVERRIDE)));
+        joins.add("wallSideBlocks", usually(blocks, state -> state.is(BlockTags.WALL_SIDE_SHAPE_OVERRIDE)));
+        joins.add("chorusSoilBlocks", usually(blocks, state -> state.is(BlockTags.SUPPORTS_CHORUS_PLANT)));
+        joins.add("woodenFences", usually(blocks, state -> state.is(BlockTags.WOODEN_FENCES)));
+        return joins;
+    }
+
+    private static JsonArray usually(Registry<Block> blocks, Predicate<BlockState> holds) {
+        JsonArray found = new JsonArray();
+        ids(blocks.keySet()).stream().filter(id -> holds.test(blocks.getValue(Identifier.parse(id)).defaultBlockState())).forEach(found::add);
+        return found;
     }
 
     private static JsonObject blocks(Registry<Block> registry) {

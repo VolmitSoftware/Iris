@@ -18,9 +18,6 @@
 
 package art.arcane.iris.generation.biome;
 
-import art.arcane.iris.generation.decoration.IrisDecorator;
-import art.arcane.iris.structure.object.IrisObjectPlacement;
-
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.studio.render.RenderType;
 import art.arcane.iris.spi.IrisLogging;
@@ -62,24 +59,10 @@ final class IrisBiomeColorRenderer {
                     return new Color(new RandomColor(biome.getName().hashCode()).randomColor());
                 }
             });
-            case OBJECT_LOAD -> biome.getCacheColorObjectDensity().aquire(() -> {
-                double density = 0;
-
-                for (IrisObjectPlacement i : biome.getObjects()) {
-                    density += i.getDensity() * i.getChance();
-                }
-
-                return Color.getHSBColor(0.225f, (float) (density / engine.getMaxBiomeObjectDensity()), 1f);
-            });
-            case DECORATOR_LOAD -> biome.getCacheColorDecoratorLoad().aquire(() -> {
-                double density = 0;
-
-                for (IrisDecorator i : biome.getDecorators()) {
-                    density += i.getChance() * Math.min(1, i.getStackMax()) * 256;
-                }
-
-                return Color.getHSBColor(0.41f, (float) (density / engine.getMaxBiomeDecoratorDensity()), 1f);
-            });
+            case OBJECT_LOAD -> biome.getCacheColorObjectDensity().aquire(() ->
+                    Color.getHSBColor(0.225f, (float) (biome.objectLoad() / engine.getMaxBiomeObjectDensity()), 1f));
+            case DECORATOR_LOAD -> biome.getCacheColorDecoratorLoad().aquire(() ->
+                    Color.getHSBColor(0.41f, (float) (biome.decoratorLoad() / engine.getMaxBiomeDecoratorDensity()), 1f));
             case LAYER_LOAD -> biome.getCacheColorLayerLoad().aquire(() -> Color.getHSBColor(0.625f, (float) (biome.getLayers().size() / engine.getMaxBiomeLayerDensity()), 1f));
         };
     }

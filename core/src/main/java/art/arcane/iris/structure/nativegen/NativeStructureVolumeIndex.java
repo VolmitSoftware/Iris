@@ -1,5 +1,6 @@
 package art.arcane.iris.structure.nativegen;
 
+import art.arcane.iris.generation.context.IrisContext;
 import art.arcane.iris.generation.mantle.ChunkArea;
 import art.arcane.iris.generation.stream.ProvisionalSampling;
 import art.arcane.iris.generation.concurrent.GenerationWait;
@@ -219,8 +220,15 @@ public final class NativeStructureVolumeIndex {
                     originCache,
                     originBuilds,
                     new RuntimeChunkKey(runtimeId, chunkKey(chunkX, chunkZ)),
-                    () -> origins.volumesAt(engine, chunkX, chunkZ)
+                    () -> build(engine, chunkX, chunkZ)
             );
+        }
+    }
+
+    /** In a context, so that a start is refused here where the chunk refuses it. */
+    private KList<NativeStructureVolume> build(Engine engine, int chunkX, int chunkZ) {
+        try (IrisContext.Scope ignored = IrisContext.open(engine, engine.getGenerationSessionId(), null)) {
+            return origins.volumesAt(engine, chunkX, chunkZ);
         }
     }
 

@@ -100,8 +100,13 @@ final class PieceMason {
     /** Digs out what the ways lead into and what the object encloses. */
     private void clear(FittedPiece piece, IntBinaryOperator ground, Deque<int[]> ways) {
         flood(piece, ground, ways);
-        Enclosed enclosed = new Enclosed(piece.box());
-        forEachFree(piece.box(), ground, (x, y, z) -> {
+        openEnclosed(piece.box(), ground);
+    }
+
+    /** Digs out what the object shuts off inside of its box, such as a cell behind bars. */
+    void openEnclosed(LayoutBox box, IntBinaryOperator ground) {
+        Enclosed enclosed = new Enclosed(box);
+        forEachFree(box, ground, (x, y, z) -> {
             if (enclosed.has(x, y, z)) {
                 rock.open(x, y, z, false);
             }

@@ -63,18 +63,23 @@ public interface IObjectPlacer {
     }
 
     /**
-     * The state with the water it takes in at this position.
-     *
-     * @param entersWater whether it takes in water that it was not drawn with
+     * The state with the water of this position. Generation keeps it as drawn, because the terrain is not there yet, see
+     * {@link art.arcane.iris.generation.decoration.StandingWater}.
      */
-    default NativeBlockState waterlogged(int x, int y, int z, NativeBlockState state, boolean entersWater) {
-        return IrisProceduralBlocks.normalizeWaterlogging(state, get(x, y, z), entersWater);
+    default NativeBlockState waterlogged(int x, int y, int z, NativeBlockState state) {
+        return IrisProceduralBlocks.normalizeWaterlogging(state, get(x, y, z), true);
     }
 
-    /** What stays where an object empties this position and lets the water in: water where it stands, air everywhere else. */
+    /** What stays where an object empties this position and lets the sea in: water or lava where it stands, air everywhere else. */
     default NativeBlockState emptied(int x, int y, int z) {
-        boolean flooded = B.isWater(get(x, y, z)) || isUnderwater(x, z) && y <= getFluidHeight(x, z);
-        return (flooded ? ObjectBlockPass.WATER : ObjectBlockPass.AIR).get();
+        if (B.isWater(get(x, y, z))) {
+            return ObjectBlockPass.WATER.get();
+        }
+        if (!isUnderwater(x, z) || y > getFluidHeight(x, z)) {
+            return ObjectBlockPass.AIR.get();
+        }
+        NativeBlockState fluid = getTerrain(x, getFluidHeight(x, z), z);
+        return B.isFluid(fluid) ? fluid : ObjectBlockPass.WATER.get();
     }
 
     boolean isPreventingDecay();

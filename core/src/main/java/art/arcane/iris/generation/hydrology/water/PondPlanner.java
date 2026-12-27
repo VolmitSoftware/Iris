@@ -25,6 +25,8 @@ public final class PondPlanner {
     private static final int LEVEL_ATTEMPTS = 3;
     private static final int LEVEL_ROUNDS = 16;
     private static final int LAKE_STEP = 16;
+    /** A pond that sank to less than so many blocks of water is only a puddle. */
+    private static final int LEAST_SUNK_AREA = 32;
     private static final int REFINE_SAMPLES = 64;
     private static final double SHORE_WAVELENGTH = 16D;
     private static final double SIMPLEX_FEATURE_SIZE = 100D;
@@ -154,8 +156,9 @@ public final class PondPlanner {
                         lowest = Math.min(lowest, ground[node]);
                     }
                 }
-                return new Pond(pond.id(), pond.kind(), level, (int) Math.floor(lowest), pond.spillX(), pond.spillZ(), pond.spillHeight(),
-                        mask(box, ground, wet, level), pond.outletReachId(), pond.damRaise(), pond.fluid(), pond.floorX(), pond.floorZ());
+                PondMask sunk = mask(box, ground, wet, level);
+                return sunk.area() < LEAST_SUNK_AREA ? null : new Pond(pond.id(), pond.kind(), level, (int) Math.floor(lowest), pond.spillX(),
+                        pond.spillZ(), pond.spillHeight(), sunk, pond.outletReachId(), pond.damRaise(), pond.fluid(), pond.floorX(), pond.floorZ());
             }
         }
         return null;
@@ -512,8 +515,9 @@ public final class PondPlanner {
         for (int node = 0; node < ground.length; node++) {
             int x = originX + (node % width) * step;
             int z = originZ + (node / width) * step;
+            float natural = ground[node];
             for (CupSet.Cup cup : near) {
-                ground[node] = Math.min(ground[node], cup.floorAt(x, z));
+                ground[node] = Math.min(ground[node], cup.floorAt(x, z, natural));
             }
             lift[node] = rounded ? shoreLift(x, z) : 0f;
             if (inside != null) {

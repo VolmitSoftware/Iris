@@ -480,11 +480,11 @@ public class IrisDepositModifier extends EngineAssignedModifier<NativeBlockState
 
     static boolean canReplaceDepositHost(
             IrisDepositGenerator generator, NativeBlockState state,
-            IrisBiome surfaceBiome, boolean terrainSurface) {
+            IrisBiome surfaceBiome, boolean terrainSurface, IrisData data) {
         if (terrainSurface && generator.hasSurfaceReplaceableBlocks(surfaceBiome)) {
-            return generator.canReplaceSurface(state, surfaceBiome);
+            return generator.canReplaceSurface(state, surfaceBiome, data);
         }
-        return generator.canReplace(state);
+        return generator.canReplace(state, data);
     }
 
     static int sampleHeight(
@@ -723,11 +723,13 @@ public class IrisDepositModifier extends EngineAssignedModifier<NativeBlockState
         private static final byte TARGET = 32;
 
         private final IrisDepositGenerator generator;
+        private final IrisData data;
         private final NativeBlockState[] states = new NativeBlockState[SLOTS];
         private final byte[] flags = new byte[SLOTS];
 
-        private HostStates(IrisDepositGenerator generator) {
+        private HostStates(IrisDepositGenerator generator, IrisData data) {
             this.generator = generator;
+            this.data = data;
         }
 
         private boolean target(NativeBlockState state) {
@@ -756,7 +758,7 @@ public class IrisDepositModifier extends EngineAssignedModifier<NativeBlockState
             int slot = slot(state);
             byte known = flags[slot];
             if ((known & REPLACEABLE_KNOWN) == 0) {
-                boolean replaceable = generator.canReplace(state);
+                boolean replaceable = generator.canReplace(state, data);
                 known = (byte) (known | REPLACEABLE_KNOWN | (replaceable ? REPLACEABLE : 0));
                 flags[slot] = known;
             }
@@ -855,7 +857,7 @@ public class IrisDepositModifier extends EngineAssignedModifier<NativeBlockState
             this.discardChance = generator.getDiscardChanceOnAirExposure();
             this.height = getEngine().getHeight();
             this.replaceBedrock = generator.isReplaceBedrock();
-            this.hosts = new HostStates(generator);
+            this.hosts = new HostStates(generator, getData());
         }
 
         private IrisDimensionCarvingResolver.State carvingState() {
@@ -897,7 +899,7 @@ public class IrisDepositModifier extends EngineAssignedModifier<NativeBlockState
                         && isTerrainSurface(data, nx, ny, nz, columnSurface);
             }
             if (exteriorSurface
-                    ? !canReplaceDepositHost(generator, current, candidateSurfaceBiome, true)
+                    ? !canReplaceDepositHost(generator, current, candidateSurfaceBiome, true, getData())
                     : !hosts.replaceable(current)) {
                 return;
             }

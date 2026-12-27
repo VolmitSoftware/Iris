@@ -82,7 +82,7 @@ final class RecipeCheck {
     /** Whether any part places blocks of the role, its own or the one a part at the root has without naming any. */
     private boolean paints(String role) {
         return recipe.parts().stream().anyMatch(root -> root.role() == null && role.equals(recipe.defaultRole())
-                || ProceduralPart.withAllInside(root).stream().anyMatch(part -> role.equals(roleOf(part))));
+                || ProceduralPart.withAllInside(root).stream().anyMatch(part -> role.equals(roleOf(part)) || part.hand() != null && part.hand().roles().containsValue(role)));
     }
 
     /** The role a part names, or the one placed objects have without naming any; null when it takes its parent's. */
@@ -181,11 +181,15 @@ final class RecipeCheck {
         if (part.cluster() != null) {
             cluster(part.cluster(), path + ".cluster");
         }
+        if (part.hand() != null) {
+            part.hand().roles().forEach((setting, role) -> require(roles.contains(role), path + ".hand." + setting + ": unknown role " + role));
+        }
         for (int index = 0; index < part.choose().size(); index++) {
             ProceduralChoice choice = part.choose().get(index);
             part(choice == null ? null : choice.part(), path + ".choose[" + index + "].part", depth + 1, true);
         }
-        if (part.branches() != null || part.cluster() != null || part.colony() != null && part.colony().part() != null) {
+        if (part.branches() != null || part.cluster() != null || part.colony() != null && part.colony().part() != null
+                || part.hand() != null && part.hand().part() != null) {
             part(part.copied(), path + "." + shapes.getFirst() + ".part", depth + 1, false);
         }
         for (int index = 0; index < part.children().size(); index++) {

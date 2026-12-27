@@ -55,4 +55,9 @@ record AssemblyDrawing(AssemblySetting set, List<FittedPiece> pieces, List<Fitte
         }
         return places;
     }
+
+    @Override
+    public List<LayoutBox> boxes() {
+        return pieces.stream().map(FittedPiece::box).toList();
+    }
 }

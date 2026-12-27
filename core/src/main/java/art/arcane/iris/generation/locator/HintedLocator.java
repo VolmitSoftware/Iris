@@ -28,11 +28,14 @@ import art.arcane.iris.generation.runtime.DimensionTerrainContext;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.generation.biome.IrisBiome;
-import art.arcane.iris.structure.object.IrisObjectPlacement;
+import art.arcane.iris.generation.decoration.ObjectHost;
+import art.arcane.iris.generation.procedural.ProceduralObjectCatalog;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.generation.concurrent.BurstExecutor;
 import art.arcane.iris.generation.concurrent.MultiBurst;
 import art.arcane.iris.generation.context.IrisContext;
+import art.arcane.iris.generation.runtime.UpperDimensionContext;
+import art.arcane.iris.structure.object.IrisObjectPlacement;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.collection.KMap;
 import art.arcane.volmlib.util.collection.KSet;
@@ -48,6 +51,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.stream.Stream;
 
 public final class HintedLocator<T> implements Locator<T> {
     private static final int BIOME_STRIDE_CHUNKS = 4;
@@ -469,6 +473,12 @@ public final class HintedLocator<T> implements Locator<T> {
             return SearchPlan.unpruned();
         }
 
+        UpperDimensionContext upper = UpperDimensionContext.placingObjects(engine);
+        if (upper != null && !upper.isSelfReferencing()
+                && upper.objectHosts().stream().anyMatch(host -> placesObject(host, objectKey, upper.getData()))) {
+            return SearchPlan.unpruned();
+        }
+
         IrisComplex complex = engine.getComplex();
         BiomeSource source = new BiomeSource(engine);
         KSet<String> landHosts = new KSet<>();
@@ -482,7 +492,7 @@ public final class HintedLocator<T> implements Locator<T> {
                 continue;
             }
 
-            if (placesObject(region.getSurfaceObjects(), objectKey, engine.getData())) {
+            if (placesObject(region, objectKey, engine.getData())) {
                 directRegions.add(region.getLoadKey());
             }
 
@@ -631,14 +641,12 @@ public final class HintedLocator<T> implements Locator<T> {
         };
     }
 
-    private static boolean placesObject(KList<IrisObjectPlacement> placements, String objectKey, IrisData data) {
-        for (IrisObjectPlacement placement : placements) {
-            if (placement != null && placement.compatPlace(data).contains(objectKey)) {
-                return true;
-            }
-        }
+    private static boolean placesObject(ObjectHost host, String objectKey, IrisData data) {
+        return placesObject(Stream.concat(host.getSurfaceObjects().stream(), host.getSurfaceRecipes().stream()), objectKey, data);
+    }
 
-        return false;
+    private static boolean placesObject(Stream<IrisObjectPlacement> placements, String objectKey, IrisData data) {
+        return placements.anyMatch(placement -> placement != null && ProceduralObjectCatalog.contains(placement.compatPlace(data), objectKey));
     }
 
     private static final class BiomeSource {
@@ -727,7 +735,8 @@ public final class HintedLocator<T> implements Locator<T> {
                     continue;
                 }
 
-                if (placesObject(biome.getSurfaceObjects(), objectKey, engine.getData())) {
+                if (placesObject(biome, objectKey, engine.getData())
+                        || placesObject(biome.getIslandPlacements(engine.getData()).stream(), objectKey, engine.getData())) {
                     return true;
                 }
 

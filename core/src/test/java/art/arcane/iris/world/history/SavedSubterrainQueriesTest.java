@@ -1,5 +1,6 @@
 package art.arcane.iris.world.history;
 
+import art.arcane.iris.generation.block.B;
 import art.arcane.iris.generation.locator.SubterrainLocator;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.runtime.IrisEngine;
@@ -29,11 +30,11 @@ public class SavedSubterrainQueriesTest {
         GenerationHistoryRuntimeRouter router = mock(GenerationHistoryRuntimeRouter.class);
         SavedBiomeRuntime saved = mock(SavedBiomeRuntime.class);
         GenerationActivation old = GenerationActivation.initial("a".repeat(64), 1L);
-        GenerationActivation active = GenerationActivation.next(2L, "b".repeat(64), 1L, 2L, 64);
+        GenerationActivation active = GenerationActivation.next(2L, "b".repeat(64), 1L, 2L, GenerationTransition.pending(64, false));
         IrisSubterrainFeature feature = new IrisSubterrainFeature().setId("old-basin").setProbability(1D)
                 .setBiome("retired-cave").setRadius(28).setHeight(40).setFluidDepth(8)
                 .setWorldYRange(new IrisRange(-100, 100)).setFormationFraction(0).setPillarSpacing(0);
-        SubterrainPlanner historical = new SubterrainPlanner(new SubterrainPlanner.Options(List.of(feature), 1191L, -128, 256, (x, z) -> "test-region"));
+        SubterrainPlanner historical = new SubterrainPlanner(new SubterrainPlanner.Options(List.of(feature), 1191L, -128, 256, (x, z) -> "test-region", B::getState));
         SubterrainPlan plan = historical.plansForBounds(0, 0, 511, 511).getFirst();
         SubterrainPosition anchor = plan.anchor();
         SubterrainLocator.Result target = new SubterrainLocator.Result(plan.id(), plan.family(), plan.biome(),
@@ -64,7 +65,7 @@ public class SavedSubterrainQueriesTest {
         SavedBiomeRuntime saved = mock(SavedBiomeRuntime.class);
         GenerationManifest manifest = mock(GenerationManifest.class);
         GenerationActivation old = GenerationActivation.initial("a".repeat(64), 1L);
-        GenerationActivation active = GenerationActivation.next(2L, "b".repeat(64), 1L, 2L, 64);
+        GenerationActivation active = GenerationActivation.next(2L, "b".repeat(64), 1L, 2L, GenerationTransition.pending(64, false));
         SubterrainPlanner historical = planner("old-basin");
         SubterrainPlan plan = historical.plansForBounds(0, 0, 511, 511).getFirst();
         SubterrainPosition anchor = plan.anchor();
@@ -126,6 +127,6 @@ public class SavedSubterrainQueriesTest {
 
     private static SubterrainPlanner planner(String id) {
         IrisSubterrainFeature feature = new IrisSubterrainFeature().setId(id).setProbability(1D);
-        return new SubterrainPlanner(new SubterrainPlanner.Options(List.of(feature), 1191L, -64, 320, (x, z) -> "test-region"));
+        return new SubterrainPlanner(new SubterrainPlanner.Options(List.of(feature), 1191L, -64, 320, (x, z) -> "test-region", B::getState));
     }
 }

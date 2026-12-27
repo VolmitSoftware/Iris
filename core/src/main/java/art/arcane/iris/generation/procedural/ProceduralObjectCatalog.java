@@ -26,6 +26,7 @@ import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.volmlib.util.math.RNG;
 
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -57,6 +58,28 @@ public final class ProceduralObjectCatalog {
     public Optional<IrisObject> object(String key, RNG rng) {
         ObjectKey parsed = ObjectKey.parse(key);
         return variantsNamedBy(parsed).flatMap(variants -> parsed.isPinned() ? variants.variant(parsed.variantIndex()) : variants.variant(rng));
+    }
+
+    /** The key of the variant {@link #object(String, RNG)} gives for the same random, found without baking it; empty when none. */
+    public Optional<String> drawnKey(String key, RNG rng) {
+        ObjectKey parsed = ObjectKey.parse(key);
+        return variants(key).map(variants -> variants.variantKey(parsed.isPinned() ? parsed.variantIndex() : rng.i(variants.variantCount())));
+    }
+
+    /** Whether {@code keys} holds {@code key}, a variant of the recipe it names or the recipe it is a variant of. */
+    public static boolean contains(Collection<String> keys, String key) {
+        return keys.contains(key) || isProceduralKey(key) && keys.stream().anyMatch(other -> mayBeSame(other, key));
+    }
+
+    /** Whether two keys may name the same object: equal ones, or a recipe and one of its variants. */
+    public static boolean mayBeSame(String key, String other) {
+        if (key.equals(other)) {
+            return true;
+        }
+        ObjectKey first = ObjectKey.parse(key);
+        ObjectKey second = ObjectKey.parse(other);
+        return !first.path().isEmpty() && first.path().equals(second.path())
+                && (!first.isPinned() || !second.isPinned() || first.variantIndex() == second.variantIndex());
     }
 
     /**

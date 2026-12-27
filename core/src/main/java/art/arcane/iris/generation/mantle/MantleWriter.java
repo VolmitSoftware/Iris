@@ -826,6 +826,11 @@ public class MantleWriter implements ObjectPassPlacer, AutoCloseable {
     }
 
     @Override
+    public NativeBlockState waterlogged(int x, int y, int z, NativeBlockState state) {
+        return state;
+    }
+
+    @Override
     public NativeBlockState getTerrain(int x, int y, int z) {
         if (isCarved(x, y, z)) {
             return AIR.get();
@@ -876,8 +881,7 @@ public class MantleWriter implements ObjectPassPlacer, AutoCloseable {
 
     /** The lowest world height a structure that may touch the chunk builds at, {@link Integer#MAX_VALUE} when none does. */
     int lowestStructureY(int chunkX, int chunkZ) {
-        return engineMantle.getRegisteredComponents().get(ReservedFlag.JIGSAW) instanceof IrisStructureComponent structures
-                && structures.isEnabled() ? structures.lowestTouching(chunkX, chunkZ) : Integer.MAX_VALUE;
+        return IrisStructureComponent.lowestTouching(engineMantle, chunkX, chunkZ);
     }
 
     @Override

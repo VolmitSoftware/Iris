@@ -252,7 +252,7 @@ public class SubterrainSurfaceMaterialsTest {
             IrisSubterrainFeature feature = new IrisSubterrainFeature().setId("room").setBiome("room-biome")
                     .setFamily(family).setProbability(1).setRadius(12).setHeight(16).setLength(200)
                     .setChimneyHeight(8).setWorldYRange(new IrisRange(-48, 64));
-            planner = new SubterrainPlanner(new SubterrainPlanner.Options(List.of(feature), 83L, -64, 128, (x, z) -> "test-region"));
+            planner = new SubterrainPlanner(new SubterrainPlanner.Options(List.of(feature), 83L, -64, 128, (x, z) -> "test-region", B::getState));
             plan = planner.plansForBounds(-512, -512, 512, 512).getFirst();
             plans = planner.plansForBounds(plan.bounds().minX() - 1, plan.bounds().minZ() - 1,
                     plan.bounds().maxX() + 1, plan.bounds().maxZ() + 1);

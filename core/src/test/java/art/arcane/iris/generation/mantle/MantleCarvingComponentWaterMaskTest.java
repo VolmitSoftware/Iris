@@ -119,7 +119,7 @@ public class MantleCarvingComponentWaterMaskTest {
             calls.add(new Object[]{call.getArgument(9), call.getArgument(11)});
             return 0;
         }).when(carver).carve(any(), anyInt(), anyInt(), any(), anyDouble(), anyDouble(), any(), any(), any(), any(), any(), any(),
-                any(), any());
+                any(), any(), any());
 
         component.generateLayer(writer, 2, 2, context);
 
@@ -144,7 +144,7 @@ public class MantleCarvingComponentWaterMaskTest {
             corridors.add(call.getArgument(13));
             return 0;
         }).when(carver).carve(any(), anyInt(), anyInt(), any(), anyDouble(), anyDouble(), any(), any(), any(), any(), any(), any(),
-                any(), any());
+                any(), any(), any());
 
         component.generateLayer(writer, 2, 2, context);
         List<WaterCave> water = List.of(TestWaterCaves.cave(5L, 0.5f, TestWaterCaves.straight(20, 40f, 12, 50)));
@@ -164,7 +164,7 @@ public class MantleCarvingComponentWaterMaskTest {
         IrisSubterrainFeature feature = new IrisSubterrainFeature().setId("room").setFamily(IrisSubterrainFamily.CENOTE)
                 .setProbability(1).setLength(64).setRadius(12).setHeight(24).setPillarSpacing(0).setFormationFraction(0)
                 .setWorldYRange(new IrisRange(-48, 60));
-        SubterrainPlanner planner = new SubterrainPlanner(new SubterrainPlanner.Options(List.of(feature), 83L, -64, 128, (x, z) -> "region"));
+        SubterrainPlanner planner = new SubterrainPlanner(new SubterrainPlanner.Options(List.of(feature), 83L, -64, 128, (x, z) -> "region", B::getState));
         SubterrainPlan plan = planner.plansForBounds(-512, -512, 512, 512).getFirst();
         int chunkX = plan.centerX() >> 4;
         int chunkZ = plan.centerZ() >> 4;
@@ -184,7 +184,7 @@ public class MantleCarvingComponentWaterMaskTest {
         IrisSubterrainFeature feature = new IrisSubterrainFeature().setId("room").setFamily(IrisSubterrainFamily.CENOTE)
                 .setProbability(1).setLength(64).setRadius(12).setHeight(24).setPillarSpacing(0).setFormationFraction(0)
                 .setWorldYRange(new IrisRange(-48, 60));
-        SubterrainPlanner planner = new SubterrainPlanner(new SubterrainPlanner.Options(List.of(feature), 83L, -64, 128, (x, z) -> "region"));
+        SubterrainPlanner planner = new SubterrainPlanner(new SubterrainPlanner.Options(List.of(feature), 83L, -64, 128, (x, z) -> "region", B::getState));
         SubterrainPlan plan = planner.plansForBounds(-512, -512, 512, 512).getFirst();
         int chunkX = plan.centerX() >> 4;
         int chunkZ = plan.centerZ() >> 4;
@@ -212,7 +212,7 @@ public class MantleCarvingComponentWaterMaskTest {
             weights.add(call.<double[]>getArgument(3).clone());
             return 0;
         }).when(carver).carve(any(), anyInt(), anyInt(), any(), anyDouble(),
-                anyDouble(), any(), any(), any(), any(), any(), any(), any(), any());
+                anyDouble(), any(), any(), any(), any(), any(), any(), any(), any(), any());
 
         component.generateLayer(writer, 0, 0, context);
 
@@ -230,7 +230,7 @@ public class MantleCarvingComponentWaterMaskTest {
 
         component.generateLayer(writer, 3, 0, context);
 
-        verify(carver, never()).carve(any(), anyInt(), anyInt(), any(), anyDouble(), anyDouble(), any(), any(), any(), any(), any(), any(), any(), any());
+        verify(carver, never()).carve(any(), anyInt(), anyInt(), any(), anyDouble(), anyDouble(), any(), any(), any(), any(), any(), any(), any(), any(), any());
         verify(complex.getNaturalHeightStream(), never()).getDouble(anyDouble(), anyDouble());
     }
 

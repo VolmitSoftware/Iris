@@ -219,7 +219,7 @@ public final class DecoratorCompiler {
             report(resource, ExportLimit.DECORATOR_STYLE, patterned ? STYLE_MESSAGE : STYLE_STACK_MESSAGE);
         }
         String featureId = patterned ? patterned(candidate) : feature(candidate, false, underwater);
-        double chance = patterned ? Math.min(1.0, sequential / candidate.coverage().share()) : sequential;
+        double chance = patterned ? Math.min(1.0, sequential / candidate.coverage().share() * candidate.coverage().fill()) : sequential;
         JsonArray placement = new JsonArray();
         for (JsonObject modifier : Placements.everyColumn()) {
             placement.add(modifier);
@@ -327,19 +327,17 @@ public final class DecoratorCompiler {
     private String patterned(Candidate candidate) {
         IrisDecorator decorator = candidate.decorator();
         DecoratorCoverage.Pattern pattern = patterns.computeIfAbsent(candidate.coverage(), DecoratorCoverage::pattern);
-        String salt = name(candidate) + "|" + decorator.getStyle().getStyle() + "|" + decorator.getStyle().getZoom() + "|" + decorator.getChance();
+        String salt = name(candidate) + "|" + decorator.getStyle().getStyle() + "|" + decorator.getStyle().getZoom() + "|" + decorator.getChance() + "|" + decorator.getPatchFill();
         JsonObject provider = new JsonObject();
         provider.addProperty("type", "minecraft:noise_threshold");
         provider.addProperty("seed", (long) salt.hashCode());
         provider.add("noise", patternNoise());
         provider.addProperty("scale", (float) pattern.scale());
         provider.addProperty("threshold", (float) pattern.threshold());
-        provider.addProperty("high_chance", 0.0f);
+        provider.addProperty("high_chance", (float) (candidate.coverage().loners() / candidate.coverage().fill()));
         provider.add("default_state", syntax.blockState(AIR_STATE));
         provider.add("low_states", expanded(waterlogged(candidate.entries(), false)));
-        JsonArray high = new JsonArray(1);
-        high.add(syntax.blockState(AIR_STATE));
-        provider.add("high_states", high);
+        provider.add("high_states", expanded(waterlogged(candidate.entries(), false)));
         JsonObject config = new JsonObject();
         config.add("to_place", provider);
         return catalog.feature(name(candidate), "minecraft:simple_block", config);
@@ -380,10 +378,10 @@ public final class DecoratorCompiler {
     private DecoratorCoverage.Coverage coverage(IrisDecorator decorator) {
         double chance = Math.max(0.0, Math.min(1.0, decorator.getChance()));
         if (isStatic(decorator.getStyle())) {
-            return new DecoratorCoverage.Coverage(chance, 0.0);
+            return DecoratorCoverage.Coverage.even(chance);
         }
-        return coverages.computeIfAbsent(new CoverageKey(decorator.getStyle(), chance),
-                key -> DecoratorCoverage.measure(key.style(), key.chance(), context.data()));
+        return coverages.computeIfAbsent(new CoverageKey(decorator.getStyle(), chance, decorator.getPatchFill()),
+                key -> DecoratorCoverage.measure(decorator, chance, context.data()));
     }
 
     private static boolean single(Candidate candidate) {
@@ -497,6 +495,6 @@ public final class DecoratorCompiler {
                              DecoratorCoverage.Coverage coverage) {
     }
 
-    private record CoverageKey(IrisGeneratorStyle style, double chance) {
+    private record CoverageKey(IrisGeneratorStyle style, double chance, double patchFill) {
     }
 }

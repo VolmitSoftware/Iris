@@ -52,8 +52,6 @@ final class SiteGrounds {
     private static final int COLUMN_STEP = 2;
     /** How far the land may not drop from one of those to the next where a fence stands, in blocks. */
     private static final int CLIFF = 4;
-    /** How far from the water a lone object stands, beyond the edge of its site. */
-    private static final int SHORE = 8;
 
     private final IrisSiteLayout settings;
     private final LayoutContext context;
@@ -61,16 +59,26 @@ final class SiteGrounds {
     private final SiteArrangement arrangement;
     private final BlockFace preferred;
     private final boolean level;
+    private final boolean kept;
+    /** How the center stands in land that is kept; null on other land and without a center. */
+    private final Foothold foothold;
     /** Whether ground that was good otherwise had a cave under it. */
     private boolean hollow;
 
-    SiteGrounds(IrisSiteLayout settings, LayoutContext context, SiteArrangement arrangement) {
+    SiteGrounds(IrisSiteLayout settings, LayoutContext context, SiteArrangement arrangement, Foothold foothold) {
         this.settings = settings;
         this.context = context;
         this.terrain = context.terrain();
         this.arrangement = arrangement;
         this.preferred = SIDES[new RNG(context.seed() + FRONT_SALT).nextInt(SIDES.length)];
         this.level = settings.getGround() == SiteGround.LEVEL;
+        this.kept = settings.getGround() == SiteGround.KEEP;
+        this.foothold = foothold;
+    }
+
+    /** How much room the slopes around a site take, in blocks. */
+    static int margin(IrisSiteLayout settings) {
+        return settings.getGround() == SiteGround.KEEP ? 0 : LayoutDraft.SOFTEN_REACH;
     }
 
     /** The arrangement's outline moved and turned to the best ground in reach; null when none will do. */
@@ -83,7 +91,7 @@ final class SiteGrounds {
         int step = Math.max(2, 2 * extent / SAMPLES);
         PriorityQueue<Ground> candidates = new PriorityQueue<>(Comparator.comparingDouble(Ground::cost));
         add(candidates, turned(outline, 0, 0, step));
-        int room = context.radius() - LayoutDraft.SOFTEN_REACH - extent;
+        int room = context.radius() - margin(settings) - extent;
         for (int away = step; away <= room; away += step) {
             Ground found = firm(candidates, MOVE_COST * away);
             if (found != null) {
@@ -113,7 +121,7 @@ final class SiteGrounds {
     private Ground firm(PriorityQueue<Ground> candidates, double most) {
         while (!candidates.isEmpty() && candidates.peek().cost() <= most) {
             Ground ground = candidates.poll();
-            LayoutRefusal broken = settings.getFence() == null && !settings.getObjects().isEmpty() || context.entersWater() ? null : broken(ground.area());
+            LayoutRefusal broken = kept || settings.getFence() == null && !settings.getObjects().isEmpty() || context.entersWater() ? null : broken(ground.area());
             if (broken != null) {
                 context.skip(broken);
                 continue;
@@ -129,7 +137,8 @@ final class SiteGrounds {
     /** What spoils the area for a fence or a lone object: water, or a cliff on a site that is not LEVEL. */
     private LayoutRefusal broken(SiteArea area) {
         LayoutBounds bounds = area.bounds();
-        if (settings.getObjects().isEmpty() && isByWater(bounds.grown(SHORE))) {
+        boolean lone = settings.getObjects().isEmpty();
+        if (lone && isByWater(bounds.grown(settings.getShore() - SiteArrangement.LONE_EDGE))) {
             return LayoutRefusal.WATER;
         }
         for (int x = bounds.minX(); x <= bounds.maxX(); x += COLUMN_STEP) {
@@ -137,7 +146,7 @@ final class SiteGrounds {
                 if (!area.contains(x, z)) {
                     continue;
                 }
-                if (terrain.isWater(x, z)) {
+                if (!lone && terrain.isWater(x, z)) {
                     return LayoutRefusal.WATER;
                 }
                 int ground = terrain.ground(x, z);
@@ -168,9 +177,9 @@ final class SiteGrounds {
         SiteArea area = ground.area();
         boolean fenced = settings.getFence() != null;
         if (!level && !fenced) {
-            List<LayoutBounds> plots = arrangement.plots(area);
+            List<LayoutBounds> plots = plots(area);
             terrain.expectCavesUnder(plots);
-            return plots.stream().noneMatch(plot -> terrain.isHollow(plot, terrain.ground(plot.minX(), plot.minZ())));
+            return (foothold == null || !foothold.isHollow(centerX(area), centerZ(area), area.front())) && plots.stream().noneMatch(plot -> terrain.isHollow(plot, terrain.ground(plot.minX(), plot.minZ())));
         }
         LayoutBounds bounds = area.bounds().grown(fenced ? COLUMN_STEP : 0);
         terrain.expectCavesUnder(List.of(bounds));
@@ -193,13 +202,16 @@ final class SiteGrounds {
             if (!isSuited(area)) {
                 return context.skip(LayoutRefusal.WRONG_BIOME);
             }
-            best = better(best, level ? levelled(area, step) : followed(area, step));
+            best = better(best, level ? levelled(area, step) : kept ? kept(area) : followed(area, step));
         }
         return best == null ? null : new Ground(best.area(), best.terraces(), best.cost() + MOVE_COST * Math.hypot(movedX, movedZ));
     }
 
     /** Whether the biome in the middle of the area is one the site belongs in, and those at its sides ones it may reach over. */
     private boolean isSuited(SiteArea area) {
+        if (foothold != null && settings.getObjects().isEmpty()) {
+            return foothold.suits(centerX(area), centerZ(area), area.front());
+        }
         if (!terrain.suits(area.x(), area.z())) {
             return false;
         }
@@ -237,6 +249,36 @@ final class SiteGrounds {
                 : new Ground(area, null, water(wet, columns) + SLOPE_COST * Math.max(0, rise - UNEVEN) / length + EMPTY_COST * empty);
     }
 
+    /** Land that stays as it is, judged where the objects stand in it. */
+    private Ground kept(SiteArea area) {
+        double slope = 0;
+        if (foothold != null) {
+            Foothold.Ground found = foothold.at(centerX(area), centerZ(area), area.front());
+            if (found.refusal() != null) {
+                return context.skip(found.refusal());
+            }
+            slope = (double) Math.max(0, found.rise() - UNEVEN) / found.length();
+        }
+        double empty = empty(area);
+        return empty > MAX_EMPTY ? context.skip(LayoutRefusal.TOO_STEEP) : new Ground(area, null, SLOPE_COST * slope + EMPTY_COST * empty);
+    }
+
+    private int centerX(SiteArea area) {
+        SiteArrangement.Spot spot = arrangement.spotOfCenter(area);
+        return area.worldX(spot.sideways(), spot.ahead());
+    }
+
+    private int centerZ(SiteArea area) {
+        SiteArrangement.Spot spot = arrangement.spotOfCenter(area);
+        return area.worldZ(spot.sideways(), spot.ahead());
+    }
+
+    /** The plots of the objects, without that of a center whose foothold is known. */
+    private List<LayoutBounds> plots(SiteArea area) {
+        List<LayoutBounds> plots = arrangement.plots(area);
+        return foothold == null ? plots : plots.subList(1, plots.size());
+    }
+
     private Ground levelled(SiteArea area, int step) {
         LayoutBounds bounds = area.bounds();
         SiteTerraces.Rows rows = new SiteTerraces.Rows(area.along());
@@ -270,7 +312,7 @@ final class SiteGrounds {
     }
 
     private boolean isTooWet(int wet, int columns) {
-        return columns == 0 || !context.entersWater() && wet > columns * MAX_WATER;
+        return columns == 0 || !context.entersWater() && !settings.getObjects().isEmpty() && wet > columns * MAX_WATER;
     }
 
     private double water(int wet, int columns) {
@@ -279,11 +321,11 @@ final class SiteGrounds {
 
     /** The share of the objects the ground is too uneven for; all of them when it is so for the one in the middle. */
     private double empty(SiteArea area) {
-        List<LayoutBounds> plots = arrangement.plots(area);
+        List<LayoutBounds> plots = plots(area);
         int uneven = 0;
         for (LayoutBounds plot : plots) {
             if (rise(plot) > allowedRise(settings, plot)) {
-                if (uneven++ == 0 && plot == plots.getFirst() && !settings.getCenter().isEmpty()) {
+                if (uneven++ == 0 && plot == plots.getFirst() && foothold == null && !settings.getCenter().isEmpty()) {
                     return 1;
                 }
             }
@@ -311,7 +353,7 @@ final class SiteGrounds {
     }
 
     private Ground entered(Ground ground) {
-        return ground.terraces() != null && ground.terraces().edges().length > 0 ? ground
+        return kept || ground.terraces() != null && ground.terraces().edges().length > 0 ? ground
                 : new Ground(entered(ground.area()), ground.terraces(), ground.cost());
     }
 

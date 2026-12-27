@@ -84,15 +84,15 @@ public class IrisDepositModifierContainmentTest {
         NativeBlockState sand = mock(NativeBlockState.class);
         NativeBlockState basalt = mock(NativeBlockState.class);
         when(generator.hasSurfaceReplaceableBlocks(biome)).thenReturn(true);
-        when(generator.canReplaceSurface(sand, biome)).thenReturn(true);
-        when(generator.canReplace(sand)).thenReturn(false);
-        when(generator.canReplaceSurface(basalt, biome)).thenReturn(false);
-        when(generator.canReplace(basalt)).thenReturn(true);
+        when(generator.canReplaceSurface(sand, biome, null)).thenReturn(true);
+        when(generator.canReplace(sand, null)).thenReturn(false);
+        when(generator.canReplaceSurface(basalt, biome, null)).thenReturn(false);
+        when(generator.canReplace(basalt, null)).thenReturn(true);
 
-        assertTrue(IrisDepositModifier.canReplaceDepositHost(generator, sand, biome, true));
-        assertFalse(IrisDepositModifier.canReplaceDepositHost(generator, sand, biome, false));
-        assertFalse(IrisDepositModifier.canReplaceDepositHost(generator, basalt, biome, true));
-        assertTrue(IrisDepositModifier.canReplaceDepositHost(generator, basalt, biome, false));
+        assertTrue(IrisDepositModifier.canReplaceDepositHost(generator, sand, biome, true, null));
+        assertFalse(IrisDepositModifier.canReplaceDepositHost(generator, sand, biome, false, null));
+        assertFalse(IrisDepositModifier.canReplaceDepositHost(generator, basalt, biome, true, null));
+        assertTrue(IrisDepositModifier.canReplaceDepositHost(generator, basalt, biome, false, null));
     }
 
     @Test

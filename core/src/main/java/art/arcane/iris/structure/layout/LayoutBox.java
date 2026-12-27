@@ -19,8 +19,8 @@
 package art.arcane.iris.structure.layout;
 
 /** A block of space in world positions, all its corners included. */
-record LayoutBox(LayoutBounds columns, int minY, int maxY) {
-    LayoutBox {
+public record LayoutBox(LayoutBounds columns, int minY, int maxY) {
+    public LayoutBox {
         if (maxY < minY) {
             throw new IllegalArgumentException("Box corners are out of order");
         }

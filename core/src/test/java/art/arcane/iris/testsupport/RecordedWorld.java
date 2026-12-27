@@ -22,8 +22,9 @@ import art.arcane.iris.generation.block.B;
 import art.arcane.iris.generation.decoration.tree.TreeBlockMaterial;
 import art.arcane.iris.generation.hydrology.engine.HydrologyRuntime;
 import art.arcane.iris.generation.mantle.EngineMantle;
-import art.arcane.iris.generation.mantle.MantleComponent;
+import art.arcane.iris.generation.mantle.MantleCarvingComponent;
 import art.arcane.iris.generation.mantle.MantleWriter;
+import art.arcane.iris.generation.mantle.ScriptedCarver;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.EngineMode;
 import art.arcane.iris.generation.runtime.GenerationSessionManager;
@@ -106,25 +107,16 @@ public final class RecordedWorld implements IObjectPlacer {
         when(engine.getComplex()).thenReturn(complex);
         when(engineMantle.getEngine()).thenReturn(engine);
         when(engineMantle.getComplex()).thenReturn(complex);
-        MantleComponent carver = carver();
+        MantleCarvingComponent carver = ScriptedCarver.of(this::carve);
         when(engineMantle.getRegisteredComponents()).thenReturn(Map.of(ReservedFlag.CARVED, carver));
     }
 
-    private MantleComponent carver() {
-        MantleComponent carver = mock(MantleComponent.class);
-        when(carver.isEnabled()).thenReturn(true);
-        doAnswer(call -> {
-            MantleWriter writer = call.getArgument(0);
-            int chunkX = call.getArgument(1);
-            int chunkZ = call.getArgument(2);
-            for (Cell cell : caves) {
-                if (cell.x() >> 4 == chunkX && cell.z() >> 4 == chunkZ) {
-                    writer.setData(cell.x(), cell.y() - BOTTOM, cell.z(), new MatterCavern(true, "", (byte) 0));
-                }
+    private void carve(MantleWriter writer, int chunkX, int chunkZ) {
+        for (Cell cell : caves) {
+            if (cell.x() >> 4 == chunkX && cell.z() >> 4 == chunkZ) {
+                writer.setData(cell.x(), cell.y() - BOTTOM, cell.z(), new MatterCavern(true, "", (byte) 0));
             }
-            return null;
-        }).when(carver).generateLayer(any(), anyInt(), anyInt(), any());
-        return carver;
+        }
     }
 
     /** As if the pack was updated after everything here was generated. */

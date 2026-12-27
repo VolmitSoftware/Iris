@@ -10,7 +10,6 @@ import art.arcane.iris.generation.hydrology.water.Reach;
 import art.arcane.iris.generation.hydrology.water.ReachStyle;
 
 import java.util.Arrays;
-import java.util.BitSet;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -19,10 +18,8 @@ final class RasterComposer {
     private static final int GRID = CHUNK + 2;
     private static final int CELLS = GRID * GRID;
     private static final int[] SIDES = {1, -1, GRID, -GRID};
-    private static final int SAMPLED_HALO = RiffleProfile.RADIUS + 1 + RoughFalls.SLAB_REACH;
+    private static final int SAMPLED_HALO = WaterLevels.REACH + RoughFalls.SLAB_REACH;
     private static final int SHORE_WIDTH = 2;
-    /** A lifted corner can make the column after it a corner too, but no further than the middle of a channel is wide. */
-    private static final int LIFT_ROUNDS = 4;
     private static final double MAX_CONE_SLOPE = 2D;
     private static final double CONE_EXPONENT = 0.8D;
     private static final double ROUNDING = 1e-6D;
@@ -52,6 +49,8 @@ final class RasterComposer {
     private final WaterRole[] role = new WaterRole[CELLS];
     private final long[] feature = new long[CELLS];
     private final HydrologyTier[] tier = new HydrologyTier[CELLS];
+    private final Reach[] reaches = new Reach[CELLS];
+    private final Pond[] standing = new Pond[CELLS];
     private final String[] fluid = new String[CELLS];
     private final int[] pond = new int[CELLS];
     private final double[] distance = new double[CELLS];
@@ -61,7 +60,6 @@ final class RasterComposer {
     private final ReachCursor cursor;
     private final ReachCursor.Choice other = new ReachCursor.Choice();
     private final ContourProfile contour;
-    private final boolean cleanShores;
     private final Map<Long, String> reachFluids = new HashMap<>();
     private NaturalHeights naturalHeight;
     private ContourBanks contourBanks;
@@ -73,7 +71,6 @@ final class RasterComposer {
         this.brinks = features.brinks();
         this.cursor = new ReachCursor(brinks);
         this.contour = new ContourProfile(settings.seed());
-        this.cleanShores = settings.tiers().stream().anyMatch(tier -> tier.form().cleanShores());
         this.originX = chunkX * CHUNK - 1;
         this.originZ = chunkZ * CHUNK - 1;
         Arrays.fill(head, Integer.MIN_VALUE);
@@ -99,13 +96,9 @@ final class RasterComposer {
                 column(cell);
             }
         }
-        floodSlivers();
-        styleSeams();
-        gradeRiffles();
+        settleWater();
         raiseDams();
-        liftMidstreamCorners();
         bermEdges();
-        sillInnerCorners();
         dryLoneColumns();
         measureLakeShores();
         nameShores();
@@ -120,7 +113,7 @@ final class RasterComposer {
         int pondIndex = lake >= 0 ? -1 : features.pondAt(x, z);
         boolean shore = interior(cell) && lake < 0 && pondIndex < 0;
         features.segments().nearest(x, z, shore ? ReachSegments.Scope.SHORE : ReachSegments.Scope.CHANNEL, cursor);
-        keepWetWaters();
+        contourBanks.keepWet(cursor);
         midstream[cell] = contourBanks.anyMidstream(cursor.waters);
         double variation = BedProfile.variation(settings.seed(), x, z);
         if (lake >= 0) {
@@ -147,6 +140,7 @@ final class RasterComposer {
         head[cell] = WaterHeads.standing(water.level(), settings.seaLevel());
         terrain[cell] = Math.min(floor, head[cell] - 1);
         role[cell] = WaterRole.POND;
+        standing[cell] = water;
         feature[cell] = water.id();
         fluid[cell] = water.fluid();
     }
@@ -169,7 +163,8 @@ final class RasterComposer {
         role[cell] = role(reach.style()[point]);
         feature[cell] = reach.id();
         tier[cell] = reach.tier();
-        fluid[cell] = role[cell] == WaterRole.MOUTH || role[cell] == WaterRole.INLET ? HydrologyCaveCell.SEA_FLUID : reachFluid(reach);
+        reaches[cell] = reach;
+        fluid[cell] = fluid(role[cell], reach);
         RoughFalls.Spot fall = contourBanks.fall(hit, cursor.waters);
         if (fall != null) {
             fall(cell, fall);
@@ -221,16 +216,6 @@ final class RasterComposer {
 
     private double rockTop(ReachCursor.Choice water) {
         return water.reach.tier().form().hasRocks() ? contourBanks.rockInWater(water, cursor.waters) : RiverRocks.NONE;
-    }
-
-    private void keepWetWaters() {
-        if (!ContourBanks.anyContoured(cursor.waters)) {
-            return;
-        }
-        double join = cursor.waters.size() > 1 ? contourBanks.join(cursor.waters) : 0D;
-        cursor.keepWet(water -> !water.reach.tier().form().contoured()
-                || contourBanks.midstream(water)
-                || contourBanks.gap(water) <= join && !contourBanks.walledOff(water, cursor.waters));
     }
 
     private String reachFluid(Reach reach) {
@@ -498,53 +483,11 @@ final class RasterComposer {
         return (int) Math.clamp((long) Math.floor(level + rise), level, ground);
     }
 
-    /** Floods strips one block wide between two sides of the same water. Columns of the halo are flooded as their own chunk does. */
-    private void floodSlivers() {
-        if (!cleanShores) {
-            return;
-        }
-        int[] water = new int[CELLS];
-        for (int cell = 0; cell < CELLS; cell++) {
-            if (!corner(cell) && head[cell] == Integer.MIN_VALUE && !keptShape[cell]) {
-                water[cell] = interior(cell) ? sameWaterBothSides(cell) : sameWaterAlongEdge(cell);
-            }
-        }
-        for (int cell = 0; cell < CELLS; cell++) {
-            if (water[cell] != 0) {
-                flood(cell, cell + water[cell]);
-            }
-        }
-    }
-
-    private int sameWaterBothSides(int cell) {
-        for (int side : SIDES) {
-            if (cleanWater(cell + side) && head[cell + side] == head[cell - side]) {
-                return side;
-            }
-        }
-        return 0;
-    }
-
-    /** As above for a column of the halo. Beside a corner, whose water is unknown, one side is enough. */
-    private int sameWaterAlongEdge(int cell) {
-        int gx = cell % GRID;
-        int along = gx == 0 || gx == GRID - 1 ? GRID : 1;
-        if (corner(cell - along)) {
-            return cleanWater(cell + along) ? along : 0;
-        }
-        if (corner(cell + along)) {
-            return cleanWater(cell - along) ? -along : 0;
-        }
-        return cleanWater(cell + along) && head[cell + along] == head[cell - along] ? along : 0;
-    }
-
-    private boolean cleanWater(int cell) {
-        return head[cell] != Integer.MIN_VALUE && tier[cell] != null && tier[cell].form().cleanShores();
-    }
-
     private void flood(int cell, int from) {
         head[cell] = head[from];
         terrain[cell] = Math.min(terrain[cell], head[from] - 1);
+        reaches[cell] = reaches[from];
+        standing[cell] = standing[from];
         fluid[cell] = fluid[from];
         pond[cell] = pond[from];
         rock[cell] = false;
@@ -554,6 +497,24 @@ final class RasterComposer {
         if (shaped != null) {
             shaped[cell] = Double.NaN;
         }
+    }
+
+    /** Floods a column of the halo with water from further out. */
+    private void flood(int cell, WaterLevels.Column water) {
+        head[cell] = water.level();
+        terrain[cell] = Math.min(terrain[cell], water.level() - 1);
+        reaches[cell] = water.reach();
+        standing[cell] = water.pond();
+        role[cell] = water.role();
+        feature[cell] = water.feature();
+        tier[cell] = water.reach() == null ? null : water.reach().tier();
+        fluid[cell] = water.reach() == null ? water.pond().fluid() : fluid(water.role(), water.reach());
+        rock[cell] = false;
+        keptShape[cell] = false;
+    }
+
+    private String fluid(WaterRole role, Reach reach) {
+        return role == WaterRole.MOUTH || role == WaterRole.INLET ? HydrologyCaveCell.SEA_FLUID : reachFluid(reach);
     }
 
     private void styleSeams() {
@@ -580,42 +541,7 @@ final class RasterComposer {
         }
     }
 
-    /**
-     * Moves the inner corners of a step to its upper level where a sill would break the channel off. Columns of the halo move as in
-     * their own chunk, so the banks on this side fit them.
-     */
-    private void liftMidstreamCorners() {
-        BitSet corners = midstreamCorners();
-        for (int round = 0; round < LIFT_ROUNDS && !corners.isEmpty(); round++) {
-            corners.stream().forEach(cell -> head[cell]++);
-            corners = midstreamCorners();
-        }
-    }
-
-    private BitSet midstreamCorners() {
-        BitSet corners = new BitSet(CELLS);
-        for (int cell = 0; cell < CELLS; cell++) {
-            if (midstream[cell] && head[cell] != Integer.MIN_VALUE && StepSills.innerCorner(head[cell], headsBeside(cell))) {
-                corners.set(cell);
-            }
-        }
-        return corners;
-    }
-
-    private int[] headsBeside(int cell) {
-        int x = originX + cell % GRID;
-        int z = originZ + cell / GRID;
-        return new int[]{headAt(x + 1, z), headAt(x - 1, z), headAt(x, z + 1), headAt(x, z - 1)};
-    }
-
-    private int headAt(int x, int z) {
-        RiffleProfile.Sample water = new RiffleProfile.Sample();
-        water.set(Integer.MIN_VALUE, 0L, WaterRole.NONE);
-        sample(x, z, water);
-        return water.head();
-    }
-
-    /** Fills single columns of water that touch no other water, left where a ragged shoreline, fall rocks or sills cut them from their river. */
+    /** Fills single columns of water that touch no other water, left where a ragged shoreline or fall rocks cut them from their river. */
     private void dryLoneColumns() {
         for (int cell = 0; cell < CELLS; cell++) {
             if (interior(cell) && !midstream[cell] && inContouredRiver(cell) && standsAlone(cell)) {
@@ -638,43 +564,71 @@ final class RasterComposer {
         return true;
     }
 
-    private void sillInnerCorners() {
-        boolean[] sill = new boolean[CELLS];
-        for (int cell = 0; cell < CELLS; cell++) {
-            sill[cell] = interior(cell) && !midstream[cell] && StepSills.innerCorner(head, SIDES, cell);
-        }
-        for (int cell = 0; cell < CELLS; cell++) {
-            if (sill[cell]) {
-                terrain[cell] = sillHeight(cell);
-                head[cell] = Integer.MIN_VALUE;
-                distance[cell] = 1D;
-                mark(cell, WaterRole.SILL, feature[cell], tier[cell]);
-            }
-        }
-    }
-
-    private int sillHeight(int cell) {
-        int height = head[cell] + 1;
-        if (tier[cell] == null || !tier[cell].form().contoured()) {
-            return height;
-        }
-        for (int side : SIDES) {
-            height = Math.max(height, head[cell + side]);
-        }
-        return height;
-    }
-
-    private void gradeRiffles() {
+    private void settleWater() {
         int surface = Integer.MIN_VALUE;
-        for (int cell = 0; cell < CELLS && surface == Integer.MIN_VALUE; cell++) {
-            if (interior(cell)) {
-                surface = head[cell];
-            }
+        boolean land = false;
+        for (int cell = 0; cell < CELLS; cell++) {
+            surface = Math.max(surface, head[cell]);
+            land |= !corner(cell) && head[cell] == Integer.MIN_VALUE;
         }
-        if (surface == Integer.MIN_VALUE || features.hasOnlyLevel(surface, settings.seaLevel())) {
+        if (surface == Integer.MIN_VALUE) {
             return;
         }
-        RiffleProfile riffles = new RiffleProfile((originX + 1) >> 4, (originZ + 1) >> 4, this::sample);
+        boolean steps = !features.hasOnlyLevel(surface, settings.seaLevel());
+        if (!steps && !land) {
+            return;
+        }
+        WaterLevels levels = new WaterLevels((originX + 1) >> 4, (originZ + 1) >> 4, steps, this::sample);
+        for (int flood = 0; flood < WaterLevels.FLOODS; flood++) {
+            floodSlivers(levels);
+        }
+        for (int cell = 0; cell < CELLS; cell++) {
+            if (!corner(cell)) {
+                raise(cell, levels.level(originX + cell % GRID, originZ + cell / GRID));
+            }
+        }
+        if (steps) {
+            styleSeams();
+            gradeRiffles(levels);
+        }
+    }
+
+    private void floodSlivers(WaterLevels levels) {
+        for (int cell = 0; cell < CELLS; cell++) {
+            int x = originX + cell % GRID;
+            int z = originZ + cell / GRID;
+            int from = corner(cell) || head[cell] != Integer.MIN_VALUE ? 0 : levels.floodedFrom(x, z);
+            if (from == 0) {
+                continue;
+            }
+            int gx = cell % GRID + from % 3;
+            int gz = cell / GRID + from / 3;
+            if (gx < 0 || gz < 0 || gx >= GRID || gz >= GRID || corner(gz * GRID + gx)) {
+                WaterLevels.Column water = new WaterLevels.Column();
+                levels.sample(x, z, water);
+                flood(cell, water);
+            } else if (head[gz * GRID + gx] != Integer.MIN_VALUE) {
+                flood(cell, gz * GRID + gx);
+            }
+        }
+    }
+
+    private void raise(int cell, int level) {
+        if (level == head[cell]) {
+            return;
+        }
+        if (role[cell] == WaterRole.MOUTH || role[cell] == WaterRole.INLET) {
+            role[cell] = WaterRole.CHANNEL;
+            fluid[cell] = reachFluid(reaches[cell]);
+        }
+        head[cell] = level;
+    }
+
+    private void gradeRiffles(WaterLevels levels) {
+        if (!anyWaterInside()) {
+            return;
+        }
+        RiffleProfile riffles = new RiffleProfile((originX + 1) >> 4, (originZ + 1) >> 4, levels::sample);
         for (int cell = 0; cell < CELLS; cell++) {
             if (interior(cell) && head[cell] != Integer.MIN_VALUE && !keptShape[cell]) {
                 int x = originX + cell % GRID;
@@ -685,47 +639,56 @@ final class RasterComposer {
         }
     }
 
-    private void sample(int x, int z, RiffleProfile.Sample sample) {
+    private boolean anyWaterInside() {
+        for (int cell = 0; cell < CELLS; cell++) {
+            if (interior(cell) && head[cell] != Integer.MIN_VALUE) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The water of a column as the chunk it lies in first draws it. */
+    private void sample(int x, int z, WaterLevels.Column column) {
         int gx = x - originX;
         int gz = z - originZ;
         if (gx >= 0 && gx < GRID && gz >= 0 && gz < GRID && !corner(gz * GRID + gx)) {
             int cell = gz * GRID + gx;
-            sample.set(head[cell], feature[cell], role[cell]);
+            if (head[cell] == Integer.MIN_VALUE) {
+                column.dry(keptShape[cell]);
+            } else if (reaches[cell] != null) {
+                column.flowing(head[cell], role[cell], reaches[cell]);
+            } else {
+                column.standing(head[cell], standing[cell]);
+            }
             return;
         }
         int lake = features.lakeCovers(x, z) ? features.lakeAt(x, z, naturalAt(x, z)) : -1;
-        if (lake >= 0) {
-            sample.set(WaterHeads.standing(features.lake(lake).level(), settings.seaLevel()), features.lake(lake).id(), WaterRole.POND);
-            return;
-        }
-        int pond = features.pondAt(x, z);
-        if (pond >= 0) {
-            sample.set(WaterHeads.standing(features.pond(pond).level(), settings.seaLevel()), features.pond(pond).id(), WaterRole.POND);
+        int pond = lake >= 0 ? -1 : features.pondAt(x, z);
+        if (lake >= 0 || pond >= 0) {
+            Pond water = lake >= 0 ? features.lake(lake) : features.pond(pond);
+            column.standing(WaterHeads.standing(water.level(), settings.seaLevel()), water);
             return;
         }
         features.segments().nearest(x, z, ReachSegments.Scope.WATERS, cursor);
-        keepWetWaters();
+        contourBanks.keepWet(cursor);
         ReachCursor.Choice hit = cursor.channel;
         if (hit.reach == null) {
             return;
         }
+        Reach reach = hit.reach;
         RoughFalls.Spot fall = contourBanks.fall(hit, cursor.waters);
         if (fall != null) {
-            sampleFall(hit.reach, fall, sample);
+            switch (fall.kind()) {
+                case ROCK -> column.dry(true);
+                case LEDGE -> column.flowing(fall.head(), WaterRole.WATERFALL, reach);
+                case POOL -> column.flowing(fall.head(), WaterRole.CHANNEL, reach);
+            }
             return;
         }
-        WaterRole style = role(hit.reach.style()[brinks.point(hit)]);
+        WaterRole style = role(reach.style()[brinks.point(hit)]);
         if (style != WaterRole.CHANNEL || Math.round(rockTop(hit)) < brinks.head(hit)) {
-            sample.set(brinks.head(hit), hit.reach.id(), style);
-        }
-    }
-
-    private static void sampleFall(Reach reach, RoughFalls.Spot fall, RiffleProfile.Sample sample) {
-        switch (fall.kind()) {
-            case ROCK -> {
-            }
-            case LEDGE -> sample.set(fall.head(), reach.id(), WaterRole.WATERFALL);
-            case POOL -> sample.set(fall.head(), reach.id(), WaterRole.CHANNEL);
+            column.flowing(brinks.head(hit), style, reach);
         }
     }
 

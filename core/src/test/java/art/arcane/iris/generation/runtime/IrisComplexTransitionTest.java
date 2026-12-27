@@ -526,6 +526,31 @@ public class IrisComplexTransitionTest {
         }
     }
 
+    @Test
+    public void planWithoutHistoricalChunksLeavesTheLandAsItIs() throws Exception {
+        GenerationBoundary boundary = GenerationBoundary.freeze("boundary", List.of());
+        TerrainBoundarySignatureStore.Snapshot snapshot = new TerrainBoundarySignatureStore(temporaryFolder.newFolder().toPath())
+                .publish(2L, List.of());
+        TransitionGenerationPlan plan = new TransitionGenerationPlan(new TransitionGenerationPlan.Specification(2L, "old", "new",
+                GenerationTransition.CURRENT_ALGORITHM_VERSION, 256, boundary.identity(), snapshot.identity()), boundary, snapshot);
+        NaturalHeights slope = (x, z) -> 120D + x / 4D;
+        TransitionDisplacementField displacement = new TransitionDisplacementField(plan,
+                new TransitionDisplacementField.Sources(slope::height, TransitionStage.HEIGHT));
+        try (TransitionStage stage = new TransitionStage(plan, displacement, false, slope, 4)) {
+            for (int chunkX = -2; chunkX <= 2; chunkX++) {
+                Hunk<NativeBlockState> painted = stage.paint(chunkX);
+                Hunk<NativeBlockState> blended = stage.blend(chunkX, painted);
+                for (int lz = 0; lz < 16; lz++) {
+                    for (int lx = 0; lx < 16; lx++) {
+                        int x = chunkX * 16 + lx;
+                        assertEquals(slope.height(x, lz), displacement.height(x, lz, slope.height(x, lz)), 0D);
+                        assertColumn(painted, blended, lx, lz);
+                    }
+                }
+            }
+        }
+    }
+
     @FunctionalInterface
     private interface SeamWeights {
         double weight(int x, int z);

@@ -1,17 +1,23 @@
 package art.arcane.iris.probe;
 
+import art.arcane.iris.generation.decoration.IrisProceduralBlocks;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.ModdedBlockState;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeBlockResolver;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LiquidBlockContainer;
 import net.minecraft.world.level.block.state.BlockState;
 import org.junit.BeforeClass;
 import org.junit.Test;
 import org.mockito.MockedStatic;
 
 import java.io.File;
+import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -67,5 +73,23 @@ public final class HeadlessNativeStateTest {
         }
         assertThrows(IllegalArgumentException.class,
                 () -> NativeBlockResolver.strictParse("minecraft:oak_log[axis=invalid]"));
+    }
+
+    @Test
+    public void waterWashesOffWhatTheGameSays() {
+        Set<String> game = new TreeSet<>();
+        Set<String> iris = new TreeSet<>();
+        for (Block block : BuiltInRegistries.BLOCK) {
+            BlockState state = block.defaultBlockState();
+            String key = ModdedBlockState.serialize(state);
+            if (state.is(BlockTags.WASHED_AWAY_BY_FLUIDS) && !(block instanceof LiquidBlockContainer) && !state.isAir() && !state.liquid()) {
+                game.add(key);
+            }
+            if (IrisProceduralBlocks.isWashedOff(NativeBlockResolver.strictParse(key))) {
+                iris.add(key);
+            }
+        }
+        assertTrue(game.containsAll(List.of("minecraft:moss_carpet", "minecraft:torch")));
+        assertEquals(String.join("\n", game), String.join("\n", iris));
     }
 }

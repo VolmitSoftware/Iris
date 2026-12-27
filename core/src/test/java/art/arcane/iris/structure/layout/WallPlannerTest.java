@@ -671,7 +671,7 @@ public class WallPlannerTest {
             LayoutDraft draft = new LayoutDraft(context);
             draft.place("hut", PIECES.size("hut"), 0, land.ground(0, 0) + 1, 0, BlockFace.SOUTH, ProceduralInputs.NONE, 1);
             new WallPlanner(context, draft, new IrisLayoutWall().setMoat(new IrisWallMoat()), CORNERS, List.of(GATE), (x, z) -> false).raise();
-            draft.soften(LayoutDraft.SOFTEN_REACH);
+            draft.soften();
             LayoutPlan plan = draft.finish();
             moats += moat(plan).isEmpty() ? 0 : 1;
             assertEquals(seed + " leaks", List.of(), new BuiltPlan(plan, land).leaks());

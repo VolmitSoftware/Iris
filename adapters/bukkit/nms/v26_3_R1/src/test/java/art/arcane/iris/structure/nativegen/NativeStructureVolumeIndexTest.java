@@ -58,6 +58,7 @@ import static org.mockito.Mockito.when;
 
 public class NativeStructureVolumeIndexTest {
     private static final String STRUCTURE_KEY = "minecraft:swamp_hut";
+    private static final Engine ENGINE = runtimeEngine(new AtomicInteger());
 
     @BeforeClass
     public static void bootstrapMinecraftRegistries() {
@@ -97,9 +98,9 @@ public class NativeStructureVolumeIndexTest {
         CountingResolver resolver = new CountingResolver(0, 0);
         NativeStructureVolumeIndex index = NativeStructureVolumeIndex.forTesting(resolver);
 
-        KList<NativeStructureVolume> cold = index.resolve(null, 0, 0, 15, 15);
+        KList<NativeStructureVolume> cold = index.resolve(ENGINE, 0, 0, 15, 15);
         int coldResolutions = resolver.resolutions();
-        KList<NativeStructureVolume> cached = index.resolve(null, 0, 0, 15, 15);
+        KList<NativeStructureVolume> cached = index.resolve(ENGINE, 0, 0, 15, 15);
 
         assertTrue(coldResolutions > 0);
         assertFalse(cold.isEmpty());
@@ -112,11 +113,11 @@ public class NativeStructureVolumeIndexTest {
         NativeStructureVolumeIndex index = NativeStructureVolumeIndex.forTesting(
                 (engine, chunkX, chunkZ) -> NativeStructureVolume.NONE);
         for (int chunkX = -8_192; chunkX <= 8_192; chunkX++) {
-            index.originVolumes(null, chunkX, -17);
+            index.originVolumes(ENGINE, chunkX, -17);
         }
         assertEquals(16_384, cache(index, "originCache").size());
         assertTrue(cache(index, "originBuilds").isEmpty());
-        index.resolve(null, -16, -16, -1, -1);
+        index.resolve(ENGINE, -16, -16, -1, -1);
         assertEquals(16_384, cache(index, "originCache").size());
         assertTrue(cache(index, "originBuilds").isEmpty());
         assertTrue(cache(index, "queryBuilds").isEmpty());
@@ -233,9 +234,9 @@ public class NativeStructureVolumeIndexTest {
         Map<?, ?> origins = cache(index, "originCache");
         Map<?, ?> queries = cache(index, "queryCache");
         try {
-            Future<KList<NativeStructureVolume>> builder = executor.submit(() -> index.originVolumes(null, 0, 0));
+            Future<KList<NativeStructureVolume>> builder = executor.submit(() -> index.originVolumes(ENGINE, 0, 0));
             assertTrue(resolver.awaitFirstEntry());
-            index.originVolumes(null, 1, 0);
+            index.originVolumes(ENGINE, 1, 0);
             assertEquals(1, origins.size());
             Future<?> retirement;
             synchronized (queries) {
@@ -259,7 +260,7 @@ public class NativeStructureVolumeIndexTest {
                 }
             }
             retirement.get(5, TimeUnit.SECONDS);
-            index.originVolumes(null, 0, 0);
+            index.originVolumes(ENGINE, 0, 0);
             assertEquals(3, resolver.resolutions());
         } finally {
             resolver.release();
@@ -273,8 +274,8 @@ public class NativeStructureVolumeIndexTest {
         NativeStructureVolumeIndex first = NativeStructureVolumeIndex.forTesting(new CountingResolver(0, 0));
         NativeStructureVolumeIndex second = NativeStructureVolumeIndex.forTesting(new CountingResolver(0, 0));
 
-        assertEquals(first.resolve(null, 0, 0, 15, 15), second.resolve(null, 0, 0, 15, 15));
-        assertEquals(first.resolve(null, -32, -32, 47, 47), second.resolve(null, -32, -32, 47, 47));
+        assertEquals(first.resolve(ENGINE, 0, 0, 15, 15), second.resolve(ENGINE, 0, 0, 15, 15));
+        assertEquals(first.resolve(ENGINE, -32, -32, 47, 47), second.resolve(ENGINE, -32, -32, 47, 47));
     }
 
     @Test
@@ -282,8 +283,8 @@ public class NativeStructureVolumeIndexTest {
         NativeStructureVolumeIndex index = NativeStructureVolumeIndex.forTesting(new CountingResolver(0, 0));
         BoundingBox bounds = swampHut(0, 0, 4, 6).getPieces().getFirst().getBoundingBox();
 
-        KList<NativeStructureVolume> hit = index.resolve(null, bounds.minX(), bounds.minZ(), bounds.maxX(), bounds.maxZ());
-        KList<NativeStructureVolume> miss = index.resolve(null,
+        KList<NativeStructureVolume> hit = index.resolve(ENGINE, bounds.minX(), bounds.minZ(), bounds.maxX(), bounds.maxZ());
+        KList<NativeStructureVolume> miss = index.resolve(ENGINE,
                 bounds.maxX() + 1, bounds.minZ(), bounds.maxX() + 8, bounds.maxZ());
 
         assertEquals(1, hit.size());
@@ -296,8 +297,8 @@ public class NativeStructureVolumeIndexTest {
         NativeStructureVolumeIndex reachable = NativeStructureVolumeIndex.forTesting(new CountingResolver(reach, 0));
         NativeStructureVolumeIndex unreachable = NativeStructureVolumeIndex.forTesting(new CountingResolver(reach + 1, 0));
 
-        assertFalse(reachable.resolve(null, 0, 0, 15, 15).isEmpty());
-        assertTrue(unreachable.resolve(null, 0, 0, 15, 15).isEmpty());
+        assertFalse(reachable.resolve(ENGINE, 0, 0, 15, 15).isEmpty());
+        assertTrue(unreachable.resolve(ENGINE, 0, 0, 15, 15).isEmpty());
     }
 
     @Test
@@ -306,9 +307,9 @@ public class NativeStructureVolumeIndexTest {
         NativeStructureVolumeIndex index = NativeStructureVolumeIndex.forTesting(resolver);
         ExecutorService executor = Executors.newFixedThreadPool(2);
         try {
-            Future<KList<NativeStructureVolume>> first = executor.submit(() -> index.resolve(null, 0, 0, 15, 15));
+            Future<KList<NativeStructureVolume>> first = executor.submit(() -> index.resolve(ENGINE, 0, 0, 15, 15));
             assertTrue(resolver.awaitFirstEntry());
-            Future<KList<NativeStructureVolume>> adjacent = executor.submit(() -> index.resolve(null, 16, 0, 31, 15));
+            Future<KList<NativeStructureVolume>> adjacent = executor.submit(() -> index.resolve(ENGINE, 16, 0, 31, 15));
 
             assertTrue(resolver.awaitSecondEntry(5_000));
             assertTrue(adjacent.get(5, TimeUnit.SECONDS).isEmpty());
@@ -336,14 +337,14 @@ public class NativeStructureVolumeIndexTest {
         ExecutorService executor = Executors.newFixedThreadPool(2);
         try {
             Future<KList<NativeStructureVolume>> negative = executor.submit(
-                    () -> index.resolve(null, -16, 0, -1, 15));
+                    () -> index.resolve(ENGINE, -16, 0, -1, 15));
             assertTrue(coordination.awaitFirstEntry());
             Future<KList<NativeStructureVolume>> positive = executor.submit(
-                    () -> index.resolve(null, 0, 0, 15, 15));
+                    () -> index.resolve(ENGINE, 0, 0, 15, 15));
             assertTrue(coordination.awaitSecondEntry(5_000));
-            assertEquals(sequential.resolve(null, 0, 0, 15, 15), positive.get(5, TimeUnit.SECONDS));
+            assertEquals(sequential.resolve(ENGINE, 0, 0, 15, 15), positive.get(5, TimeUnit.SECONDS));
             coordination.release();
-            assertEquals(sequential.resolve(null, -16, 0, -1, 15), negative.get(5, TimeUnit.SECONDS));
+            assertEquals(sequential.resolve(ENGINE, -16, 0, -1, 15), negative.get(5, TimeUnit.SECONDS));
             assertEquals(306, coordination.resolutions());
         } finally {
             coordination.release();
@@ -381,17 +382,17 @@ public class NativeStructureVolumeIndexTest {
         AtomicReference<Thread> secondWaiter = new AtomicReference<>();
         try {
             Future<KList<NativeStructureVolume>> original = owner.submit(
-                    () -> index.originVolumes(null, -6, -8));
+                    () -> index.originVolumes(ENGINE, -6, -8));
             assertTrue(ownerEntered.await(5, TimeUnit.SECONDS));
             Future<KList<NativeStructureVolume>> adjacent = workers.submit(() -> {
                 firstWaiter.set(Thread.currentThread());
-                KList<NativeStructureVolume> result = index.resolve(null, 16, 0, 31, 15);
+                KList<NativeStructureVolume> result = index.resolve(ENGINE, 16, 0, 31, 15);
                 interruptedAfterQuery.set(Thread.currentThread().isInterrupted());
                 return result;
             });
             Future<KList<NativeStructureVolume>> next = workers.submit(() -> {
                 secondWaiter.set(Thread.currentThread());
-                return index.resolve(null, 32, 0, 47, 15);
+                return index.resolve(ENGINE, 32, 0, 47, 15);
             });
             awaitOriginWaiter(firstWaiter);
             awaitOriginWaiter(secondWaiter);
@@ -404,7 +405,7 @@ public class NativeStructureVolumeIndexTest {
             assertEquals(1, original.get(3, TimeUnit.SECONDS).size());
             KList<NativeStructureVolume> adjacentVolumes = adjacent.get(3, TimeUnit.SECONDS);
             assertEquals(289, adjacentVolumes.size());
-            assertEquals(adjacentVolumes, index.resolve(null, 16, 0, 31, 15));
+            assertEquals(adjacentVolumes, index.resolve(ENGINE, 16, 0, 31, 15));
             assertEquals(289, next.get(3, TimeUnit.SECONDS).size());
             assertEquals(interruptWaiter, interruptedAfterQuery.get());
         } finally {
@@ -440,10 +441,10 @@ public class NativeStructureVolumeIndexTest {
         int distantChunkX = 64;
         ExecutorService executor = Executors.newFixedThreadPool(2);
         try {
-            Future<KList<NativeStructureVolume>> first = executor.submit(() -> index.resolve(null, 0, 0, 15, 15));
+            Future<KList<NativeStructureVolume>> first = executor.submit(() -> index.resolve(ENGINE, 0, 0, 15, 15));
             assertTrue(resolver.awaitFirstEntry());
             Future<KList<NativeStructureVolume>> distant = executor.submit(
-                    () -> index.resolve(null, distantChunkX << 4, 0, (distantChunkX << 4) + 15, 15));
+                    () -> index.resolve(ENGINE, distantChunkX << 4, 0, (distantChunkX << 4) + 15, 15));
 
             assertTrue(resolver.awaitSecondEntry(5_000));
             resolver.release();
@@ -459,7 +460,7 @@ public class NativeStructureVolumeIndexTest {
     public void coordinatedResolutionPreservesCanonicalOriginOrder() {
         NativeStructureVolumeIndex index = NativeStructureVolumeIndex.forTesting(new OrderedResolver());
 
-        KList<NativeStructureVolume> volumes = index.resolve(null, 0, 0, 15, 15);
+        KList<NativeStructureVolume> volumes = index.resolve(ENGINE, 0, 0, 15, 15);
 
         assertEquals(289, volumes.size());
         assertEquals("-8:-8", volumes.getFirst().structure());
@@ -519,6 +520,9 @@ public class NativeStructureVolumeIndexTest {
                 (proxy, method, arguments) -> {
                     if (method.getName().equals("getCacheID")) {
                         return runtimeId.get();
+                    }
+                    if (method.getName().equals("getGenerationSessionId")) {
+                        return 1L;
                     }
                     if (method.getName().equals("hashCode")) {
                         return System.identityHashCode(proxy);

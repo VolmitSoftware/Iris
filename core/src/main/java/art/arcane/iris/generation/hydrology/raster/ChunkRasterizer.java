@@ -29,7 +29,7 @@ public final class ChunkRasterizer {
     }
 
     public static List<RegionKey> lakeRegions(int chunkX, int chunkZ) {
-        int halo = RiffleProfile.RADIUS + 1;
+        int halo = WaterLevels.REACH;
         return RegionKey.lakeOwners(chunkX * CHUNK - halo, chunkZ * CHUNK - halo,
                 chunkX * CHUNK + CHUNK - 1 + halo, chunkZ * CHUNK + CHUNK - 1 + halo);
     }

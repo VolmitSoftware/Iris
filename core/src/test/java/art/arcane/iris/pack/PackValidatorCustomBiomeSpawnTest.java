@@ -20,14 +20,11 @@ import static org.junit.Assert.assertTrue;
 
 @RunWith(Enclosed.class)
 public class PackValidatorCustomBiomeSpawnTest {
-    private static final Function<String, PackSpawnValidator.SpawnCategoryResolution> MONSTER =
-            key -> PackSpawnValidator.SpawnCategoryResolution.known("monster");
-    private static final Function<String, PackSpawnValidator.SpawnCategoryResolution> MISC =
-            key -> PackSpawnValidator.SpawnCategoryResolution.known("misc");
-    private static final Function<String, PackSpawnValidator.SpawnCategoryResolution> AXOLOTLS =
-            key -> PackSpawnValidator.SpawnCategoryResolution.known("axolotls");
-    private static final Function<String, PackSpawnValidator.SpawnCategoryResolution> UNKNOWN =
-            key -> PackSpawnValidator.SpawnCategoryResolution.unknown();
+    private static final Function<String, String> MONSTER = key -> "monster";
+    private static final Function<String, String> MISC = key -> "misc";
+    private static final Function<String, String> CREATURE = key -> "creature";
+    private static final Function<String, String> AXOLOTLS = key -> "axolotls";
+    private static final Function<String, String> UNKNOWN = key -> null;
 
     private static File createBiomes(TemporaryFolder temporaryFolder, String json) throws Exception {
         File biomes = temporaryFolder.newFolder("biomes");
@@ -59,6 +56,12 @@ public class PackValidatorCustomBiomeSpawnTest {
                     new Object[]{"nullSpawnContainerAsAbsent",
                             "{\"customDerivitives\":[{\"id\":\"swamp\",\"spawns\":null}]}",
                             null},
+                    new Object[]{"spawnOfAnEntityThisServerLacks",
+                            "{\"customDerivitives\":[{\"id\":\"beach\",\"spawns\":[{\"type\":\"minecraft:parched\",\"group\":\"MONSTER\"}]}]}",
+                            UNKNOWN},
+                    new Object[]{"spawnGroupOfAnotherGameVersion",
+                            "{\"customDerivitives\":[{\"id\":\"valley\",\"spawns\":[{\"type\":\"minecraft:zombie_horse\",\"group\":\"MONSTER\"}]}]}",
+                            CREATURE},
                     new Object[]{"namespacedCustomBiomeTags",
                             "{\"customDerivitives\":[{\"id\":\"swamp\",\"tags\":[\"minecraft:allows_surface_slime_spawns\"]}]}",
                             null}
@@ -70,12 +73,12 @@ public class PackValidatorCustomBiomeSpawnTest {
 
         private final String scenario;
         private final String json;
-        private final Function<String, PackSpawnValidator.SpawnCategoryResolution> categoryResolver;
+        private final Function<String, String> categoryResolver;
 
         public Accepted(
                 String scenario,
                 String json,
-                Function<String, PackSpawnValidator.SpawnCategoryResolution> categoryResolver
+                Function<String, String> categoryResolver
         ) {
             this.scenario = scenario;
             this.json = json;
@@ -100,12 +103,6 @@ public class PackValidatorCustomBiomeSpawnTest {
                     new Object[]{"missingSpawnGroup",
                             "{\"customDerivitives\":[{\"id\":\"swamp\",\"spawns\":[{\"type\":\"minecraft:slime\"}]}]}",
                             MONSTER, "must declare group 'MONSTER'"},
-                    new Object[]{"spawnGroupThatDisagreesWithRegistry",
-                            "{\"customDerivitives\":[{\"id\":\"swamp\",\"spawns\":[{\"type\":\"minecraft:slime\",\"group\":\"MISC\"}]}]}",
-                            MONSTER, "live entity registry requires 'MONSTER'"},
-                    new Object[]{"unknownSpawnEntity",
-                            "{\"customDerivitives\":[{\"id\":\"swamp\",\"spawns\":[{\"type\":\"missing:entity\",\"group\":\"MISC\"}]}]}",
-                            UNKNOWN, "unknown entity type 'missing:entity'"},
                     new Object[]{"caseNormalizedGroupThatRuntimeWouldNotParse",
                             "{\"customDerivitives\":[{\"id\":\"swamp\",\"spawns\":[{\"type\":\"minecraft:slime\",\"group\":\"monster\"}]}]}",
                             MONSTER, "unknown group 'monster'"},
@@ -126,13 +123,13 @@ public class PackValidatorCustomBiomeSpawnTest {
 
         private final String scenario;
         private final String json;
-        private final Function<String, PackSpawnValidator.SpawnCategoryResolution> categoryResolver;
+        private final Function<String, String> categoryResolver;
         private final String expectedError;
 
         public Rejected(
                 String scenario,
                 String json,
-                Function<String, PackSpawnValidator.SpawnCategoryResolution> categoryResolver,
+                Function<String, String> categoryResolver,
                 String expectedError
         ) {
             this.scenario = scenario;

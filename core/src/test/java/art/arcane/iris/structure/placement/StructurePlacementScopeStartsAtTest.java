@@ -6,7 +6,9 @@ import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.runtime.SeedManager;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisRegion;
+import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.structure.nativegen.IrisNativeStructure;
+import art.arcane.iris.testsupport.MockPackData;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.stream.ProceduralStream;
 import org.junit.Before;
@@ -17,8 +19,12 @@ import java.util.function.Predicate;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -51,9 +57,14 @@ public class StructurePlacementScopeStartsAtTest {
         when(engine.getSeedManager()).thenReturn(seeds);
         when(engine.getComplex()).thenReturn(complex);
         when(engine.getDimension()).thenReturn(dimension);
+        IrisData data = MockPackData.stubOnly();
+        when(data.load(eq(IrisStructure.class), anyString(), anyBoolean())).thenReturn(new IrisStructure());
+        when(engine.getData()).thenReturn(data);
+        when(dimension.getAllRegions(any())).thenReturn(new KList<>(hot, cold));
+        when(dimension.getReachableBiomes(any())).thenReturn(new KList<>(desert, beach, moss));
+        when(complex.naturalSurfaceBiome(anyInt(), anyInt())).thenReturn(desert);
         when(engine.getAllBiomes()).thenReturn(new KList<>(desert, beach, moss));
         when(dimension.getStructures()).thenReturn(ofDimension);
-        when(dimension.getAllRegions(engine)).thenReturn(new KList<>(hot, cold));
         when(complex.getTrueBiomeStream()).thenReturn(biomes);
         when(complex.getCaveBiomeStream()).thenReturn(caves);
         when(complex.getRegionStream()).thenReturn(regions);
@@ -117,9 +128,12 @@ public class StructurePlacementScopeStartsAtTest {
         IrisStructurePlacement town = spread("towns", 9, "town/plains");
         hot.getStructures().add(town);
         desert.getStructures().add(spread("towns", 9, "town/desert"));
-        int[] start = StructurePlacementGrid.randomSpreadCellChunk(0, 0, 9, 0, StructurePlacementGrid.placementSalt(town), SEED);
+        int x = 0;
+        while (StructurePlacementGrid.startsInChunk(town, x, 0, SEED)) {
+            x++;
+        }
 
-        assertEquals(new KList<>(), StructurePlacementScope.startsAt(engine, start[0] + 1, start[1], ANY));
+        assertEquals(new KList<>(), StructurePlacementScope.startsAt(engine, x, 0, ANY));
 
         verify(biomes, never()).get(anyDouble(), anyDouble());
         verify(regions, never()).get(anyDouble(), anyDouble());
@@ -177,7 +191,7 @@ public class StructurePlacementScopeStartsAtTest {
                     possible += mayStart ? 1 : 0;
                 }
             }
-            assertTrue(possible > 20 && possible < 100);
+            assertTrue(possible > 20 && possible < 800);
         }
     }
 

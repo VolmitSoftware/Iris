@@ -112,9 +112,9 @@ public class IslandObjectGroundFilterTest {
         anchored.setRotation(IrisObjectRotation.of(0, 0, 0));
         anchored.setForcePlace(true);
         anchored.setBottom(false);
-        int wx = PICKED - footprint.getTallestKx();
-        int wz = PICKED - footprint.getTallestKz();
-        int yv = topY + 1 - footprint.getLowestSolidKeyY();
+        int wx = PICKED - footprint.getFootKx();
+        int wz = PICKED - footprint.getFootKz();
+        int yv = topY + 1 - footprint.getFootKy();
         IslandObjectPlacer placer = IslandObjectPlacer.top(writer, this::sample, this::island, entry, topY);
         return MantleFloatingObjectComponent.placeOnIsland(object, wx, yv, wz, placer, anchored, placement.waterRule(),
                 writer, new RNG(42L), data);

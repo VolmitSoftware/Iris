@@ -33,43 +33,52 @@ import java.util.List;
 public final class FixtureTiles {
     /** Seeds pass through JSON, where larger numbers lose their last digits. */
     private static final long SEED_MASK = (1L << 48) - 1;
+    /** The brightest place in the Nether a monster still comes out of a spawner at. */
+    private static final int DARK_ENOUGH = 11;
 
     private FixtureTiles() {
     }
 
     /** What a saved copy of the block keeps, the first of the game's loot tables standing in for the roll; null for nothing. */
     public static TileData saved(NativeBlockState state, ObjectFixture fixture) {
-        return of(state, fixture, fixture.loot().stream().filter(ObjectFixture::isGameTable).findFirst().orElse(null), 0);
+        return of(state, fixture, fixture.loot().stream().filter(ObjectFixture::isGameTable).findFirst().orElse(null), 0, false);
     }
 
     /** The block entity data of the block in a datapack. Every version one is exported for reads sign lines as plain text. */
     public static KMap<String, Object> exported(ObjectFixture fixture, String table) {
-        return properties(fixture, table, 0, false);
+        return properties(fixture, table, 0, DataVersion.getLatest(), false);
     }
 
     /**
-     * @param table the loot table of the game the container is filled from when it is opened; null for none
-     * @param seed  what the loot is rolled with; 0 rolls anew every time
+     * @param table      the loot table of the game the container is filled from when it is opened; null for none
+     * @param seed       what the loot is rolled with; 0 rolls anew every time
+     * @param fullbright whether the dimension is lit evenly
      */
-    static TileData of(NativeBlockState state, ObjectFixture fixture, String table, long seed) {
-        // Minecraft 1.21.1 reads sign lines as JSON, later versions as plain text.
+    static TileData of(NativeBlockState state, ObjectFixture fixture, String table, long seed, boolean fullbright) {
         KMap<String, Object> properties = properties(fixture, table, seed, IrisPlatforms.isBound()
-                && DataVersion.forMinecraftVersion(IrisPlatforms.get().minecraftVersion()) == DataVersion.V1_21_1);
+                ? DataVersion.forMinecraftVersion(IrisPlatforms.get().minecraftVersion()) : DataVersion.getLatest(), fullbright);
         return properties.isEmpty() ? null : TileData.of(state, properties);
     }
 
-    private static KMap<String, Object> properties(ObjectFixture fixture, String table, long seed, boolean jsonText) {
+    static KMap<String, Object> properties(ObjectFixture fixture, String table, long seed, DataVersion version, boolean fullbright) {
+        boolean oldest = version == DataVersion.V1_21_1;
         KMap<String, Object> properties = new KMap<>();
         if (fixture.spawner() != null) {
             KMap<String, Object> entity = new KMap<>();
             entity.put("id", fixture.spawner());
             KMap<String, Object> spawn = new KMap<>();
             spawn.put("entity", entity);
+            // Light and darkness are one number in 1.21.1, so without rules of its own the spawner stays idle there.
+            if (oldest && fullbright) {
+                spawn.put("custom_spawn_rules", new KMap<String, Object>()
+                        .qput("block_light_limit", darkEnough()).qput("sky_light_limit", darkEnough()));
+            }
             properties.put("SpawnData", spawn);
         }
         if (!fixture.sign().isEmpty()) {
             KMap<String, Object> text = new KMap<>();
-            text.put("messages", messages(fixture.sign(), jsonText));
+            // Minecraft 1.21.1 reads sign lines as JSON, later versions as plain text.
+            text.put("messages", messages(fixture.sign(), oldest));
             properties.put("front_text", text);
         }
         if (table != null) {
@@ -79,6 +88,10 @@ public final class FixtureTiles {
             }
         }
         return properties;
+    }
+
+    private static KMap<String, Object> darkEnough() {
+        return new KMap<String, Object>().qput("min_inclusive", 0).qput("max_inclusive", DARK_ENOUGH);
     }
 
     private static List<String> messages(List<String> sign, boolean json) {

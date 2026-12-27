@@ -138,7 +138,8 @@ final class SlopedRoof implements RoofVolume.Shell {
         return above == 0 ? 0 : (above - 1 + (height - rises[above - 1]) / (rises[above] - rises[above - 1])) / STEPS;
     }
 
-    boolean covers(int x, int z) {
+    @Override
+    public boolean covers(int x, int z) {
         return wing.covers(x, z);
     }
 

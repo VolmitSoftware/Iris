@@ -48,6 +48,9 @@ public interface SiteDrawing {
     /** Its rooms and passages, for a look at each of them alone. */
     List<Place> places();
 
+    /** The space its rooms and passages take, walls included. */
+    List<LayoutBox> boxes();
+
     /** @param object around the drawn piece's position; null when nothing came of it */
     record Drawn(IrisObject object, CaveWorks caves) {
     }

@@ -8,6 +8,7 @@ import org.junit.rules.TemporaryFolder;
 import java.io.File;
 import java.util.List;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 public class PackWeightedSelectionTest {
@@ -32,6 +33,17 @@ public class PackWeightedSelectionTest {
                 """);
         assertTrue(PackObjectSurfaceValidator.validateObjectSurfaceSupport(pack).stream()
                 .anyMatch(error -> error.contains("'a'") && error.contains("cycle")));
+    }
+
+    @Test
+    public void aRecipeOfAHostIsCheckedLikeAnObject() throws Exception {
+        File pack = temp.newFolder();
+        CompatTestPlatform.write(pack, "biomes/c.json", """
+                {"proceduralObjects":{"recipes":[{"separation":32},{"separation":160}]}}
+                """);
+        List<String> errors = PackObjectSurfaceValidator.validateObjectSurfaceSupport(pack);
+        assertEquals(errors.toString(), 1, errors.size());
+        assertTrue(errors.getFirst(), errors.getFirst().contains("proceduralObjects.recipes[1]") && errors.getFirst().contains("separation"));
     }
 
     @Test

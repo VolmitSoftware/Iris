@@ -24,6 +24,7 @@ import java.util.TreeSet;
 import java.util.function.IntBinaryOperator;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 public class StandingPartsPlacementTest {
@@ -61,6 +62,12 @@ public class StandingPartsPlacementTest {
                 {"role":"rock","blocks":[{},{"up":1},{"up":2},{"up":3}]},
                 {"cluster":{"layout":"LINE","count":2,"radius":1,"facing":90,"part":{"role":"rock","blocks":[{"up":3}]}}},
                 {"cluster":{"layout":"LINE","count":2,"radius":4,"facing":90,"part":{"role":"rock","blocks":[{}]}}}"""));
+        CompatTestPlatform.write(pack, "procedural/tower.json", recipe("""
+                {"role":"rock","box":{"width":3,"height":32,"depth":3}}"""));
+        CompatTestPlatform.write(pack, "procedural/hull.json", recipe("""
+                {"role":"rock","box":{"width":17,"height":5,"depth":5}}"""));
+        CompatTestPlatform.write(pack, "procedural/ship.json", recipe("""
+                {"role":"rock","box":{"width":17,"height":12,"depth":5}}"""));
         CompatTestPlatform.write(pack, "procedural/petals.json", """
                 {"variants":1,"seed":3,"materials":[{"role":"rock","block":"minecraft:stone"}],"parts":[{"role":"rock","blocks":[{},{"up":1}]}],
                 "decorations":[{"at":"GROUND","block":"minecraft:pink_petals","chance":1,"radius":4}]}""");
@@ -149,6 +156,52 @@ public class StandingPartsPlacementTest {
     }
 
     @Test
+    public void underWaterOnlyThePartsWithWaterAboveThemStand() {
+        Slope sea = new Slope((x, z) -> LAND, x -> true, LAND + 4);
+
+        assertTrue(sink("procedural/posts", sea));
+
+        assertEquals("the tallest part would reach the surface", Map.of(-5, List.of(101, 102), 0, List.of(101, 102, 103)), columns(sea));
+    }
+
+    @Test
+    public void anObjectThatWouldMostlyBeLeftOutIsNotSunkAtAll() {
+        for (int surface = LAND + 1; surface <= LAND + 3; surface++) {
+            Slope sea = new Slope((x, z) -> LAND, x -> true, surface);
+            assertFalse(sink("procedural/posts", sea));
+            assertTrue(sea.written.isEmpty());
+        }
+    }
+
+    @Test
+    public void overATallObjectAreThreeBlocksOfWater() {
+        assertFalse(sink("procedural/tower", new Slope((x, z) -> LAND, x -> true, LAND + 34)));
+        assertTrue(sink("procedural/tower", new Slope((x, z) -> LAND, x -> true, LAND + 35)));
+    }
+
+    @Test
+    public void aHullIsNeitherRunIntoASteepShoreNorHungOverAnEdge() {
+        assertTrue(sink("procedural/hull", new Slope((x, z) -> LAND + Math.floorDiv(x, 8), x -> true, LAND + 40)));
+        assertFalse(sink("procedural/hull", new Slope((x, z) -> LAND + Math.floorDiv(x, 2), x -> true, LAND + 40)));
+        assertFalse("a cliff over half of it", sink("procedural/hull", new Slope((x, z) -> x > 3 ? LAND + 9 : LAND, x -> true, LAND + 40)));
+        assertFalse("an edge under half of it", sink("procedural/hull", new Slope((x, z) -> x > 3 ? LAND - 9 : LAND, x -> true, LAND + 40)));
+    }
+
+    @Test
+    public void aTallHullIsNotSunkToTheLowSideOfASlope() {
+        Slope sea = new Slope((x, z) -> LAND + Math.floorDiv(x, 4), x -> true, LAND + 40);
+        assertTrue(sink("procedural/ship", sea));
+        assertEquals("one below the ground in its middle", LAND, sea.written.keySet().stream().mapToInt(Cell::y).min().orElseThrow());
+    }
+
+    @Test
+    public void whatIsForcedStandsOutOfTheWater() {
+        Slope sea = new Slope((x, z) -> LAND, x -> true, LAND + 1);
+        assertTrue(data.getObjectLoader().load("procedural/posts").place(0, 0, sea, placement().setUnderwater(true).setForcePlace(true), new RNG(1), data) >= 0);
+        assertEquals(3, columns(sea).size());
+    }
+
+    @Test
     public void petalsLieOnTheGroundOfTheirOwnColumn() {
         IntBinaryOperator hill = (x, z) -> LAND + x + z;
         Slope slope = place("procedural/petals", hill);
@@ -182,6 +235,10 @@ public class StandingPartsPlacementTest {
         return slope;
     }
 
+    private boolean sink(String key, Slope sea) {
+        return data.getObjectLoader().load(key).place(0, 0, sea, placement().setUnderwater(true), new RNG(1), data) >= 0;
+    }
+
     private static List<Cell> petals(Slope slope) {
         return slope.written.entrySet().stream().filter(entry -> entry.getValue().key().contains("petals")).map(Map.Entry::getKey).toList();
     }
@@ -211,11 +268,17 @@ public class StandingPartsPlacementTest {
     private static final class Slope implements IObjectPlacer {
         private final IntBinaryOperator land;
         private final java.util.function.IntPredicate water;
+        private final int surface;
         private final Map<Cell, NativeBlockState> written = new java.util.HashMap<>();
 
         private Slope(IntBinaryOperator land, java.util.function.IntPredicate water) {
+            this(land, water, 0);
+        }
+
+        private Slope(IntBinaryOperator land, java.util.function.IntPredicate water, int surface) {
             this.land = land;
             this.water = water;
+            this.surface = surface;
         }
 
         @Override
@@ -260,7 +323,7 @@ public class StandingPartsPlacementTest {
 
         @Override
         public int getFluidHeight() {
-            return 0;
+            return surface;
         }
 
         @Override

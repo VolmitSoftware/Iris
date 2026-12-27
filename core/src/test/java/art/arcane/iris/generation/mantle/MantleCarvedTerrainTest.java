@@ -506,7 +506,7 @@ public class MantleCarvedTerrainTest {
         }
 
         private MantleCarvedTerrain carved() {
-            return new MantleCarvedTerrain(writer, complex, engine, 0, 0);
+            return new MantleCarvedTerrain(writer, complex, engine, null, 0, 0);
         }
 
         private static IrisHydrology config() {
@@ -523,7 +523,7 @@ public class MantleCarvedTerrainTest {
         private Map<Long, HydrologyCaveCell> generate(int... chunkZs) {
             HydrologySettings settings = settings();
             for (int chunkZ : chunkZs) {
-                new CavePoolFiller(settings, 0).fill(0, chunkZ, () -> new MantleCarvedTerrain(writer, complex, engine, 0, chunkZ), writer, SEED);
+                new CavePoolFiller(settings, 0).fill(0, chunkZ, () -> new MantleCarvedTerrain(writer, complex, engine, null, 0, chunkZ), writer, SEED);
             }
             return cells;
         }

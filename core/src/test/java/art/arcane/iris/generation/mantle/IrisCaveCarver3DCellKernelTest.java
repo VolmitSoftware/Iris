@@ -1,5 +1,6 @@
 package art.arcane.iris.generation.mantle;
 
+import art.arcane.iris.generation.cave.field.HeightBand;
 import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.generation.cave.IrisCaveFieldModule;
 import art.arcane.iris.generation.cave.IrisCaveProfile;
@@ -205,7 +206,7 @@ public class IrisCaveCarver3DCellKernelTest {
                 for (int index = 0; index < carvers.length; index++) {
                     carved += carvers[index].carve(writer, chunkX, chunkZ, scenario.weights(index, chunkX, chunkZ),
                             0.08D, 0.24D, scenario.worldYRange(), scenario.surfaceHeights(chunkX, chunkZ),
-                            scenario.boundaries(chunkX, chunkZ), null, null, null, supportPlan, corridor);
+                            scenario.boundaries(chunkX, chunkZ), null, null, null, supportPlan, corridor, HeightBand.UNLIMITED);
                 }
                 capture.resolving = true;
                 supportPlan.resolve(new MantleCaveCellSink(writer.acquireChunk(chunkX, chunkZ), WORLD_HEIGHT));

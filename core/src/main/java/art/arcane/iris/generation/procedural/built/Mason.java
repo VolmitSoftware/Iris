@@ -93,6 +93,11 @@ record Mason(BuildSite site) {
         return site.has(x, y, z);
     }
 
+    /** Whether a block stands there that is not cut to a form. */
+    boolean isUncut(int x, int y, int z) {
+        return site.isUncut(x, y, z);
+    }
+
     void air(int x, int y, int z) {
         site.clear(x, y, z);
     }

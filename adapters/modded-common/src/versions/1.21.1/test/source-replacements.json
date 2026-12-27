@@ -302,6 +302,20 @@
       {
         "pattern": "out\\.writeShort\\(28\\);",
         "replacement": "out.writeShort(37);"
+      },
+      {
+        "pattern": "TagParser\\.parseCompoundFully\\(",
+        "replacement": "TagParser.parseTag("
+      },
+      {
+        "pattern": "\\.getCompoundOrEmpty\\(",
+        "replacement": ".getCompound("
+      }
+    ],
+    "art/arcane/iris/modded/ModdedInitialEntitySpawnTest.java": [
+      {
+        "pattern": "\\.getForceLoadedChunks\\(\\)",
+        "replacement": ".getForcedChunks()"
       }
     ],
     "art/arcane/iris/modded/ModdedEntitySpawnerParityTest.java": [

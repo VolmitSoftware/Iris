@@ -20,6 +20,9 @@ package art.arcane.iris.generation.procedural.part;
 /** Seeded noise for parts: a hash per block for speckle, and smooth value noise for patches and wandering. */
 public final class PartNoise {
     private static final double PATCH_CONTRAST = 1.8;
+    private static final long X_STEP = 0x9E3779B97F4A7C15L;
+    private static final long Y_STEP = 0xC2B2AE3D27D4EB4FL;
+    private static final long Z_STEP = 0x165667B19E3779F9L;
 
     private PartNoise() {
     }
@@ -27,9 +30,9 @@ public final class PartNoise {
     /** A value from 0 to 1 that is the same for the same block and seed. */
     public static double hash(int x, int y, int z, long seed) {
         long h = mix(seed);
-        h = mix(h + x * 0x9E3779B97F4A7C15L);
-        h = mix(h + y * 0xC2B2AE3D27D4EB4FL);
-        h = mix(h + z * 0x165667B19E3779F9L);
+        h = mix(h + x * X_STEP);
+        h = mix(h + y * Y_STEP);
+        h = mix(h + z * Z_STEP);
         return unit(h);
     }
 
@@ -68,10 +71,20 @@ public final class PartNoise {
         double fx = fade(x - x0);
         double fy = fade(y - y0);
         double fz = fade(z - z0);
-        double c00 = lerp(hash(x0, y0, z0, seed), hash(x0 + 1, y0, z0, seed), fx);
-        double c10 = lerp(hash(x0, y0 + 1, z0, seed), hash(x0 + 1, y0 + 1, z0, seed), fx);
-        double c01 = lerp(hash(x0, y0, z0 + 1, seed), hash(x0 + 1, y0, z0 + 1, seed), fx);
-        double c11 = lerp(hash(x0, y0 + 1, z0 + 1, seed), hash(x0 + 1, y0 + 1, z0 + 1, seed), fx);
+        // The hashes of the eight corners, which share all but their last steps.
+        long all = mix(seed);
+        long left = mix(all + x0 * X_STEP);
+        long right = mix(all + (x0 + 1) * X_STEP);
+        long lowLeft = mix(left + y0 * Y_STEP);
+        long lowRight = mix(right + y0 * Y_STEP);
+        long highLeft = mix(left + (y0 + 1) * Y_STEP);
+        long highRight = mix(right + (y0 + 1) * Y_STEP);
+        long near = z0 * Z_STEP;
+        long far = (z0 + 1) * Z_STEP;
+        double c00 = lerp(unit(mix(lowLeft + near)), unit(mix(lowRight + near)), fx);
+        double c10 = lerp(unit(mix(highLeft + near)), unit(mix(highRight + near)), fx);
+        double c01 = lerp(unit(mix(lowLeft + far)), unit(mix(lowRight + far)), fx);
+        double c11 = lerp(unit(mix(highLeft + far)), unit(mix(highRight + far)), fx);
         return lerp(lerp(c00, c10, fy), lerp(c01, c11, fy), fz);
     }
 

@@ -3,6 +3,8 @@ package art.arcane.iris.world.tree;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.structure.placement.StructurePlacementMarker;
 import art.arcane.iris.generation.biome.IrisBiome;
+import art.arcane.iris.generation.biome.IrisFloatingChildBiomes;
+import art.arcane.iris.generation.decoration.IrisProceduralObjects;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.structure.object.IrisObjectPlacement;
 import art.arcane.iris.generation.procedural.ProceduralObjectCatalog;
@@ -35,6 +37,15 @@ public class TreeDefinitionIndexTest {
         explicit.getPlace().add("custom/ancient_oak");
         explicit.getTrees().add(new IrisTree());
         region.getObjects().add(explicit);
+        IrisObjectPlacement listed = new IrisObjectPlacement();
+        listed.getPlace().add("custom/bent_elm");
+        listed.getTrees().add(new IrisTree());
+        biome.setProceduralObjects(new IrisProceduralObjects().setRecipes(new KList<>(listed)));
+
+        IrisObjectPlacement onIslands = new IrisObjectPlacement();
+        onIslands.getPlace().add("custom/island_oak");
+        onIslands.getTrees().add(new IrisTree());
+        biome.getFloatingChildBiomes().add(new IrisFloatingChildBiomes().setExtraObjects(new KList<>(onIslands)));
 
         ProceduralVariants oak = recipe("trees/oak", true);
         ProceduralVariants boulder = recipe("rocks/boulder", false);
@@ -56,6 +67,8 @@ public class TreeDefinitionIndexTest {
 
         assertTrue(index.isTreeMarker("trees/oak/giant@1"));
         assertTrue(index.isTreeMarker("custom/ancient_oak@2"));
+        assertTrue(index.isTreeMarker("custom/bent_elm@2"));
+        assertTrue(index.isTreeMarker("custom/island_oak@2"));
         assertTrue(index.isTreeMarker("procedural/trees/oak#0@3"));
         assertTrue(index.isTreeMarker("procedural/trees/oak#1@4"));
         assertFalse(index.isTreeMarker("procedural/rocks/boulder#0@3"));

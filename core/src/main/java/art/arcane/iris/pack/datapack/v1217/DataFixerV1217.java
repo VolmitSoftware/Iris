@@ -172,6 +172,8 @@ public class DataFixerV1217 extends DataFixerV1213 {
         Object ambientLight = json.opt("ambient_light");
         if (ambientLight instanceof Number number && number.doubleValue() >= 1D) {
             json.getJSONObject("attributes").put("minecraft:visual/ambient_light_color", "#ffffff");
+            // The color lights the world. The number only tells monsters how dark it is, and at 1 none would spawn.
+            json.put("ambient_light", defaults.get("ambient_light"));
         }
     }
 

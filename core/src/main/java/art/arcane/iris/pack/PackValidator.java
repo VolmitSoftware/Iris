@@ -327,7 +327,7 @@ public final class PackValidator {
                 if (dimension.allowsSubterrainFeatures() && dimension.getSubterrainFeatures() != null) {
                     try {
                         SubterrainPlanner.validateFeatures(dimension.getSubterrainFeatures());
-                        SubterrainRasterizer.validateMaterials(dimension.getSubterrainFeatures());
+                        SubterrainRasterizer.validateMaterials(dimension.getSubterrainFeatures(), data);
                     } catch (IllegalArgumentException | NullPointerException invalid) {
                         blockingErrors.add("Dimension '" + dimension.getLoadKey() + "' subterrainFeatures: "
                                 + invalid.getMessage());

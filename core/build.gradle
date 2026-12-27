@@ -182,6 +182,11 @@ dependencies {
     testImplementation(libs.mythic)
 }
 
+// Minecraft 1.21.1 ships fastutil 8.5.12. Compiled against a newer one, the core can call what that server lacks.
+configurations.named('compileClasspath').configure {
+    resolutionStrategy.force('it.unimi.dsi:fastutil:8.5.12')
+}
+
 tasks.named('test').configure {
     timeout = java.time.Duration.ofMinutes(60)
     maxHeapSize = '2g'

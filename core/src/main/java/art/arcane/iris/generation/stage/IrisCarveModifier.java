@@ -18,6 +18,7 @@
 
 package art.arcane.iris.generation.stage;
 
+import art.arcane.iris.generation.mantle.MantleHydrologyComponent;
 import art.arcane.iris.generation.mantle.NamedCaveFluid;
 import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.generation.runtime.ScratchPool;
@@ -417,6 +418,8 @@ public class IrisCarveModifier extends EngineAssignedModifier<NativeBlockState> 
         }
         return switch (hydrology.action()) {
             case WET_SOURCE, POOL_SOURCE, SPRING_SOURCE, CREVASSE_SOURCE -> fluid;
+            case POOL_FALL -> MantleHydrologyComponent.fluidAtLevel(fluid, "8");
+            case POOL_LIP -> MantleHydrologyComponent.fluidAtLevel(fluid, fluid.isWater() ? "1" : "2");
             case DRY_AIR, POOL_AIR, CREVASSE_AIR -> air;
             case SEAL_GUARD -> normalizeWaterlogging(current, null);
             case POOL_LINING, POOL_CRUST, POOL_RIM, CREVASSE_LID, CREVASSE_BLOCK -> hydrology.block();
@@ -1386,7 +1389,13 @@ public class IrisCarveModifier extends EngineAssignedModifier<NativeBlockState> 
         if (!B.isSolid(support)) {
             return false;
         }
-        return !isGravityAffected(support) || floorY > 1 && B.isSolid(output.getRaw(x, floorY - 2, z));
+        NativeBlockState below = floorY > 1 ? output.getRaw(x, floorY - 2, z) : null;
+        return !isCrustOverLava(below) && (!isGravityAffected(support) || below != null && B.isSolid(below));
+    }
+
+    /** Nothing grows on a crust that drifts on lava. */
+    private static boolean isCrustOverLava(NativeBlockState below) {
+        return below != null && IrisProceduralBlocks.materialKey(below).equals("minecraft:lava");
     }
 
     static boolean isGravityAffected(NativeBlockState state) {

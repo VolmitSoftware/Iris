@@ -63,7 +63,7 @@ public class IrisSiteLayout implements LayoutPlanner {
 
     @MinNumber(PackLimits.MIN_SITE_RADIUS)
     @MaxNumber(PackLimits.MAX_SITE_RADIUS)
-    @Description("The radius of the innermost ring, or how far SCATTER spreads, in blocks. Unset makes it as large as the objects need.")
+    @Description("The radius of the innermost ring, or how far SCATTER spreads, in blocks; it spreads farther when its largest object finds no room otherwise. Unset makes it as large as the objects need.")
     @Unset(UnsetValue.FITTED)
     private ProceduralValue radius;
 
@@ -90,13 +90,18 @@ public class IrisSiteLayout implements LayoutPlanner {
 
     @MinNumber(PackLimits.MIN_SITE_SLOPE)
     @MaxNumber(PackLimits.MAX_SITE_SLOPE)
-    @Description("How steep the land may be under a site that is not LEVEL, in blocks up per block along. Where it is steeper the site moves aside, or is not placed.")
+    @Description("How steep the land may be under a site that is not LEVEL, in blocks up per block along. With KEEP only the columns its objects stand in count. Where it is steeper the site moves aside, or is not placed.")
     private double maxSlope = 0.5;
 
     @MinNumber(PackLimits.MIN_SITE_CUT)
     @MaxNumber(PackLimits.MAX_SITE_CUT)
     @Description("How far a LEVEL site may dig into the land or stand over it, in blocks. Where it takes more the site moves aside, or is not placed.")
     private int maxCut = 5;
+
+    @MinNumber(PackLimits.MIN_SITE_SHORE)
+    @MaxNumber(PackLimits.MAX_SITE_SHORE)
+    @Description("How many dry blocks a site without objects around its center keeps between that center and the water. Below 0 the sides of the center may reach that far into the water, as those of a stranded ship. Does nothing where the placement allows water.")
+    private int shore = 13;
 
     @MinNumber(PackLimits.MIN_SITE_TERRACES)
     @MaxNumber(PackLimits.MAX_SITE_TERRACES)
@@ -105,13 +110,13 @@ public class IrisSiteLayout implements LayoutPlanner {
 
     @MinNumber(PackLimits.MIN_LAYOUT_CLEARANCE)
     @MaxNumber(PackLimits.MAX_LAYOUT_CLEARANCE)
-    @Description("Trees that reach lower than this many blocks above the site are cleared. 0 only clears them where objects stand.")
+    @Description("Trees that reach lower than this many blocks above the site are cleared. 0 only clears them where objects stand, and so does ground KEEP.")
     private int clearance = 6;
 
     @Description("Paves the whole site. Unset keeps the biome's surface. The paving breaks up where the site is decayed.")
     private IrisMaterialPalette floor;
 
-    @Description("What holds the edges of ground that was cut or filled. Unset slopes them into the land.")
+    @Description("What holds steps of two blocks and more where there is no room for a slope, like between two terraces. Everywhere else the ground slopes into the land. Unset leaves such steps bare.")
     private IrisMaterialPalette retaining;
 
     @Description("What the paths are made of: from the entrance to the middle, down the middle of a GRID, along the avenue of an AXIS and from every SCATTER object to the middle. Unset lays none.")

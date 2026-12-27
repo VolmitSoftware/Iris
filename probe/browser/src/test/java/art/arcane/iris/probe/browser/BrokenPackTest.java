@@ -47,11 +47,11 @@ public final class BrokenPackTest {
         broken("generators/number.json", "{'composite': [{'style': {'zoom': 'wide'}}]}", "$.composite[0].style.zoom", "wide");
         broken("generators/list.json", "{'composite': {'zoom': 2}}", "$.composite", "");
         broken("generators/hole.json", "{'composite': [{}, null, {}]}", "$.composite[1]", "Expected an object");
-        broken("generators/image.json", "{'composite': [{'style': {'imageMap': 'map'}}]}", "", "map");
+        limited("generators/image.json", "{'composite': [{'style': {'imageMap': 'map'}}]}", "", "map");
         broken("expressions/open.json", "{'expression': 'sin(x'}", "$.expression", "");
         broken("expressions/empty.json", "{}", "", "missing");
         broken("expressions/self.json", "{'variables': [{'name': 'me', 'styleValue': {'expression': 'self'}}], 'expression': 'me'}", "", "itself");
-        broken("expressions/height.json", "{'variables': [{'name': 'h', 'engineStreamValue': 'HEIGHT'}], 'expression': 'h'}", "", "h needs the engine");
+        limited("expressions/height.json", "{'variables': [{'name': 'h', 'engineStreamValue': 'HEIGHT'}], 'expression': 'h'}", "", "h needs the engine");
         broken("snippet/generator/loop.json", "{'fracture': ['snippet/generator/loop']}", "$.fracture[0]", "itself");
         broken("generators/part.json", "{'composite': ['snippet/generator/gone']}", "$.composite[0]", "no file snippet/generator/gone.json");
         broken("generators/formula.json", "{'composite': [{'style': {'expression': 'gone'}}]}", "$.composite[0].style.expression", "no file expressions/gone.json");
@@ -91,24 +91,30 @@ public final class BrokenPackTest {
 
     private void broken(String path, String text, String at, String message) {
         put(path, text);
-        expected.add(new Expected(path, path, at, message));
+        expected.add(new Expected(path, path, at, message, false));
+    }
+
+    private void limited(String path, String text, String at, String message) {
+        put(path, text);
+        expected.add(new Expected(path, path, at, message, true));
     }
 
     private void user(String path, String text, String brokenFile, String message) {
         put(path, text);
-        expected.add(new Expected(path, brokenFile, "", message));
+        expected.add(new Expected(path, brokenFile, "", message, false));
     }
 
     private void put(String path, String text) {
         files.addProperty(path, text.replace('\'', '"'));
     }
 
-    private record Expected(String checked, String file, String at, String message) {
+    private record Expected(String checked, String file, String at, String message, boolean limit) {
         private void check(String answer, JsonObject problem) {
             assertTrue(checked + " has no problem", problem != null);
             assertEquals(answer, file, problem.get("file").getAsString());
             assertTrue(answer, problem.get("at").getAsString().startsWith(at));
             assertTrue(answer, problem.get("message").getAsString().contains(message));
+            assertEquals(answer, limit, problem.get("limit").getAsBoolean());
         }
     }
 }

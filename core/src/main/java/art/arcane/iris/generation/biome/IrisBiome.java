@@ -31,6 +31,7 @@ import art.arcane.iris.generation.decoration.IrisDepositVariant;
 import art.arcane.iris.generation.decoration.IrisOreGenerator;
 import art.arcane.iris.generation.decoration.IrisOreBands;
 import art.arcane.iris.generation.decoration.IrisProceduralObjects;
+import art.arcane.iris.generation.decoration.ObjectHost;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyPolicy;
 import art.arcane.iris.generation.noise.IrisGeneratorStyle;
 import art.arcane.iris.generation.noise.NoiseStyle;
@@ -84,9 +85,11 @@ import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import org.bukkit.block.Biome;
 
 import java.awt.Color;
+import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Objects;
+import java.util.stream.Stream;
 
 /**
  * Represents a biome in a pack. This type is Gson deserialized straight out of user pack JSON, so
@@ -100,7 +103,7 @@ import java.util.Objects;
 @Description("Represents a biome in iris. Biomes are placed inside of regions and hold objects.\nA biome consists of layers (block palletes), decorations, objects & generators.")
 @Data
 @EqualsAndHashCode(callSuper = false)
-public class IrisBiome extends IrisRegistrant implements Rarity, CaveHost {
+public class IrisBiome extends IrisRegistrant implements Rarity, CaveHost, ObjectHost {
     public static final int CHILD_HOPS = 4;
     private static final int CHILDREN_SEED_SALT = 123 * 2137;
 
@@ -449,6 +452,18 @@ public class IrisBiome extends IrisRegistrant implements Rarity, CaveHost {
         });
     }
 
+    /** Everything the floating islands over this biome place. */
+    public List<IrisObjectPlacement> getIslandPlacements(IrisData data) {
+        List<IrisObjectPlacement> placements = new ArrayList<>();
+        for (IrisFloatingChildBiomes entry : getFloatingChildBiomes()) {
+            IrisBiome target = entry.getRealBiome(this, data);
+            for (IslandList list : IslandList.values()) {
+                list.placements(entry, target).stream().filter(Objects::nonNull).forEach(placements::add);
+            }
+        }
+        return placements;
+    }
+
     public KList<IrisObjectPlacement> getCarvingObjects() {
         return getCarveObjectsCache().aquire(() ->
         {
@@ -462,6 +477,17 @@ public class IrisBiome extends IrisRegistrant implements Rarity, CaveHost {
 
             return o;
         });
+    }
+
+    /** How many objects and recipes it tries to place in a chunk. */
+    public double objectLoad() {
+        return Stream.concat(objects.stream(), proceduralObjects == null ? Stream.empty() : proceduralObjects.placements().stream())
+                .mapToDouble(placement -> placement.getDensity() * placement.getChance()).sum();
+    }
+
+    /** How many blocks its decorators place on a column at most. */
+    public double decoratorLoad() {
+        return decorators.stream().mapToDouble(decorator -> Math.max(decorator.getStackMax(), 1) * decorator.getChance()).sum();
     }
 
     public double getHeight(PackRuntime runtime, double x, double z, long seed) {

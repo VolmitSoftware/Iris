@@ -46,7 +46,7 @@ public class IrisTownLayout implements LayoutPlanner {
 
     @MinNumber(PackLimits.MIN_TOWN_BUILDINGS)
     @MaxNumber(PackLimits.MAX_TOWN_BUILDINGS)
-    @Description("How many buildings the town has, if the land has room for them. About 5 make a hamlet and 35 a town.")
+    @Description("How many buildings the town has, if the land has room for them. It has more where the least numbers of the entries add up to more. About 5 make a hamlet and 35 a town.")
     private ProceduralValue count = ProceduralValue.range(12, 18);
 
     @ArrayType(type = IrisLayoutPiece.class)
@@ -117,7 +117,7 @@ public class IrisTownLayout implements LayoutPlanner {
     @Description("Trees that reach lower than this many blocks above the town are cleared. Lower values leave ruins overgrown.")
     private int clearance = PackLimits.MAX_LAYOUT_CLEARANCE;
 
-    @Description("What holds the edges of terraces on a slope. Unset slopes them into the land.")
+    @Description("What holds steps of two blocks and more where there is no room for a slope, like beside a road. Everywhere else the ground slopes into the land. Unset leaves such steps bare.")
     private IrisMaterialPalette retaining;
 
     @Override

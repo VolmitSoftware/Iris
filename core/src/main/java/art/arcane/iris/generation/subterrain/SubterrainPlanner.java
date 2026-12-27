@@ -1,6 +1,5 @@
 package art.arcane.iris.generation.subterrain;
 
-import art.arcane.iris.generation.block.B;
 import art.arcane.iris.generation.decoration.IrisProceduralBlocks;
 import art.arcane.iris.generation.runtime.ThreadSlots;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
@@ -14,6 +13,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicReferenceArray;
+import java.util.function.Function;
 import java.util.function.Predicate;
 
 public final class SubterrainPlanner {
@@ -64,6 +64,7 @@ public final class SubterrainPlanner {
     private final RegionResolver regionResolver;
     /** The few materials that rooms are built of. The platform reads each of them from text. */
     private final ConcurrentHashMap<String, NativeBlockState> states = new ConcurrentHashMap<>();
+    private final Function<String, NativeBlockState> blocks;
 
     public SubterrainPlanner(Options options) {
         this(options, bounds -> true);
@@ -73,6 +74,7 @@ public final class SubterrainPlanner {
         Objects.requireNonNull(options);
         this.allowedBounds = Objects.requireNonNull(allowedBounds);
         regionResolver = Objects.requireNonNull(options.regionResolver());
+        blocks = Objects.requireNonNull(options.blocks());
         seed = options.seed();
         minY = options.minY();
         maxYExclusive = options.maxYExclusive();
@@ -108,6 +110,7 @@ public final class SubterrainPlanner {
     private SubterrainPlanner(SubterrainPlanner source, Predicate<SubterrainBounds> allowedBounds) {
         definitions = source.definitions;
         regionResolver = source.regionResolver;
+        blocks = source.blocks;
         seed = source.seed;
         minY = source.minY;
         maxYExclusive = source.maxYExclusive;
@@ -126,7 +129,7 @@ public final class SubterrainPlanner {
     public NativeBlockState state(SubterrainCell cell) {
         NativeBlockState state = states.get(cell.material());
         return state != null ? state : states.computeIfAbsent(cell.material(),
-                material -> IrisProceduralBlocks.normalizeWaterlogging(B.getState(material), null, false));
+                material -> IrisProceduralBlocks.normalizeWaterlogging(blocks.apply(material), null, false));
     }
 
     public List<SubterrainPlan> plansForBounds(int minX, int minZ, int maxX, int maxZ) {
@@ -321,8 +324,9 @@ public final class SubterrainPlanner {
         String regionAt(int x, int z);
     }
 
+    /** @param blocks the block that stands in the world for a name in the pack */
     public record Options(List<IrisSubterrainFeature> features, long seed, int minY, int maxYExclusive,
-                          RegionResolver regionResolver) {
+                          RegionResolver regionResolver, Function<String, NativeBlockState> blocks) {
         public Options {
             features = List.copyOf(Objects.requireNonNull(features));
             Objects.requireNonNull(regionResolver);

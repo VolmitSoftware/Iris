@@ -69,6 +69,8 @@ public final class HydrologyCaveMatter extends RawMatter<HydrologyCaveCell> {
             case CREVASSE_LID -> 12;
             case CREVASSE_AIR -> 13;
             case CREVASSE_BLOCK -> 14;
+            case POOL_FALL -> 15;
+            case POOL_LIP -> 16;
         };
     }
 
@@ -87,6 +89,8 @@ public final class HydrologyCaveMatter extends RawMatter<HydrologyCaveCell> {
             case 12 -> HydrologyCaveAction.CREVASSE_LID;
             case 13 -> HydrologyCaveAction.CREVASSE_AIR;
             case 14 -> HydrologyCaveAction.CREVASSE_BLOCK;
+            case 15 -> HydrologyCaveAction.POOL_FALL;
+            case 16 -> HydrologyCaveAction.POOL_LIP;
             default -> throw new IOException("Unknown hydrology cave action code " + code);
         };
     }

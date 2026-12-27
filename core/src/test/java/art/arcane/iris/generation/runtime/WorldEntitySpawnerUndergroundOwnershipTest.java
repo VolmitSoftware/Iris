@@ -1,5 +1,6 @@
 package art.arcane.iris.generation.runtime;
 
+import art.arcane.iris.generation.block.B;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.decoration.IrisSurface;
 import art.arcane.iris.generation.subterrain.IrisSubterrainFeature;
@@ -51,7 +52,7 @@ public class WorldEntitySpawnerUndergroundOwnershipTest {
         Chunk chunk = mock(Chunk.class);
         when(chunk.getWorld()).thenReturn(world);
         IrisSubterrainFeature feature = new IrisSubterrainFeature().setId("basin").setBiome("basin-biome").setProbability(1);
-        SubterrainPlanner planner = new SubterrainPlanner(new SubterrainPlanner.Options(List.of(feature), 1191L, -64, 320, (x, z) -> "test-region"));
+        SubterrainPlanner planner = new SubterrainPlanner(new SubterrainPlanner.Options(List.of(feature), 1191L, -64, 320, (x, z) -> "test-region", B::getState));
         SubterrainPlan plan = planner.plansForBounds(0, 0, 512, 512).getFirst();
         SubterrainPosition anchor = plan.anchor();
         Location candidate = new Location(world, anchor.x(), anchor.y(), anchor.z());

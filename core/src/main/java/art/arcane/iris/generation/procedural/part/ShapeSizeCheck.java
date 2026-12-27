@@ -36,6 +36,9 @@ public final class ShapeSizeCheck {
         if (part.field() != null) {
             field(part.field(), path + ".field");
         }
+        if (part.hand() != null) {
+            hand(part.hand(), path + ".hand");
+        }
     }
 
     private static void stem(PartStem stem, String path) {
@@ -64,6 +67,12 @@ public final class ShapeSizeCheck {
         int reach = FieldForm.reach(radius, stretch, Math.min(1, most(field.erosion())), farthest(field.lean()));
         long side = 2L * reach + 1;
         require(path, reach, side * side * FieldForm.layersOf(farthest(field.height())));
+    }
+
+    private static void hand(PartHand hand, String path) {
+        double size = Math.clamp(most(hand.size()), PackLimits.MIN_PROCEDURAL_HAND_SIZE, PackLimits.MAX_PROCEDURAL_HAND_SIZE);
+        double arm = most(hand.arm().length());
+        require(path, HandShape.reach(size, arm), (long) HandShape.samples(size, arm, most(hand.thickness()) * most(hand.arm().thickness())));
     }
 
     /** The most a size comes to in some variant. */

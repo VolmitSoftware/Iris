@@ -40,13 +40,9 @@ final class RecordedPieces {
     static final int ENTERS = 1 << 9;
     /** The block goes everywhere but into a solid one. */
     static final int YIELDS = 1 << 10;
-    /** The block is waterlogged by what stands there. */
-    static final int SOAKS = 1 << 11;
-    /** With {@link #SOAKS}, also when it was drawn dry. */
-    static final int SOAKS_DRY = 1 << 12;
     /** The position is emptied and keeps the water that stands there. */
-    static final int EMPTIED = 1 << 13;
-    private static final int Y_SHIFT = 14;
+    static final int EMPTIED = 1 << 11;
+    private static final int Y_SHIFT = 12;
     private static final int MAXIMUM_Y = (1 << 31 - Y_SHIFT) - 1;
 
     private final Long2ObjectOpenHashMap<Part> parts = new Long2ObjectOpenHashMap<>();
@@ -99,8 +95,7 @@ final class RecordedPieces {
             }
             stands = ((cell & FREE) == 0 || writer.isFree(x, y, z, (cell & ENTERS) != 0)) && ((cell & YIELDS) == 0 || !writer.isSolid(x, y, z));
             if (stands) {
-                NativeBlockState block = (cell & EMPTIED) != 0 ? writer.emptied(x, y, z)
-                        : (cell & SOAKS) != 0 ? writer.waterlogged(x, y, z, state, (cell & SOAKS_DRY) != 0) : state;
+                NativeBlockState block = (cell & EMPTIED) != 0 ? writer.emptied(x, y, z) : state;
                 writer.set(x, y, z, block);
                 placed.at(x, y, z, block);
             }

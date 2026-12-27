@@ -103,11 +103,13 @@ final class WearPass {
     private static final int ROOFING = 4;
     private static final int ROOF = 8;
     private static final int STAIR = 16;
+    private static final int POST = 32;
     private static final int NOT_HELD = Integer.MAX_VALUE;
     private static final List<HoldStep> HOLD_STEPS = holdSteps();
 
     private final PartCanvas canvas;
     private final Long2ObjectMap<NativeBlockState> painted;
+    private final MaterialPainter painter;
     private final double decay;
     private final int groundY;
     private final ObjectBuilder blocks;
@@ -138,10 +140,11 @@ final class WearPass {
     /** Where neither rubble nor anything else whole may lie. */
     private final LongOpenHashSet keptOpen = new LongOpenHashSet();
 
-    private WearPass(PartCanvas canvas, Long2ObjectMap<NativeBlockState> painted, ProceduralWear wear, double decay, int groundY,
-                     ObjectBuilder blocks, long seed) {
+    private WearPass(PartCanvas canvas, Long2ObjectMap<NativeBlockState> painted, MaterialPainter painter, ProceduralWear wear, double decay,
+                     int groundY, ObjectBuilder blocks, long seed) {
         this.canvas = canvas;
         this.painted = painted;
+        this.painter = painter;
         this.decay = decay;
         this.groundY = groundY;
         this.blocks = blocks;
@@ -161,10 +164,12 @@ final class WearPass {
     }
 
     /** @param groundY the lowest height above the terrain, where rubble comes to rest */
-    static void apply(PartCanvas canvas, Long2ObjectMap<NativeBlockState> painted, VariantRecipe recipe, int groundY, ObjectBuilder blocks, long seed) {
+    static void apply(PartCanvas canvas, Long2ObjectMap<NativeBlockState> painted, MaterialPainter painter, VariantRecipe recipe, int groundY,
+                      ObjectBuilder blocks, long seed) {
         ProceduralWear wear = recipe.definition().wear() == null ? new ProceduralWear() : recipe.definition().wear();
         double decay = recipe.decay();
-        WearPass pass = new WearPass(canvas, painted, wear, decay, groundY, blocks, seed);
+        WorkingParts.spare(canvas, painted);
+        WearPass pass = new WearPass(canvas, painted, painter, wear, decay, groundY, blocks, seed);
         if (pass.isAllKept()) {
             return;
         }
@@ -429,7 +434,7 @@ final class WearPass {
             for (long key : piece.keys()) {
                 for (BlockFace side : BlockFace.values()) {
                     long beside = beside(key, side);
-                    if (side != BlockFace.UP && !piece.all().contains(beside) && isMasonry(painted.get(beside))) {
+                    if (side != BlockFace.UP && !piece.all().contains(beside) && (isMasonry(painted.get(beside)) || side == BlockFace.DOWN && isPost(beside))) {
                         held.add(beside);
                     }
                 }
@@ -550,6 +555,15 @@ final class WearPass {
         return painted.containsKey(above);
     }
 
+    /** Whether this is a fence that stands on the ground or on masonry, with others under it or not. */
+    private boolean isPost(long key) {
+        long foot = key;
+        while (painted.containsKey(foot) && BlockForms.nameOf(painted.get(foot)).endsWith("_fence")) {
+            foot = beside(foot, BlockFace.DOWN);
+        }
+        return foot != key && (PartCanvas.y(foot) < groundY || isMasonry(painted.get(foot)));
+    }
+
     private boolean isMasonry(NativeBlockState state) {
         return state != null && !isDelicate(state);
     }
@@ -664,7 +678,7 @@ final class WearPass {
         if (state == null) {
             return;
         }
-        fallen.put(key, new RubblePile.Fallen(key, canvas.get(key), state));
+        fallen.put(key, new RubblePile.Fallen(key, canvas.get(key), state, painter.forms(key)));
         canvas.remove(key);
     }
 
@@ -690,7 +704,7 @@ final class WearPass {
     /**
      * What the ground carries: straight up a wall and along whatever is kept for free, and as far sideways, down or up a roof as the reach allows.
      * Blocks hold on by their faces; only the steps of a roof also rest on the edge of the step below, not the edging along them,
-     * and those of a staircase on the edge of any block below.
+     * and those of a staircase on the edge of any block below. A fence post carries only what lies on it.
      *
      * @return what it costs to carry the block at every place of the grid, or {@link #NOT_HELD}
      */
@@ -713,10 +727,13 @@ final class WearPass {
         while (!open.isEmpty()) {
             int index = open.dequeueInt();
             int cost = costs[index];
-            if ((facts[index] & CARRIES) == 0) {
+            if ((facts[index] & (CARRIES | POST)) == 0) {
                 continue;
             }
             for (HoldStep step : HOLD_STEPS) {
+                if ((facts[index] & POST) != 0 && (step.edge() || step.y() != 1)) {
+                    continue;
+                }
                 int beside = index + grid.step(step.x(), step.y(), step.z());
                 int fact = facts[beside];
                 if ((fact & STANDS) == 0) {
@@ -753,7 +770,7 @@ final class WearPass {
 
     private byte facts(long key, NativeBlockState state) {
         int facts = STANDS;
-        facts |= !isDelicate(state) || isKept(key) ? CARRIES : 0;
+        facts |= !isDelicate(state) || isKept(key) ? CARRIES : isPost(key) ? POST : 0;
         facts |= roofing.containsKey(key) ? ROOFING : 0;
         facts |= isRoof(key) ? ROOF : 0;
         facts |= isStep(key) ? STAIR : 0;
@@ -844,7 +861,7 @@ final class WearPass {
             if (shape == null && roll > 0.72) {
                 shape = BlockShape.of(BlockForm.SLAB);
             }
-            NativeBlockState cut = shape == null ? null : BlockForms.shaped(blocks, painted.get(key), shape, null);
+            NativeBlockState cut = shape == null ? null : BlockForms.shaped(blocks, painted.get(key), shape, painter.forms(key));
             if (cut != null && !BlockForms.nameOf(cut).equals(BlockForms.nameOf(painted.get(key))) && attachments.carriesOn(key, cut)) {
                 painted.put(key, cut);
                 canvas.build(key, new BuildBlock(canvas.built(key).role(), null, shape, null, null));

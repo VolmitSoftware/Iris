@@ -20,6 +20,7 @@ import art.arcane.iris.pack.datapack.export.ir.DimensionDef;
 import art.arcane.iris.pack.datapack.export.ir.ExportDiagnostic;
 import art.arcane.iris.pack.datapack.export.ir.ExportLimit;
 import art.arcane.iris.pack.loading.IrisData;
+import art.arcane.iris.pack.validation.ContentGate;
 import art.arcane.iris.pack.value.IrisRange;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.collection.KList;
@@ -72,7 +73,7 @@ public final class SubterrainBaker {
 
     public Optional<BakedFeature> bake(IrisSubterrainFeature feature, String resource) {
         SubterrainPlanner planner = new SubterrainPlanner(new SubterrainPlanner.Options(List.of(feature), seed, minY, maxYExclusive,
-                regionResolver(feature)));
+                regionResolver(feature), block -> ContentGate.stateOrNull(data, block)));
         List<SubterrainPlan> plans = search(planner, feature.getSpacing());
         IrisRange range = feature.getWorldYRange();
         if (plans.isEmpty()) {

@@ -32,6 +32,7 @@ import java.util.Map;
 import java.util.OptionalDouble;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -47,6 +48,7 @@ public class RuinUseTest {
     private static final int LEAST_WALL = 4;
     private static final Pattern FORM = Pattern.compile("_(wall|fence|slab|stairs)(?=\\[|$)");
     private static final Pattern WHOLE = Pattern.compile("minecraft:(mossy_|cracked_)?(\\w+_block|sand)");
+    private static final Set<String> TRAP = Set.of("tripwire_hook", "tripwire", "dispenser", "stone_pressure_plate", "tnt");
     /** A slab in the ground that holds every variant of an object at the same spot. */
     private static final String GROUND = "{\"role\":\"foundation\",\"offset\":{\"y\":-1},\"box\":{\"width\":13,\"depth\":13,\"height\":1}}";
     private static final String ROOMS = "\"roomSize\":[14,24],\"rooms\":[{\"name\":\"room\"}]";
@@ -125,6 +127,38 @@ public class RuinUseTest {
             }
         }
         assertTrue(low.size() + " low houses\n" + String.join("\n", low), low.isEmpty());
+    }
+
+    /** A passage over the ground with a string across it, hooks at both ends and a dispenser beside one of them, and a plate over powder. */
+    @Test
+    public void aTrapKeepsAllThatMakesItWork() {
+        String recipe = "{\"role\":\"foundation\",\"offset\":{\"y\":-1},\"box\":{\"width\":7,\"depth\":13,\"height\":2}},"
+                + "{\"role\":\"wall\",\"offset\":{\"y\":1},\"box\":{\"width\":7,\"depth\":13,\"height\":5,\"walls\":1}},"
+                + "{\"role\":\"wall\",\"offset\":{\"y\":2},\"blocks\":["
+                + "{\"right\":-2,\"fixture\":{\"block\":\"minecraft:tripwire_hook[attached=true,facing=east]\"}},{\"right\":2,\"fixture\":{\"block\":\"minecraft:tripwire_hook[attached=true,facing=west]\"}},"
+                + "{\"right\":-1,\"fixture\":{\"block\":\"minecraft:tripwire[attached=true]\"}},{\"fixture\":{\"block\":\"minecraft:tripwire[attached=true]\"}},{\"right\":1,\"fixture\":{\"block\":\"minecraft:tripwire[attached=true]\"}},"
+                + "{\"right\":-3,\"up\":1,\"fixture\":{\"block\":\"minecraft:dispenser[facing=east]\"}}]},"
+                + "{\"role\":\"wall\",\"offset\":{\"y\":2,\"z\":-4},\"blocks\":[{\"fixture\":{\"block\":\"minecraft:stone_pressure_plate\"}},{\"up\":-2,\"fixture\":{\"block\":\"minecraft:tnt\"}}]}";
+        ProceduralVariants passages = recipe(recipe, "\"rubble\":0.6");
+        for (int seed = 0; seed < SEEDS; seed++) {
+            Map<String, Long> whole = trap(bake(passages, 0, seed));
+            assertEquals(Map.of("tripwire_hook", 2L, "tripwire", 3L, "dispenser", 1L, "stone_pressure_plate", 1L, "tnt", 1L), whole);
+            for (double decay : DECAYS) {
+                BlockWalk ruin = bake(passages, decay, seed);
+                assertEquals("passage " + seed + " at " + decay, whole, trap(ruin));
+                ruin.blocks().forEach((key, state) -> {
+                    if (state.contains("tripwire_hook")) {
+                        int wall = BlockWalk.x(key) + (state.contains("facing=east") ? -1 : 1);
+                        assertTrue("a hook of " + state + " hangs on nothing at " + decay, ruin.blocks().containsKey(BlockWalk.key(wall, BlockWalk.y(key), BlockWalk.z(key))));
+                    }
+                });
+            }
+        }
+    }
+
+    private static Map<String, Long> trap(BlockWalk object) {
+        return object.blocks().values().stream().map(state -> state.replaceAll("minecraft:|\\[.*", "")).filter(TRAP::contains)
+                .collect(Collectors.groupingBy(Function.identity(), Collectors.counting()));
     }
 
     @Test

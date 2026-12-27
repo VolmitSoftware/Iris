@@ -29,12 +29,10 @@ public class IrisDecoratorPaletteSelectionTest {
         NativeBlockState first = mock(NativeBlockState.class);
         NativeBlockState second = mock(NativeBlockState.class);
         KList<NativeBlockState> tops = new KList<>(first, second);
-        CNG chance = mock(CNG.class);
         CNG variance = mock(CNG.class);
         RNG rng = new RNG(37L);
         doReturn(new KList<>(body)).when(decorator).getBlockData(data);
         doReturn(tops).when(decorator).getBlockDataTops(data);
-        doReturn(chance).when(decorator).getGenerator(rng, runtime);
         doReturn(variance).when(decorator).getVarianceGenerator(rng, runtime);
         doReturn(second).when(variance).fit(tops, 23D, 9D, 17D);
         doReturn(first).when(variance).fit(tops, 24D, 9D, 17D);
@@ -57,7 +55,6 @@ public class IrisDecoratorPaletteSelectionTest {
         RNG rng = new RNG(37L);
         doReturn(new KList<>(firstBody, secondBody)).when(decorator).getBlockData(data);
         doReturn(new KList<>(top)).when(decorator).getBlockDataTops(data);
-        doReturn(mock(CNG.class)).when(decorator).getGenerator(rng, runtime);
 
         assertSame(top, decorator.getBlockDataForTop(biome, rng, 17D, 9D, 23D, runtime));
         verify(decorator, never()).getVarianceGenerator(rng, runtime);

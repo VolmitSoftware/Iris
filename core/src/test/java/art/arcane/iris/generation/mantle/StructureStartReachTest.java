@@ -270,12 +270,11 @@ public class StructureStartReachTest {
 
     @Test(timeout = 60_000L)
     public void theStartsNearAChunkAreLookedAtSideBySide() {
-        IrisStructurePlacement town = town("town", 64);
-        IrisStructurePlacement castle = town("castle", 64);
+        IrisStructurePlacement town = town("town", 30);
         int[] one = start(town, 0, 0);
-        int[] other = start(castle, 0, 0);
+        int[] other = start(town, 1, 0);
         CountDownLatch looking = new CountDownLatch(2);
-        StructureStartReach reach = new StructureStartReach(engine(town, castle), 0, List.of(town, castle),
+        StructureStartReach reach = new StructureStartReach(engine(town), 0, List.of(town),
                 (IrisStructurePlacement ignored) -> 40 * 16, (placement, chunkX, chunkZ, possible) -> {
             looking.countDown();
             try {
@@ -287,18 +286,17 @@ public class StructureStartReachTest {
         });
 
         assertEquals(List.of(town), placements(reach.building(one[0], one[1])));
-        assertEquals(List.of(castle), placements(reach.building(other[0], other[1])));
+        assertEquals(List.of(town), placements(reach.building(other[0], other[1])));
     }
 
     @Test(timeout = 60_000L)
     public void aThreadGoesOnToTheNextStartWhileAnotherIsAtTheFirst() throws InterruptedException {
-        IrisStructurePlacement town = town("town", 64);
-        IrisStructurePlacement castle = town("castle", 64);
-        ChunkArea everywhere = ChunkArea.around(start(town, 0, 0)[0], start(town, 0, 0)[1], 1).union(ChunkArea.around(start(castle, 0, 0)[0], start(castle, 0, 0)[1], 1));
+        IrisStructurePlacement town = town("town", 30);
+        ChunkArea everywhere = ChunkArea.around(start(town, 0, 0)[0], start(town, 0, 0)[1], 1).union(ChunkArea.around(start(town, 1, 0)[0], start(town, 1, 0)[1], 1));
         CountDownLatch atTheFirst = new CountDownLatch(1);
         CountDownLatch othersDone = new CountDownLatch(1);
         List<String> looked = Collections.synchronizedList(new ArrayList<>());
-        StructureStartReach reach = new StructureStartReach(engine(town, castle), 0, List.of(town, castle), (IrisStructurePlacement ignored) -> 40 * 16, (placement, chunkX, chunkZ, possible) -> {
+        StructureStartReach reach = new StructureStartReach(engine(town), 0, List.of(town), (IrisStructurePlacement ignored) -> 40 * 16, (placement, chunkX, chunkZ, possible) -> {
             looked.add(chunkX + "," + chunkZ);
             if (atTheFirst.getCount() > 0) {
                 atTheFirst.countDown();
@@ -511,9 +509,10 @@ public class StructureStartReachTest {
         return false;
     }
 
+    /** One start in every cell: a separation this wide leaves no other spot. */
     private static IrisStructurePlacement town(String key, int spacing) {
         IrisStructurePlacement placement = new IrisStructurePlacement()
-                .setDistribution(StructureDistribution.RANDOM_SPREAD).setSpacing(spacing).setSeparation(spacing / 2)
+                .setDistribution(StructureDistribution.RANDOM_SPREAD).setSpacing(spacing).setSeparation(spacing - 1)
                 .setUnderwater(true);
         placement.setStructures(new KList<>(key));
         return placement;

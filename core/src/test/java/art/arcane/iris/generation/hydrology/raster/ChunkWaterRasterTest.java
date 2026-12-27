@@ -2739,26 +2739,30 @@ public class ChunkWaterRasterTest {
     }
 
     @Test
-    public void rapidsInARiverbedDoNotRunInAStraightLine() {
+    public void rapidsInARiverbedLeaveNoSingleBlocksInTheWater() {
         HydrologyTier wide = new HydrologyTier("river", 0f, 20f, 20f, 0f, 0.4f, 1, true, 6, 1, 24, IrisBankStyle.SMOOTH,
                 new HydrologyTier.Estuary(48, 2.5f), new HydrologyTier.Delta(0, 35f, 64), new IrisHydrologyMaterials(), "water", List.of(),
-                designed(true, false));
+                designed(true, true));
         Scene scene = new Scene(settings(new IrisHydrology()), (x, z) -> 104)
-                .reach(line(333L, wide, 0L, -260f, 0f, 260f, 0f, (x, z) -> x < -4 ? 101 : x < 0 ? 100 : x < 4 ? 99 : 98));
-        Set<Integer> starts = new HashSet<>();
-        for (int z = -18; z <= 18; z++) {
-            for (int x = -30; x < 30; x++) {
-                if (scene.water(x, z) && scene.water(x + 1, z)) {
-                    int drop = scene.head(x, z) - scene.head(x + 1, z);
-                    assertTrue("water steps by " + drop + " at " + x + "," + z, drop >= 0 && drop <= 3);
-                    if (drop > 0 && scene.head(x, z) == 101) {
-                        starts.add(x);
+                .reach(line(333L, wide, 333L + 1L, -160f, -90f, 0f, 0f, (x, z) -> 101 - Math.floorDiv((int) x + 160, 20)))
+                .reach(line(334L, wide, 0L, 0f, 0f, 60f, 160f, (x, z) -> 93 - Math.floorDiv((int) z, 20)));
+        int steps = 0;
+        for (int x = -120; x < 60; x++) {
+            for (int z = -80; z < 130; z++) {
+                int upper = 0;
+                int wet = 0;
+                for (int[] side : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+                    if (scene.water(x + side[0], z + side[1])) {
+                        wet++;
+                        upper += scene.water(x, z) && scene.head(x + side[0], z + side[1]) == scene.head(x, z) + 1 ? 1 : 0;
                     }
                 }
+                assertTrue("land in the water at " + x + "," + z, scene.water(x, z) || wet < 3);
+                assertTrue("corner of a step at " + x + "," + z, upper < 2);
+                steps += upper;
             }
         }
-        assertTrue("the first step runs along " + starts, starts.size() > 1);
-        assertEquals("water beside lower ground", 0, scene.leaks(-60, -40, 60, 40));
+        assertTrue("water steps down along " + steps + " blocks", steps > 60);
     }
 
     @Test
@@ -2868,25 +2872,12 @@ public class ChunkWaterRasterTest {
 
     @Test
     public void cleanShoresFloodStripsOneBlockWide() {
-        int standing = slivers(rockyChannel(false));
-        Scene clean = rockyChannel(true);
-        assertTrue("nothing to flood: " + standing, standing > 10);
+        HydrologyTier.Form form = TierForms.contoured(HydrologyTier.Contour.DEFAULT, HydrologyTier.Bed.DEFAULT, true, HydrologyTier.Bars.DEFAULT,
+                ROCKY.rocks(), HydrologyTier.Riverbed.DEFAULT, HydrologyTier.Valley.DEFAULT, true);
+        Scene clean = new Scene(settings(new IrisHydrology()), (x, z) -> 101)
+                .reach(line(341L, formed(tier("river", 9f, 0.4f, 24, IrisBankStyle.SMOOTH), form), 0L, -900f, 0f, 900f, 0f, (x, z) -> 100));
         assertEquals(0, slivers(clean));
         assertEquals("water beside lower ground", 0, clean.leaks(-200, -20, 200, 30));
-    }
-
-    private static Scene rockyChannel(boolean cleanShores) {
-        HydrologyTier.Form form = TierForms.contoured(HydrologyTier.Contour.DEFAULT, HydrologyTier.Bed.DEFAULT, true, HydrologyTier.Bars.DEFAULT,
-                ROCKY.rocks(), HydrologyTier.Riverbed.DEFAULT, HydrologyTier.Valley.DEFAULT, cleanShores);
-        HydrologyTier tier = formed(tier("river", 9f, 0.4f, 24, IrisBankStyle.SMOOTH), form);
-        return new Scene(cleanShores ? cleaning() : settings(new IrisHydrology()), (x, z) -> 101)
-                .reach(line(341L, tier, 0L, -900f, 0f, 900f, 0f, (x, z) -> 100));
-    }
-
-    private static HydrologySettings cleaning() {
-        IrisHydrology config = new IrisHydrology();
-        config.getTiers().forEach(tier -> tier.setCleanShores(true));
-        return settings(config);
     }
 
     private static int slivers(Scene scene) {

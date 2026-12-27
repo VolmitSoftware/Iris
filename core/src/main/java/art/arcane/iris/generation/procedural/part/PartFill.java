@@ -40,6 +40,11 @@ record PartFill(PartCanvas canvas, PartMode mode, int role, double density, Part
         return painted == role ? this : new PartFill(canvas, mode, painted, density, pattern, scale, falloff, seed, joined);
     }
 
+    /** Prepares for so many blocks. */
+    void makeRoom(int blocks) {
+        canvas.makeRoom(blocks, Boolean.TRUE.equals(joined));
+    }
+
     /** Whether shapes should {@link #reach} the boxes they stay in instead of placing their blocks. */
     boolean measures() {
         return canvas.measures();

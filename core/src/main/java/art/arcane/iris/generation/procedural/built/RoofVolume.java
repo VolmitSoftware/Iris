@@ -65,6 +65,9 @@ final class RoofVolume {
     interface Shell {
         Column at(double x, double z);
 
+        /** Whether the house goes on under the column, and the roof does not only reach out over it. */
+        boolean covers(int x, int z);
+
         double from();
 
         double to();
@@ -79,6 +82,8 @@ final class RoofVolume {
     private final int firstY;
     private final Int2ObjectOpenHashMap<BitSet> layers = new Int2ObjectOpenHashMap<>();
     private final Int2ObjectOpenHashMap<BitSet> hollows = new Int2ObjectOpenHashMap<>();
+    /** The hollows over the house, where no other roof goes on. */
+    private final Int2ObjectOpenHashMap<BitSet> attics = new Int2ObjectOpenHashMap<>();
     private FloorGrid bottoms;
     private int lowest = Integer.MAX_VALUE;
     private int highest = Integer.MIN_VALUE;
@@ -137,6 +142,9 @@ final class RoofVolume {
                         set(atX, fromY + up, atZ);
                     } else {
                         hollows.computeIfAbsent(fromY + up, ignored -> new BitSet()).set(index(atX, atZ));
+                        if (shell.covers(around.minX() + east / 2, around.minZ() + south / 2)) {
+                            attics.computeIfAbsent(fromY + up, ignored -> new BitSet()).set(index(atX, atZ));
+                        }
                     }
                 }
             }
@@ -145,9 +153,9 @@ final class RoofVolume {
 
     /** Opens every roof to those that run into it, and joins blocks of the skin that would only meet at an edge. */
     void join() {
-        hollows.forEach((half, hollow) -> {
+        attics.forEach((half, attic) -> {
             if (layers.containsKey((int) half)) {
-                layers.get((int) half).andNot(hollow);
+                layers.get((int) half).andNot(attic);
             }
         });
         for (int x = area.minX(); x <= area.maxX(); x++) {
@@ -298,6 +306,21 @@ final class RoofVolume {
     /** Whether the block is under the skin of a roof, and not part of it. */
     boolean isUnder(int x, int y, int z) {
         return !isFilled(x, y, z) && insideOf(new int[]{x, y, z}) >= LEAST_HALVES;
+    }
+
+    /** Whether the block is a slab or stairs of the roof in the upper half, with the space below them open. */
+    boolean isOpenBelow(int x, int y, int z) {
+        return !isHouse(x, y, z) && isFilled(x, y, z) && shapeAt(x, y, z).upper();
+    }
+
+    /** Whether the block is a slab or stairs whose open upper half is not closed toward {@code side}. */
+    boolean isNotched(int x, int y, int z, BlockFace side) {
+        if (isHouse(x, y, z) || !isFilled(x, y, z) || isPart(x, y + 1, z)) {
+            return false;
+        }
+        BlockShape shape = shapeAt(x, y, z);
+        boolean closed = shape.form() == BlockForm.FULL || shape.form() == BlockForm.STAIRS && shape.facing() == side && !shape.properties().containsValue("outer_left");
+        return !shape.upper() && !closed;
     }
 
     private boolean isFilled(int x, int y, int z) {

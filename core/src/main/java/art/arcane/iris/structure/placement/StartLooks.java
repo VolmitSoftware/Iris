@@ -13,15 +13,15 @@ import java.util.function.Predicate;
  * seconds, most of them waiting for the rivers around, so there is a quicker guess before it. Starts that seem to be refused
  * are put off, and looked at only when nothing else stands.
  */
-final class StartLooks {
+final class StartLooks<S> {
     /** How many starts are looked at side by side. It takes as many refusals to get there, as most searches end at the first start. */
     private static final int MAX_AHEAD = 3;
 
-    private final Predicate<int[]> open;
-    private final Predicate<int[]> guess;
-    private final Predicate<int[]> look;
+    private final Predicate<S> open;
+    private final Predicate<S> guess;
+    private final Predicate<S> look;
     private final Queue<Look> waiting = new ArrayDeque<>();
-    private final List<int[]> doubtful = new ArrayList<>();
+    private final List<S> doubtful = new ArrayList<>();
     private int refused;
     private boolean stands;
 
@@ -30,15 +30,15 @@ final class StartLooks {
      * @param guess whether a start seems to stand
      * @param look  whether it does; all three are asked from any thread
      */
-    StartLooks(Predicate<int[]> open, Predicate<int[]> guess, Predicate<int[]> look) {
+    StartLooks(Predicate<S> open, Predicate<S> guess, Predicate<S> look) {
         this.open = open;
         this.guess = guess;
         this.look = look;
     }
 
-    /** Adds the chunk of a start. Returns once the first that waits is looked at, if enough of them do. */
-    void add(int[] chunk) {
-        waiting.add(new Look(chunk));
+    /** Adds a start. Returns once the first that waits is looked at, if enough of them do. */
+    void add(S start) {
+        waiting.add(new Look(start));
         lookAhead();
         if (waiting.size() > MAX_AHEAD) {
             takeNext();
@@ -49,9 +49,9 @@ final class StartLooks {
         while (!waiting.isEmpty()) {
             takeNext();
         }
-        for (int[] chunk : doubtful) {
-            if (!stands && open.test(chunk)) {
-                stands = look.test(chunk);
+        for (S start : doubtful) {
+            if (!stands && open.test(start)) {
+                stands = look.test(start);
             }
         }
         doubtful.clear();
@@ -64,7 +64,7 @@ final class StartLooks {
             case STANDS -> stands = true;
             case REFUSED -> refused++;
             case DOUBTFUL -> {
-                doubtful.add(next.chunk);
+                doubtful.add(next.place);
                 refused++;
             }
             case TOO_FAR -> {
@@ -87,11 +87,11 @@ final class StartLooks {
     }
 
     private final class Look {
-        private final int[] chunk;
+        private final S place;
         private CompletableFuture<Answer> answer;
 
-        private Look(int[] chunk) {
-            this.chunk = chunk;
+        private Look(S place) {
+            this.place = place;
         }
 
         private void start() {
@@ -110,13 +110,13 @@ final class StartLooks {
         }
 
         private Answer find() {
-            if (!open.test(chunk)) {
+            if (!open.test(place)) {
                 return Answer.TOO_FAR;
             }
-            if (!guess.test(chunk)) {
+            if (!guess.test(place)) {
                 return Answer.DOUBTFUL;
             }
-            return !open.test(chunk) ? Answer.TOO_FAR : look.test(chunk) ? Answer.STANDS : Answer.REFUSED;
+            return !open.test(place) ? Answer.TOO_FAR : look.test(place) ? Answer.STANDS : Answer.REFUSED;
         }
 
         private Answer answer() {

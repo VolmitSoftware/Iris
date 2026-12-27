@@ -4,6 +4,7 @@ import art.arcane.iris.pack.validation.ContentGate;
 import art.arcane.iris.pack.validation.LegacyBlockRenames;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockProperty;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -38,9 +39,17 @@ public record TargetBlocks(String version, Set<String> names, Map<String, String
         if (renamed != null && exists(ContentGate.baseKey(renamed))) {
             return new Match(block, renamed, true);
         }
-        String fallback = ContentGate.normalizeState(fallbacks.get(block));
-        if (fallback != null && exists(ContentGate.baseKey(fallback))) {
-            return new Match(block, shaped(fallback, normalized), false);
+        Set<String> passed = new HashSet<>();
+        String missing = normalized;
+        while (passed.add(ContentGate.baseKey(missing))) {
+            String fallback = ContentGate.normalizeState(fallbacks.get(ContentGate.baseKey(missing)));
+            if (fallback == null) {
+                break;
+            }
+            if (exists(ContentGate.baseKey(fallback))) {
+                return new Match(block, shaped(fallback, missing), false);
+            }
+            missing = ContentGate.shapedLike(missing, fallback);
         }
         return new Match(block, null, false);
     }

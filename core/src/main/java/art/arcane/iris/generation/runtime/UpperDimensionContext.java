@@ -26,7 +26,13 @@ import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.iris.generation.terrain.Terrain3DColumn;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.generation.block.DataProvider;
+import art.arcane.iris.generation.decoration.ObjectHost;
 import art.arcane.volmlib.util.stream.ProceduralStream;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
+import java.util.Objects;
+import java.util.stream.Stream;
 
 public class UpperDimensionContext implements DataProvider {
     private final DimensionTerrainContext terrainContext;
@@ -45,6 +51,11 @@ public class UpperDimensionContext implements DataProvider {
                 DimensionTerrainContext.forUpper(engine, upperDimension),
                 engine
         );
+    }
+
+    /** The dimension above, when its objects are placed too. */
+    public static @Nullable UpperDimensionContext placingObjects(Engine engine) {
+        return engine.getDimension().isUpperDimensionObjects() ? engine.getUpperContext() : null;
     }
 
     static IrisRegion mappedRegion(
@@ -153,6 +164,12 @@ public class UpperDimensionContext implements DataProvider {
     @Override
     public IrisData getData() {
         return terrainContext.getData();
+    }
+
+    /** Every region and biome it has. */
+    public List<ObjectHost> objectHosts() {
+        return Stream.<ObjectHost>concat(getDimension().getAllRegions(this).stream(), getDimension().getReachableBiomes(this).stream())
+                .filter(Objects::nonNull).toList();
     }
 
     public boolean isSelfReferencing() {

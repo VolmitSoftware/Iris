@@ -44,6 +44,7 @@ public class BuiltPartCheckTest {
     @Test
     public void partsAtTheTipsOfAColonyAreCheckedToo() {
         assertRefused("parts[0].colony.part.blocks: unknown role lamp", "{\"colony\":{\"part\":{\"blocks\":[{\"role\":\"lamp\"}]}}}", "");
+        assertRefused("parts[0].hand.part.blocks: unknown role lamp", "{\"hand\":{\"part\":{\"blocks\":[{\"role\":\"lamp\"}]}}}", "");
     }
 
     @Test

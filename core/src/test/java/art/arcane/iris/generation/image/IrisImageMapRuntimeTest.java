@@ -14,13 +14,23 @@ import org.junit.rules.TemporaryFolder;
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.File;
+import java.lang.ref.WeakReference;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotSame;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 
 public class IrisImageMapRuntimeTest {
@@ -170,6 +180,96 @@ public class IrisImageMapRuntimeTest {
         } finally {
             data.close();
         }
+    }
+
+    @Test
+    public void bindingsOfOneMapShareItsPixelsWhenCompiledInParallel() throws Exception {
+        File pack = heightPack("parallel-pack", 0, 255);
+        IrisDimension dimension = heightDimension();
+        dimension.getImageMaps().add(new IrisImageMapBinding()
+                .setKey("copy")
+                .setMap("terrain")
+                .setApplication(IrisImageMapApplication.CUSTOM));
+        IrisData data = IrisData.openDatapackCompiler(pack);
+        int workers = 8;
+        ExecutorService pool = Executors.newFixedThreadPool(workers);
+        try {
+            CyclicBarrier start = new CyclicBarrier(workers);
+            List<Future<IrisImageMapRuntime>> pending = new ArrayList<>();
+            for (int worker = 0; worker < workers; worker++) {
+                pending.add(pool.submit(() -> {
+                    start.await(10L, TimeUnit.SECONDS);
+                    return IrisImageMapRuntime.compile(data, dimension, -64);
+                }));
+            }
+            CompiledIrisImageMap shared = pending.getFirst().get(10L, TimeUnit.SECONDS).getCompiled("terrain");
+            for (Future<IrisImageMapRuntime> runtime : pending) {
+                assertSame(shared, runtime.get(10L, TimeUnit.SECONDS).getCompiled("terrain"));
+                assertSame(shared, runtime.get(10L, TimeUnit.SECONDS).getCompiled("copy"));
+            }
+            assertEquals(0L, data.getImageLoader().getSize());
+        } finally {
+            pool.shutdownNow();
+            data.close();
+        }
+    }
+
+    @Test
+    public void loadedPackDoesNotKeepPixelsNobodySamples() throws Exception {
+        IrisData data = IrisData.openDatapackCompiler(heightPack("released-pack", 0, 255));
+        try {
+            WeakReference<CompiledIrisImageMap> released =
+                    new WeakReference<>(IrisImageMapRuntime.compile(data, heightDimension(), -64).getCompiled("terrain"));
+            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10L);
+            while (released.get() != null && System.nanoTime() < deadline) {
+                System.gc();
+                Thread.sleep(10L);
+            }
+
+            assertNull(released.get());
+            assertEquals(384D, IrisImageMapRuntime.compile(data, heightDimension(), -64)
+                    .sampleTerrainHeight(1D, 0D, 25D), EPSILON);
+        } finally {
+            data.close();
+        }
+    }
+
+    @Test
+    public void reloadedPackReadsTheChangedImage() throws Exception {
+        File pack = heightPack("changed-pack", 0, 255);
+        IrisData data = IrisData.openDatapackCompiler(pack);
+        try {
+            IrisImageMapRuntime before = IrisImageMapRuntime.compile(data, heightDimension(), -64);
+            ImageIO.write(grayscale(255, 0), "png", new File(pack, "images/terrain.png"));
+            data.dump();
+            IrisImageMapRuntime after = IrisImageMapRuntime.compile(data, heightDimension(), -64);
+
+            assertNotSame(before.getCompiled("terrain"), after.getCompiled("terrain"));
+            assertEquals(384D, before.sampleTerrainHeight(1D, 0D, 25D), EPSILON);
+            assertEquals(0D, after.sampleTerrainHeight(1D, 0D, 25D), EPSILON);
+        } finally {
+            data.close();
+        }
+    }
+
+    private File heightPack(String name, int... samples) throws Exception {
+        File pack = temporaryFolder.newFolder(name);
+        writeMap(pack, "terrain", "terrain", grayscale(samples), new IrisImageMap()
+                .setSource("terrain")
+                .setType(IrisImageMapType.GRAYSCALE_HEIGHT)
+                .setMinimumHeight(-64D)
+                .setMaximumHeight(320D)
+                .setOutOfBounds(IrisImageMapOutOfBounds.CLAMP));
+        return pack;
+    }
+
+    private IrisDimension heightDimension() {
+        IrisDimension dimension = new IrisDimension();
+        dimension.getImageMaps().add(new IrisImageMapBinding()
+                .setKey("terrain")
+                .setMap("terrain")
+                .setApplication(IrisImageMapApplication.TERRAIN_HEIGHT));
+        return dimension;
     }
 
     private Sample sample(File pack, IrisDimension dimension) {

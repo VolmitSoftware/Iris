@@ -200,6 +200,11 @@ public class IrisWorldManager extends EngineAssignedWorldManager {
     }
 
     @Override
+    public void onRegenerated(int chunkX, int chunkZ) {
+        chunkMaintenance.forgetInitialSpawn(chunkX, chunkZ);
+    }
+
+    @Override
     public void onTick() {
 
     }

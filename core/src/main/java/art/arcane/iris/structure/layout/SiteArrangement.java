@@ -31,11 +31,13 @@ final class SiteArrangement {
     /** Free blocks between the outermost objects and the edge of the site. */
     static final int EDGE = 2;
     /** The same around a center that stands alone. */
-    private static final int LONE_EDGE = 5;
+    static final int LONE_EDGE = 5;
     private static final int MIN_SCATTER = 6;
     /** Free blocks between the rows of a grid and what its path leads to. */
     private static final int HEAD_GAP = 3;
     private static final double SCATTER_ROOM = 0.7D;
+    /** How much of its size the largest object needs to find a place beside the center on most sides. */
+    private static final double BESIDE_CENTER = 0.75D;
     private static final double GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
 
     private final IrisSiteLayout settings;
@@ -88,7 +90,8 @@ final class SiteArrangement {
     }
 
     private List<Spot> alone() {
-        area = new SiteArea(context.x(), context.z(), BlockFace.NORTH, center.size().width() / 2 + LONE_EDGE, center.size().depth() / 2 + LONE_EDGE, false);
+        int edge = settings.getGround() == SiteGround.KEEP ? EDGE : LONE_EDGE;
+        area = new SiteArea(context.x(), context.z(), BlockFace.NORTH, center.size().width() / 2 + edge, center.size().depth() / 2 + edge, false);
         return List.of();
     }
 
@@ -195,7 +198,7 @@ final class SiteArrangement {
 
     private List<Spot> scatter() {
         int size = Math.max(objects.width(), objects.depth());
-        double needed = radius > 0 ? radius
+        double needed = radius > 0 ? Math.max(radius, Math.max(size, center == null ? 0 : centerReach() + spacing + size * BESIDE_CENTER))
                 : Math.max(MIN_SCATTER, Math.sqrt(count) * (size + spacing) * SCATTER_ROOM + centerReach());
         int across = (int) Math.ceil(Math.min(needed, limit - EDGE)) + EDGE;
         area = across < size + EDGE ? null : new SiteArea(context.x(), context.z(), BlockFace.NORTH, across, across, true);

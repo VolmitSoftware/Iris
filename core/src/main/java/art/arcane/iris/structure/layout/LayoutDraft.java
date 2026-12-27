@@ -39,11 +39,11 @@ import java.util.List;
  * below the water beside it, slopes edges into the land, and measures the finished plan.
  */
 public final class LayoutDraft {
-    /** How far {@link #soften} usually works around shaped ground, in blocks. */
+    /** How much room {@link #soften} needs around shaped ground, in blocks. */
     public static final int SOFTEN_REACH = 8;
     /** How much height a slope of that many columns makes up for while the land runs away from it. */
     static final int SOFTEN_RISE = 12;
-    private static final int GENTLE_SOFTEN = 3;
+    private static final long NOISE_SALT = 677L;
     /** One in so many columns may lie in a pit or on a rock that does not count. */
     private static final int FEW = 20;
     private static final int PATH_SMOOTHING = 3;
@@ -54,11 +54,14 @@ public final class LayoutDraft {
     private final LayoutTerrain terrain;
     private final PieceCatalog catalog;
     private final LayoutBounds reach;
+    private final LayoutNoise noise;
     private final GroundWorks ground = new GroundWorks();
     private final List<PlannedPiece> pieces = new ArrayList<>();
     private final List<LayoutPlan.Walk> walks = new ArrayList<>();
     private final LongOpenHashSet occupied = new LongOpenHashSet();
     private final LongOpenHashSet ways = new LongOpenHashSet();
+    /** Shaped columns that lie wherever the slopes around them do. */
+    private final LongOpenHashSet loose = new LongOpenHashSet();
     /** How high the fluid stands in the columns of a moat. */
     private final Long2IntOpenHashMap moat = new Long2IntOpenHashMap();
     private IrisPosition known;
@@ -71,6 +74,7 @@ public final class LayoutDraft {
         this.terrain = context.terrain();
         this.catalog = context.pieces();
         this.reach = context.reach();
+        this.noise = new LayoutNoise(context.seed() + NOISE_SALT);
         this.moat.defaultReturnValue(Integer.MIN_VALUE);
         this.known = new IrisPosition(context.x(), context.y(), context.z());
     }
@@ -184,7 +188,23 @@ public final class LayoutDraft {
         }
         int lowest = column.kind() == Kind.DECK && terrain.isWater(x, z) ? terrain.waterSurface(x, z) + 1 : waterBeside(x, z);
         int y = Math.clamp(Math.max(column.y(), lowest), terrain.minY(), terrain.maxY());
+        loose.remove(GroundWorks.key(x, z));
         ground.set(x, z, new GroundColumn(y, column.kind(), column.surface(), column.headroom(), column.fence()));
+    }
+
+    /** Shapes one column, whose ground still rises and falls with the slopes around what is shaped later. */
+    void loosen(int x, int z, GroundColumn column) {
+        shape(x, z, column);
+        if (reach.contains(x, z)) {
+            loose.add(GroundWorks.key(x, z));
+        }
+    }
+
+    /** Keeps an unshaped column free of trees and lets its ground rise and fall with the slopes around it. */
+    void loosen(int x, int z, int headroom) {
+        if (!isShaped(x, z) && !terrain.isWater(x, z)) {
+            loosen(x, z, new GroundColumn(terrain.ground(x, z), Kind.GROUND, GroundSurface.NATURAL, headroom));
+        }
     }
 
     /** Levels the columns at one height. */
@@ -285,8 +305,9 @@ public final class LayoutDraft {
      * Places an object whose columns go up and down with the ground, as it is planned by now, and keeps the land clear of
      * trees there. Over water it lies on a deck.
      */
-    PlannedPiece drape(PieceDraw.Option option, int x, int z, BlockFace front, ProceduralInputs inputs, long seed) {
-        PieceSize size = option.size();
+    PlannedPiece drape(SizedPiece sized, int x, int z, BlockFace front, long seed) {
+        PieceDraw.Option option = sized.option();
+        PieceSize size = sized.size();
         LayoutBounds plot = size.footprint(x, z, front);
         int sink = option.entry().getSink();
         for (int blockX = plot.minX(); blockX <= plot.maxX(); blockX++) {
@@ -299,7 +320,7 @@ public final class LayoutDraft {
             }
         }
         int level = ground(x, z);
-        PlannedPiece piece = new PlannedPiece(option.key(), x, level + 1 - sink, z, front, inputs, seed, plot, level);
+        PlannedPiece piece = new PlannedPiece(option.key(), x, level + 1 - sink, z, front, sized.inputs(), seed, plot, level);
         pieces.add(piece);
         return piece;
     }
@@ -438,99 +459,41 @@ public final class LayoutDraft {
     }
 
     /**
-     * Slopes the land around everything shaped so far up or down to it, gently at first and steeper further out, so no
-     * pad ends in a wall of dirt. Call it once, after the last column is shaped.
-     *
-     * @param blocks how far out it may work
+     * Slopes the land around everything shaped so far up or down to it, so that no pad ends in a wall. Call it once, after
+     * the last column is shaped.
      */
-    public void soften(int blocks) {
-        soften(blocks, Integer.MAX_VALUE);
+    public void soften() {
+        soften(SOFTEN_RISE, null);
     }
 
     /**
-     * The same, but cliffs stay cliffs.
+     * The same, but cliffs stay cliffs, and what is left of a step where there is no room for a slope shows a wall.
      *
      * @param cliff how much further the land may get from a slope than it is from the ground that slope starts at
+     * @param wall  what holds a step of two blocks and more; null for the biome's own ground
      */
-    void soften(int blocks, int cliff) {
-        EvenGround even = evenGround();
+    void soften(int cliff, IrisMaterialPalette wall) {
+        if (ground.size() == 0) {
+            return;
+        }
+        LongOpenHashSet made = new LongOpenHashSet(ground.size());
+        ground.forEach((key, column) -> made.add(key.longValue()));
+        made.removeAll(loose);
+        EvenGround even = new EvenGround(this, ground, terrain, reach, ways);
         even.bedWays();
-        LongArrayList edge = new LongArrayList(ground.size());
-        LongArrayList allowed = new LongArrayList(ground.size());
-        ground.forEach((key, column) -> {
-            edge.add(key.longValue());
-            allowed.add((long) cliff + (column.kind() == Kind.DECK ? 0 : Math.abs(column.y() - terrain.ground(GroundWorks.x(key), GroundWorks.z(key)))));
-        });
-        LongArrayList front = edge;
-        LongArrayList limits = allowed;
-        for (int distance = 1; distance <= blocks && !front.isEmpty(); distance++) {
-            int step = 1 + Math.max(0, distance - 1) / GENTLE_SOFTEN;
-            LongArrayList next = new LongArrayList();
-            LongArrayList heights = new LongArrayList();
-            LongArrayList nextLimits = new LongArrayList();
-            LongOpenHashSet seen = new LongOpenHashSet();
-            for (int index = 0; index < front.size(); index++) {
-                int x = GroundWorks.x(front.getLong(index));
-                int z = GroundWorks.z(front.getLong(index));
-                for (int side = 0; side < (distance % 2 == 0 ? BESIDE.length : 4); side++) {
-                    int besideX = x + BESIDE[side][0];
-                    int besideZ = z + BESIDE[side][1];
-                    if (ground.at(besideX, besideZ) != null || !reach.contains(besideX, besideZ)
-                            || terrain.isWater(besideX, besideZ) || seen.contains(GroundWorks.key(besideX, besideZ))) {
-                        continue;
-                    }
-                    int natural = terrain.ground(besideX, besideZ);
-                    int softened = softened(besideX, besideZ, natural, step);
-                    if (Math.abs(softened - natural) > limits.getLong(index)) {
-                        continue;
-                    }
-                    seen.add(GroundWorks.key(besideX, besideZ));
-                    if (softened != natural) {
-                        next.add(GroundWorks.key(besideX, besideZ));
-                        heights.add(softened);
-                        nextLimits.add(limits.getLong(index));
-                    }
-                }
-            }
-            for (int index = 0; index < next.size(); index++) {
-                shape(GroundWorks.x(next.getLong(index)), GroundWorks.z(next.getLong(index)),
-                        new GroundColumn((int) heights.getLong(index), Kind.GROUND, GroundSurface.NATURAL, 0));
-            }
-            front = next;
-            limits = nextLimits;
-        }
+        new EarthSlopes(this, ground, terrain, reach, loose, noise).lay(cliff);
         even.removeBumps();
-    }
-
-    private EvenGround evenGround() {
-        return new EvenGround(this, ground, terrain, reach, ways);
-    }
-
-    private int softened(int x, int z, int natural, int step) {
-        int lowest = Integer.MIN_VALUE;
-        int highest = Integer.MAX_VALUE;
-        for (int[] side : BESIDE) {
-            GroundColumn beside = ground.at(x + side[0], z + side[1]);
-            if (beside != null && beside.kind() == Kind.GROUND) {
-                lowest = Math.max(lowest, beside.y() - step);
-                highest = Math.min(highest, beside.y() + step);
-            }
+        if (wall != null) {
+            retain(made, wall);
         }
-        if (lowest == Integer.MIN_VALUE) {
-            return natural;
-        }
-        return lowest <= highest ? Math.clamp(natural, lowest, highest) : Math.floorDiv(lowest + highest, 2);
     }
 
-    /**
-     * Holds ground that was cut or filled with walls instead of slopes: wherever one column stands two blocks or more over
-     * the next, or over paving, the higher one shows {@code wall}. Call it once, in place of {@link #soften}.
-     */
-    public void retain(IrisMaterialPalette wall) {
-        evenGround().removeBumps();
+    /** @param made the columns that were shaped on purpose; steps in the slopes around them stay earth */
+    private void retain(LongOpenHashSet made, IrisMaterialPalette wall) {
         LongArrayList moved = new LongArrayList();
         ground.forEach((key, column) -> {
-            if (column.kind() == Kind.GROUND && (column.surface().top() != null || column.y() != terrain.ground(GroundWorks.x(key), GroundWorks.z(key)))) {
+            if (made.contains(key.longValue()) && column.kind() == Kind.GROUND
+                    && (column.surface().top() != null || column.y() != terrain.ground(GroundWorks.x(key), GroundWorks.z(key)))) {
                 moved.add(key.longValue());
             }
         });

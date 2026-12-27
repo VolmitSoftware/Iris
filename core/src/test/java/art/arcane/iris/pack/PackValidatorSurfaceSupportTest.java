@@ -58,6 +58,17 @@ public class PackValidatorSurfaceSupportTest {
     }
 
     @Test
+    public void checksEveryListOfAFloatingIsland() throws Exception {
+        for (String list : List.of("topObjectOverrides", "bottomObjectOverrides", "extraObjects", "floatingObjects")) {
+            File pack = temporaryFolder.newFolder("pack-" + list);
+            write(pack, "biomes/plains.json", "{\"floatingChildBiomes\":[{\"" + list + "\":[{\"place\":[\"a\"],\"separation\":-1}]}]}");
+
+            assertEquals(List.of("Biome 'plains'.floatingChildBiomes[0]." + list + "[0].separation must be at least 0."),
+                    PackObjectSurfaceValidator.validateObjectSurfaceSupport(pack));
+        }
+    }
+
+    @Test
     public void surfaceSupportErrorsBlockFullPackValidation() throws Exception {
         File pack = temporaryFolder.newFolder("pack");
         write(pack, "dimensions/main.json",

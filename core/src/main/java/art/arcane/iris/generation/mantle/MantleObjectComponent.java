@@ -19,6 +19,7 @@
 package art.arcane.iris.generation.mantle;
 
 
+import java.util.Arrays;
 import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.generation.block.B;
@@ -31,7 +32,6 @@ import art.arcane.iris.generation.runtime.UpperDimensionContext;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.decoration.tree.TreeBlockMaterial;
 import art.arcane.iris.generation.cave.CarvingMode;
-import art.arcane.iris.structure.object.DecayControlPlacer;
 import art.arcane.iris.structure.object.IObjectPlacer;
 import art.arcane.iris.structure.object.IrisAxisRotationClamp;
 import art.arcane.iris.generation.biome.IrisBiome;
@@ -63,18 +63,17 @@ import art.arcane.volmlib.util.mantle.flag.ReservedFlag;
 import art.arcane.volmlib.util.math.RNG;
 import art.arcane.volmlib.util.matter.MatterCavern;
 import art.arcane.volmlib.util.matter.MatterStructurePOI;
-import art.arcane.volmlib.util.noise.CNG;
-import art.arcane.volmlib.util.noise.NoiseType;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import org.jetbrains.annotations.Nullable;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.generation.block.DataProvider;
+import art.arcane.iris.generation.decoration.ObjectHost;
 
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.HashSet;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
@@ -87,7 +86,9 @@ public class MantleObjectComponent extends IrisMantleComponent {
     /** How far below or above an anchor the rock may be. */
     private static final int ANCHOR_REACH = 3;
     private static final long OBJECT_SEPARATION_SEED_SALT = 0x5E9A2A7E0B1EC75L;
-    private static final long SIDE_SEED_SALT = 0x1F83D9ABFB41BD6BL;
+    /** How many of its objects a rare placement under water tries until one is low enough for the depth there. */
+    private static final int SUNKEN_DRAWS = 8;
+    private static final long CAVE_SEED_SALT = 0x3C6EF372FE94F82BL;
     static final byte LIQUID_FORCED_AIR = 3;
     private static final Map<String, CaveRejectLogState> CAVE_REJECT_LOG_STATE = new ConcurrentHashMap<>();
     private static final String MISSING_LOAD_KEY_KIND = "marker-missing-load-key";
@@ -228,9 +229,8 @@ public class MantleObjectComponent extends IrisMantleComponent {
     }
 
     private int measureReach(int x, int z, IrisComplex complex) {
-        Engine engine = getEngineMantle().getEngine();
         int farthest = getRadius();
-        if (engine.getUpperContext() != null && getDimension().isUpperDimensionObjects()) {
+        if (UpperDimensionContext.placingObjects(getEngineMantle().getEngine()) != null) {
             return farthest;
         }
         ObjectReaches known = reaches;
@@ -263,7 +263,6 @@ public class MantleObjectComponent extends IrisMantleComponent {
 
     private void generateSide(ObjectPassPlacer writer, int x, int z, ObjectSide side, IrisComplex complex) {
         boolean traceRegen = isRegenTraceThread();
-        RNG rng = originRandom(x, z, side);
         int xxx = side.x();
         int zzz = side.z();
         IrisRegion region = complex.getRegionStream().get(xxx, zzz);
@@ -296,28 +295,19 @@ public class MantleObjectComponent extends IrisMantleComponent {
                     + " regionSurfacePlacers=" + region.getSurfaceObjects().size()
                     + " regionCavePlacers=" + region.getCarvingObjects().size());
         }
-        ObjectPlacementSummary summary = placeObjects(writer, rng, side, x, z, surfaceBiome, caveHosts, region, complex, traceRegen);
-        placeProceduralObjects(writer, rng, side, x, z, surfaceBiome, caveHosts, region);
-        UpperDimensionContext upperCtx = getEngineMantle().getEngine().getUpperContext();
-        IrisDimension dimension = getDimension();
-        if (upperCtx != null && dimension.isUpperDimensionObjects() && !side.isLand()) {
-            placeUpperObjects(writer, rng, side, x, z, xxx, zzz, surfaceY, upperCtx, dimension, complex, traceRegen);
+        ObjectRolls surfaceRolls = surfaceRolls(x, z, null);
+        ObjectRolls caveRolls = caveRolls(x, z);
+        CaveAnchorCache caveAnchorCache = new CaveAnchorCache();
+        for (PlacementList list : PlacementList.values()) {
+            PlacementTally tally = new PlacementTally();
+            placeFrom(list, writer, side, x, z, surfaceBiome, caveHosts, region, complex, surfaceRolls, caveRolls, caveAnchorCache, tally, traceRegen);
+            if (traceRegen) {
+                IrisLogging.debug("Regen object layer done: chunk=" + x + "," + z + " list=" + list + " " + tally);
+            }
         }
-        if (traceRegen) {
-            IrisLogging.debug("Regen object layer done: chunk=" + x + "," + z
-                    + " biomeSurfacePlacersChecked=" + summary.biomeSurfacePlacersChecked()
-                    + " biomeSurfacePlacersTriggered=" + summary.biomeSurfacePlacersTriggered()
-                    + " biomeCavePlacersChecked=" + summary.biomeCavePlacersChecked()
-                    + " biomeCavePlacersTriggered=" + summary.biomeCavePlacersTriggered()
-                    + " regionSurfacePlacersChecked=" + summary.regionSurfacePlacersChecked()
-                    + " regionSurfacePlacersTriggered=" + summary.regionSurfacePlacersTriggered()
-                    + " regionCavePlacersChecked=" + summary.regionCavePlacersChecked()
-                    + " regionCavePlacersTriggered=" + summary.regionCavePlacersTriggered()
-                    + " objectAttempts=" + summary.objectAttempts()
-                    + " objectPlaced=" + summary.objectPlaced()
-                    + " objectRejected=" + summary.objectRejected()
-                    + " objectNull=" + summary.objectNull()
-                    + " objectErrors=" + summary.objectErrors());
+        UpperDimensionContext upperCtx = UpperDimensionContext.placingObjects(getEngineMantle().getEngine());
+        if (upperCtx != null && !side.isLand()) {
+            placeUpperObjects(writer, side, x, z, upperCtx, complex, traceRegen);
         }
     }
 
@@ -424,15 +414,6 @@ public class MantleObjectComponent extends IrisMantleComponent {
         return proceduralObjects != null && hasCollisionRules(proceduralObjects.getRecipes());
     }
 
-    private RNG originRandom(int x, int z, ObjectSide side) {
-        return applyNoise(x, z, Cache.key(x, z) + seed() + side.turn() * SIDE_SEED_SALT);
-    }
-
-    private RNG applyNoise(int x, int z, long seed) {
-        CNG noise = CNG.signatureFast(new RNG(seed), NoiseType.WHITE, NoiseType.GLOB);
-        return new RNG((long) (seed * noise.noise(x, z)));
-    }
-
     private static String describeHosts(List<CaveObjectHosts.Host> hosts) {
         return hosts.stream().map(host -> host.biome().getLoadKey() + ":" + host.biome().getCarvingObjects().size()).toList().toString();
     }
@@ -442,344 +423,75 @@ public class MantleObjectComponent extends IrisMantleComponent {
     }
 
     @ChunkCoordinates
-    private ObjectPlacementSummary placeObjects(ObjectPassPlacer writer, RNG rng, ObjectSide side, int x, int z, IrisBiome surfaceBiome, List<CaveObjectHosts.Host> caveHosts, IrisRegion region, IrisComplex complex, boolean traceRegen) {
-        int biomeSurfaceChecked = 0;
-        int biomeSurfaceTriggered = 0;
-        int biomeCaveChecked = 0;
-        int biomeCaveTriggered = 0;
-        int regionSurfaceChecked = 0;
-        int regionSurfaceTriggered = 0;
-        int regionCaveChecked = 0;
-        int regionCaveTriggered = 0;
-        int attempts = 0;
-        int placed = 0;
-        int rejected = 0;
-        int nullObjects = 0;
-        int errors = 0;
-        IrisCaveProfile regionCaveProfile = resolveCaveProfile(region.getCaveProfile(), firstProfile(caveHosts));
-        CaveAnchorCache caveAnchorCache = new CaveAnchorCache();
-
-        Set<List<String>> placedGroups = new HashSet<>();
-        for (IrisObjectPlacement i : surfaceBiome.getSurfaceObjects()) {
-            biomeSurfaceChecked++;
-            Optional<ObjectPlacementResult> triggered = placeSurfacePlacement(writer, rng, side, x, z, i, placedGroups, complex, traceRegen, "biome-surface", surfaceBiome.getLoadKey(), true);
-            if (triggered.isEmpty()) {
-                continue;
-            }
-            biomeSurfaceTriggered++;
-            ObjectPlacementResult result = triggered.get();
-            attempts += result.attempts();
-            placed += result.placed();
-            rejected += result.rejected();
-            nullObjects += result.nullObjects();
-            errors += result.errors();
-        }
-
-        for (CaveObjectHosts.Host host : caveHosts) {
-            IrisCaveProfile biomeCaveProfile = resolveCaveProfile(host.biome().getCaveProfile(), region.getCaveProfile());
-            for (IrisObjectPlacement i : host.biome().getCarvingObjects()) {
-                if (!i.getCarvingSupport().supportsCarving()) {
-                    continue;
-                }
-                biomeCaveChecked++;
-                boolean chance = rng.chance(i.getChance()) && !i.isCompatExcluded(getData());
-                if (traceRegen) {
-                    IrisLogging.debug("Regen object placer chance: chunk=" + x + "," + z
-                            + " scope=biome-cave"
-                            + " chanceResult=" + chance
-                            + " chanceBase=" + i.getChance()
-                            + " densityMid=" + i.getDensity()
-                            + " objects=" + i.getPlace().size());
-                }
-                if (chance) {
-                    biomeCaveTriggered++;
-                    try {
-                        ObjectPlacementResult result = placeCaveObject(writer, rng, x, z, i, biomeCaveProfile, complex, traceRegen, x, z, "biome-cave", host, caveAnchorCache);
-                        attempts += result.attempts();
-                        placed += result.placed();
-                        rejected += result.rejected();
-                        nullObjects += result.nullObjects();
-                        errors += result.errors();
-                    } catch (Throwable e) {
-                        GenerationFailures.skipPlacement(e, "object", i.getPlace().toString(", "), x << 4, -1, z << 4, host.biome().getLoadKey());
-                        errors++;
-                    }
-                }
-            }
-        }
-
-        for (IrisObjectPlacement i : region.getSurfaceObjects()) {
-            regionSurfaceChecked++;
-            Optional<ObjectPlacementResult> triggered = placeSurfacePlacement(writer, rng, side, x, z, i, placedGroups, complex, traceRegen, "region-surface", region.getLoadKey(), false);
-            if (triggered.isEmpty()) {
-                continue;
-            }
-            regionSurfaceTriggered++;
-            ObjectPlacementResult result = triggered.get();
-            attempts += result.attempts();
-            placed += result.placed();
-            rejected += result.rejected();
-            nullObjects += result.nullObjects();
-            errors += result.errors();
-        }
-
-        for (IrisObjectPlacement i : region.getCarvingObjects()) {
-            if (side.isLand() || !i.getCarvingSupport().supportsCarving()) {
-                continue;
-            }
-            regionCaveChecked++;
-            boolean chance = rng.chance(i.getChance()) && !i.isCompatExcluded(getData());
-            if (traceRegen) {
-                IrisLogging.debug("Regen object placer chance: chunk=" + x + "," + z
-                        + " scope=region-cave"
-                        + " chanceResult=" + chance
-                        + " chanceBase=" + i.getChance()
-                        + " densityMid=" + i.getDensity()
-                        + " objects=" + i.getPlace().size());
-            }
-            if (chance) {
-                regionCaveTriggered++;
-                try {
-                    ObjectPlacementResult result = placeCaveObject(writer, rng, x, z, i, regionCaveProfile, complex, traceRegen, x, z, "region-cave", null, caveAnchorCache);
-                    attempts += result.attempts();
-                    placed += result.placed();
-                    rejected += result.rejected();
-                    nullObjects += result.nullObjects();
-                    errors += result.errors();
-                } catch (Throwable e) {
-                    GenerationFailures.skipPlacement(e, "object", i.getPlace().toString(", "), x << 4, -1, z << 4, region.getLoadKey());
-                    errors++;
-                }
-            }
-        }
-
-        return new ObjectPlacementSummary(
-                biomeSurfaceChecked,
-                biomeSurfaceTriggered,
-                biomeCaveChecked,
-                biomeCaveTriggered,
-                regionSurfaceChecked,
-                regionSurfaceTriggered,
-                regionCaveChecked,
-                regionCaveTriggered,
-                attempts,
-                placed,
-                rejected,
-                nullObjects,
-                errors
-        );
-    }
-
-    @ChunkCoordinates
-    private void placeProceduralObjects(ObjectPassPlacer writer, RNG rng, ObjectSide side, int x, int z, IrisBiome surfaceBiome, List<CaveObjectHosts.Host> caveHosts, IrisRegion region) {
-        IrisCaveProfile surfaceCaveProfile = resolveCaveProfile(surfaceBiome.getCaveProfile(), region.getCaveProfile());
-        IrisCaveProfile regionCaveProfile = resolveCaveProfile(region.getCaveProfile(), firstProfile(caveHosts));
-        placeProceduralFrom(writer, rng, side, x, z, surfaceBiome.getProceduralObjects(), surfaceBiome.getName(), surfaceCaveProfile, CaveObjectHosts.Host.anywhere(surfaceBiome), true);
-        placeProceduralFrom(writer, rng, side, x, z, region.getProceduralObjects(), region.getName(), regionCaveProfile, null, false);
-        for (CaveObjectHosts.Host host : caveHosts) {
-            IrisBiome caveBiome = host.biome();
-            if (caveBiome.getLoadKey().equals(surfaceBiome.getLoadKey())) {
-                continue;
-            }
-            IrisCaveProfile caveProfile = resolveCaveProfile(caveBiome.getCaveProfile(), region.getCaveProfile());
-            placeProceduralFrom(writer, rng, side, x, z, caveBiome.getProceduralObjects(), caveBiome.getName(), caveProfile, host, false);
-        }
-    }
-
-    @ChunkCoordinates
-    private void placeProceduralFrom(
+    private void placeFrom(
+            PlacementList list,
             ObjectPassPlacer writer,
-            RNG rng,
             ObjectSide side,
             int x,
             int z,
-            IrisProceduralObjects proceduralObjects,
-            String scope,
-            IrisCaveProfile caveProfile,
-            CaveObjectHosts.Host caveHost,
-            boolean biomeSurface
+            IrisBiome surfaceBiome,
+            List<CaveObjectHosts.Host> caveHosts,
+            IrisRegion region,
+            IrisComplex complex,
+            ObjectRolls surfaceRolls,
+            ObjectRolls caveRolls,
+            CaveAnchorCache caveAnchorCache,
+            PlacementTally tally,
+            boolean traceRegen
     ) {
-        if (proceduralObjects == null) {
-            return;
+        for (IrisObjectPlacement placement : list.surface(surfaceBiome)) {
+            tally.add(placeSurfacePlacement(writer, side, x, z, placement, surfaceRolls, complex, traceRegen,
+                    list.scope("biome-surface"), surfaceBiome.getLoadKey(), true));
         }
-
-        IrisComplex complex = getComplex();
-        int blockX = x << 4;
-        int blockZ = z << 4;
-        boolean golden = GoldenDebugObjectPlacer.isGoldenDebugChunk(x, z);
-        CaveAnchorCache caveAnchorCache = new CaveAnchorCache();
-        for (IrisObjectPlacement placement : proceduralObjects.placements()) {
-            boolean chancePassed = passesProceduralChance(rng, placement.getChance());
-            if (golden) {
-                IrisLogging.debug("Goldendebug procedural chance: chunk=" + x + "," + z
-                        + " scope=" + scope
-                        + " placement=" + scatterName(placement)
-                        + " passed=" + chancePassed);
+        if (!side.isLand()) {
+            for (CaveObjectHosts.Host host : list.caves(surfaceBiome, caveHosts)) {
+                IrisCaveProfile caveProfile = resolveCaveProfile(host.biome().getCaveProfile(), region.getCaveProfile());
+                for (IrisObjectPlacement placement : list.carving(host.biome())) {
+                    tally.add(placeCavePlacement(writer, x, z, placement, list, caveRolls, caveProfile, complex, traceRegen,
+                            list.scope("biome-cave"), host.biome().getLoadKey(), host, caveAnchorCache));
+                }
             }
-            if (!chancePassed) {
-                continue;
-            }
-
-            boolean carving = placement.getCarvingSupport() == CarvingMode.CARVING_ONLY;
-            if (carving && side.isLand()) {
-                continue;
-            }
-            IrisCaveAnchorMode anchorMode = resolveAnchorMode(placement, caveProfile);
-            if (placement.getMode() == ObjectPlaceMode.CEILING_HANG) {
-                anchorMode = IrisCaveAnchorMode.CEILING;
-            }
-            int anchorScanStep = resolveAnchorScanStep(caveProfile);
-            int minDepthBelowSurface = resolveObjectMinDepthBelowSurface(caveProfile);
-            int anchorSearchAttempts = resolveAnchorSearchAttempts(caveProfile);
-            IObjectPlacer basePlacer = new DecayControlPlacer(writer);
-            IObjectPlacer placer = golden ? new GoldenDebugObjectPlacer(basePlacer, scope + "/" + scatterName(placement)) : basePlacer;
-            int density = Math.max(1, placement.getDensity());
-            for (int i = 0; i < density; i++) {
-                CavePlacementAnchor caveAnchor = null;
-                if (carving) {
-                    caveAnchor = findCavePlacementAnchor(
-                            writer,
-                            rng,
-                            blockX,
-                            blockZ,
-                            anchorMode,
-                            anchorScanStep,
-                            minDepthBelowSurface,
-                            anchorSearchAttempts,
-                            caveHost,
-                            placement.isUnderwater(),
-                            placement.getHeadroom(),
-                            caveAnchorCache
-                    );
-                }
-                if (carving && caveAnchor == null) {
-                    if (golden) {
-                        IrisLogging.debug("Goldendebug procedural cave anchor rejected: chunk=" + x + "," + z
-                                + " placement=" + scatterName(placement)
-                                + " minDepthBelowSurface=" + minDepthBelowSurface);
-                    }
-                    continue;
-                }
-                IrisObject variant;
-                try {
-                    variant = placement.scaleObject(rng, placement.getScatteredObject(getData(), rng, room(writer, caveAnchor)), getDimension());
-                } catch (Throwable e) {
-                    GenerationFailures.skipPlacement(e, "procedural object", scatterName(placement), blockX, -1, blockZ, scope);
-                    continue;
-                }
-                if (variant == null) {
-                    if (golden) {
-                        IrisLogging.debug("Goldendebug procedural pick: chunk=" + x + "," + z
-                                + " placement=" + scatterName(placement)
-                                + " densityIndex=" + i
-                                + " variant=null");
-                    }
-                    continue;
-                }
-                boolean treePlacement = variant.getTreeGrounding() != null;
-                int xx = caveAnchor == null ? rng.i(blockX, blockX + 16) : caveAnchor.x();
-                int zz = caveAnchor == null ? rng.i(blockZ, blockZ + 16) : caveAnchor.z();
-                int id = rng.i(0, Integer.MAX_VALUE);
-                if (golden) {
-                    IrisLogging.debug("Goldendebug procedural pick: chunk=" + x + "," + z
-                            + " placement=" + scatterName(placement)
-                            + " densityIndex=" + i
-                            + " variant=" + variant.getLoadKey()
-                            + " xx=" + xx
-                            + " zz=" + zz
-                            + " mode=" + placement.getMode()
-                            + " carving=" + carving);
-                }
-                try (GenerationMeter.Section ignored = GenerationMeter.part(GenerationMeter.Stage.OBJECTS, variant.getLoadKey())) {
-                    int placeResult = -1;
-                    CaveObjectPlacementTransaction.CommitResult commitResult = CaveObjectPlacementTransaction.CommitResult.EMPTY;
-                    int continuation = writer.beginObjectPlacement(placement.waterRule());
-                    if (carving) {
-                        int caveFloorY = caveAnchor.y();
-                        if (golden) {
-                            IrisLogging.debug("Goldendebug procedural caveFloor: chunk=" + x + "," + z
-                                    + " placement=" + scatterName(placement)
-                                    + " xx=" + xx
-                                    + " zz=" + zz
-                                    + " caveFloorY=" + caveFloorY);
-                        }
-                        IrisObjectPlacement effectivePlacement = resolveCavePlacement(placement, variant, caveProfile);
-                        ContainedPlacementResult contained = placeContainedCaveObject(
-                                placer,
-                                variant,
-                                xx,
-                                caveFloorY,
-                                zz,
-                                effectivePlacement,
-                                anchorMode == IrisCaveAnchorMode.FLOOR && effectivePlacement.getMode() != ObjectPlaceMode.CEILING_HANG
-                                        ? IrisObjectPlacementAlignment.FLOOR : IrisObjectPlacementAlignment.CENTER,
-                                minDepthBelowSurface,
-                                id,
-                                "procedural",
-                                treePlacement,
-                                rng
-                        );
-                        placeResult = contained.resultY();
-                        commitResult = contained.commitResult();
-                    } else {
-                        if (!side.holds(xx, zz) || !allowsObjectPlacement(complex, variant, placement, xx, zz)
-                                || biomeSurface && complex.belowSurfaceFloor(xx, zz)) {
-                            continue;
-                        }
-                        String marker = placementMarker(variant, id, "procedural");
-                        placeResult = variant.place(xx, zz, placer, placement, rng, (b, data) -> {
-                            if (marker != null) {
-                                placer.setData(b.getX(), b.getY(), b.getZ(), marker);
-                            }
-                            if (treePlacement && marker != null) {
-                                writeTreeMaterial(placer, b.getX(), b.getY(), b.getZ(), data);
-                            }
-                        }, null, getData());
-                    }
-                    if (placeResult >= 0 && (!carving || commitResult == CaveObjectPlacementTransaction.CommitResult.COMMITTED)) {
-                        writer.recordObjectPlacement(continuation);
-                    }
-                    if (golden) {
-                        IrisLogging.debug("Goldendebug procedural result: chunk=" + x + "," + z
-                                + " placement=" + scatterName(placement)
-                                + " variant=" + variant.getLoadKey()
-                                + " xx=" + xx
-                                + " zz=" + zz
-                                + " resultY=" + placeResult
-                                + " commit=" + commitResult);
-                    }
-                } catch (Throwable e) {
-                    GenerationFailures.skipPlacement(e, "procedural object", scatterName(placement), x << 4, -1, z << 4, scope);
-                } finally {
-                    writer.endObjectPlacement();
-                }
+        }
+        for (IrisObjectPlacement placement : list.surface(region)) {
+            tally.add(placeSurfacePlacement(writer, side, x, z, placement, surfaceRolls, complex, traceRegen,
+                    list.scope("region-surface"), region.getLoadKey(), false));
+        }
+        if (!side.isLand()) {
+            IrisCaveProfile caveProfile = resolveCaveProfile(region.getCaveProfile(), firstProfile(caveHosts));
+            for (IrisObjectPlacement placement : list.carving(region)) {
+                tally.add(placeCavePlacement(writer, x, z, placement, list, caveRolls, caveProfile, complex, traceRegen,
+                        list.scope("region-cave"), region.getLoadKey(), null, caveAnchorCache));
             }
         }
     }
 
-    private static String scatterName(IrisObjectPlacement placement) {
-        return placement.getPlace().toString(", ");
+    private ObjectRolls surfaceRolls(int x, int z, @Nullable UpperDimensionContext upper) {
+        PackRuntime runtime = PackRuntime.of(getEngineMantle().getEngine(), upper == null ? getData() : upper.getData());
+        return new ObjectRolls(new ObjectSeparation(seed() + OBJECT_SEPARATION_SEED_SALT, runtime,
+                new SurfaceRules(getComplex(), getData(), upper)), getData(), x, z);
     }
 
-    private static CaveRoom room(ObjectPassPlacer writer, CavePlacementAnchor anchor) {
-        return anchor == null ? null : CaveRoom.measure(writer, anchor.x(), anchor.y(), anchor.z());
+    private ObjectRolls caveRolls(int x, int z) {
+        Engine engine = getEngineMantle().getEngine();
+        return new ObjectRolls(new ObjectSeparation(seed() + CAVE_SEED_SALT, PackRuntime.of(engine, getData()),
+                new CaveRules(engine, getComplex(), getData())), getData(), x, z);
     }
 
-    static boolean passesProceduralChance(RNG rng, double chance) {
-        if (chance <= 0.0) {
-            return false;
+    /** The object for one attempt, or null when there is none. One that cannot be made is reported and leaves the others alone. */
+    private IrisObject drawObject(IrisObjectPlacement placement, DataProvider provider, IrisDimension dimension, RNG rng, @Nullable CaveRoom room,
+                                  int chunkX, int chunkZ, String scope) {
+        try {
+            return placement.scaleObject(rng, placement.getObject(provider, rng, room), dimension);
+        } catch (Throwable e) {
+            GenerationFailures.skipPlacement(e, "object", placement.getPlace().toString(", "), chunkX << 4, -1, chunkZ << 4, scope);
+            return null;
         }
-        if (chance >= 1.0) {
-            return true;
-        }
-        return rng.chance(Math.max(0.0, Math.min(1.0, chance + rng.d(-0.005, 0.005))));
     }
 
     private CavePlacementAnchor findCavePlacementAnchor(
             ObjectPassPlacer writer,
-            RNG rng,
-            int minX,
-            int minZ,
+            ObjectSeparation.Roll roll,
+            ObjectSeparation.Candidate candidate,
             IrisCaveAnchorMode anchorMode,
             int anchorScanStep,
             int minDepthBelowSurface,
@@ -789,9 +501,11 @@ public class MantleObjectComponent extends IrisMantleComponent {
             IrisHeadroom headroom,
             CaveAnchorCache anchorCache
     ) {
+        RNG rng = candidate.rng();
         for (int search = 0; search < searchAttempts; search++) {
-            int candidateX = rng.i(minX, minX + 16);
-            int candidateZ = rng.i(minZ, minZ + 16);
+            boolean keepsColumn = search == 0 || roll.isFixed();
+            int candidateX = keepsColumn ? candidate.x() : roll.minX() + rng.nextInt(16);
+            int candidateZ = keepsColumn ? candidate.z() : roll.minZ() + rng.nextInt(16);
             if (caveHost != null && !caveHost.ownsColumn(candidateX, candidateZ)) {
                 if (search == 0) {
                     return null;
@@ -917,48 +631,48 @@ public class MantleObjectComponent extends IrisMantleComponent {
         return new ContainedPlacementResult(result, transaction.commit());
     }
 
-    @BlockCoordinates
+    @ChunkCoordinates
     private ObjectPlacementResult placeObject(
             ObjectPassPlacer writer,
-            RNG rng,
             ObjectSide side,
             ObjectSeparation.Roll roll,
-            int x,
-            int z,
+            int chunkX,
+            int chunkZ,
             IrisObjectPlacement objectPlacement,
             IrisComplex complex,
             boolean traceRegen,
-            int chunkX,
-            int chunkZ,
             String scope,
             boolean biomeSurface
     ) {
-        int attempts = 0;
         int placed = 0;
         int rejected = 0;
         int nullObjects = 0;
         int errors = 0;
-        int density = roll != null ? roll.count() : objectPlacement.getDensity(rng, x, z, PackRuntime.of(getEngineMantle().getEngine(), getData()));
+        int density = roll.count();
 
         for (int i = 0; i < density; i++) {
-            attempts++;
-            ObjectSeparation.Candidate candidate = roll == null ? null : roll.next();
-            RNG attempt = candidate == null ? rng : candidate.rng();
-            IrisObject v = objectPlacement.scaleObject(attempt, objectPlacement.getObject(complex, attempt), getDimension());
-            if (v == null) {
-                nullObjects++;
-                traceNullObject(traceRegen, chunkX, chunkZ, scope, i, density, objectPlacement);
-                continue;
+            ObjectSeparation.Candidate candidate = roll.next();
+            RNG attempt = candidate.rng();
+            int draws = objectPlacement.isSeparated() && objectPlacement.isUnderwater() ? SUNKEN_DRAWS : 1;
+            for (int draw = 1; draw <= draws; draw++) {
+                IrisObject v = drawObject(objectPlacement, complex, getDimension(), attempt, null, chunkX, chunkZ, scope);
+                if (v == null) {
+                    nullObjects++;
+                    traceNullObject(traceRegen, chunkX, chunkZ, scope, i, density, objectPlacement);
+                    break;
+                }
+                ObjectPlacementResult result = placeObjectAt(writer, attempt, side, v, candidate.x(), candidate.z(), objectPlacement, complex, traceRegen, chunkX, chunkZ, scope, i, density, biomeSurface);
+                if (result.placed() + result.errors() == 0 && draw < draws) {
+                    continue;
+                }
+                placed += result.placed();
+                rejected += result.rejected();
+                errors += result.errors();
+                break;
             }
-            int xx = candidate == null ? rng.i(x, x + 16) : candidate.x();
-            int zz = candidate == null ? rng.i(z, z + 16) : candidate.z();
-            ObjectPlacementResult result = placeObjectAt(writer, attempt, side, v, xx, zz, objectPlacement, complex, traceRegen, chunkX, chunkZ, scope, i, density, biomeSurface);
-            placed += result.placed();
-            rejected += result.rejected();
-            errors += result.errors();
         }
 
-        return new ObjectPlacementResult(attempts, placed, rejected, nullObjects, errors);
+        return new ObjectPlacementResult(density, placed, rejected, nullObjects, errors);
     }
 
     private void traceNullObject(boolean traceRegen, int chunkX, int chunkZ, String scope, int densityIndex, int density, IrisObjectPlacement objectPlacement) {
@@ -1057,12 +771,11 @@ public class MantleObjectComponent extends IrisMantleComponent {
 
     private Optional<ObjectPlacementResult> placeSurfacePlacement(
             ObjectPassPlacer writer,
-            RNG rng,
             ObjectSide side,
             int chunkX,
             int chunkZ,
             IrisObjectPlacement placement,
-            Set<List<String>> placedGroups,
+            ObjectRolls rolls,
             IrisComplex complex,
             boolean traceRegen,
             String scope,
@@ -1070,26 +783,41 @@ public class MantleObjectComponent extends IrisMantleComponent {
             boolean biomeSurface
     ) {
         try {
-            ObjectSeparation.Roll roll = null;
-            boolean passes;
-            if (placement.isSeparated() || placement.getChanceStyle() != null) {
-                roll = surfaceRoll(chunkX, chunkZ, placement, placedGroups, null);
-                passes = roll != null;
-            } else {
-                passes = rng.chance(placement.getChance() + rng.d(-0.005, 0.005)) && !placement.isCompatExcluded(getData());
-            }
-            traceSurfaceChance(traceRegen, chunkX, chunkZ, scope, passes, placement);
-            if (!passes) {
-                return Optional.empty();
-            }
-            return Optional.of(placeObject(writer, rng, side, roll, chunkX << 4, chunkZ << 4, placement, complex, traceRegen, chunkX, chunkZ, scope, biomeSurface));
+            Optional<ObjectSeparation.Roll> roll = rolls.next(placement);
+            traceChance(traceRegen, chunkX, chunkZ, scope, roll.isPresent(), placement);
+            return roll.map(passed -> placeObject(writer, side, passed, chunkX, chunkZ, placement, complex, traceRegen, scope, biomeSurface));
         } catch (Throwable e) {
             GenerationFailures.skipPlacement(e, "object", placement.getPlace().toString(", "), chunkX << 4, -1, chunkZ << 4, ownerKey);
             return Optional.of(new ObjectPlacementResult(0, 0, 0, 0, 1));
         }
     }
 
-    private void traceSurfaceChance(boolean traceRegen, int chunkX, int chunkZ, String scope, boolean passes, IrisObjectPlacement placement) {
+    private Optional<ObjectPlacementResult> placeCavePlacement(
+            ObjectPassPlacer writer,
+            int chunkX,
+            int chunkZ,
+            IrisObjectPlacement placement,
+            PlacementList list,
+            ObjectRolls rolls,
+            IrisCaveProfile caveProfile,
+            IrisComplex complex,
+            boolean traceRegen,
+            String scope,
+            String ownerKey,
+            CaveObjectHosts.Host caveHost,
+            CaveAnchorCache anchorCache
+    ) {
+        try {
+            Optional<ObjectSeparation.Roll> roll = rolls.next(placement);
+            traceChance(traceRegen, chunkX, chunkZ, scope, roll.isPresent(), placement);
+            return roll.map(passed -> placeCaveObject(writer, passed, chunkX, chunkZ, placement, list, caveProfile, complex, traceRegen, scope, caveHost, anchorCache));
+        } catch (Throwable e) {
+            GenerationFailures.skipPlacement(e, "object", placement.getPlace().toString(", "), chunkX << 4, -1, chunkZ << 4, ownerKey);
+            return Optional.of(new ObjectPlacementResult(0, 0, 0, 0, 1));
+        }
+    }
+
+    private void traceChance(boolean traceRegen, int chunkX, int chunkZ, String scope, boolean passes, IrisObjectPlacement placement) {
         if (!traceRegen) {
             return;
         }
@@ -1099,21 +827,6 @@ public class MantleObjectComponent extends IrisMantleComponent {
                 + " chanceBase=" + placement.getChance()
                 + " densityMid=" + placement.getDensity()
                 + " objects=" + placement.getPlace().size());
-    }
-
-    private ObjectSeparation.Roll surfaceRoll(int x, int z, IrisObjectPlacement placement,
-                                              Set<List<String>> groups, UpperDimensionContext upper) {
-        if (placement.isCompatExcluded(getData()) || placement.isSeparated() && groups.contains(placement.getPlace())) {
-            return null;
-        }
-        ObjectSeparation separation = new ObjectSeparation(seed() + OBJECT_SEPARATION_SEED_SALT,
-                PackRuntime.of(getEngineMantle().getEngine(), upper == null ? getData() : upper.getData()),
-                new SurfaceRules(getComplex(), getData(), upper));
-        ObjectSeparation.Roll roll = separation.roll(x, z, placement).orElse(null);
-        if (roll != null && placement.isSeparated()) {
-            groups.add(placement.getPlace());
-        }
-        return roll;
     }
 
     @ChunkCoordinates
@@ -1141,29 +854,27 @@ public class MantleObjectComponent extends IrisMantleComponent {
         return true;
     }
 
+    @ChunkCoordinates
     private ObjectPlacementResult placeCaveObject(
             ObjectPassPlacer writer,
-            RNG rng,
+            ObjectSeparation.Roll roll,
             int chunkX,
             int chunkZ,
             IrisObjectPlacement objectPlacement,
+            PlacementList list,
             IrisCaveProfile caveProfile,
             IrisComplex complex,
             boolean traceRegen,
-            int metricChunkX,
-            int metricChunkZ,
             String scope,
             CaveObjectHosts.Host caveHost,
             CaveAnchorCache anchorCache
     ) {
-        int attempts = 0;
         int placed = 0;
         int rejected = 0;
         int nullObjects = 0;
         int errors = 0;
-        int minX = chunkX << 4;
-        int minZ = chunkZ << 4;
-        int density = objectPlacement.getDensity(rng, minX, minZ, PackRuntime.of(getEngineMantle().getEngine(), getData()));
+        int density = roll.count();
+        boolean golden = GoldenDebugObjectPlacer.isGoldenDebugChunk(chunkX, chunkZ);
         IrisCaveAnchorMode anchorMode = resolveAnchorMode(objectPlacement, caveProfile);
         if (objectPlacement.getMode() == ObjectPlaceMode.CEILING_HANG) {
             anchorMode = IrisCaveAnchorMode.CEILING;
@@ -1173,41 +884,12 @@ public class MantleObjectComponent extends IrisMantleComponent {
         int anchorSearchAttempts = resolveAnchorSearchAttempts(caveProfile);
 
         for (int i = 0; i < density; i++) {
-            attempts++;
-            IrisObject object = objectPlacement.scaleObject(rng, objectPlacement.getObject(complex, rng), getDimension());
-            if (object == null) {
-                nullObjects++;
-                if (traceRegen) {
-                    IrisLogging.debug("Regen cave object placement null object: chunk=" + metricChunkX + "," + metricChunkZ
-                            + " scope=" + scope
-                            + " densityIndex=" + i
-                            + " density=" + density
-                            + " placementKeys=" + objectPlacement.getPlace().toString(","));
-                }
-                logCaveReject(
-                        scope,
-                        "NULL_OBJECT",
-                        metricChunkX,
-                        metricChunkZ,
-                        objectPlacement,
-                        null,
-                        i,
-                        density,
-                        anchorMode,
-                        anchorSearchAttempts,
-                        anchorScanStep,
-                        objectMinDepthBelowSurface,
-                        null,
-                        null
-                );
-                continue;
-            }
-
+            ObjectSeparation.Candidate candidate = roll.next();
+            RNG rng = candidate.rng();
             CavePlacementAnchor anchor = findCavePlacementAnchor(
                     writer,
-                    rng,
-                    minX,
-                    minZ,
+                    roll,
+                    candidate,
                     anchorMode,
                     anchorScanStep,
                     objectMinDepthBelowSurface,
@@ -1223,10 +905,10 @@ public class MantleObjectComponent extends IrisMantleComponent {
                 logCaveReject(
                         scope,
                         "NO_ANCHOR",
-                        metricChunkX,
-                        metricChunkZ,
+                        chunkX,
+                        chunkZ,
                         objectPlacement,
-                        object,
+                        null,
                         i,
                         density,
                         anchorMode,
@@ -1242,6 +924,35 @@ public class MantleObjectComponent extends IrisMantleComponent {
             int x = anchor.x();
             int y = anchor.y();
             int z = anchor.z();
+            CaveRoom room = list == PlacementList.RECIPES ? CaveRoom.measure(writer, x, y, z) : null;
+            IrisObject object = drawObject(objectPlacement, complex, getDimension(), rng, room, chunkX, chunkZ, scope);
+            if (object == null) {
+                nullObjects++;
+                if (traceRegen) {
+                    IrisLogging.debug("Regen cave object placement null object: chunk=" + chunkX + "," + chunkZ
+                            + " scope=" + scope
+                            + " densityIndex=" + i
+                            + " density=" + density
+                            + " placementKeys=" + objectPlacement.getPlace().toString(","));
+                }
+                logCaveReject(
+                        scope,
+                        "NULL_OBJECT",
+                        chunkX,
+                        chunkZ,
+                        objectPlacement,
+                        null,
+                        i,
+                        density,
+                        anchorMode,
+                        anchorSearchAttempts,
+                        anchorScanStep,
+                        objectMinDepthBelowSurface,
+                        null,
+                        null
+                );
+                continue;
+            }
 
             int id = rng.i(0, Integer.MAX_VALUE);
             IrisObjectPlacement effectivePlacement = resolveCavePlacement(objectPlacement, object, caveProfile);
@@ -1249,13 +960,14 @@ public class MantleObjectComponent extends IrisMantleComponent {
             try (GenerationMeter.Section ignored = GenerationMeter.part(GenerationMeter.Stage.OBJECTS, object.getLoadKey())) {
                 int continuation = writer.beginObjectPlacement(effectivePlacement.waterRule());
                 ContainedPlacementResult contained = placeContainedCaveObject(
-                        writer,
+                        golden ? new GoldenDebugObjectPlacer(writer, scope + "/" + object.getLoadKey()) : writer,
                         object,
                         x,
                         y,
                         z,
                         effectivePlacement,
-                        IrisObjectPlacementAlignment.CENTER,
+                        list == PlacementList.RECIPES && anchorMode == IrisCaveAnchorMode.FLOOR && effectivePlacement.getMode() != ObjectPlaceMode.CEILING_HANG
+                                ? IrisObjectPlacementAlignment.FLOOR : IrisObjectPlacementAlignment.CENTER,
                         objectMinDepthBelowSurface,
                         id,
                         "cave",
@@ -1280,8 +992,8 @@ public class MantleObjectComponent extends IrisMantleComponent {
                     logCaveReject(
                             scope,
                             rejectReason,
-                            metricChunkX,
-                            metricChunkZ,
+                            chunkX,
+                            chunkZ,
                             objectPlacement,
                             object,
                             i,
@@ -1296,7 +1008,7 @@ public class MantleObjectComponent extends IrisMantleComponent {
                 }
 
                 if (traceRegen) {
-                    IrisLogging.debug("Regen cave object placement result: chunk=" + metricChunkX + "," + metricChunkZ
+                    IrisLogging.debug("Regen cave object placement result: chunk=" + chunkX + "," + chunkZ
                             + " scope=" + scope
                             + " object=" + object.getLoadKey()
                             + " resultY=" + result
@@ -1308,13 +1020,13 @@ public class MantleObjectComponent extends IrisMantleComponent {
                             + " density=" + density);
                 }
             } catch (Throwable e) {
-                GenerationFailures.skipPlacement(e, "cave object", object.getLoadKey(), metricChunkX << 4, y, metricChunkZ << 4, scope);
+                GenerationFailures.skipPlacement(e, "cave object", object.getLoadKey(), chunkX << 4, y, chunkZ << 4, scope);
                 errors++;
                 logCaveReject(
                         scope,
                         "EXCEPTION",
-                        metricChunkX,
-                        metricChunkZ,
+                        chunkX,
+                        chunkZ,
                         objectPlacement,
                         object,
                         i,
@@ -1331,94 +1043,87 @@ public class MantleObjectComponent extends IrisMantleComponent {
             }
         }
 
-        return new ObjectPlacementResult(attempts, placed, rejected, nullObjects, errors);
+        return new ObjectPlacementResult(density, placed, rejected, nullObjects, errors);
     }
 
     @ChunkCoordinates
     private void placeUpperObjects(
             ObjectPassPlacer writer,
-            RNG rng,
             ObjectSide side,
             int chunkX,
             int chunkZ,
-            int centerX,
-            int centerZ,
-            int lowerSurfaceCenterY,
             UpperDimensionContext upperCtx,
-            IrisDimension dimension,
             IrisComplex complex,
             boolean traceRegen
     ) {
-        IrisBiome upperBiome = upperCtx.getUpperBiome(centerX, centerZ);
-        IrisRegion upperRegion = upperCtx.getUpperRegion(centerX, centerZ);
-        if (upperBiome == null && upperRegion == null) {
-            return;
-        }
-
-        boolean forcePlace = dimension.isUpperObjectsForcePlace();
-        Set<List<String>> groups = new HashSet<>();
-        if (upperBiome != null) {
-            for (IrisObjectPlacement i : upperBiome.getSurfaceObjects()) {
-                try {
-                    placeUpperObject(writer, rng, side, chunkX, chunkZ, i, groups, upperCtx, complex, forcePlace, traceRegen, "upper-biome-surface");
-                } catch (Throwable e) {
-                    GenerationFailures.skipPlacement(e, "upper object", i.getPlace().toString(", "), chunkX << 4, -1, chunkZ << 4, upperBiome.getLoadKey());
+        IrisBiome upperBiome = upperCtx.getUpperBiome(side.x(), side.z());
+        IrisRegion upperRegion = upperCtx.getUpperRegion(side.x(), side.z());
+        ObjectRolls rolls = surfaceRolls(chunkX, chunkZ, upperCtx);
+        for (PlacementList list : PlacementList.values()) {
+            if (upperBiome != null) {
+                for (IrisObjectPlacement placement : list.surface(upperBiome)) {
+                    tryPlaceUpperObject(writer, side, chunkX, chunkZ, placement, rolls, upperCtx, complex, traceRegen, list.scope("upper-biome-surface"), upperBiome.getLoadKey());
+                }
+            }
+            if (upperRegion != null) {
+                for (IrisObjectPlacement placement : list.surface(upperRegion)) {
+                    tryPlaceUpperObject(writer, side, chunkX, chunkZ, placement, rolls, upperCtx, complex, traceRegen, list.scope("upper-region-surface"), upperRegion.getLoadKey());
                 }
             }
         }
+    }
 
-        if (upperRegion != null) {
-            for (IrisObjectPlacement i : upperRegion.getSurfaceObjects()) {
-                try {
-                    placeUpperObject(writer, rng, side, chunkX, chunkZ, i, groups, upperCtx, complex, forcePlace, traceRegen, "upper-region-surface");
-                } catch (Throwable e) {
-                    GenerationFailures.skipPlacement(e, "upper object", i.getPlace().toString(", "), chunkX << 4, -1, chunkZ << 4, upperRegion.getLoadKey());
-                }
-            }
+    @ChunkCoordinates
+    private void tryPlaceUpperObject(
+            ObjectPassPlacer writer,
+            ObjectSide side,
+            int chunkX,
+            int chunkZ,
+            IrisObjectPlacement placement,
+            ObjectRolls rolls,
+            UpperDimensionContext upperCtx,
+            IrisComplex complex,
+            boolean traceRegen,
+            String scope,
+            String host
+    ) {
+        try {
+            placeUpperObject(writer, side, chunkX, chunkZ, placement, rolls, upperCtx, complex, getDimension().isUpperObjectsForcePlace(), traceRegen, scope);
+        } catch (Throwable e) {
+            GenerationFailures.skipPlacement(e, "upper object", placement.getPlace().toString(", "), chunkX << 4, -1, chunkZ << 4, host);
         }
     }
 
     @ChunkCoordinates
     private void placeUpperObject(
             ObjectPassPlacer writer,
-            RNG rng,
             ObjectSide side,
             int chunkX,
             int chunkZ,
             IrisObjectPlacement objectPlacement,
-            Set<List<String>> groups,
+            ObjectRolls rolls,
             UpperDimensionContext upperCtx,
             IrisComplex complex,
             boolean forcePlace,
             boolean traceRegen,
             String scope
     ) {
-        ObjectSeparation.Roll roll = null;
-        if (objectPlacement.isSeparated() || objectPlacement.getChanceStyle() != null) {
-            roll = surfaceRoll(chunkX, chunkZ, objectPlacement, groups, upperCtx);
-            if (roll == null) {
-                return;
-            }
-        } else if (!rng.chance(objectPlacement.getChance() + rng.d(-0.005, 0.005)) || objectPlacement.isCompatExcluded(getData())) {
+        ObjectSeparation.Roll roll = rolls.next(objectPlacement).orElse(null);
+        if (roll == null) {
             return;
         }
         int chunkHeight = getEngineMantle().getEngine().getHeight();
-        int minX = chunkX << 4;
-        int minZ = chunkZ << 4;
-        int density = roll != null ? roll.count() : objectPlacement.getDensity(rng, minX, minZ, PackRuntime.of(getEngineMantle().getEngine(), getData()));
 
-        for (int i = 0; i < density; i++) {
-            ObjectSeparation.Candidate candidate = roll == null ? null : roll.next();
-            if (candidate != null) {
-                rng = candidate.rng();
-            }
-            IrisObject v = objectPlacement.scaleObject(rng, objectPlacement.getObject(upperCtx, rng), upperCtx.getDimension());
+        for (int i = 0; i < roll.count(); i++) {
+            ObjectSeparation.Candidate candidate = roll.next();
+            RNG rng = candidate.rng();
+            IrisObject v = drawObject(objectPlacement, upperCtx, upperCtx.getDimension(), rng, null, chunkX, chunkZ, scope);
             if (v == null) {
                 continue;
             }
 
-            int xx = candidate == null ? rng.i(minX, minX + 16) : candidate.x();
-            int zz = candidate == null ? rng.i(minZ, minZ + 16) : candidate.z();
+            int xx = candidate.x();
+            int zz = candidate.z();
             int upperSurfaceY = upperCtx.getEffectiveSurfaceY(xx, zz);
             if (!side.holds(xx, zz) || upperSurfaceY >= chunkHeight - 2) {
                 continue;
@@ -1741,21 +1446,35 @@ public class MantleObjectComponent extends IrisMantleComponent {
                 && IrisSettings.get().getGeneral().isDebug();
     }
 
-    private record ObjectPlacementSummary(
-            int biomeSurfacePlacersChecked,
-            int biomeSurfacePlacersTriggered,
-            int biomeCavePlacersChecked,
-            int biomeCavePlacersTriggered,
-            int regionSurfacePlacersChecked,
-            int regionSurfacePlacersTriggered,
-            int regionCavePlacersChecked,
-            int regionCavePlacersTriggered,
-            int objectAttempts,
-            int objectPlaced,
-            int objectRejected,
-            int objectNull,
-            int objectErrors
-    ) {
+    /** What became of the placements of one list in a chunk. */
+    private static final class PlacementTally {
+        private int checked;
+        private int triggered;
+        private int attempts;
+        private int placed;
+        private int rejected;
+        private int nullObjects;
+        private int errors;
+
+        private void add(Optional<ObjectPlacementResult> outcome) {
+            checked++;
+            if (outcome.isEmpty()) {
+                return;
+            }
+            ObjectPlacementResult result = outcome.get();
+            triggered++;
+            attempts += result.attempts();
+            placed += result.placed();
+            rejected += result.rejected();
+            nullObjects += result.nullObjects();
+            errors += result.errors();
+        }
+
+        @Override
+        public String toString() {
+            return "checked=" + checked + " triggered=" + triggered + " attempts=" + attempts + " placed=" + placed
+                    + " rejected=" + rejected + " null=" + nullObjects + " errors=" + errors;
+        }
     }
 
     private record ObjectPlacementResult(int attempts, int placed, int rejected, int nullObjects, int errors) {
@@ -1782,42 +1501,42 @@ public class MantleObjectComponent extends IrisMantleComponent {
         if (!getComplex().allowsNewGenerationChunk(x, z)) {
             return keys;
         }
+        UpperDimensionContext upper = UpperDimensionContext.placingObjects(getEngineMantle().getEngine());
         for (ObjectSide side : ObjectSide.of(getComplex().getLand(), x, z)) {
-            RNG rng = originRandom(x, z, side);
-            IrisBiome biome = getComplex().getTrueBiomeStream().get(side.x(), side.z());
-            IrisRegion region = getComplex().getRegionStream().get(side.x(), side.z());
-            Set<List<String>> groups = new HashSet<>();
-            guessSurfaceKeys(rng, side, x, z, biome.getSurfaceObjects(), keys, groups);
-            guessSurfaceKeys(rng, side, x, z, region.getSurfaceObjects(), keys, groups);
+            guessHosts(side, surfaceRolls(x, z, null), this::getData,
+                    getComplex().getTrueBiomeStream().get(side.x(), side.z()), getComplex().getRegionStream().get(side.x(), side.z()), keys);
+            if (upper != null && !side.isLand()) {
+                guessHosts(side, surfaceRolls(x, z, upper), upper,
+                        upper.getUpperBiome(side.x(), side.z()), upper.getUpperRegion(side.x(), side.z()), keys);
+            }
         }
         return keys;
     }
 
-    private void guessSurfaceKeys(RNG rng, ObjectSide side, int x, int z, List<IrisObjectPlacement> placements,
-                                  Set<String> keys, Set<List<String>> groups) {
-        for (IrisObjectPlacement placement : placements) {
-            ObjectSeparation.Roll roll = null;
-            if (placement.isSeparated() || placement.getChanceStyle() != null) {
-                roll = surfaceRoll(x, z, placement, groups, null);
-                if (roll == null) {
-                    continue;
+    private static void guessHosts(ObjectSide side, ObjectRolls rolls, DataProvider provider, @Nullable IrisBiome biome, @Nullable IrisRegion region, Set<String> keys) {
+        for (PlacementList list : PlacementList.values()) {
+            for (ObjectHost host : Arrays.asList(biome, region)) {
+                if (host != null) {
+                    guessKeys(side, rolls, provider, list.surface(host), keys);
                 }
-            } else if (!rng.chance(placement.getChance() + rng.d(-0.005, 0.005)) || placement.isCompatExcluded(getData())) {
+            }
+        }
+    }
+
+    private static void guessKeys(ObjectSide side, ObjectRolls rolls, DataProvider provider, List<IrisObjectPlacement> placements, Set<String> keys) {
+        for (IrisObjectPlacement placement : placements) {
+            ObjectSeparation.Roll roll = rolls.next(placement).orElse(null);
+            if (roll == null) {
                 continue;
             }
-            int density = roll != null ? roll.count() : placement.getDensity(rng, x << 4, z << 4,
-                    PackRuntime.of(getEngineMantle().getEngine(), getData()));
-            for (int index = 0; index < density; index++) {
-                ObjectSeparation.Candidate candidate = roll == null ? null : roll.next();
-                RNG attempt = candidate == null ? rng : candidate.rng();
-                IrisObject object = placement.scaleObject(attempt, placement.getObject(getComplex(), attempt), getDimension());
-                if (object == null) {
+            for (int index = 0; index < roll.count(); index++) {
+                ObjectSeparation.Candidate candidate = roll.next();
+                if (!side.holds(candidate.x(), candidate.z())) {
                     continue;
                 }
-                int blockX = candidate == null ? rng.i(x << 4, (x << 4) + 16) : candidate.x();
-                int blockZ = candidate == null ? rng.i(z << 4, (z << 4) + 16) : candidate.z();
-                if (side.holds(blockX, blockZ)) {
-                    keys.add(object.getLoadKey());
+                String key = placement.drawnKey(provider, candidate.rng());
+                if (key != null) {
+                    keys.add(key);
                 }
             }
         }
@@ -1895,11 +1614,9 @@ public class MantleObjectComponent extends IrisMantleComponent {
         return rotateY ? (int) Math.ceil(Math.hypot(x, z)) : (int) Math.max(Math.abs(x), Math.abs(z));
     }
 
-    private UpperDimensionContext activeUpperContext() {
-        if (!getDimension().isUpperDimensionObjects()) {
-            return null;
-        }
-        UpperDimensionContext upperContext = getEngineMantle().getEngine().getUpperContext();
+    /** Null as well when the dimension hangs over itself, since its own objects count already. */
+    private @Nullable UpperDimensionContext activeUpperContext() {
+        UpperDimensionContext upperContext = UpperDimensionContext.placingObjects(getEngineMantle().getEngine());
         return upperContext == null || upperContext.isSelfReferencing() ? null : upperContext;
     }
 

@@ -23,8 +23,8 @@ public final class CupSet {
     List<Cup> within(int minX, int minZ, int maxX, int maxZ) {
         List<Cup> near = new ArrayList<>();
         for (Cup cup : cups) {
-            if (cup.x() + cup.radius() > minX && cup.x() - cup.radius() < maxX
-                    && cup.z() + cup.radius() > minZ && cup.z() - cup.radius() < maxZ) {
+            double reach = cup.reach();
+            if (cup.x() + reach > minX && cup.x() - reach < maxX && cup.z() + reach > minZ && cup.z() - reach < maxZ) {
                 near.add(cup);
             }
         }
@@ -61,6 +61,21 @@ public final class CupSet {
 
     record Cup(int x, int z, int radius, float rim, int depth, boolean chained, long seed, float roundness) {
         private static final int WALL = 4;
+        /** Blocks the shore draws in for every block that the ground stands above the rim. */
+        private static final double FOLLOW = 0.5D;
+        /** Blocks the shore draws in for every block that the ground lies under the rim. */
+        private static final double LIP = 4D;
+        /** The widest bays and the deepest coves, as shares of the radius that are apart. */
+        private static final double SWING = 0.7D;
+        private static final double BAYS = 0.36D;
+
+        private double swing() {
+            return Math.min(SWING, 1.4D * roundness);
+        }
+
+        double reach() {
+            return radius * (1D + BAYS * swing());
+        }
 
         private double phase(int shift) {
             return ((seed >>> shift) & 0xffffL) * (Math.TAU / 65536D);
@@ -69,33 +84,25 @@ public final class CupSet {
         // Route channels against the unmodified catchment. Shape the bank when the finer
         // pond survey resolves the spill, water level and connected wet footprint.
         float drainageFloorAt(int px, int pz) {
-            return floorAt(px, pz, 0f);
+            double distance = Math.hypot(px - x, pz - z);
+            return distance < radius ? bowl(distance, radius) : Float.POSITIVE_INFINITY;
         }
 
-        float floorAt(int px, int pz) {
-            return floorAt(px, pz, roundness);
+        /** @param ground the natural ground there, whose contours the shore follows */
+        float floorAt(int px, int pz, float ground) {
+            double distance = Math.hypot(px - x, pz - z);
+            double swing = swing();
+            if (swing == 0D || distance == 0D) {
+                return drainageFloorAt(px, pz);
+            }
+            double angle = Math.atan2(pz - z, px - x);
+            double inset = 0.5D + 0.22D * Math.cos(2D * angle + phase(0)) + 0.17D * Math.sin(3D * angle + phase(16)) + 0.11D * Math.cos(5D * angle + phase(32));
+            double edge = radius * (1D + swing * (BAYS - inset)) - (ground > rim ? FOLLOW * (ground - rim) : LIP * (rim - ground));
+            return distance < edge ? bowl(distance, edge) : Float.POSITIVE_INFINITY;
         }
 
-        private float floorAt(int px, int pz, float strength) {
-            long dx = px - x;
-            long dz = pz - z;
-            long squared = dx * dx + dz * dz;
-            if (squared >= (long) radius * radius) {
-                return Float.POSITIVE_INFINITY;
-            }
-            double distance = Math.sqrt(squared);
-            double edge = radius;
-            if (strength > 0 && distance > 0) {
-                double angle = Math.atan2(dz, dx);
-                double oval = Math.cos(2 * angle + phase(0));
-                double cove = Math.sin(3 * angle + phase(16));
-                double detail = Math.cos(5 * angle + phase(32));
-                double inset = 0.5 + 0.24 * oval + 0.17 * cove + 0.09 * detail;
-                edge -= Math.min(0.28, 0.46 * strength) * radius * inset;
-                if (distance >= edge) return Float.POSITIVE_INFINITY;
-            }
-            double bowl = Math.min(1D, (edge - distance) / Math.min(WALL, edge));
-            return (float) (rim - depth * bowl);
+        private float bowl(double distance, double edge) {
+            return (float) (rim - depth * Math.min(1D, (edge - distance) / Math.min(WALL, edge)));
         }
     }
 }

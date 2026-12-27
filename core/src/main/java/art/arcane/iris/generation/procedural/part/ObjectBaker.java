@@ -234,16 +234,14 @@ final class ObjectBaker {
             return null;
         }
 
-        Long2ObjectOpenHashMap<NativeBlockState> painted = new MaterialPainter(canvas, materials, blocks, definition.seed(),
-                variantSeed + RULE_SEED_SALT).paint();
-        if (EdgeJoiner.join(canvas, painted)) {
-            painted = new MaterialPainter(canvas, materials, blocks, definition.seed(), variantSeed + RULE_SEED_SALT).paint();
-        }
+        MaterialPainter painter = new MaterialPainter(canvas, materials, blocks, definition.seed(), variantSeed + RULE_SEED_SALT);
+        Long2ObjectOpenHashMap<NativeBlockState> painted = painter.paint();
+        painter.repaint(painted, EdgeJoiner.join(canvas, painted));
         if (painted.isEmpty()) return null;
         int sinkDepth = sinkDepth(ReachedBox.around(painted.keySet()).height(), definition.sink().sample(new RNG(variantSeed + SINK_SEED_SALT), 0));
         profile.lap(BakeProfile.Stage.PAINT);
         if (recipe.decay() > 0) {
-            WearPass.apply(canvas, painted, recipe, sinkDepth, blocks, variantSeed + WEAR_SEED_SALT);
+            WearPass.apply(canvas, painted, painter, recipe, sinkDepth, blocks, variantSeed + WEAR_SEED_SALT);
             if (painted.isEmpty()) return null;
         }
         DetailPass.apply(canvas, painted, materials, blocks);

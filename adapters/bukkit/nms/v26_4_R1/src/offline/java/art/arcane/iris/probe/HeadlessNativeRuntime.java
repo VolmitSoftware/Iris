@@ -1,6 +1,5 @@
 package art.arcane.iris.probe;
 
-import art.arcane.iris.generation.block.BlockDataMergeSupport;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.structure.nativegen.NativeStructureVolumeIndex;
 import art.arcane.volmlib.nativelib.terrain.structure.NativeStructureVolume;
@@ -17,7 +16,6 @@ import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.world.history.GenerationHistory;
 import art.arcane.iris.spi.IrisPlatform;
 import art.arcane.iris.structure.object.IrisObjectRotation;
-import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeStateMerger;
 
 import java.io.File;
 import java.io.IOException;
@@ -51,7 +49,6 @@ final class HeadlessNativeRuntime implements RealPackProbeSupport.RuntimeBinding
         ModdedDecoratorHooks decorators = new ModdedDecoratorHooks();
         DecoratorPlatformHooks.bind(decorators, decorators);
         IrisObjectRotation.bindPlatformRotator(new ModdedStateRotator());
-        BlockDataMergeSupport.bindPlatformMerger(new NativeStateMerger(platform.blocks())::merge);
         TileData.bindPlatformReader(input -> ModdedTileData.wrap(NativeTileData.read(input)));
         TileData.bindPlatformFactory(ModdedTileData::fromProperties);
         return platform;

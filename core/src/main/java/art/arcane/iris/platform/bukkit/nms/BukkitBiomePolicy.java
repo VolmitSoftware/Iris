@@ -23,6 +23,7 @@ import art.arcane.iris.generation.context.IrisContext;
 import art.arcane.iris.generation.locator.BiomeSearchFilter;
 import art.arcane.iris.generation.land.LandRuntime;
 import art.arcane.iris.structure.nativegen.LandBiomeHolders;
+import art.arcane.iris.structure.nativegen.NativeStructureGround;
 import art.arcane.volmlib.util.collection.KMap;
 import art.arcane.volmlib.util.math.RNG;
 import org.bukkit.block.Biome;
@@ -316,12 +317,16 @@ public final class BukkitBiomePolicy<H, V> implements NativeBiomeSourcePolicy<H>
                      openHistoryCoordinateScope(blockX, blockZ, "bukkit_structure_biome");
              GenerationSessionLease lease = requireGenerationLease(
                      "bukkit_structure_biome",
-                     "Iris structure biome lookup was rejected during an engine transition");
-             IrisContext.Scope ignored = IrisContext.open(engine, lease.sessionId(), null)) {
+                     "Iris structure biome lookup was rejected during an engine transition")) {
             if (!isRuntimeAvailable()) {
                 throw new IllegalStateException("Iris structure biome lookup has no active engine runtime");
             }
-            return getStructureNoiseBiomeWithActiveGenerationLease(x, y, z);
+            if (NativeStructureGround.refuses(engine, blockX, y << 2, blockZ)) {
+                return landBiomes.nowhere();
+            }
+            try (IrisContext.Scope ignored = IrisContext.open(engine, lease.sessionId(), null)) {
+                return getStructureNoiseBiomeWithActiveGenerationLease(x, y, z);
+            }
         }
     }
 

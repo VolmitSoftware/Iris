@@ -1169,11 +1169,6 @@ public final class IrisModdedChunkGenerator implements NativeGeneratorOwner, Nat
     }
 
     @Override
-    public void generated(Engine current, int x, int z) {
-        ModdedWorldManager.enqueueGenerated(current, x, z);
-    }
-
-    @Override
     public void generating(int x, int z) {
         lastChunkGenAt = System.currentTimeMillis();
         ModdedIrisLog.debug("Iris generating chunk {},{}", x, z);

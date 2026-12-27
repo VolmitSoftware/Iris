@@ -18,11 +18,13 @@
 package art.arcane.iris.pack.validation;
 
 import art.arcane.iris.pack.loading.IrisData;
+import art.arcane.iris.generation.block.B;
 import art.arcane.iris.pack.loading.IrisRegistrant;
 import art.arcane.iris.pack.loading.ResourceLoader;
 import art.arcane.iris.generation.block.IrisBlockData;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisPlatforms;
+import art.arcane.volmlib.nativelib.entity.NativeEntityType;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.spi.PlatformRegistries;
 import art.arcane.volmlib.util.io.IO;
@@ -41,6 +43,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 /**
  * Answers "does this pack key exist on the running server, and if not what do we generate instead" for one pack
@@ -51,7 +54,7 @@ import java.util.function.Supplier;
  * content are covered for free. {@link KeyStatus#UNKNOWN} (registry not bound or not ready) never produces a finding.
  * <p>
  * Block resolution chain: strict registry lookup, legacy rename table (not reported), dimension {@code blockFallbacks}
- * (reported), then {@code null} (missing). The per-entry {@code backup} of an {@code IrisBlockData} is applied by that
+ * (reported; a fallback the server lacks as well hands on to its own), then {@code null} (missing). The per-entry {@code backup} of an {@code IrisBlockData} is applied by that
  * class and by the walker around this chain. Resolutions are cached per normalized state.
  */
 public final class ContentGate {
@@ -124,6 +127,19 @@ public final class ContentGate {
                 data == null ? Set.of() : data.absentContent());
     }
 
+    /**
+     * The block a pack names outside a palette, with its fallback; null when the server has neither. While the registry
+     * cannot be read, every key would count as missing, so the plain lookup answers.
+     */
+    public static NativeBlockState stateOrNull(IrisData data, String state) {
+        ContentGate gate = data == null ? null : data.getContentGate();
+        if (gate == null || !gate.ready()) {
+            return B.getStateOrNull(state, false);
+        }
+        BlockResolution resolution = gate.resolveBlock(state);
+        return resolution == null ? null : resolution.state();
+    }
+
     public PackCompatReport report() {
         return report;
     }
@@ -167,8 +183,20 @@ public final class ContentGate {
         return statusOf(CompatRegistry.ENTITY, key);
     }
 
+    /** What this server counts the mob as, such as "monster"; null for one it lacks and while its registry can not be read. */
+    public String spawnCategory(String key) {
+        NativeEntityType type = entity(key) == KeyStatus.PRESENT ? registries.entity(key) : null;
+        return type == null ? null : type.spawnCategory();
+    }
+
     public KeyStatus biome(String key) {
         return statusOf(CompatRegistry.BIOME, key);
+    }
+
+    /** The biome that stands in for one of a later Minecraft version, or null when this server has none for it. */
+    public String olderBiome(String key) {
+        String older = LaterBiomes.older(baseKey(normalizeState(key)));
+        return older != null && biome(older) == KeyStatus.PRESENT ? older : null;
     }
 
     public KeyStatus structure(String key) {
@@ -286,15 +314,30 @@ public final class ContentGate {
         if (renamed != null) {
             return renamed;
         }
-        String fallback = fallbacks().get(baseKey(normalized));
-        if (fallback != null) {
-            String normalizedFallback = normalizeState(fallback);
-            NativeBlockState substitute = normalizedFallback == null ? null : lookup(normalizedFallback);
-            if (substitute != null) {
-                return new BlockResolution(withPropertiesOf(normalized, normalizedFallback, substitute), normalizedFallback, true, normalized, BlockResolution.Source.FALLBACK);
+        Set<String> passed = new HashSet<>();
+        String missing = normalized;
+        while (passed.add(baseKey(missing))) {
+            String fallback = normalizeState(fallbacks().get(baseKey(missing)));
+            if (fallback == null) {
+                return null;
             }
+            NativeBlockState substitute = lookup(fallback);
+            if (substitute != null) {
+                return new BlockResolution(withPropertiesOf(missing, fallback, substitute), fallback, true, normalized, BlockResolution.Source.FALLBACK);
+            }
+            missing = shapedLike(missing, fallback);
         }
         return null;
+    }
+
+    /** The text of the fallback with the properties of the block it stands for, except for what it names itself. */
+    public static String shapedLike(String original, String fallback) {
+        Map<String, String> properties = propertiesOf(original);
+        properties.putAll(propertiesOf(fallback));
+        String block = baseKey(fallback);
+        return properties.isEmpty() ? block : properties.entrySet().stream()
+                .map((Map.Entry<String, String> property) -> property.getKey() + "=" + property.getValue())
+                .collect(Collectors.joining(",", block + "[", "]"));
     }
 
     /** The substitute turned and shaped like the block it stands for, except for what the fallback names itself. */

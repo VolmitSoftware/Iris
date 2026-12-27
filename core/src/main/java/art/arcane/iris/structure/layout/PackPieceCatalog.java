@@ -94,8 +94,8 @@ public final class PackPieceCatalog implements PieceCatalog {
     }
 
     @Override
-    public PieceOutline outline(PlannedPiece piece) {
-        IrisObject object = PieceBaker.object(data, piece);
+    public PieceOutline outline(PlannedPiece piece, SiteObjects objects) {
+        IrisObject object = objects.of(piece);
         if (object == null) {
             return PieceOutline.NONE;
         }

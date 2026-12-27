@@ -36,4 +36,9 @@ public record PieceSizes(PieceCatalog all) implements PieceCatalog {
     public List<PieceDoor> doors(String key) {
         return all.doors(key);
     }
+
+    @Override
+    public boolean knowsOutlines() {
+        return false;
+    }
 }

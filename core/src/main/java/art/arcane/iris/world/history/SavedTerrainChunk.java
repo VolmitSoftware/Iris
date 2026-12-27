@@ -94,6 +94,9 @@ public final class SavedTerrainChunk {
                     int ground = groundSurface.getAsInt();
                     BoundaryColumnGeometry.WaterCap cap = geometry.waterCap(ground, source.waterSurface(x, z).orElse(ground));
                     floor = geometry.surfaceOffsetNear(ground, cap);
+                    if (floor < ground - 1 && !cap.present() && geometry.isDryOpening(ground)) {
+                        floor = ground;
+                    }
                     if (floor < 0 || floor >= height) {
                         throw new IOException("Natural terrain ground surface is outside the chunk height");
                     }

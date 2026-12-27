@@ -36,6 +36,7 @@ import art.arcane.iris.pack.PackValidationRegistry;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.world.history.GenerationActivation;
 import art.arcane.iris.generation.terrain.IrisDimension;
+import art.arcane.iris.world.IrisEnvironment;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -407,7 +408,8 @@ public final class ModdedDimensionManager {
                 pack, packDimensionKey);
         String generatorRef = pack.equals(packDimensionKey) ? pack : pack + ":" + packDimensionKey;
         NativeDimensionRuntime.Created<IrisModdedChunkGenerator> created = serverAccess.create(server,
-                new NativeDimensionRuntime.Creation<>(dimensionId, typeRef, seed, generatorRef, context -> {
+                new NativeDimensionRuntime.Creation<>(dimensionId, typeRef, seed,
+                        runtimePack.environment() == IrisEnvironment.NORMAL, generatorRef, context -> {
                     IrisModdedChunkGenerator generator = new IrisModdedChunkGenerator(context);
                     generator.repoint(pack, runtimePack.dimensionKey(), seed, runtimePack.packRoot(),
                             runtimePack.generationMode());
@@ -515,6 +517,7 @@ public final class ModdedDimensionManager {
                 active.packRoot(),
                 active.dimensionKey(),
                 active.dimensionContract().dimensionTypeKey(),
+                IrisEnvironment.valueOf(active.dimensionContract().environment()),
                 generationMode
         );
     }
@@ -528,6 +531,7 @@ public final class ModdedDimensionManager {
         PackValidationRegistry.requireLoadable(packRoot);
         IrisData data = IrisData.openDatapackCompiler(packRoot.toFile());
         String dimensionTypeRef;
+        IrisEnvironment environment;
         try {
             IrisDimension dimension = data.getDimensionLoader().load(dimensionKey, false);
             if (dimension == null) {
@@ -535,6 +539,7 @@ public final class ModdedDimensionManager {
                         + dimensionKey + "'.");
             }
             dimensionTypeRef = ModdedWorldgenIds.dimensionTypeRef(pack, dimension);
+            environment = dimension.getEnvironment();
         } finally {
             data.close();
         }
@@ -542,6 +547,7 @@ public final class ModdedDimensionManager {
                 packRoot,
                 dimensionKey,
                 dimensionTypeRef,
+                environment,
                 ModdedGenerationMode.TRANSIENT_STUDIO
         );
     }
@@ -550,12 +556,14 @@ public final class ModdedDimensionManager {
             Path packRoot,
             String dimensionKey,
             String dimensionTypeKey,
+            IrisEnvironment environment,
             ModdedGenerationMode generationMode
     ) {
         RuntimePack {
             packRoot = Objects.requireNonNull(packRoot, "packRoot").toAbsolutePath().normalize();
             dimensionKey = Objects.requireNonNull(dimensionKey, "dimensionKey");
             dimensionTypeKey = Objects.requireNonNull(dimensionTypeKey, "dimensionTypeKey");
+            environment = Objects.requireNonNull(environment, "environment");
             generationMode = Objects.requireNonNull(generationMode, "generationMode");
         }
     }

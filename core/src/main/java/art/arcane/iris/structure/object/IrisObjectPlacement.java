@@ -125,7 +125,7 @@ public class IrisObjectPlacement {
     private IrisGeneratorStyle chanceStyle = null;
     @MinNumber(MIN_SEPARATION)
     @MaxNumber(MAX_SEPARATION)
-    @Description("Minimum distance in blocks between surface origins with the same ordered place list. The larger distance wins across borders. Positive values replace density and densityStyle with one candidate per chunk. Zero disables spacing.")
+    @Description("Minimum distance in blocks between the origins of placements with the same ordered place list, counted apart on the surface and in caves. The larger distance wins across borders. Positive values replace density and densityStyle with one candidate per chunk. Zero disables spacing.")
     private int separation = 0;
     @MinNumber(1)
     @Description("If the chance check passes, place this many in a single chunk. Ignored when separation is set.")
@@ -147,7 +147,7 @@ public class IrisObjectPlacement {
     @MinNumber(-1)
     @Description("When bore is enabled, lower min-y of the cuboid it removes")
     private int boreExtendMinY = 0;
-    @Description("If set to true, objects will place on the terrain height, ignoring the water surface.")
+    @Description("If set to true, objects will place on the terrain height, ignoring the water surface. Parts that would reach out of the water, lie buried in a slope or hang over an edge are left out, and nothing is placed where that would be most of the object. Turn on forcePlace for what stands out of the water on purpose.")
     private boolean underwater = false;
     @Description("If set to true, objects will place in carvings (such as underground) or under an overhang.")
     private CarvingMode carvingSupport = CarvingMode.SURFACE_ONLY;
@@ -179,7 +179,7 @@ public class IrisObjectPlacement {
     private IrisNoiseGenerator heightmap;
     @Description("If set to true, Iris will try to fill the insides of 'rooms' and 'pockets' where air should fit based off of raytrace checks. This prevents a village house placing in an area where a tree already exists, and instead replaces the parts of the tree where the interior of the structure is. \n\nThis operation does not affect warmed-up generation speed however it does slow down loading objects.")
     private boolean smartBore = false;
-    @Description("If set to true, Blocks placed underwater that could be waterlogged are waterlogged.")
+    @Description("If set to true, what the object empties in water fills with that water instead of air, as it does with underwater. Blocks that can hold water always hold the water they stand in.")
     private boolean waterloggable = false;
     @Description("If set to true, objects will place on the fluid height level Such as boats.")
     private boolean onwater = false;
@@ -223,6 +223,8 @@ public class IrisObjectPlacement {
     private KList<String> forbiddenCollisions = new KList<>();
     @Description("Ignore any placement restrictions for this object")
     private boolean forcePlace = false;
+    /** Whether the land stays where the object is empty. Set for the pieces of structures that leave their land as it is. */
+    private transient boolean keepingLand = false;
     private transient AtomicCache<TableCache> cache = new AtomicCache<>();
     private transient AtomicCache<CompatStatus> compatCache = new AtomicCache<>();
     private transient volatile ObjectGroundFilter groundFilterCache;
@@ -479,30 +481,35 @@ public class IrisObjectPlacement {
     }
 
     public IrisObject getObject(DataProvider g, RNG random) {
-        IrisData data = g.getData();
-        KList<String> pool = compatPlace(data);
+        return getObject(g, random, null);
+    }
 
-        if (pool.isEmpty()) {
+    /** @param room the cave the object stands in, which a recipe with a room param is grown for; null elsewhere */
+    public IrisObject getObject(DataProvider g, RNG random, @Nullable CaveRoom room) {
+        IrisData data = g.getData();
+        String key = drawnPlace(data, random);
+        if (key == null) {
             return null;
         }
-
-        String key = pool.get(random.nextInt(pool.size()));
-        IrisObject object = ProceduralObjectCatalog.isProceduralKey(key) ? data.loadObject(key, random) : data.getObjectLoader().load(key);
+        IrisObject object;
+        if (!ProceduralObjectCatalog.isProceduralKey(key)) {
+            object = data.getObjectLoader().load(key);
+        } else {
+            object = room == null ? data.loadObject(key, random) : data.loadObject(key, room.height(), random);
+        }
         return mirror == null ? object : mirror.drawn(object, random);
     }
 
-    /**
-     * The object the procedural scatter pass places, which draws a key only where there are several.
-     *
-     * @param room the cave the object stands in, which a recipe with a room param is grown for; null on the surface
-     */
-    public IrisObject getScatteredObject(IrisData data, RNG random, CaveRoom room) {
+    /** The key of the object {@link #getObject(DataProvider, RNG)} gives for the same random, found without baking a recipe. */
+    public String drawnKey(DataProvider g, RNG random) {
+        IrisData data = g.getData();
+        String key = drawnPlace(data, random);
+        return ProceduralObjectCatalog.isProceduralKey(key) ? data.drawnKey(key, random) : key;
+    }
+
+    private String drawnPlace(IrisData data, RNG random) {
         KList<String> pool = compatPlace(data);
-        if (pool.isEmpty()) {
-            return null;
-        }
-        String key = pool.size() == 1 ? pool.getFirst() : pool.get(random.nextInt(pool.size()));
-        return room == null ? data.loadObject(key, random) : data.loadObject(key, room.height(), random);
+        return pool.isEmpty() ? null : pool.get(random.nextInt(pool.size()));
     }
 
     public IrisObject scaleObject(RNG random, IrisObject object, IrisDimension dimension) {

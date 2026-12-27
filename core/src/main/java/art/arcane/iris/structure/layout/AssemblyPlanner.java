@@ -88,7 +88,7 @@ final class AssemblyPlanner {
         RNG rng = DungeonSetting.random(context.seed() + DRAW_SALT);
         for (FittedPiece piece : all) {
             if (piece.isFollowing()) {
-                draft.drape(piece.option(), piece.x(), piece.z(), piece.front(), context.style(), rng.nextLong());
+                draft.drape(new SizedPiece(piece.option(), piece.option().size(), context.style()), piece.x(), piece.z(), piece.front(), rng.nextLong());
             } else {
                 draft.place(piece.option().key(), piece.option().size(), piece.x(), piece.y(), piece.z(), piece.front(), context.style(), rng.nextLong());
             }
@@ -118,7 +118,7 @@ final class AssemblyPlanner {
             draft.pad(piece.box().columns(), piece.ground(), GroundSurface.BARE, piece.option().size().height());
         }
         if (!standing.isEmpty()) {
-            draft.soften(LayoutDraft.SOFTEN_REACH);
+            draft.soften();
         }
     }
 

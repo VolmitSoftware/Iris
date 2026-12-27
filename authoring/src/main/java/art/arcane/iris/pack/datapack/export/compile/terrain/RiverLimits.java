@@ -77,6 +77,9 @@ final class RiverLimits {
         if (settings.underground().cavePools().enabled() && settings.underground().cavePools().density() > 0.0F) {
             add(ExportLimit.CAVE_POOL, hydrology, "", "Cave pools are not exported: cave floors hold no standing water of their own");
         }
+        if (settings.underground().lavaCaves().enabled()) {
+            add(ExportLimit.CAVE_POOL, hydrology, "", "Lava caves are not exported: deep caves hold no lava lakes, streams or falls");
+        }
     }
 
     private void inspectFluid(RiverCompiler.Area area) {

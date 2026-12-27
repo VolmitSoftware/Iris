@@ -142,15 +142,12 @@ final class DungeonPlanner {
             draft.pad(plot, dig.surface(), GroundSurface.BARE, HEADROOM);
             draft.place(top.key(), size, first.x(), dig.surface() + 1 - top.entry().getSink(), first.z(), front, context.style(), rng.nextLong());
         }
-        draft.soften(LayoutDraft.SOFTEN_REACH);
+        draft.soften();
         draft.knownAt(first.x(), dig.surface(), first.z());
     }
 
     private LayoutBox space(DungeonMap map) {
-        List<LayoutBox> boxes = new ArrayList<>();
-        map.rooms().forEach(room -> boxes.add(room.box()));
-        map.links().forEach(link -> boxes.addAll(link.boxes()));
-        map.caps().forEach(cap -> boxes.add(cap.box()));
+        List<LayoutBox> boxes = map.boxes();
         LayoutBounds columns = boxes.getFirst().columns();
         for (LayoutBox box : boxes) {
             columns = columns.union(box.columns());

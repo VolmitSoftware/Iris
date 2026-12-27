@@ -60,7 +60,7 @@ public final class SubterrainStage implements CompileStage {
         if (features.isEmpty()) {
             return;
         }
-        SubterrainRasterizer.validateMaterials(features);
+        SubterrainRasterizer.validateMaterials(features, context.data());
         new Run(context, build).compile(features);
     }
 

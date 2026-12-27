@@ -38,6 +38,44 @@ public final class StructurePlacementScope {
         return placementsAt(activeEngine, index, biome, blockX, blockZ);
     }
 
+    /**
+     * The placement on the grid that counts in the chunk by the biome before rivers, which is known without planning any;
+     * null when none does or its start lies in the sea.
+     *
+     * @param grid a {@link StructurePlacementGrid#placementIdentity}
+     */
+    static IrisStructurePlacement beforeRivers(Engine engine, long grid, int chunkX, int chunkZ) {
+        IrisComplex complex = engine.getComplex();
+        int blockX = (chunkX << 4) + 8;
+        int blockZ = (chunkZ << 4) + 8;
+        ScopeIndex index = scopeIndex(engine);
+        IrisBiome biome = complex == null || !index.biome() ? null : complex.naturalSurfaceBiome(blockX, blockZ);
+        for (IrisStructurePlacement placement : placementsAt(engine, index, biome, blockX, blockZ)) {
+            if (StructurePlacementGrid.placementIdentity(placement) == grid) {
+                return biome != null && biome.isSea() && !placement.isUnderwater() ? null : placement;
+            }
+        }
+        return null;
+    }
+
+    /** Every placement on the grid that may count in the chunk, whatever the rivers make of its biome. */
+    static List<IrisStructurePlacement> possibleAt(Engine engine, long grid, int chunkX, int chunkZ) {
+        ScopeIndex index = scopeIndex(engine);
+        IrisComplex complex = engine.getComplex();
+        int blockX = (chunkX << 4) + 8;
+        int blockZ = (chunkZ << 4) + 8;
+        KList<IrisBiome> biomes = complex == null || !index.biome() ? new KList<>() : complex.possibleTrueBiomes(blockX, blockZ);
+        List<IrisStructurePlacement> possible = new ArrayList<>();
+        for (int option = 0; option < Math.max(1, biomes.size()); option++) {
+            for (IrisStructurePlacement placement : placementsAt(engine, index, biomes.isEmpty() ? null : biomes.get(option), blockX, blockZ)) {
+                if (StructurePlacementGrid.placementIdentity(placement) == grid && !possible.contains(placement)) {
+                    possible.add(placement);
+                }
+            }
+        }
+        return possible;
+    }
+
     private static KList<IrisStructurePlacement> placementsAt(Engine engine, ScopeIndex index, IrisBiome biome, int blockX, int blockZ) {
         IrisComplex complex = engine.getComplex();
         IrisRegion region = complex == null || !index.region() ? null : complex.getRegionStream().get(blockX, blockZ);
@@ -127,38 +165,62 @@ public final class StructurePlacementScope {
 
     /**
      * The wanted placements that start in the chunk, nearest scope first; not those whose layout finds no place there before
-     * rivers. The chunk's biome needs the rivers around it, so it is read only where it decides.
+     * rivers, unless the chunk is one their cell only turns to when others are refused. The chunk's biome needs the rivers
+     * around it, so it is read only where it decides.
      */
     public static KList<IrisStructurePlacement> startsAt(Engine engine, int chunkX, int chunkZ, Predicate<IrisStructurePlacement> wanted) {
         Engine activeEngine = Objects.requireNonNull(engine, "Structure placement scope requires an engine");
-        List<KList<IrisStructurePlacement>> possible = possibleStarts(activeEngine, chunkX, chunkZ, wanted);
+        Predicate<IrisStructurePlacement> stands = placement -> IrisStructureLocator.mayStand(activeEngine, placement, chunkX, chunkZ);
+        List<KList<IrisStructurePlacement>> possible = possibleStarts(activeEngine, chunkX, chunkZ, wanted, stands);
         return switch (possible.size()) {
             case 0 -> new KList<>();
             case 1 -> possible.getFirst();
-            default -> starting(activeEngine, chunkX, chunkZ, wanted, placementsAt(activeEngine, chunkX, chunkZ));
+            default -> starting(activeEngine, chunkX, chunkZ, wanted, stands, placementsAt(activeEngine, chunkX, chunkZ));
         };
+    }
+
+    /** Those of {@link #startsAt} that a map shows: a cell with several spots for its one structure has it at the first of them, as far as is known without planning rivers. */
+    public static KList<IrisStructurePlacement> expectedAt(Engine engine, int chunkX, int chunkZ, Predicate<IrisStructurePlacement> wanted) {
+        KList<IrisStructurePlacement> starts = startsAt(engine, chunkX, chunkZ, wanted);
+        starts.removeIf(placement -> !IrisStructureLocator.standsBeforeRivers(engine, placement, chunkX, chunkZ) || isExpectedEarlier(engine, placement, chunkX, chunkZ));
+        return starts;
+    }
+
+    private static boolean isExpectedEarlier(Engine engine, IrisStructurePlacement placement, int chunkX, int chunkZ) {
+        long grid = StructurePlacementGrid.placementIdentity(placement);
+        return LayoutSiteIndex.of(engine).spots(placement, chunkX, chunkZ).stream()
+                .takeWhile(spot -> spot[0] != chunkX || spot[1] != chunkZ)
+                .anyMatch(spot -> startsAt(engine, spot[0], spot[1], other -> StructurePlacementGrid.placementIdentity(other) == grid).stream()
+                        .anyMatch(earlier -> IrisStructureLocator.standsBeforeRivers(engine, earlier, spot[0], spot[1])));
     }
 
     /** False where no wanted placement starts, whatever the rivers make of the biome. */
     static boolean mayStartAt(Engine engine, int chunkX, int chunkZ, Predicate<IrisStructurePlacement> wanted) {
-        return possibleStarts(engine, chunkX, chunkZ, wanted).stream().anyMatch(starts -> !starts.isEmpty());
+        return possibleStarts(engine, chunkX, chunkZ, wanted, placement -> true).stream().flatMap(KList::stream)
+                .anyMatch(placement -> IrisStructureLocator.standsBeforeRivers(engine, placement, chunkX, chunkZ));
+    }
+
+    /** False where the grids and the biomes let no wanted placement start. It plans nothing, so it is quick to ask of many chunks. */
+    static boolean allowsStartAt(Engine engine, int chunkX, int chunkZ, Predicate<IrisStructurePlacement> wanted) {
+        return possibleStarts(engine, chunkX, chunkZ, wanted, placement -> true).stream().anyMatch(starts -> !starts.isEmpty());
     }
 
     /** What starts in the chunk for each biome it may have, every answer once. */
-    private static List<KList<IrisStructurePlacement>> possibleStarts(Engine engine, int chunkX, int chunkZ, Predicate<IrisStructurePlacement> wanted) {
+    private static List<KList<IrisStructurePlacement>> possibleStarts(Engine engine, int chunkX, int chunkZ, Predicate<IrisStructurePlacement> wanted,
+                                                                      Predicate<IrisStructurePlacement> stands) {
         if (!gridsAllow(engine, chunkX, chunkZ, wanted)) {
             return List.of();
         }
         ScopeIndex index = scopeIndex(engine);
         IrisComplex complex = engine.getComplex();
         if (complex == null || !index.biome()) {
-            return List.of(starting(engine, chunkX, chunkZ, wanted, placementsAt(engine, chunkX, chunkZ)));
+            return List.of(starting(engine, chunkX, chunkZ, wanted, stands, placementsAt(engine, chunkX, chunkZ)));
         }
         int blockX = (chunkX << 4) + 8;
         int blockZ = (chunkZ << 4) + 8;
         List<KList<IrisStructurePlacement>> possible = new ArrayList<>();
         for (IrisBiome biome : complex.possibleTrueBiomes(blockX, blockZ)) {
-            KList<IrisStructurePlacement> starts = starting(engine, chunkX, chunkZ, wanted, placementsAt(engine, index, biome, blockX, blockZ));
+            KList<IrisStructurePlacement> starts = starting(engine, chunkX, chunkZ, wanted, stands, placementsAt(engine, index, biome, blockX, blockZ));
             if (possible.stream().noneMatch(known -> isSame(known, starts))) {
                 possible.add(starts);
             }
@@ -167,10 +229,9 @@ public final class StructurePlacementScope {
     }
 
     private static KList<IrisStructurePlacement> starting(Engine engine, int chunkX, int chunkZ, Predicate<IrisStructurePlacement> wanted,
-                                                          KList<IrisStructurePlacement> placements) {
+                                                          Predicate<IrisStructurePlacement> stands, KList<IrisStructurePlacement> placements) {
         long seed = engine.getSeedManager().getMantle();
-        placements.removeIf(placement -> !isStart(placement, chunkX, chunkZ, seed) || !wanted.test(placement)
-                || !IrisStructureLocator.standsBeforeRivers(engine, placement, chunkX, chunkZ));
+        placements.removeIf(placement -> !isStart(placement, chunkX, chunkZ, seed) || !wanted.test(placement) || !stands.test(placement));
         return placements;
     }
 
@@ -324,9 +385,9 @@ public final class StructurePlacementScope {
     private record Scoped(IrisStructurePlacement placement, boolean ofRegion) {
     }
 
-    private record GridKey(long identity, int spacing, int separation, double density, int ringCount, int ringDistance, int ringSpread) {
-        private static GridKey of(IrisStructurePlacement placement) {
-            return new GridKey(StructurePlacementGrid.placementIdentity(placement), placement.getSpacing(), placement.getSeparation(),
+    record GridKey(long identity, int spots, int spacing, int separation, double density, int ringCount, int ringDistance, int ringSpread) {
+        static GridKey of(IrisStructurePlacement placement) {
+            return new GridKey(StructurePlacementGrid.placementIdentity(placement), StructurePlacementGrid.spotCount(placement), placement.getSpacing(), placement.getSeparation(),
                     placement.getDensity(), placement.getRingCount(), placement.getRingDistance(), placement.getRingSpread());
         }
     }

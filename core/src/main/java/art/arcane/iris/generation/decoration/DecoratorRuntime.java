@@ -30,12 +30,16 @@ public final class DecoratorRuntime {
     private final SeedTable<CNG> heightGenerators;
     private final SeedTable<CNG> layerGenerators;
     private final SeedTable<CNG> varianceGenerators;
+    private final SeedTable<DecoratorPatches> patches;
+    private final SeedTable<DecoratorPatches> wallPatches;
 
     public DecoratorRuntime(IrisDecorator decorator, PackRuntime runtime) {
         this.runtime = runtime;
         this.heightGenerators = new SeedTable<>(SEED_CAPACITY, seed -> decorator.createHeightGenerator(seed, runtime));
         this.layerGenerators = new SeedTable<>(SEED_CAPACITY, seed -> decorator.createLayerGenerator(seed, runtime));
         this.varianceGenerators = new SeedTable<>(SEED_CAPACITY, seed -> decorator.createVarianceGenerator(seed, runtime));
+        this.patches = new SeedTable<>(SEED_CAPACITY, seed -> decorator.createPatches(layerGenerator(seed), seed, false, runtime.data()));
+        this.wallPatches = new SeedTable<>(SEED_CAPACITY, seed -> decorator.createPatches(layerGenerator(seed), seed, true, runtime.data()));
     }
 
     /** The scope this runtime was built in, whose pack data resolves the decorator's palettes. */
@@ -53,5 +57,14 @@ public final class DecoratorRuntime {
 
     public CNG varianceGenerator(long seed) {
         return varianceGenerators.get(seed);
+    }
+
+    public DecoratorPatches patches(long seed) {
+        return patches.get(seed);
+    }
+
+    /** The patches of a decorator on walls, whose noise is read with the height. */
+    public DecoratorPatches wallPatches(long seed) {
+        return wallPatches.get(seed);
     }
 }

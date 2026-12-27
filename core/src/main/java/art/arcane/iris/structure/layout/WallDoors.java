@@ -37,7 +37,12 @@ record WallDoors(PieceCatalog all) implements PieceCatalog {
     }
 
     @Override
-    public PieceOutline outline(PlannedPiece piece) {
-        return all.outline(piece);
+    public PieceOutline outline(PlannedPiece piece, SiteObjects objects) {
+        return all.outline(piece, objects);
+    }
+
+    @Override
+    public boolean knowsOutlines() {
+        return all.knowsOutlines();
     }
 }

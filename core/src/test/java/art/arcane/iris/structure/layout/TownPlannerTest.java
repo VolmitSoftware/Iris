@@ -48,11 +48,11 @@ public class TownPlannerTest {
     private static final int RADIUS = 104;
     private static final int SEEDS = 12;
     private static final String DIGESTS = """
-            dbee25bb acd235ad 997c1fae 1db67652 81d9c37b 39dd772c 6e621b95 bc69efa0 100f9cb1 3947177b 58afb962 faca228b 2d882295 572df7e3 ca87ff38 f1d4b6f9
-            4e8260a1 df2eba36 e81f7e23 ec726f6e c5e8f382 d3622e18 afa65acf f76bc48f 476fcb98 6b63f0f4 c6b8db50 43e05602 732bf9a9 dbb622a9 493b26a3 324f9459
-            0146b769 16a7847c 080efdb2 be2916a2 4ccfc13e 6c02cd5f 5ffb98db a83e99ba 683d47f1 4348b7b7 300dd998 21cd7b58 d381b9ab 846cbd72 575d990f 34b81195
-            c7529eff 79d7c120 c208f694 e078eaae df516d07 70ebb672 56ece02a 36cf099b a411373f ff358103 faff1bfb ec0ddf89 80639254 bf30f63d 9e1f4986 06f8bd00
-            0e71467b 79c36959 c92e4dfb 871e595c e9e2c3b5 44398321 59a7f999 99b017e2""";
+            dbee25bb cbe8be69 66a65f60 1db67652 81d9c37b 39c84298 93204177 bc69efa0 100f9cb1 51a540fb 44ecd130 faca228b 2d882295 45aad1e6 a2161c39 f1d4b6f9
+            4e8260a1 a3f67d85 32820854 ec726f6e c5e8f382 f626f036 f22b8132 f76bc48f 476fcb98 cc67d068 043a5799 43e05602 732bf9a9 3936a74b f7189a67 324f9459
+            0146b769 236ed2dd be552623 be2916a2 4ccfc13e 0536e998 cb831be2 a83e99ba 683d47f1 22a71bf1 9cf75a4a 21cd7b58 d381b9ab 784a8674 d4f05f32 34b81195
+            833382c6 eda64d16 0dc44e6a ff23c605 1f7f230f 6e01fb22 8630332e 6279c87f f368eeb9 ac0f434b 758315cd 47db6369 20f9e913 bfd15938 661b0e49 de5cc393
+            9c07ab7c f3408593 b0fd7ac5 237629b2 dd64202a 2f877106 afd9e852 ff189f0d""";
     static final Set<String> BUILDINGS = Set.of("cottage", "house", "inn", "smithy", "chapel");
     static final SamplePieces PIECES = new SamplePieces().with("cottage", 9, 9, 7).sized("cottage", 6).with("house", 7, 11, 10)
             .with("inn", 15, 11, 12).with("smithy", 11, 8, 6).with("chapel", 9, 17, 20).with("well", 5, 5, 4)
@@ -587,19 +587,93 @@ public class TownPlannerTest {
         }
     }
 
+    /** A plot is levelled only as far as a slope still leads from it to the land. */
     @Test
-    public void aHamletStepsUpTheSteepSidesOfALedge() {
-        SampleLand ledge = new SampleLand((x, z) -> 90 + (int) Math.round(1.1 * (Math.max(0, x - 107) + Math.min(0, x - 93))), SampleLand.DRY_LEVEL);
-        int stand = 0;
+    public void aHouseIsLeftOutWhereNoSlopeMeetsTheLand() {
+        for (double steep : new double[]{0.4, 1.1}) {
+            SampleLand ledge = new SampleLand((x, z) -> 90 + (int) Math.round(steep * (Math.max(0, x - 107) + Math.min(0, x - 93))), SampleLand.DRY_LEVEL);
+            int stand = 0;
+            for (long seed = 0; seed < SEEDS; seed++) {
+                LayoutPlan plan = hamlet().setBuildings(new KList<>(piece("house"))).plan(context(ledge, seed, ProceduralInputs.NONE));
+                stand += plan == null ? 0 : 1;
+                for (PlannedPiece house : plan == null ? List.<PlannedPiece>of() : buildings(plan)) {
+                    assertTrue("moved too far", Math.abs(ledge.ground(house.plot().minX(), house.z()) - house.y() + 1) <= 6);
+                    assertTrue("moved too far", Math.abs(ledge.ground(house.plot().maxX(), house.z()) - house.y() + 1) <= 6);
+                }
+            }
+            assertTrue(stand + " of " + SEEDS + " at " + steep, steep < 1 ? stand >= SEEDS - 2 : stand < SEEDS / 2);
+        }
+    }
+
+    /** The palette for retaining walls holds what lies between roads and terraces. It must not turn plots into walled tables. */
+    @Test
+    public void theLandSlopesUpToTheHousesOfATown() {
+        IrisTownLayout walled = town().setRetaining(new IrisMaterialPalette().qclear().qadd("minecraft:cobblestone"));
+        int houses = 0;
+        List<String> tables = new ArrayList<>();
         for (long seed = 0; seed < SEEDS; seed++) {
-            LayoutPlan plan = hamlet().setBuildings(new KList<>(piece("house"))).plan(context(ledge, seed, ProceduralInputs.NONE));
-            stand += plan == null ? 0 : 1;
-            for (PlannedPiece house : plan == null ? List.<PlannedPiece>of() : buildings(plan)) {
-                assertTrue("moved too far", Math.abs(ledge.ground(house.plot().minX(), house.z()) - house.y() + 1) <= 6);
-                assertTrue("moved too far", Math.abs(ledge.ground(house.plot().maxX(), house.z()) - house.y() + 1) <= 6);
+            for (SampleLand land : List.of(SampleLand.slope(0.5), SampleLand.rolling(seed), SampleLand.foothills(seed))) {
+                LayoutPlan plan = walled.plan(context(land, seed, ProceduralInputs.NONE));
+                for (PlannedPiece house : plan == null ? List.<PlannedPiece>of() : buildings(plan)) {
+                    houses++;
+                    int sheer = sheer(plan, land, house.plot().grown(4));
+                    if (sheer > 3) {
+                        tables.add(seed + " " + house + " has " + sheer);
+                    }
+                }
             }
         }
-        assertTrue(stand + " of " + SEEDS, stand >= SEEDS - 2);
+        assertTrue("houses " + houses, houses > 400);
+        assertTrue(tables.size() + " of " + houses + " on a table\n" + String.join("\n", tables.subList(0, Math.min(12, tables.size()))), tables.size() < houses * 0.05);
+    }
+
+    /** How many sides of columns drop by three blocks and more where the land itself does not. */
+    private static int sheer(LayoutPlan plan, SampleLand land, LayoutBounds around) {
+        int sheer = 0;
+        for (int x = around.minX(); x <= around.maxX(); x++) {
+            for (int z = around.minZ(); z <= around.maxZ(); z++) {
+                int[] steps = steps(plan, land, x, z);
+                for (int side = 0; side < SIDES.length; side++) {
+                    int natural = land.ground(x, z) - land.ground(x + SIDES[side][0], z + SIDES[side][1]);
+                    sheer += steps[side] >= 3 && steps[side] - natural >= 2 ? 1 : 0;
+                }
+            }
+        }
+        return sheer;
+    }
+
+    @Test
+    public void gardensFieldsAndPensLieOnTheLand() {
+        IrisMaterialPalette soil = new IrisMaterialPalette().qclear().qadd("minecraft:farmland");
+        IrisTownField field = new IrisTownField().setGround(soil).setFence(new IrisLayoutFence());
+        IrisTownLayout farming = town().setGardenChance(1).setGardens(new KList<>(field)).setFields(new KList<>(field))
+                .setBuildings(new KList<>(piece("cottage").setWeight(2), piece("smithy").setFollowGround(true)));
+        int tilled = 0;
+        int pens = 0;
+        for (long seed = 0; seed < SEEDS; seed++) {
+            for (SampleLand land : List.of(SampleLand.slope(0.3), SampleLand.rolling(seed))) {
+                LayoutPlan plan = farming.plan(context(land, seed, ProceduralInputs.NONE));
+                if (plan == null) {
+                    continue;
+                }
+                for (Map.Entry<Long, GroundColumn> column : columns(plan).entrySet()) {
+                    int x = GroundWorks.x(column.getKey());
+                    int z = GroundWorks.z(column.getKey());
+                    if (column.getValue().surface().top() == soil) {
+                        tilled++;
+                        assertTrue("moved " + (column.getValue().y() - land.ground(x, z)) + " at " + x + "," + z, Math.abs(column.getValue().y() - land.ground(x, z)) <= 3);
+                    }
+                }
+                for (PlannedPiece pen : plan.pieces()) {
+                    assertEquals(pen.key(), pen.key().equals("smithy"), pen.level() != null);
+                    if (pen.level() != null) {
+                        pens++;
+                        assertTrue(pen.toString(), Math.abs(plan.ground().at(pen.plot().minX(), pen.plot().minZ()).y() - land.ground(pen.plot().minX(), pen.plot().minZ())) <= 3);
+                    }
+                }
+            }
+        }
+        assertTrue("tilled " + tilled + " pens " + pens, tilled > 1000 && pens > 40);
     }
 
     @Test

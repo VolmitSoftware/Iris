@@ -53,7 +53,7 @@ public class IrisObjectReplace {
     public static final int MIN_CHANCE = 0;
     public static final int MAX_CHANCE = 1;
 
-    private final transient AtomicCache<KList<NativeBlockState>> findData = new AtomicCache<>();
+    private final transient AtomicCache<KList<Wanted>> findData = new AtomicCache<>();
     private final transient AtomicCache<KList<NativeBlockState>> replaceData = new AtomicCache<>();
     @ArrayType(min = 1, type = IrisBlockData.class)
     @Required
@@ -69,16 +69,16 @@ public class IrisObjectReplace {
     @Description("Modifies the chance the block is replaced")
     private float chance = 1;
 
-    public KList<NativeBlockState> getFind(IrisData rdata) {
+    public KList<Wanted> getFind(IrisData rdata) {
         return findData.aquire(() ->
         {
-            KList<NativeBlockState> b = new KList<>();
+            KList<Wanted> b = new KList<>();
 
             for (IrisBlockData i : find) {
                 NativeBlockState bx = i.getBlockDataOrPlaceholder(rdata);
 
                 if (bx != null) {
-                    b.add(bx);
+                    b.add(new Wanted(IrisObjectShaping.materialKey(bx), exact ? properties(declaredState(i)) : Map.of()));
                 }
             }
 
@@ -91,10 +91,27 @@ public class IrisObjectReplace {
     }
 
     /**
+     * A match that stays the same block takes the properties its palette entry names and keeps the others, so a vault goes
+     * on facing where it faced.
+     */
+    public NativeBlockState restate(NativeBlockState old, NativeBlockState to, IrisData rdata) {
+        for (IrisBlockData i : replace.getPalette()) {
+            if (i.getBlockData(rdata) == to) {
+                NativeBlockState changed = old;
+                for (Map.Entry<String, String> named : properties(declaredState(i)).entrySet()) {
+                    changed = changed.withProperty(named.getKey(), named.getValue());
+                }
+                return changed;
+            }
+        }
+        return to;
+    }
+
+    /**
      * Key-level mirror of the runtime find match, for the version-content gate: it has to decide whether a palette
      * key the server does not have is rewritten by this rule, and a missing key has no resolved state to compare.
-     * Non-exact compares the base block; exact requires every property named by the find entry to match, the same
-     * partial-match contract {@code NativeBlockState.matches} uses at runtime.
+     * Non-exact compares the base block; exact requires every property named by the find entry to match, like
+     * {@link Wanted} does at runtime.
      */
     public boolean matchesState(String stateKey) {
         String state = ContentGate.normalizeState(stateKey);
@@ -116,7 +133,7 @@ public class IrisObjectReplace {
                 continue;
             }
 
-            if (!exact || propertiesMatch(findState, state)) {
+            if (!exact || hasAll(properties(findState), state)) {
                 return true;
             }
         }
@@ -135,23 +152,8 @@ public class IrisObjectReplace {
         return declared.indexOf('[') < 0 ? declared + block.computeProperties() : declared;
     }
 
-    /** Every property the find side names must be present with the same value on the candidate state. */
-    private static boolean propertiesMatch(String findState, String candidateState) {
-        Map<String, String> required = properties(findState);
-
-        if (required.isEmpty()) {
-            return true;
-        }
-
-        Map<String, String> candidate = properties(candidateState);
-
-        for (Map.Entry<String, String> entry : required.entrySet()) {
-            if (!entry.getValue().equals(candidate.get(entry.getKey()))) {
-                return false;
-            }
-        }
-
-        return true;
+    private static boolean hasAll(Map<String, String> required, String state) {
+        return required.isEmpty() || properties(state).entrySet().containsAll(required.entrySet());
     }
 
     private static Map<String, String> properties(String state) {
@@ -173,5 +175,15 @@ public class IrisObjectReplace {
         }
 
         return properties;
+    }
+
+    /**
+     * What a find entry looks for: a block, and the properties the entry names when it is exact. The other properties may
+     * be anything, so an ominous vault is found whichever way it faces.
+     */
+    public record Wanted(String material, Map<String, String> named) {
+        public boolean matches(NativeBlockState state) {
+            return IrisObjectShaping.materialKey(state).equals(material) && hasAll(named, state.key());
+        }
     }
 }

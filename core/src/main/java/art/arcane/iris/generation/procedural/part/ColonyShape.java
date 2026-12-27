@@ -22,7 +22,6 @@ import art.arcane.iris.pack.PackLimits;
 import art.arcane.volmlib.util.math.RNG;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.stream.IntStream;
@@ -112,7 +111,7 @@ final class ColonyShape implements PartShape {
         for (int node = 0; node < graph.size(); node++) {
             if (graph.isTip(node)) {
                 double[] tip = graph.position(node);
-                fill.canvas().addTip(new PartCanvas.Tip(round(tip[0]), round(tip[1]), round(tip[2]), graph.heading(node, crown.axis()), fill.role()));
+                fill.canvas().addTip(new PartCanvas.Tip(BlockLine.round(tip[0]), BlockLine.round(tip[1]), BlockLine.round(tip[2]), graph.heading(node, crown.axis()), fill.role()));
             }
         }
     }
@@ -134,27 +133,8 @@ final class ColonyShape implements PartShape {
         drawLine(fill, from, to, Math.min(1, start / farthest), Math.min(1, graph.distance(node) / farthest), axis);
     }
 
-    /** Every block the line passes through, so each shares a side with the one before it. */
     private static void drawLine(PartFill fill, double[] from, double[] to, double alongFrom, double alongTo, PartCanvas.Axis axis) {
-        int[] block = {round(from[0]), round(from[1]), round(from[2])};
-        int[] last = {round(to[0]), round(to[1]), round(to[2])};
-        fill.place(block[0], block[1], block[2], 0, alongFrom, axis, from);
-        while (!Arrays.equals(block, last)) {
-            int next = -1;
-            double nearest = Double.MAX_VALUE;
-            for (int side = 0; side < block.length; side++) {
-                if (block[side] != last[side]) {
-                    double crossing = (block[side] + 0.5 * Integer.signum(last[side] - block[side]) - from[side]) / (to[side] - from[side]);
-                    if (crossing < nearest) {
-                        nearest = crossing;
-                        next = side;
-                    }
-                }
-            }
-            block[next] += Integer.signum(last[next] - block[next]);
-            fill.place(block[0], block[1], block[2], 0, alongFrom + (alongTo - alongFrom) * nearest, axis,
-                    Vectors.addScaled(from, Vectors.subtract(to, from), nearest));
-        }
+        BlockLine.walk(from, to, (x, y, z, t) -> fill.place(x, y, z, 0, alongFrom + (alongTo - alongFrom) * t, axis, Vectors.addScaled(from, Vectors.subtract(to, from), t)));
     }
 
     private void drawBall(PartFill fill, double[] center, double radius, double along, PartCanvas.Axis axis) {
@@ -168,9 +148,9 @@ final class ColonyShape implements PartShape {
             fill.reach(center[0] - radius, center[1] - radius, center[2] - radius, center[0] + radius, center[1] + radius, center[2] + radius);
             return;
         }
-        for (int x = round(center[0]) - reach; x <= round(center[0]) + reach; x++) {
-            for (int y = round(center[1]) - reach; y <= round(center[1]) + reach; y++) {
-                for (int z = round(center[2]) - reach; z <= round(center[2]) + reach; z++) {
+        for (int x = BlockLine.round(center[0]) - reach; x <= BlockLine.round(center[0]) + reach; x++) {
+            for (int y = BlockLine.round(center[1]) - reach; y <= BlockLine.round(center[1]) + reach; y++) {
+                for (int z = BlockLine.round(center[2]) - reach; z <= BlockLine.round(center[2]) + reach; z++) {
                     double[] fromCenter = {x - center[0], y - center[1], z - center[2]};
                     double[] fromBase = {x - base.origin()[0], y - base.origin()[1], z - base.origin()[2]};
                     double edge = Vectors.length(fromCenter);
@@ -202,9 +182,5 @@ final class ColonyShape implements PartShape {
     @Override
     public double defaultAt() {
         return TIP;
-    }
-
-    private static int round(double value) {
-        return (int) Math.round(value);
     }
 }

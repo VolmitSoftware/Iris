@@ -47,8 +47,10 @@ public record LayoutBounds(int minX, int minZ, int maxX, int maxZ) {
         return minX - gap <= other.maxX && maxX + gap >= other.minX && minZ - gap <= other.maxZ && maxZ + gap >= other.minZ;
     }
 
+    /** Below 0 it shrinks, at most to its middle. */
     public LayoutBounds grown(int blocks) {
-        return new LayoutBounds(minX - blocks, minZ - blocks, maxX + blocks, maxZ + blocks);
+        int added = Math.max(blocks, -(Math.min(width(), depth()) - 1) / 2);
+        return new LayoutBounds(minX - added, minZ - added, maxX + added, maxZ + added);
     }
 
     /** The columns both have; null when there are none. */

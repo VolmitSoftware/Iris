@@ -28,7 +28,7 @@ public class StudioSVCPackDownloadContractTest {
                 StudioSVC.packMutationBusyMessage(download)
         );
         assertEquals(
-                "Iris pack changes are busy with world_create for 'iris_world'. Try again when it completes.",
+                "Iris is still creating the world 'iris_world'. Try again when that is done.",
                 StudioSVC.packMutationBusyMessage(worldCreation)
         );
     }

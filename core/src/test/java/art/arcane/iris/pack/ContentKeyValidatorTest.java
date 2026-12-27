@@ -143,6 +143,16 @@ public class ContentKeyValidatorTest {
     }
 
     @Test
+    public void aBlockUnderItsOtherNameIsKnown() {
+        PlatformRegistries registries = new FakeRegistries(List.of("minecraft:chain", "minecraft:short_grass"), List.of(), List.of(), Map.of());
+
+        List<ContentKeyError> errors = ContentKeyValidator.validate(
+                registries, List.of("minecraft:iron_chain[axis=y]", "minecraft:grass", "minecraft:iron_chan"), List.of(), List.of());
+
+        assertEquals(List.of("minecraft:iron_chan"), errors.stream().map(ContentKeyError::key).toList());
+    }
+
+    @Test
     public void validateAcceptsNativeAndQualifiedExternalBlockTypes() {
         PlatformRegistries registries = mock(PlatformRegistries.class);
         when(registries.blockKeys()).thenReturn(List.of("minecraft:stone"));

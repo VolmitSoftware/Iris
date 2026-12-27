@@ -473,6 +473,35 @@ public class DungeonLayoutTest {
     }
 
     @Test
+    public void aCellBehindBarsIsEmptied() {
+        IrisObject cell = data.load(IrisObject.class, "cell", false);
+        IrisObject barred = shell(9, 6, 7, false);
+        for (int z = 1; z < 6; z++) {
+            for (int y = 1; y < 5; y++) {
+                barred.getBlocks().put(new IrisBlockVector(2, y - 3, z - 3), B.getState("minecraft:iron_bars"));
+            }
+        }
+        doReturn(barred).when(data).load(IrisObject.class, "cell", false);
+        try {
+            for (long seed = 0; seed < 5; seed++) {
+                Dug dug = dig("dungeon", DUNGEON, SampleLand.flat(), seed, 0);
+                for (DungeonRoom room : dug.map().rooms().stream().filter(room -> room.object() != null).toList()) {
+                    LayoutBounds inside = room.walls().grown(-1);
+                    int open = 0;
+                    for (int x = inside.minX(); x <= inside.maxX(); x++) {
+                        for (int z = inside.minZ(); z <= inside.maxZ(); z++) {
+                            open += dug.world().isDug(x, room.floor() + 1, z) ? 1 : 0;
+                        }
+                    }
+                    assertTrue(dug.name() + " only " + open + " open columns in " + inside, open >= 30);
+                }
+            }
+        } finally {
+            doReturn(cell).when(data).load(IrisObject.class, "cell", false);
+        }
+    }
+
+    @Test
     public void aPitInARoomOfThePackStaysOpen() {
         IrisObject shaft = new IrisObject(9, 12, 7);
         List<IrisBlockVector> cleared = new ArrayList<>();

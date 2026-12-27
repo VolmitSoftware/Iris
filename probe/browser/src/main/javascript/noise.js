@@ -12,13 +12,17 @@
         0, 97, 115, 109, 1, 0, 0, 0, 1, 8, 2, 95, 1, 127, 1, 96, 0, 0, 3, 2, 1, 1,
         10, 13, 1, 11, 0, 2, 64, 31, 64, 1, 2, 0, 11, 11, 11]);
 
-    /** What keeps noise from being drawn: the pack file, the JSON path in it (both may be empty) and the message. */
+    /**
+     * What keeps noise from being drawn: the pack file, the JSON path in it (both may be empty), the message and whether
+     * it is a limit of the preview, so that a server can use the pack.
+     */
     class Problem extends Error {
-        constructor(file, at, message) {
+        constructor(file, at, message, kind) {
             super(message);
             this.name = 'IrisNoise.Problem';
             this.file = file;
             this.at = at;
+            this.limit = kind === 'limit';
         }
     }
 
@@ -27,7 +31,7 @@
         try {
             found = action();
         } catch (failure) {
-            throw new Problem('', '', String(failure && failure.message || failure));
+            throw new Problem('', '', String(failure && failure.message || failure), '');
         }
         if (Array.isArray(found)) {
             throw new Problem(...found);

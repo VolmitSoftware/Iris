@@ -28,6 +28,11 @@ public final class LayoutObjections {
         spots[reason.ordinal()]++;
     }
 
+    /** How many more spots the land has refused than the objects of the layout itself have. */
+    int byLand() {
+        return Arrays.stream(spots).sum() - 2 * spots[LayoutRefusal.NO_ROOM.ordinal()];
+    }
+
     /** Forgets what was wrong so far, when a planner did find ground and goes on to its objects. */
     void clear() {
         Arrays.fill(spots, 0);

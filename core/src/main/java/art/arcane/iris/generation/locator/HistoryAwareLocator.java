@@ -1,5 +1,6 @@
 package art.arcane.iris.generation.locator;
 
+import art.arcane.iris.generation.procedural.ProceduralObjectCatalog;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.structure.placement.IrisStructureLocator;
 
@@ -120,7 +121,7 @@ final class HistoryAwareLocator<T> implements Locator<T> {
             case CAVE_BIOME -> semantics.caveBiomeKeys().contains(key);
             case REGION -> semantics.regionKeys().contains(key);
             case RIVER_PROFILE -> semantics.riverProfileKeys().contains(key);
-            case OBJECT -> semantics.objectKeys().contains(key);
+            case OBJECT -> ProceduralObjectCatalog.contains(semantics.objectKeys(), key);
             case STRUCTURE -> semantics.structures().stream()
                     .anyMatch(occurrence -> occurrence.key().equals(key));
         };

@@ -27,11 +27,13 @@ public final class StudioRegistriesTest {
     public static final PaperRegistryIsolation registryIsolation = new PaperRegistryIsolation();
 
     private static JsonObject registries;
+    private static JsonObject joins;
 
     @BeforeClass
     public static void export() throws Exception {
         try (HeadlessNativeRegistries loaded = HeadlessNativeRegistries.load(Map.of())) {
             registries = StudioRegistries.export(loaded);
+            joins = StudioRegistries.blockJoins(loaded);
         }
     }
 
@@ -91,6 +93,28 @@ public final class StudioRegistriesTest {
     }
 
     @Test
+    public void whatFencesAndWallsJoinComesFromTheGame() {
+        assertEquals(List.of("joinRefusingBlocks", "wallPostBlocks", "wallSideBlocks", "chorusSoilBlocks", "woodenFences"), List.copyOf(joins.keySet()));
+        for (String name : joins.keySet()) {
+            List<String> blocks = strings(joins.getAsJsonArray(name));
+            assertEquals(name, List.copyOf(new TreeSet<>(blocks)), blocks);
+            assertTrue(name, ids("block").containsAll(blocks));
+        }
+        List<String> refusing = strings(joins.getAsJsonArray("joinRefusingBlocks"));
+        assertTrue(refusing.containsAll(List.of("minecraft:oak_leaves", "minecraft:barrier", "minecraft:melon", "minecraft:pumpkin",
+                "minecraft:carved_pumpkin", "minecraft:jack_o_lantern", "minecraft:shulker_box", "minecraft:red_shulker_box")));
+        assertEquals(List.of(), List.of("minecraft:stone", "minecraft:glass", "minecraft:oak_fence").stream().filter(refusing::contains).toList());
+        List<String> posts = strings(joins.getAsJsonArray("wallPostBlocks"));
+        assertTrue(posts.containsAll(List.of("minecraft:torch", "minecraft:tripwire", "minecraft:oak_sign", "minecraft:white_banner", "minecraft:stone_pressure_plate")));
+        assertFalse(posts.contains("minecraft:lantern"));
+        assertEquals(List.of("minecraft:honey_block"), strings(joins.getAsJsonArray("wallSideBlocks")));
+        assertEquals(List.of("minecraft:end_stone"), strings(joins.getAsJsonArray("chorusSoilBlocks")));
+        List<String> fences = strings(joins.getAsJsonArray("woodenFences"));
+        assertTrue(fences.containsAll(List.of("minecraft:oak_fence", "minecraft:crimson_fence", "minecraft:bamboo_fence")));
+        assertFalse(fences.contains("minecraft:nether_brick_fence"));
+    }
+
+    @Test
     public void dataRegistriesHoldTheVanillaEntries() {
         assertTrue(ids("dimension_type").contains("minecraft:overworld"));
         assertTrue(ids("worldgen/placed_feature").contains("minecraft:trees_plains"));
@@ -111,10 +135,10 @@ public final class StudioRegistriesTest {
         if (registry instanceof JsonObject entries) {
             return List.copyOf(entries.keySet());
         }
-        List<String> ids = new ArrayList<>();
-        for (JsonElement id : (JsonArray) registry) {
-            ids.add(id.getAsString());
-        }
-        return ids;
+        return strings((JsonArray) registry);
+    }
+
+    private static List<String> strings(JsonArray values) {
+        return values.asList().stream().map(JsonElement::getAsString).toList();
     }
 }

@@ -83,7 +83,7 @@ final class NamedCaveCarving {
         }
     }
 
-    void carve(int x, int z, Terrain terrain, CaveCellSink sink, IrisDimensionCarvingResolver.State state) {
+    void carve(int x, int z, Terrain terrain, CaveCellSink sink, IrisDimensionCarvingResolver.State state, HeightBand limit) {
         boolean[] sealed = new boolean[256];
         for (int c = 0; c < 256; c++) {
             sealed[c] = SurfaceFluidBoundaryPlan.startY(terrain.wet[c]) != SurfaceFluidBoundaryPlan.NO_BOUNDARY;
@@ -93,6 +93,9 @@ final class NamedCaveCarving {
         var edge = state.ceiling(engine);
         for (int i = 1; i < boundaries.length; i++) {
             int y = boundaries[i - 1];
+            boolean above = edge != null && y == edge.level() + 1;
+            int lowest = y - bottom - (above ? edge.variation() : 0);
+            if (lowest > limit.highestY()) break;
             var root = IrisDimensionCarvingResolver.resolveRootEntry(engine, y, state);
             var ranks = new ArrayList<Map<String, Mask>>();
             // Include the same halo that supplies the profile blend. A shape tapers only
@@ -137,11 +140,10 @@ final class NamedCaveCarving {
             }
             if (ranks.isEmpty()) continue;
             boolean below = edge != null && boundaries[i] - 1 == edge.level();
-            boolean above = edge != null && y == edge.level() + 1;
             int[] roof = below ? edge.limits(x, z, bottom, true) : null;
             int[] floor = above ? edge.limits(x, z, bottom, false) : null;
-            HeightBand band = new HeightBand(y - bottom - (above ? edge.variation() : 0),
-                    boundaries[i] - bottom - 1 + (below ? edge.variation() : 0));
+            HeightBand band = new HeightBand(Math.max(limit.lowestY(), lowest),
+                    Math.min(limit.highestY(), boundaries[i] - bottom - 1 + (below ? edge.variation() : 0)));
             // Each rank has disjoint columns. Write the strongest rank last, without a full chunk of ownership data.
             for (var masks : ranks.reversed()) {
                 for (Mask mask : masks.values()) {

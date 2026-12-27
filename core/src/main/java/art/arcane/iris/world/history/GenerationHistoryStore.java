@@ -163,13 +163,13 @@ public final class GenerationHistoryStore {
 
     public synchronized GenerationActivation preparePendingActivation(
             GenerationEpoch epoch,
-            int transitionWidthBlocks
+            GenerationTransition transition
     ) throws IOException {
         requireUsable();
         GenerationManifest updated = manifest.preparePending(
                 epoch,
                 clock.millis(),
-                transitionWidthBlocks
+                transition
         );
         if (updated == manifest) {
             return manifest.pendingActivation().orElseThrow();

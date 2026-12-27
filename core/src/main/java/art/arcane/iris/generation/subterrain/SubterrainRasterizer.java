@@ -1,7 +1,8 @@
 package art.arcane.iris.generation.subterrain;
 
-import art.arcane.iris.generation.block.B;
 import art.arcane.iris.generation.decoration.IrisProceduralBlocks;
+import art.arcane.iris.pack.loading.IrisData;
+import art.arcane.iris.pack.validation.ContentGate;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.matter.MatterCavern;
 
@@ -12,16 +13,16 @@ public final class SubterrainRasterizer {
     private SubterrainRasterizer() {
     }
 
-    public static void validateMaterials(List<IrisSubterrainFeature> features) {
+    public static void validateMaterials(List<IrisSubterrainFeature> features, IrisData data) {
         for (IrisSubterrainFeature feature : features) {
             if (feature == null || !feature.isEnabled()) {
                 continue;
             }
             String accent = feature.getAccent();
-            if (accent != null && !accent.isBlank() && !isRetainedSolid(B.getStateOrNull(accent.trim(), false))) {
+            if (accent != null && !accent.isBlank() && !isRetainedSolid(ContentGate.stateOrNull(data, accent.trim()))) {
                 throw new IllegalArgumentException("Invalid gallery accent for " + feature.getId() + ": " + accent);
             }
-            NativeBlockState state = B.getStateOrNull(feature.getSolid(), false);
+            NativeBlockState state = ContentGate.stateOrNull(data, feature.getSolid());
             if (!isRetainedSolid(state)) {
                 throw new IllegalArgumentException("Subterrain feature " + feature.getId()
                         + " requires a full, opaque, dry vanilla solid block without gravity: " + feature.getSolid());

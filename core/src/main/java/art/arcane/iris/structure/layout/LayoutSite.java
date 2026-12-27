@@ -25,21 +25,28 @@ import art.arcane.iris.structure.placement.PlacedStructurePiece;
 import art.arcane.volmlib.util.collection.KList;
 
 import java.lang.ref.SoftReference;
+import java.util.List;
 
 /**
  * One planned site of a structure. Finding it only takes the plan; its objects are baked when they are first asked for,
  * once for every thread that asks.
  */
 public final class LayoutSite {
+    /** How many blocks stay between a dungeon and what stands above it. */
+    private static final int ROOF = 4;
+
     private final IrisData data;
     private final String structure;
     private final LayoutPlan plan;
+    /** What planning baked, until the site is baked itself. */
+    private final SoftReference<SiteObjects> objects;
     private SoftReference<PieceBaker.BakedSite> baked = new SoftReference<>(null);
 
-    private LayoutSite(IrisData data, String structure, LayoutPlan plan) {
+    private LayoutSite(IrisData data, String structure, LayoutPlan plan, SiteObjects objects) {
         this.data = data;
         this.structure = structure;
         this.plan = plan;
+        this.objects = new SoftReference<>(objects);
     }
 
     /**
@@ -79,7 +86,7 @@ public final class LayoutSite {
         if (planner == null) {
             throw new IllegalStateException("The layout sets none of town, compound, site, dungeon or assembly");
         }
-        LayoutContext context = new LayoutContext(data, x, y, z, fixedHeight, radius, seed, entersWater, style, terrain, pieces, new LayoutObjections(), log);
+        LayoutContext context = new LayoutContext(data, x, y, z, fixedHeight, radius, seed, entersWater, style, terrain, pieces, new SiteObjects(data), new LayoutObjections(), log);
         LayoutPlan plan = planner.plan(context);
         if (plan == null) {
             return LayoutAttempt.refused(context.objections().most());
@@ -90,7 +97,7 @@ public final class LayoutSite {
         if (!context.reach().contains(plan.bounds())) {
             throw new IllegalStateException("The layout planned " + plan.bounds() + ", outside " + context.reach());
         }
-        return new LayoutAttempt(new LayoutSite(data, structure.getLoadKey(), plan), null);
+        return new LayoutAttempt(new LayoutSite(data, structure.getLoadKey(), plan, context.objects()), null);
     }
 
     public LayoutPlan plan() {
@@ -115,14 +122,25 @@ public final class LayoutSite {
     private synchronized PieceBaker.BakedSite baked() {
         PieceBaker.BakedSite site = baked.get();
         if (site == null) {
-            site = PieceBaker.bake(data, structure, plan);
+            SiteObjects known = objects.get();
+            site = PieceBaker.bake(known == null ? new SiteObjects(data) : known, structure, plan);
+            objects.clear();
             baked = new SoftReference<>(site);
         }
         return site;
     }
 
-    /** Whether the two sites take the same space. */
+    /** Whether the two sites take the same space. A dungeon leaves the ground above its rooms to others, though not to another dungeon. */
     public boolean overlaps(LayoutSite other) {
-        return plan.bounds().intersects(other.plan.bounds(), 0) && plan.minY() <= other.plan.maxY() && plan.maxY() >= other.plan.minY();
+        if (!plan.space().intersects(other.plan.space(), 0)) {
+            return false;
+        }
+        List<LayoutBox> dug = plan.dug();
+        List<LayoutBox> otherDug = other.plan.dug();
+        if (dug.isEmpty() == otherDug.isEmpty()) {
+            return true;
+        }
+        LayoutBox above = dug.isEmpty() ? plan.space() : other.plan.space();
+        return (dug.isEmpty() ? otherDug : dug).stream().anyMatch(room -> room.intersects(above, ROOF));
     }
 }

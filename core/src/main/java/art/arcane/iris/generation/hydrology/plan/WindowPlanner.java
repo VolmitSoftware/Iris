@@ -132,20 +132,27 @@ public final class WindowPlanner {
         basins.addAll(BasinExtractor.hollows(natural, inland, drainage.filled(), settings.seaLevel(), basins.size()));
         List<Pond> water = new ArrayList<>(ponds.ponds(raw, drainage.filled(), basins, lakes, fine, cups));
         water.addAll(lakes);
-        ShapedNetwork network = PondChannelSettlement.settle(key, guarded(shaper.shape(key, drainage.surface(), drainage.receivers(),
-                drainage.accumulation(), drainage.channels(), samples.ocean(), water, fine, settings.seed())), settings.seed(), settings.seaLevel());
+        PondChannelSettlement settlement = new PondChannelSettlement(key, settings, fine);
+        ShapedNetwork network;
+        ShapedNetwork ended;
         long passes = settlementPasses(water);
-        for (long pass = 1; lowered(water, network.ponds()); pass++) {
+        for (long pass = 1; ; pass++) {
+            network = guarded(shaper.shape(key, drainage.surface(), drainage.receivers(), drainage.accumulation(), drainage.channels(),
+                    samples.ocean(), water, fine, settings.seed()));
+            List<Pond> shaped = settlement.settle(approached(network)).ponds();
+            if (!lowered(water, shaped)) {
+                ended = ended(key, network);
+                shaped = settlement.settle(new ShapedNetwork(ended.reaches(), network.ponds())).ponds();
+                if (!lowered(water, shaped)) {
+                    break;
+                }
+            }
             if (pass >= passes) {
                 throw new IllegalStateException("Window " + key + " ponds did not settle within " + passes + " shaping passes");
             }
-            water = replanned(settled(raw, cups, water, network.ponds()));
-            network = PondChannelSettlement.settle(key, guarded(shaper.shape(key, drainage.surface(), drainage.receivers(),
-                    drainage.accumulation(), drainage.channels(), samples.ocean(), water, fine, settings.seed())), settings.seed(), settings.seaLevel());
+            water = replanned(settled(raw, cups, water, shaped));
         }
-        List<Reach> entering = RiverEnds.carryIntoWater(network.reaches(), network.ponds(), openHeights(), settings.seaLevel());
-        ShapedNetwork ended = pools.fill(key, new ShapedNetwork(entering, network.ponds()), openHeights());
-        List<Reach> reaches = guarded(new ShapedNetwork(SeaApproach.apply(ended.reaches(), ended.ponds(), columnHeights(), settings.seaLevel()), ended.ponds())).reaches();
+        List<Reach> reaches = ended.reaches();
         List<Pond> windowPonds = windowPonds(ended.ponds());
         List<Reach> arms = tidal.plan(key, natural, samples, new ShapedNetwork(network.reaches(), ended.ponds()));
         List<Reach> planned = new ArrayList<>(ownedReaches(key, reaches));
@@ -155,6 +162,16 @@ public final class WindowPlanner {
                 OnwardCourses.of(key, reaches, windowPonds));
         requireSeaConnectedHeads(owned, settings.seaLevel());
         return new WindowComputation(owned, reaches, windowPonds);
+    }
+
+    /** The rivers with their ends carried into the water there, a pool where there is none, and their way down to it. */
+    private ShapedNetwork ended(WindowKey key, ShapedNetwork network) {
+        List<Reach> entering = RiverEnds.carryIntoWater(network.reaches(), network.ponds(), openHeights(), settings.seaLevel());
+        return guarded(approached(pools.fill(key, new ShapedNetwork(entering, network.ponds()), openHeights())));
+    }
+
+    private ShapedNetwork approached(ShapedNetwork network) {
+        return new ShapedNetwork(SeaApproach.apply(network.reaches(), network.ponds(), columnHeights(), settings.seaLevel()), network.ponds());
     }
 
     private ShapedNetwork guarded(ShapedNetwork shaped) {

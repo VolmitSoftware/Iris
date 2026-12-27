@@ -18,7 +18,7 @@ import java.util.regex.Pattern;
 public final class IrisImageMapCompiler {
     public static final int MINIMUM_DIMENSION = 1;
     public static final int MAXIMUM_DIMENSION = 16_384;
-    public static final long MAXIMUM_PIXELS = 16_777_216L;
+    public static final long MAXIMUM_PIXELS = 67_108_864L;
     public static final int MINIMUM_SMOOTHING_RADIUS = 0;
     public static final int MAXIMUM_SMOOTHING_RADIUS = 32;
 
@@ -42,19 +42,18 @@ public final class IrisImageMapCompiler {
 
         try {
             IrisImageMap snapshot = snapshot(definition);
-            CompiledIrisImageMap.FloatTiles scalarValues = null;
-            CompiledIrisImageMap.IntTiles targetIndices = null;
+            CompiledIrisImageMap.Scalars scalarValues = null;
+            CompiledIrisImageMap.IntTiles targetNumbers = null;
             String[] targets = null;
 
             if (definition.getType() == IrisImageMapType.COLOR_MAP) {
                 CompiledTargets compiledTargets = compileTargets(definition, image);
-                targetIndices = compiledTargets.indices();
+                targetNumbers = compiledTargets.numbers();
                 targets = compiledTargets.targets();
             } else {
-                scalarValues = compileScalars(definition, image);
-                if (definition.getSmoothingRadius() > 0) {
-                    smooth(scalarValues, image.getWidth(), image.getHeight(), definition.getSmoothingRadius());
-                }
+                scalarValues = definition.getType() == IrisImageMapType.RGB_HEIGHT || definition.getSmoothingRadius() > 0
+                        ? compileScalars(definition, image)
+                        : compileLevels(definition, image);
             }
 
             String contentHash = hashContent(snapshot, hashSource(image));
@@ -68,7 +67,7 @@ public final class IrisImageMapCompiler {
                     image.getHeight(),
                     definition.getType(),
                     scalarValues,
-                    targetIndices,
+                    targetNumbers,
                     targets,
                     sourceTransform,
                     definition.getSampling(),
@@ -290,26 +289,48 @@ public final class IrisImageMapCompiler {
             for (int sourceX = 0; sourceX < width; sourceX++) {
                 double alpha = image.getAlphaNormalized(sourceX, sourceZ);
                 validateAlphaPixel(definition, sourceX, sourceZ, alpha);
-                double value;
-                if (definition.getAlpha() == IrisImageMapAlpha.TRANSPARENT_IS_FALLBACK && alpha == 0D) {
-                    value = definition.getFallbackValue();
-                } else {
-                    value = rawScalar(definition.getType(), image, sourceX, sourceZ);
-                    if (definition.isInverted()) {
-                        value = 1D - value;
-                    }
-                    value = Math.pow(clamp01(value), definition.getCurveExponent());
-                    if (definition.getType() == IrisImageMapType.BINARY_MASK) {
-                        value = threshold(value, definition.getThreshold(), definition.getFalloff());
-                    }
-                    if (definition.getAlpha() == IrisImageMapAlpha.MASK) {
-                        value *= alpha;
-                    }
-                }
-                values.set((sourceZ * width) + sourceX, (float) clamp01(value));
+                values.set((sourceZ * width) + sourceX,
+                        scalar(definition, rawScalar(definition.getType(), image, sourceX, sourceZ), alpha));
             }
         }
+        if (definition.getSmoothingRadius() > 0) {
+            smooth(values, width, height, definition.getSmoothingRadius());
+        }
         return values;
+    }
+
+    /** Grayscale and alpha maps read a single channel, so a pixel's value depends on nothing but its sample. */
+    private static CompiledIrisImageMap.Levels compileLevels(IrisImageMap definition, IrisImage image) {
+        int width = image.getWidth();
+        int height = image.getHeight();
+        int channel = definition.getType() == IrisImageMapType.ALPHA_MASK ? image.getChannelCount() - 1 : 0;
+        int maximum = (1 << image.getBitDepth()) - 1;
+        float[] values = new float[maximum + 1];
+        for (int sample = 0; sample <= maximum; sample++) {
+            values[sample] = scalar(definition, sample / (double) maximum, 1D);
+        }
+        CompiledIrisImageMap.IntTiles samples = new CompiledIrisImageMap.IntTiles(Math.multiplyExact(width, height), maximum);
+        for (int sourceZ = 0; sourceZ < height; sourceZ++) {
+            for (int sourceX = 0; sourceX < width; sourceX++) {
+                samples.set((sourceZ * width) + sourceX, image.getBandSample(sourceX, sourceZ, channel));
+            }
+        }
+        return new CompiledIrisImageMap.Levels(samples, values);
+    }
+
+    private static float scalar(IrisImageMap definition, double raw, double alpha) {
+        if (definition.getAlpha() == IrisImageMapAlpha.TRANSPARENT_IS_FALLBACK && alpha == 0D) {
+            return (float) clamp01(definition.getFallbackValue());
+        }
+        double value = definition.isInverted() ? 1D - raw : raw;
+        value = Math.pow(clamp01(value), definition.getCurveExponent());
+        if (definition.getType() == IrisImageMapType.BINARY_MASK) {
+            value = threshold(value, definition.getThreshold(), definition.getFalloff());
+        }
+        if (definition.getAlpha() == IrisImageMapAlpha.MASK) {
+            value *= alpha;
+        }
+        return (float) clamp01(value);
     }
 
     private static double rawScalar(IrisImageMapType type, IrisImage image, int sourceX, int sourceZ) {
@@ -331,8 +352,9 @@ public final class IrisImageMapCompiler {
         Legend legend = compileLegend(definition);
         int width = image.getWidth();
         int height = image.getHeight();
-        CompiledIrisImageMap.IntTiles indices = new CompiledIrisImageMap.IntTiles(
-                Math.multiplyExact(width, height)
+        // 0 stands for a pixel without a target.
+        CompiledIrisImageMap.IntTiles numbers = new CompiledIrisImageMap.IntTiles(
+                Math.multiplyExact(width, height), legend.targets().length
         );
         for (int sourceZ = 0; sourceZ < height; sourceZ++) {
             for (int sourceX = 0; sourceX < width; sourceX++) {
@@ -354,10 +376,10 @@ public final class IrisImageMapCompiler {
                     int rgb = image.getRawRgb8(sourceX, sourceZ);
                     targetIndex = matchTarget(definition, legend, rgb, sourceX, sourceZ);
                 }
-                indices.set((sourceZ * width) + sourceX, targetIndex);
+                numbers.set((sourceZ * width) + sourceX, targetIndex + 1);
             }
         }
-        return new CompiledTargets(indices, legend.targets());
+        return new CompiledTargets(numbers, legend.targets());
     }
 
     private static Legend compileLegend(IrisImageMap definition) {
@@ -697,13 +719,15 @@ public final class IrisImageMapCompiler {
     }
 
     private record CompiledTargets(
-            CompiledIrisImageMap.IntTiles indices,
+            CompiledIrisImageMap.IntTiles numbers,
             String[] targets
     ) {
     }
 
     private static final class HashAccumulator {
         private final MessageDigest digest;
+        private final byte[] pending = new byte[8_192];
+        private int size;
 
         private HashAccumulator() {
             try {
@@ -713,26 +737,32 @@ public final class IrisImageMapCompiler {
             }
         }
 
+        private void addByte(int value) {
+            if (size == pending.length) {
+                flush();
+            }
+            pending[size++] = (byte) value;
+        }
+
+        private void flush() {
+            digest.update(pending, 0, size);
+            size = 0;
+        }
+
         private void addBoolean(boolean value) {
-            digest.update((byte) (value ? 1 : 0));
+            addByte(value ? 1 : 0);
         }
 
         private void addInt(int value) {
-            digest.update((byte) (value >>> 24));
-            digest.update((byte) (value >>> 16));
-            digest.update((byte) (value >>> 8));
-            digest.update((byte) value);
+            addByte(value >>> 24);
+            addByte(value >>> 16);
+            addByte(value >>> 8);
+            addByte(value);
         }
 
         private void addLong(long value) {
-            digest.update((byte) (value >>> 56));
-            digest.update((byte) (value >>> 48));
-            digest.update((byte) (value >>> 40));
-            digest.update((byte) (value >>> 32));
-            digest.update((byte) (value >>> 24));
-            digest.update((byte) (value >>> 16));
-            digest.update((byte) (value >>> 8));
-            digest.update((byte) value);
+            addInt((int) (value >>> 32));
+            addInt((int) value);
         }
 
         private void addDouble(double value) {
@@ -746,10 +776,12 @@ public final class IrisImageMapCompiler {
             }
             byte[] bytes = value.getBytes(StandardCharsets.UTF_8);
             addInt(bytes.length);
+            flush();
             digest.update(bytes);
         }
 
         private String finish() {
+            flush();
             return HexFormat.of().formatHex(digest.digest());
         }
     }

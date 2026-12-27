@@ -189,7 +189,7 @@ public final class StudioPreview {
     }
 
     private boolean startsStructure(int cx, int cz, String target) {
-        return !StructurePlacementScope.startsAt(engine, cx, cz, (IrisStructurePlacement placement) -> placement.hasIrisStructures()
+        return !StructurePlacementScope.expectedAt(engine, cx, cz, (IrisStructurePlacement placement) -> placement.hasIrisStructures()
                 && (target.equals("*") || placement.getStructures().contains(target))).isEmpty();
     }
 

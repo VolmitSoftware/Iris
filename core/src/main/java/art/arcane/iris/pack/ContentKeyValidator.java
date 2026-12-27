@@ -19,6 +19,7 @@
 package art.arcane.iris.pack;
 
 import art.arcane.iris.configuration.IrisSettings;
+import art.arcane.iris.pack.validation.LegacyBlockRenames;
 import art.arcane.iris.structure.object.IrisObjectIO;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisPlatforms;
@@ -96,6 +97,12 @@ public final class ContentKeyValidator {
         List<String> entityKeys = normalizeKeyList(registries.entityKeys());
 
         Set<String> knownBlocks = new HashSet<>(blockKeys);
+        // The content gate finds a renamed block under its other name.
+        LegacyBlockRenames.names().forEach((String name, String other) -> {
+            if (knownBlocks.contains(other)) {
+                knownBlocks.add(name);
+            }
+        });
         Set<String> knownItems = new HashSet<>(itemKeys);
         Set<String> knownEntities = new HashSet<>(entityKeys);
 

@@ -44,6 +44,11 @@ public final class LandBiomeHolders<H> {
         return possible;
     }
 
+    /** The biome in which no structure of the game starts. */
+    public H nowhere() {
+        return find("the game", NOWHERE);
+    }
+
     /** What Iris' own pass for structures finds in a column of land, whose structures come from its own dimension. */
     public H nowhere(int runtimeId, LandRuntime runtime, int blockX, int blockZ) {
         return runtime == null || runtime.plan().owner(blockX, blockZ) == LandPlan.IRIS ? null : known(runtimeId, runtime).nowhere;
@@ -82,7 +87,7 @@ public final class LandBiomeHolders<H> {
     private Known<H> known(int runtimeId, LandRuntime runtime) {
         Known<H> current = known.get(runtimeId);
         if (current == null || current.runtime != runtime) {
-            current = new Known<>(runtime, find("the game", NOWHERE), runtime.lands().stream()
+            current = new Known<>(runtime, nowhere(), runtime.lands().stream()
                     .map(land -> land.source().biomes().stream().map(biome -> find(land.dimension(), biome.id())).toList()).toList());
             known.put(runtimeId, current);
         }

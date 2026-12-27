@@ -1,5 +1,6 @@
 package art.arcane.iris.generation.subterrain;
 
+import art.arcane.iris.generation.block.B;
 import art.arcane.iris.pack.value.IrisRange;
 import art.arcane.volmlib.util.collection.KList;
 import com.google.gson.Gson;
@@ -33,7 +34,7 @@ public class SubterrainPlannerTest {
             features.add(feature(IrisSubterrainFamily.CENOTE).setId("cenote_" + index).setProbability(1));
         }
         AtomicInteger built = new AtomicInteger();
-        SubterrainPlanner planner = new SubterrainPlanner(new SubterrainPlanner.Options(features, 1337, -64, 320, (x, z) -> "region"),
+        SubterrainPlanner planner = new SubterrainPlanner(new SubterrainPlanner.Options(features, 1337, -64, 320, (x, z) -> "region", B::getState),
                 bounds -> {
                     built.incrementAndGet();
                     return true;
@@ -447,9 +448,9 @@ public class SubterrainPlannerTest {
         IrisSubterrainFeature cenote = feature(IrisSubterrainFamily.CENOTE);
         IrisSubterrainFeature fault = feature(IrisSubterrainFamily.TECTONIC_FAULT);
         List<IrisSubterrainFeature> features = new ArrayList<>(List.of(cenote, fault));
-        SubterrainPlanner first = new SubterrainPlanner(new SubterrainPlanner.Options(features, 7123, -64, 97, (x, z) -> "test-region"));
+        SubterrainPlanner first = new SubterrainPlanner(new SubterrainPlanner.Options(features, 7123, -64, 97, (x, z) -> "test-region", B::getState));
         Collections.reverse(features);
-        SubterrainPlanner reordered = new SubterrainPlanner(new SubterrainPlanner.Options(features, 7123, -64, 97, (x, z) -> "test-region"));
+        SubterrainPlanner reordered = new SubterrainPlanner(new SubterrainPlanner.Options(features, 7123, -64, 97, (x, z) -> "test-region", B::getState));
         List<SubterrainPlan> plans = first.plansForBounds(-1024, -1024, 1024, 1024);
         assertEquals(plans.stream().map(SubterrainPlan::id).toList(),
                 reordered.plansForBounds(-1024, -1024, 1024, 1024).stream().map(SubterrainPlan::id).toList());
@@ -476,7 +477,7 @@ public class SubterrainPlannerTest {
                 (x, z) -> {
                     regionQueries.incrementAndGet();
                     return "test-region";
-                }));
+                }, B::getState));
         for (int round = 0; round < 500; round++) {
             planner.sample(7, 10, 7);
             planner.sample(23, 10, 7);
@@ -496,8 +497,8 @@ public class SubterrainPlannerTest {
     public void concurrentCrossChunkSamplingMatchesAFreshPlanner() throws Exception {
         List<IrisSubterrainFeature> features = List.of(compactFeature(IrisSubterrainFamily.CENOTE).setSpacing(96),
                 compactFeature(IrisSubterrainFamily.TRAVERTINE_TERRACES).setSpacing(160));
-        SubterrainPlanner shared = new SubterrainPlanner(new SubterrainPlanner.Options(features, 4242, -64, 97, (x, z) -> "test-region"));
-        SubterrainPlanner reference = new SubterrainPlanner(new SubterrainPlanner.Options(features, 4242, -64, 97, (x, z) -> "test-region"));
+        SubterrainPlanner shared = new SubterrainPlanner(new SubterrainPlanner.Options(features, 4242, -64, 97, (x, z) -> "test-region", B::getState));
+        SubterrainPlanner reference = new SubterrainPlanner(new SubterrainPlanner.Options(features, 4242, -64, 97, (x, z) -> "test-region", B::getState));
         int threads = 8;
         ExecutorService pool = Executors.newFixedThreadPool(threads);
         try {
@@ -544,7 +545,7 @@ public class SubterrainPlannerTest {
         feature.setRadius(8).setBiome("changed").setId("changed");
         assertEquals(before, planner.plansForBounds(-1024, -1024, 1024, 1024).stream().map(SubterrainPlan::id).toList());
         assertEquals("subterranean/example", first(planner).biome());
-        SubterrainPlanner anotherSeed = new SubterrainPlanner(new SubterrainPlanner.Options(List.of(feature), 999, -64, 97, (x, z) -> "test-region"));
+        SubterrainPlanner anotherSeed = new SubterrainPlanner(new SubterrainPlanner.Options(List.of(feature), 999, -64, 97, (x, z) -> "test-region", B::getState));
         assertNotEquals(before, anotherSeed.plansForBounds(-1024, -1024, 1024, 1024).stream().map(SubterrainPlan::id).toList());
     }
 
@@ -573,7 +574,7 @@ public class SubterrainPlannerTest {
         IrisSubterrainFeature fault = feature(IrisSubterrainFamily.TECTONIC_FAULT).setShapeWarp(1);
         SubterrainPlan first = direct(basin);
         SubterrainPlan second = direct(fault);
-        SubterrainPlanner planner = new SubterrainPlanner(new SubterrainPlanner.Options(List.of(basin, fault), 7, -64, 97, (x, z) -> "test-region"));
+        SubterrainPlanner planner = new SubterrainPlanner(new SubterrainPlanner.Options(List.of(basin, fault), 7, -64, 97, (x, z) -> "test-region", B::getState));
         int joined = 0;
         for (int x = -32; x <= 32; x++) {
             for (int z = -32; z <= 32; z++) {
@@ -708,7 +709,7 @@ public class SubterrainPlannerTest {
             assertTrue(family + " occupied", occupied > 100);
             assertTrue(family + " empty chunks", emptyChunks < 16);
         }
-        SubterrainPlanner empty = new SubterrainPlanner(new SubterrainPlanner.Options(List.of(), 7123, -64, 97, (x, z) -> "test-region"));
+        SubterrainPlanner empty = new SubterrainPlanner(new SubterrainPlanner.Options(List.of(), 7123, -64, 97, (x, z) -> "test-region", B::getState));
         assertTrue(empty.chunkSampler(3, -5).isEmpty());
         assertEquals(SubterrainCell.OUTSIDE, empty.chunkSampler(3, -5).sample(50, 10, -70));
     }
@@ -716,7 +717,7 @@ public class SubterrainPlannerTest {
     @Test(expected = IllegalArgumentException.class)
     public void duplicateIdentifiersAreRejected() {
         IrisSubterrainFeature feature = feature(IrisSubterrainFamily.CENOTE);
-        new SubterrainPlanner(new SubterrainPlanner.Options(List.of(feature, feature), 1, -64, 97, (x, z) -> "test-region"));
+        new SubterrainPlanner(new SubterrainPlanner.Options(List.of(feature, feature), 1, -64, 97, (x, z) -> "test-region", B::getState));
     }
 
     private int assertRetained(SubterrainPlanner planner, List<SubterrainPlan> candidates, SubterrainCell.Kind kind) {
@@ -753,7 +754,7 @@ public class SubterrainPlannerTest {
     }
 
     private SubterrainPlanner planner(IrisSubterrainFeature feature) {
-        return new SubterrainPlanner(new SubterrainPlanner.Options(List.of(feature), 7123, -64, 97, (x, z) -> "test-region"));
+        return new SubterrainPlanner(new SubterrainPlanner.Options(List.of(feature), 7123, -64, 97, (x, z) -> "test-region", B::getState));
     }
 
     private SubterrainPlan first(SubterrainPlanner planner) {

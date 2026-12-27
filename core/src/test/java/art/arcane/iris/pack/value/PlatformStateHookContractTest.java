@@ -1,6 +1,5 @@
 package art.arcane.iris.pack.value;
 
-import art.arcane.iris.generation.block.BlockDataMergeSupport;
 import art.arcane.iris.generation.block.TileData;
 import art.arcane.iris.structure.object.IrisObjectRotation;
 
@@ -29,21 +28,6 @@ public class PlatformStateHookContractTest {
             assertSame(rotated, rotation.rotate(source, 1, 2, 3));
         } finally {
             IrisObjectRotation.restorePlatformRotator(previous);
-        }
-    }
-
-    @Test
-    public void boundMergerWinsWhenBukkitClassesArePresent() {
-        NativeBlockState base = mock(NativeBlockState.class);
-        NativeBlockState update = mock(NativeBlockState.class);
-        NativeBlockState merged = mock(NativeBlockState.class);
-        BlockDataMergeSupport.StateMerger hook = mock(BlockDataMergeSupport.StateMerger.class);
-        when(hook.merge(base, update)).thenReturn(merged);
-        BlockDataMergeSupport.StateMerger previous = BlockDataMergeSupport.bindPlatformMerger(hook);
-        try {
-            assertSame(merged, BlockDataMergeSupport.merge(base, update));
-        } finally {
-            BlockDataMergeSupport.restorePlatformMerger(previous);
         }
     }
 

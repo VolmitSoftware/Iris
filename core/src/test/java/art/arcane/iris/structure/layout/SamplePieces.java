@@ -38,6 +38,13 @@ final class SamplePieces implements PieceCatalog {
         return this;
     }
 
+    /** Lets the object reach this far into the ground. */
+    SamplePieces cellar(String key, int below) {
+        PieceSize size = sizes.get(key);
+        sizes.put(key, new PieceSize(size.width(), size.depth(), size.height(), below));
+        return this;
+    }
+
     /** An object with blocks, which stands on the ground only where those do. */
     SamplePieces with(String key, IrisObject object) {
         objects.put(key, object);
@@ -45,7 +52,7 @@ final class SamplePieces implements PieceCatalog {
     }
 
     @Override
-    public PieceOutline outline(PlannedPiece piece) {
+    public PieceOutline outline(PlannedPiece piece, SiteObjects baked) {
         IrisObject object = objects.get(piece.key());
         return object == null ? PieceOutline.whole(piece.plot()) : PieceOutline.of(PieceBaker.place(object, piece), piece.plot());
     }

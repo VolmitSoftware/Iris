@@ -82,11 +82,11 @@ public final class BrokenWorldTest {
 
     @Test
     public void whatAPreviewCannotShowIsReported() {
-        refused("dimensions/world.json", "{'regions': ['plain'], 'landmarks': [{}]}", "$.landmarks", "landmarks");
-        refused("dimensions/world.json", "{'regions': ['plain'], 'imageMaps': [{'key': 'a'}, {'application': 'BIOME'}]}", "$.imageMaps[1]", "sets the biome");
-        refused("dimensions/world.json", "{'regions': ['plain'], 'imageMaps': [{'application': 'REGION'}]}", "$.imageMaps[0]", "sets the region");
-        refused("dimensions/world.json", "{'regions': ['plain'], 'imageMaps': [{'application': 'TERRAIN_HEIGHT'}]}", "$.imageMaps[0]", "sets the terrain height");
-        refused("dimensions/world.json", "{'regions': ['plain'], 'regionStyle': {'imageMap': 'map'}}", "$.regionStyle.imageMap", "needs the engine");
+        limited("dimensions/world.json", "{'regions': ['plain'], 'landmarks': [{}]}", "$.landmarks", "landmarks");
+        limited("dimensions/world.json", "{'regions': ['plain'], 'imageMaps': [{'key': 'a'}, {'application': 'BIOME'}]}", "$.imageMaps[1]", "sets the biome");
+        limited("dimensions/world.json", "{'regions': ['plain'], 'imageMaps': [{'application': 'REGION'}]}", "$.imageMaps[0]", "sets the region");
+        limited("dimensions/world.json", "{'regions': ['plain'], 'imageMaps': [{'application': 'TERRAIN_HEIGHT'}]}", "$.imageMaps[0]", "sets the terrain height");
+        limited("dimensions/world.json", "{'regions': ['plain'], 'regionStyle': {'imageMap': 'map'}}", "$.regionStyle.imageMap", "needs the engine");
     }
 
     @Test
@@ -123,9 +123,20 @@ public final class BrokenWorldTest {
 
     /** The world opens again when the file is as it was. */
     private void refused(String path, String text, String at, String message) {
+        refused(path, text, at, message, false);
+    }
+
+    private void limited(String path, String text, String at, String message) {
+        refused(path, text, at, message, true);
+    }
+
+    private void refused(String path, String text, String at, String message, boolean limit) {
         JsonObject broken = new JsonObject();
         put(broken, path, text);
-        ask("world", broken, answer -> assertProblem(answer, path, at, message));
+        ask("world", broken, answer -> {
+            assertProblem(answer, path, at, message);
+            assertEquals(answer.toString(), limit, answer.get("limit").getAsBoolean());
+        });
         JsonObject mended = new JsonObject();
         mended.add(path, files.get(path));
         ask("world", mended, answer -> assertTrue(answer.toString(), answer.has("values")));

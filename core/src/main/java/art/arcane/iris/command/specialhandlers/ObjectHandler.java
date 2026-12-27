@@ -18,32 +18,32 @@
 
 package art.arcane.iris.command.specialhandlers;
 
+import art.arcane.iris.generation.procedural.ProceduralObjectCatalog;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.pack.loading.IrisData;
+import art.arcane.iris.pack.loading.ObjectResourceLoader;
 import art.arcane.iris.pack.PackDirectoryResolver;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.iris.command.DirectorParameterHandler;
 import art.arcane.volmlib.util.director.exceptions.DirectorParsingException;
 
-import java.io.File;
-import java.util.stream.Collectors;
+import java.util.List;
+import java.util.Optional;
 
 public class ObjectHandler implements DirectorParameterHandler<String> {
     @Override
     public KList<String> getPossibilities() {
-        KList<String> p = new KList<>();
+        KList<String> keys = new KList<>();
+        for (IrisData pack : packs()) {
+            keys.add(pack.getObjectLoader().getPossibleKeys());
+        }
+        return keys;
+    }
+
+    private List<IrisData> packs() {
         IrisData data = data();
-        if (data != null) {
-            return new KList<>(data.getObjectLoader().getPossibleKeys());
-        }
-
-        for (File i : PackDirectoryResolver.listVisiblePackDirectories(
-                IrisPlatforms.get().packsFolder())) {
-            data = IrisData.get(i);
-            p.add(data.getObjectLoader().getPossibleKeys());
-        }
-
-        return p;
+        return data != null ? List.of(data)
+                : PackDirectoryResolver.listVisiblePackDirectories(IrisPlatforms.get().packsFolder()).stream().map(IrisData::get).toList();
     }
 
     @Override
@@ -53,16 +53,23 @@ public class ObjectHandler implements DirectorParameterHandler<String> {
 
     @Override
     public String parse(String in, boolean force) throws DirectorParsingException {
-        KList<String> options = getPossibilities(in);
+        return listed(in).or(() -> variant(in))
+                .orElseThrow(() -> new DirectorParsingException("Unable to find Object \"" + in + "\""));
+    }
 
-        if (options.isEmpty()) {
-            throw new DirectorParsingException("Unable to find Object \"" + in + "\"");
+    private Optional<String> listed(String in) {
+        return getPossibilities().stream().filter((String key) -> key.equalsIgnoreCase(in)).findFirst();
+    }
+
+    /** One variant of a listed recipe, which the list names only as a whole. */
+    private Optional<String> variant(String in) {
+        int separator = in.indexOf(ProceduralObjectCatalog.VARIANT_SEPARATOR);
+        if (separator < 0) {
+            return Optional.empty();
         }
-        try {
-            return options.stream().filter((i) -> toString(i).equalsIgnoreCase(in)).collect(Collectors.toList()).get(0);
-        } catch (Throwable e) {
-            throw new DirectorParsingException("Unable to filter which Object \"" + in + "\"");
-        }
+        return listed(in.substring(0, separator)).map((String recipe) -> recipe + in.substring(separator))
+                .filter((String key) -> packs().stream().anyMatch((IrisData pack) -> pack.getObjectLoader() instanceof ObjectResourceLoader objects
+                        && objects.procedural().variants(key).isPresent()));
     }
 
     @Override

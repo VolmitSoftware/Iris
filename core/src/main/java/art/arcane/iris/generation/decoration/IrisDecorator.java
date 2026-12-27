@@ -52,6 +52,7 @@ import lombok.experimental.Accessors;
 @Description("A biome decorator is used for placing flowers, grass, cacti and so on")
 @Data
 public class IrisDecorator {
+    private static final double WALL_SAMPLE_HEIGHT = 97D;
     private final transient AtomicCache<KList<NativeBlockState>> blockData = new AtomicCache<>();
     private final transient AtomicCache<KList<NativeBlockState>> blockDataTops = new AtomicCache<>();
     private final transient AtomicCache<NativeBlockState[]> blockDataArray = new AtomicCache<>();
@@ -79,8 +80,12 @@ public class IrisDecorator {
     @DependsOn({"scaleStack", "stackMin", "stackMax"})
     @Description("If stackMax is set to true, use this to limit its max height for large caverns")
     private int absoluteMaxStack = 30;
-    @Description("Dispersion is used to pick places to spawn. Scatter randomly places them (vanilla) or Wispy for a streak like patch system.")
+    @Description("Where this decorator grows. STATIC scatters it evenly. Every other style gathers it in patches where the noise is lowest, with many in the middle of a patch, fewer towards its edge and a few between the patches. An expression or an image map is followed exactly instead.")
     private IrisGeneratorStyle style = NoiseStyle.STATIC.style();
+    @MinNumber(0.01)
+    @MaxNumber(1)
+    @Description("How much of the ground is covered in the middle of a patch, where 1 is every block. A lower value spreads the same number of plants over wider and thinner patches. A chance too high for the patches spreads the rest over all ground, and this is then the difference between the thickest and the thinnest places. Only for a style that makes patches, so not for STATIC, an expression or an image map.")
+    private double patchFill = 0.3;
     @DependsOn({"stackMin", "stackMax"})
     @Description("If this decorator has a height more than 1 this changes how it picks the height between your maxes. Scatter = random, Wispy = wavy heights")
     private IrisGeneratorStyle heightVariance = NoiseStyle.STATIC.style();
@@ -105,7 +110,7 @@ public class IrisDecorator {
     @Required
     @MinNumber(0)
     @MaxNumber(1)
-    @Description("The chance for this decorator to decorate at a given X,Y coordinate. This is hit 256 times per chunk (per surface block)")
+    @Description("The share of the ground this decorator takes. With STATIC that is the chance of every block, 256 times per chunk. With any other style it is the share of the noise at or below this value, whatever patchFill is. SIMPLEX has almost no noise below 0.18, and 0.3 there takes about a seventh of the ground.")
     private double chance = 0.1;
     @Required
     @ArrayType(min = 1, type = IrisBlockData.class)
@@ -178,9 +183,8 @@ public class IrisDecorator {
             return false;
         }
         double blocksPerSample = chanceBlocksPerSample();
-        double xx = x / blocksPerSample;
-        double zz = z / blocksPerSample;
-        return decoratorRuntime.layerGenerator(rng.getSeed()).fitDouble(0D, 1D, xx, zz) <= chance;
+        double noise = decoratorRuntime.layerGenerator(rng.getSeed()).fitDouble(0D, 1D, x / blocksPerSample, z / blocksPerSample);
+        return formsPatches() ? decoratorRuntime.patches(rng.getSeed()).grows(noise, (int) x, 0, (int) z) : noise <= chance;
     }
 
     /** The chance of a spot on a wall, where the height matters as well. */
@@ -189,8 +193,24 @@ public class IrisDecorator {
             return false;
         }
         double blocksPerSample = chanceBlocksPerSample();
-        return decoratorRuntime.layerGenerator(rng.getSeed())
-                .fitDouble(0D, 1D, x / blocksPerSample, y / blocksPerSample, z / blocksPerSample) <= chance;
+        double noise = decoratorRuntime.layerGenerator(rng.getSeed())
+                .fitDouble(0D, 1D, x / blocksPerSample, y / blocksPerSample, z / blocksPerSample);
+        return formsPatches() ? decoratorRuntime.wallPatches(rng.getSeed()).grows(noise, (int) x, (int) y, (int) z) : noise <= chance;
+    }
+
+    /** Whether the style gathers plants in patches. The author of an expression or an image drew every block. */
+    public boolean formsPatches() {
+        return style.getExpression() == null && style.getImageMap() == null
+                && (style.getStyle() != NoiseStyle.STATIC || style.getCellularFrequency() > 0D);
+    }
+
+    DecoratorPatches createPatches(CNG generator, long seed, boolean wall, IrisData data) {
+        double height = WALL_SAMPLE_HEIGHT * style.getZoom();
+        DecoratorPatches.Field field = wall
+                ? (double x, double z) -> generator.fitDouble(0D, 1D, x, height + x + z, z)
+                : (double x, double z) -> generator.fitDouble(0D, 1D, x, z);
+        return DecoratorPatches.of(field, style.getZoom(), chance, patchFill,
+                seed ^ (long) style.prebakeSignature() << 32 ^ getBlockData(data).size());
     }
 
     /** A style without a seed divides by its zoom here on top of its own scale; a seeded one is read in plain blocks. */
@@ -218,19 +238,11 @@ public class IrisDecorator {
             return getBlockData100(b, rng, x, y, z, runtime);
         }
 
-        double blocksPerSample = chanceBlocksPerSample();
-        double xx = x / blocksPerSample;
-        double zz = z / blocksPerSample;
-
-        if (getGenerator(rng, runtime).fitDouble(0D, 1D, xx, zz) <= chance) { //Exclude y from here
-            if (topPalette.size() == 1) {
-                return topPalette.get(0);
-            }
-
-            return getVarianceGenerator(rng, runtime).fit(topPalette, z, y, x); //X and Z must be switched
+        if (topPalette.size() == 1) {
+            return topPalette.get(0);
         }
 
-        return null;
+        return getVarianceGenerator(rng, runtime).fit(topPalette, z, y, x); //X and Z must be switched
     }
 
     public KList<NativeBlockState> getBlockData(IrisData data) {

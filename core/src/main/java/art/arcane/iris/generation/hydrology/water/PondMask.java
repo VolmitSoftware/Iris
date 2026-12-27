@@ -19,6 +19,15 @@ public record PondMask(int originX, int originZ, int step, int width, int depth,
         return HeapBytes.object(5L * Integer.BYTES + HeapBytes.REFERENCE) + HeapBytes.of(bits);
     }
 
+    /** Blocks of water. */
+    public int area() {
+        int nodes = 0;
+        for (long word : bits) {
+            nodes += Long.bitCount(word);
+        }
+        return nodes * step * step;
+    }
+
     public boolean node(int i, int j) {
         if (i < 0 || j < 0 || i >= width || j >= depth) {
             return false;

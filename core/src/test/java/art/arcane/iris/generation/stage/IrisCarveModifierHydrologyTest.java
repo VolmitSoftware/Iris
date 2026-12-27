@@ -124,6 +124,21 @@ public class IrisCarveModifierHydrologyTest {
     }
 
     @Test
+    public void fluidThatFallsTakesTheLevelTheGameGivesIt() {
+        NativeBlockState lava = mock(NativeBlockState.class);
+        NativeBlockState falling = mock(NativeBlockState.class);
+        NativeBlockState leaving = mock(NativeBlockState.class);
+        when(lava.key()).thenReturn("minecraft:lava[level=0]");
+        when(lava.withProperty("level", "8")).thenReturn(falling);
+        when(lava.withProperty("level", "2")).thenReturn(leaving);
+
+        assertSame(falling, IrisCarveModifier.resolveHydrologyState(
+                new HydrologyCaveCell(HydrologyCaveAction.POOL_FALL, "lava"), null, lava, null));
+        assertSame(leaving, IrisCarveModifier.resolveHydrologyState(
+                new HydrologyCaveCell(HydrologyCaveAction.POOL_LIP, "lava"), null, lava, null));
+    }
+
+    @Test
     public void waterloggingFollowsOnlyExplicitResultingWater() {
         NativeBlockState waterlogged = mock(NativeBlockState.class);
         NativeBlockState dry = mock(NativeBlockState.class);

@@ -26,9 +26,13 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.PriorityQueue;
+import java.util.Queue;
 
 /** The spots a cluster places its copies at. */
 abstract class ClusterCopies {
+    private static final BlockFace[] FACES = BlockFace.values();
+
     private final int count;
     private final double radius;
 
@@ -72,7 +76,8 @@ abstract class ClusterCopies {
         long seed = rng.nextLong();
         double spacing = cluster.spacing() == null ? 0 : cluster.spacing().sample(rng, 0);
         int role = cluster.on() == null || cluster.on().isBlank() ? -1 : canvas.role(cluster.on());
-        List<Covered> open = new ArrayList<>();
+        // Far fewer faces are taken than are open, so they are put in order only as they are asked for.
+        Queue<Covered> open = new PriorityQueue<>(Comparator.comparingDouble(Covered::order).thenComparingLong(Covered::key));
         canvas.sample(canvas.cells().size());
         for (Long2ObjectMap.Entry<PartCanvas.Cell> block : canvas.cells().long2ObjectEntrySet()) {
             long key = block.getLongKey();
@@ -83,18 +88,15 @@ abstract class ClusterCopies {
             if ((role >= 0 && cell.role() != role) || (cluster.radius() != null && Math.hypot(x - spot.origin()[0], z - spot.origin()[2]) > radius)) {
                 continue;
             }
-            for (BlockFace face : BlockFace.values()) {
+            for (BlockFace face : FACES) {
                 if (cluster.face().covers(face) && !canvas.has(x + face.stepX(), y + face.stepY(), z + face.stepZ())) {
                     open.add(new Covered(x, y, z, face, cell.along(), PartNoise.hash(x, y, z, seed + face.ordinal())));
                 }
             }
         }
-        open.sort(Comparator.comparingDouble(Covered::order).thenComparingLong(Covered::key));
         List<Covered> chosen = new ArrayList<>();
-        for (Covered candidate : open) {
-            if (chosen.size() >= count) {
-                break;
-            }
+        while (chosen.size() < count && !open.isEmpty()) {
+            Covered candidate = open.poll();
             if (chosen.stream().noneMatch(taken -> taken.isWithin(spacing, candidate))) {
                 chosen.add(candidate);
             }
@@ -204,7 +206,7 @@ abstract class ClusterCopies {
     /** An open side of a block a copy grows on. */
     private record Covered(int x, int y, int z, BlockFace face, double along, double order) {
         long key() {
-            return PartCanvas.key(x, y, z) * BlockFace.values().length + face.ordinal();
+            return PartCanvas.key(x, y, z) * FACES.length + face.ordinal();
         }
 
         boolean isWithin(double distance, Covered other) {

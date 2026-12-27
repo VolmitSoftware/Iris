@@ -52,12 +52,47 @@ public class ShoreSiteTest {
         }
     }
 
-    private static LayoutPlan plan(LayoutTerrain terrain, long seed) {
-        IrisSiteLayout ship = new IrisSiteLayout().setCenter(new KList<>(new IrisLayoutPiece().setPlace(new KList<>("ship"))));
-        return ship.plan(new LayoutContext(null, 0, 64, 0, RADIUS, seed, true, ProceduralInputs.NONE, terrain, PIECES));
+    @Test
+    public void itLiesDryAndAsCloseToTheWaterAsItMay() {
+        LayoutTerrain narrow = new Beach(0, 18, true);
+        for (long seed = 0; seed < 20; seed++) {
+            assertNull("the beach is too narrow to keep away", plan(ship(), narrow, seed, false));
+
+            LayoutPlan plan = plan(ship().setShore(0), narrow, seed, false);
+
+            assertNotNull(plan);
+            assertTrue(plan.pieces().getFirst().plot().toString(), plan.pieces().getFirst().plot().minX() >= 0);
+        }
     }
 
-    /** Level land that suits the ship between two borders, and past them only its sides, if at all. */
+    @Test
+    public void onlyItsSidesReachIntoTheWater() {
+        LayoutTerrain spit = new Spit(16);
+        for (long seed = 0; seed < 20; seed++) {
+            assertNull("the spit is narrower than the ship", plan(ship().setShore(0), spit, seed, false));
+            assertNull(plan(ship().setShore(-2), spit, seed, false));
+
+            LayoutPlan plan = plan(ship().setShore(-6), spit, seed, false);
+
+            assertNotNull(plan);
+            LayoutBounds plot = plan.pieces().getFirst().plot();
+            assertTrue(plot.toString(), plot.minX() >= -6 && plot.maxX() <= 16 + 6);
+        }
+    }
+
+    private static LayoutPlan plan(LayoutTerrain terrain, long seed) {
+        return plan(ship(), terrain, seed, true);
+    }
+
+    private static LayoutPlan plan(IrisSiteLayout site, LayoutTerrain terrain, long seed, boolean entersWater) {
+        return site.plan(new LayoutContext(null, 0, 64, 0, RADIUS, seed, entersWater, ProceduralInputs.NONE, terrain, PIECES));
+    }
+
+    private static IrisSiteLayout ship() {
+        return new IrisSiteLayout().setCenter(new KList<>(new IrisLayoutPiece().setPlace(new KList<>("ship"))));
+    }
+
+    /** Level land that suits the ship between two borders, and past them only its sides, if at all. There is water left of x 0. */
     private record Beach(int from, int to, boolean isNarrowShore) implements LayoutTerrain {
         @Override
         public int ground(int x, int z) {
@@ -66,7 +101,7 @@ public class ShoreSiteTest {
 
         @Override
         public int waterSurface(int x, int z) {
-            return DRY;
+            return x < 0 ? 64 : DRY;
         }
 
         @Override
@@ -87,6 +122,29 @@ public class ShoreSiteTest {
         @Override
         public boolean suitsEdge(int x, int z) {
             return isNarrowShore || suits(x, z);
+        }
+    }
+
+    /** A strip of level land between two waters. */
+    private record Spit(int width) implements LayoutTerrain {
+        @Override
+        public int ground(int x, int z) {
+            return x < 0 || x > width ? 60 : 63;
+        }
+
+        @Override
+        public int waterSurface(int x, int z) {
+            return x < 0 || x > width ? 63 : DRY;
+        }
+
+        @Override
+        public int minY() {
+            return -63;
+        }
+
+        @Override
+        public int maxY() {
+            return 319;
         }
     }
 }

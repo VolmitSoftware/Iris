@@ -324,6 +324,72 @@ public class BuildingFormsTest {
         assertTrue("only " + windows + " windows", windows > 18);
     }
 
+    /** Stairs and slabs of the roof under the sides of a dormer leave half a block open between the attic and the sky. */
+    @Test
+    public void dormersStandOnWholeBlocks() {
+        List<String> gaps = new ArrayList<>();
+        for (String pitch : List.of("0.5", "0.75", "1", "1.5")) {
+            for (int seed = 1; seed <= 6; seed++) {
+                BlockWalk house = new BlockWalk(variants("\"width\":17,\"depth\":[13,17],\"dormers\":1,\"openRoof\":true,\"doors\":[{\"porch\":\"NONE\"}],\"windows\":[{\"chance\":0}],"
+                        + "\"roofs\":[{\"shape\":\"GABLE\",\"ridge\":\"SIDEWAYS\",\"pitch\":" + pitch + "}]", 1).bake(ProceduralInputs.NONE, seed).orElseThrow());
+                for (Map.Entry<Long, String> block : house.blocks().entrySet()) {
+                    String above = house.blocks().get(BlockWalk.key(BlockWalk.x(block.getKey()), BlockWalk.y(block.getKey()) + 1, BlockWalk.z(block.getKey())));
+                    if (above != null && !above.contains("trim") && block.getValue().contains("roof_slab") && block.getValue().contains("type=bottom")) {
+                        gaps.add(pitch + " " + seed + ": " + above + " on " + block.getValue());
+                    }
+                }
+            }
+        }
+        assertTrue(gaps.size() + " gaps\n" + String.join("\n", gaps), gaps.isEmpty());
+    }
+
+    /** The notch of a stair is open to its sides, where the roof of a wing starts at the gable of a wider house. */
+    @Test
+    public void nothingIsOpenBesideTheStairsOfALowerRoof() {
+        List<String> gaps = new ArrayList<>();
+        for (String shape : List.of("\"GAMBREL\"", "\"GABLE\",\"pitch\":1", "\"GABLE\",\"pitch\":0.75")) {
+            for (int seed = 1; seed <= 6; seed++) {
+                Map<Long, String> house = new BlockWalk(variants("\"width\":[15,21],\"depth\":[15,21],\"storeys\":2,\"footprints\":[\"L\",\"T\"],\"frames\":[\"NONE\"],\"openRoof\":true,"
+                        + "\"doors\":[{\"porch\":\"NONE\"}],\"windows\":[{\"chance\":0}],\"roofs\":[{\"shape\":" + shape + ",\"ridge\":\"FRONT_TO_BACK\",\"sag\":1}]", 1).bake(ProceduralInputs.NONE, seed).orElseThrow()).blocks();
+                for (Map.Entry<Long, String> block : house.entrySet()) {
+                    int x = BlockWalk.x(block.getKey());
+                    int y = BlockWalk.y(block.getKey());
+                    int z = BlockWalk.z(block.getKey());
+                    if (!block.getValue().matches(".*(roof|trim)_stairs.*half=bottom.*") || house.containsKey(BlockWalk.key(x, y + 1, z))) {
+                        continue;
+                    }
+                    boolean alongX = block.getValue().contains("facing=east") || block.getValue().contains("facing=west");
+                    for (int side = -1; side <= 1; side += 2) {
+                        int besideX = alongX ? x : x + side;
+                        int besideZ = alongX ? z + side : z;
+                        if (isUnderRoof(house, besideX, y, besideZ)) {
+                            gaps.add(shape + " " + seed + ": " + block.getValue() + " at " + x + " " + y + " " + z);
+                        }
+                    }
+                }
+            }
+        }
+        assertTrue(gaps.size() + " gaps\n" + String.join("\n", gaps), gaps.isEmpty());
+    }
+
+    /** Whether the block is free and in the house: over a floor, with the roof only above it. */
+    private static boolean isUnderRoof(Map<Long, String> house, int x, int y, int z) {
+        if (house.containsKey(BlockWalk.key(x, y, z)) || !house.containsKey(BlockWalk.key(x, 0, z))) {
+            return false;
+        }
+        boolean covered = false;
+        for (int above = y + 1; above < 60; above++) {
+            covered |= house.containsKey(BlockWalk.key(x, above, z));
+        }
+        for (int below = y - 1; below >= 0; below--) {
+            String state = house.get(BlockWalk.key(x, below, z));
+            if (state != null) {
+                return covered && !state.matches(".*(roof|trim)_(stairs|slab).*");
+            }
+        }
+        return false;
+    }
+
     @Test
     public void postsOnASteepRoofStandApart() {
         int posts = 0;

@@ -141,6 +141,11 @@ public final class IslandObjectPlacer implements IObjectPlacer {
      * falls back to the wrapped terrain. Columns off the island are open air below the object.
      */
     @Override
+    public NativeBlockState waterlogged(int x, int y, int z, NativeBlockState state) {
+        return wrapped.waterlogged(x, y, z, state);
+    }
+
+    @Override
     public NativeBlockState getTerrain(int x, int y, int z) {
         FloatingIslandSample sample = samples.sample(x, z);
         if (sample == null) {

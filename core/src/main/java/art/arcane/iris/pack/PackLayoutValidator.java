@@ -34,11 +34,13 @@ import art.arcane.iris.pack.schema.annotation.Required;
 import art.arcane.iris.pack.schema.annotation.Snippet;
 import art.arcane.iris.structure.layout.AssemblyCheck;
 import art.arcane.iris.structure.layout.IrisAssemblyLayout;
+import art.arcane.iris.structure.layout.IrisCompoundLayout;
 import art.arcane.iris.structure.layout.IrisDungeonLayout;
 import art.arcane.iris.structure.layout.IrisLayoutPiece;
 import art.arcane.iris.structure.layout.IrisSiteLayout;
 import art.arcane.iris.structure.layout.IrisStructureLayout;
 import art.arcane.iris.structure.layout.LayoutPlanner;
+import art.arcane.iris.structure.layout.SiteGround;
 import art.arcane.iris.structure.object.IrisBlockMarker;
 import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.volmlib.util.json.JSONObject;
@@ -65,6 +67,8 @@ import java.util.Set;
  * settings, limits, names that exist and objects the pack has.
  */
 final class PackLayoutValidator {
+    /** What is laid on the land of a site. Nothing is laid on ground KEEP. */
+    static final List<String> LAID_ON_LAND = List.of("path", "steps", "floor", "retaining", "fence");
     private static final Gson GSON = new Gson();
     /** Where the classes lie whose fields a layout is made of. */
     private static final Set<String> CHECKED_PACKAGES = Set.of(IrisStructureLayout.class.getPackageName(), RoomFurniture.class.getPackageName());
@@ -104,6 +108,14 @@ final class PackLayoutValidator {
             return;
         }
         PackDoorCatalog doors = new PackDoorCatalog(packFolder);
+        if (has(json, "site") && keepsLand(json.getAsJsonObject("site"))) {
+            for (String list : List.of("center", "objects")) {
+                for (JsonElement piece : pieces(json.getAsJsonObject("site"), list)) {
+                    GSON.fromJson(piece, IrisLayoutPiece.class).getPlace().stream().filter(key -> !doors.doors(key).isEmpty()).forEach(key ->
+                            errors.add(path + ".site." + list + " places '" + key + "', which has doors, and nothing leads to them on ground KEEP."));
+                }
+            }
+        }
         if (has(json, "assembly")) {
             JsonObject assembly = json.getAsJsonObject("assembly").deepCopy();
             for (String list : List.of("start", "pieces", "caps")) {
@@ -196,11 +208,14 @@ final class PackLayoutValidator {
                     errors.add(path + ".param names a param, and a layout has none.");
                 }
                 fields(path, value.getAsJsonObject(), type);
+                if ((type == IrisSiteLayout.class || type == IrisCompoundLayout.class) && keepsLand(value.getAsJsonObject())) {
+                    keptLand(path, value.getAsJsonObject(), type);
+                }
                 if (type == IrisSiteLayout.class && holdsNone(value.getAsJsonObject(), "objects") && holdsNone(value.getAsJsonObject(), "center")) {
                     errors.add(path + " needs objects or a center.");
                 }
-                if (type == IrisLayoutPiece.class && !path.contains(".assembly.") && value.getAsJsonObject().get("followGround") instanceof JsonPrimitive follows && follows.getAsBoolean()) {
-                    errors.add(path + ".followGround only works in an assembly. Every other layout levels the ground under its objects.");
+                if (type == IrisLayoutPiece.class && !path.contains(".assembly.") && !path.contains(".town.buildings[") && value.getAsJsonObject().get("followGround") instanceof JsonPrimitive follows && follows.getAsBoolean()) {
+                    errors.add(path + ".followGround only works in an assembly and for the buildings of a town. Everything else gets level ground.");
                 }
             } else {
                 errors.add(path + " must be an object.");
@@ -214,6 +229,23 @@ final class PackLayoutValidator {
         } else if (type == String.class && field.isAnnotationPresent(RegistryListResource.class)
                 && List.of(field.getAnnotation(RegistryListResource.class).value()).contains(IrisObject.class)) {
             object(path, value);
+        }
+    }
+
+    private static boolean keepsLand(JsonObject layout) {
+        return layout.get("ground") instanceof JsonPrimitive ground && ground.getAsString().equals(SiteGround.KEEP.name());
+    }
+
+    /** Nothing is laid on land that stays as it is. */
+    private void keptLand(String path, JsonObject layout, Class<?> type) {
+        if (type != IrisSiteLayout.class) {
+            errors.add(path + ".ground can not be KEEP. Only a site leaves the land as it is.");
+            return;
+        }
+        for (String laid : LAID_ON_LAND) {
+            if (has(layout, laid)) {
+                errors.add(path + "." + laid + " has no place on ground KEEP, which leaves the land as it is.");
+            }
         }
     }
 

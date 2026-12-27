@@ -4,7 +4,6 @@ import org.bukkit.Chunk;
 import org.bukkit.World;
 import org.junit.Test;
 
-import java.util.OptionalLong;
 import java.util.concurrent.CompletableFuture;
 
 import static org.junit.Assert.assertEquals;
@@ -50,20 +49,6 @@ public class WorldRuntimeControlBackendUrgencyTest {
         @Override
         public String describeCapabilities() {
             return "recording";
-        }
-
-        @Override
-        public OptionalLong readDayTime(World world) {
-            return OptionalLong.empty();
-        }
-
-        @Override
-        public boolean writeDayTime(World world, long dayTime) {
-            return false;
-        }
-
-        @Override
-        public void syncTime(World world) {
         }
 
         @Override

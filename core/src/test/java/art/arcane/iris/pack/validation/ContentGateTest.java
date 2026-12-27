@@ -125,6 +125,27 @@ public class ContentGateTest {
     }
 
     @Test
+    public void aMissingFallbackHandsOnToItsOwnFallback() {
+        ContentGate gate = gate(CompatFixtures.registries("minecraft:sulfur_stairs", "minecraft:brimstone_stairs"), Map.of(
+                "minecraft:sulfur_stairs", "minecraft:brimstone_stairs[half=bottom]",
+                "minecraft:brimstone_stairs", "minecraft:sandstone_stairs"));
+        BlockResolution resolution = gate.resolveBlock("minecraft:sulfur_stairs[facing=west,half=top]");
+        assertNotNull(resolution);
+        assertEquals(Source.FALLBACK, resolution.source());
+        assertEquals("minecraft:sandstone_stairs", resolution.resolvedKey());
+        assertEquals("minecraft:sulfur_stairs[facing=west,half=top]", resolution.substitutedFrom());
+        assertEquals("the shape goes through both, and what the first fallback names stays",
+                "minecraft:sandstone_stairs[facing=west,half=bottom]", sorted(resolution.state().key()));
+    }
+
+    @Test
+    public void fallbacksThatNameEachOtherCountAsMissing() {
+        ContentGate gate = gate(CompatFixtures.registries("minecraft:sulfur", "minecraft:brimstone"),
+                Map.of("minecraft:sulfur", "minecraft:brimstone", "minecraft:brimstone", "minecraft:sulfur"));
+        assertNull(gate.resolveBlock("minecraft:sulfur"));
+    }
+
+    @Test
     public void legacyRenameHitIsSubstitutedButNotReported() {
         ContentGate gate = gate(CompatFixtures.registries("minecraft:grass"), Map.of());
         BlockResolution resolution = gate.resolveBlock("minecraft:grass");

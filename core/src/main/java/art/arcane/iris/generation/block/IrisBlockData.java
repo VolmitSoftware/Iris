@@ -244,14 +244,7 @@ public class IrisBlockData extends IrisRegistrant {
      * keeps the plain registry lookup in that case - otherwise every block in the pack would resolve to air.
      */
     private static NativeBlockState resolve(IrisData data, String state) {
-        ContentGate gate = data.getContentGate();
-
-        if (gate == null || !gate.ready()) {
-            return B.getStateOrNull(state, false);
-        }
-
-        ContentGate.BlockResolution resolution = gate.resolveBlock(state);
-        return resolution == null ? null : resolution.state();
+        return ContentGate.stateOrNull(data, state);
     }
 
     public TileData tryGetTile(IrisData data) {

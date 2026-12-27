@@ -105,7 +105,7 @@ final class CompoundPlanner {
         for (Enclosure enclosure : fit.enclosures().reversed()) {
             enclosure.wall().raise();
         }
-        draft.soften(LayoutDraft.SOFTEN_REACH);
+        draft.soften();
         draft.closeMouths();
         for (Enclosure enclosure : fit.enclosures()) {
             enclosure.wall().clearObjects();

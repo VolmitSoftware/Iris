@@ -72,4 +72,12 @@ record DungeonDrawing(DungeonSetting set, DungeonMap map, int surface, boolean t
         }
         return places;
     }
+
+    @Override
+    public List<LayoutBox> boxes() {
+        List<LayoutBox> boxes = new ArrayList<>();
+        map.rooms().forEach(room -> boxes.add(room.box()));
+        map.links().forEach(link -> boxes.addAll(link.boxes()));
+        return boxes;
+    }
 }

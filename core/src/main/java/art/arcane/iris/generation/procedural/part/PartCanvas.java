@@ -37,6 +37,7 @@ import it.unimi.dsi.fastutil.longs.LongSets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * The blocks the parts of one variant claim, before materials turn them into block data: each with the role of the
@@ -45,6 +46,13 @@ import java.util.List;
 class PartCanvas {
     enum Axis {
         NONE, X, Y, Z;
+
+        private final String key = name().toLowerCase(Locale.ROOT);
+
+        /** The value a log's {@code axis} property has for it. */
+        String key() {
+            return key;
+        }
 
         /** The axis a log along {@code direction} lies on, leaning toward upright as trees do. */
         static Axis along(double[] direction) {
@@ -91,6 +99,14 @@ class PartCanvas {
     private final LongOpenHashSet indoors = new LongOpenHashSet();
     private final List<List<Long>> corners = new ArrayList<>();
     private final CanvasStands stands = new CanvasStands();
+
+    /** Prepares for so many blocks at once. Blocks taken from one hash table into another that still has to grow collide. */
+    void makeRoom(int blocks, boolean areJoined) {
+        cells.ensureCapacity(cells.size() + blocks);
+        if (areJoined) {
+            joined.ensureCapacity(joined.size() + blocks);
+        }
+    }
 
     void sample(long cells) {
         if (cells < 0 || cells > remainingCells) throw new IllegalArgumentException("Procedural object exceeds sampling budget");

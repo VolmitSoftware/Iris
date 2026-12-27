@@ -67,6 +67,16 @@ final class BlockBits {
         return (cubes[cube][bit >> 6] & 1L << bit) != 0;
     }
 
+    /** Whether it was there. */
+    boolean remove(int x, int y, int z) {
+        boolean was = has(x, y, z);
+        if (was) {
+            int bit = inCube(x, y, z);
+            cubes[cube(x, y, z)][bit >> 6] &= ~(1L << bit);
+        }
+        return was;
+    }
+
     void add(int x, int y, int z) {
         int cube = cube(x, y, z);
         if (cubes[cube] == null) {

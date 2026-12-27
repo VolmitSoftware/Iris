@@ -33,14 +33,14 @@ public final class GenerationActivation {
             String epochId,
             long parentActivationId,
             long createdAtEpochMillis,
-            int transitionWidthBlocks
+            GenerationTransition transition
     ) {
         return new GenerationActivation(new State(
                 activationId,
                 epochId,
                 parentActivationId,
                 createdAtEpochMillis,
-                GenerationTransition.pending(transitionWidthBlocks)
+                transition
         ));
     }
 

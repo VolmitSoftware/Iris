@@ -74,7 +74,7 @@ public final class FloatingIslandColumnPainter {
         IrisFloatingChildBiomes entry = sample.entry;
         Integer localFluidHeight = entry.getLocalFluidHeight();
         if (localFluidHeight != null && localFluidHeight > 0) {
-            NativeBlockState fluid = entry.resolveFluid();
+            NativeBlockState fluid = entry.resolveFluid(engine.getData());
             int fluidCap = Math.min(sample.thickness - 1, localFluidHeight);
             for (int k = 1; k <= fluidCap; k++) {
                 if (sample.solidMask[k]) {

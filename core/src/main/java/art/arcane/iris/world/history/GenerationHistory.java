@@ -14,7 +14,9 @@ import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -42,6 +44,7 @@ public final class GenerationHistory {
     private final Map<Long, TerrainBoundarySignatureStore.Snapshot> terrainSignatureCache;
     private final Map<Long, TransitionGenerationPlan> transitionPlanCache;
     private final Long2ObjectOpenHashMap<ReclaimedChunks> reclaimedChunksByActivation = new Long2ObjectOpenHashMap<>();
+    private final GenerationLand land = new GenerationLand();
     private final boolean unpublished;
 
     private GenerationHistory(
@@ -388,7 +391,15 @@ public final class GenerationHistory {
         if (!unpublished) {
             forceEpochPublication(paths, candidate.epochId());
         }
-        return store.preparePendingActivation(candidate, transitionWidthBlocks);
+        GenerationActivation active = store.activeActivation();
+        boolean continuesLand = land.isSame(
+                store.activeEpoch(),
+                packs.requireSafePackRoot(active.epochId()),
+                candidate,
+                packs.requireSafePackRoot(candidate.epochId())
+        );
+        int widthBlocks = continuesLand && !active.isInitial() ? active.transition().widthBlocks() : transitionWidthBlocks;
+        return store.preparePendingActivation(candidate, GenerationTransition.pending(widthBlocks, continuesLand));
     }
 
     /**
@@ -521,14 +532,27 @@ public final class GenerationHistory {
         ownership.persist();
         requireExplicitOwnership(inventory);
         long pendingActivationId = pending.get().activationId();
-        return Optional.of(new PreparedPromotion(pendingActivationId, boundaries.publishOwnership(pendingActivationId, ownership)));
+        if (!pending.get().transition().continuesLand()) {
+            return Optional.of(new PreparedPromotion(pendingActivationId, boundaries.publishOwnership(pendingActivationId, ownership),
+                    Optional.empty()));
+        }
+        GenerationActivation outgoing = store.activeActivation();
+        if (outgoing.isInitial()) {
+            return Optional.of(new PreparedPromotion(pendingActivationId, boundaries.publish(pendingActivationId, List.of()),
+                    Optional.of((blockX, blockZ) -> null)));
+        }
+        TerrainBoundarySignatureStore.Snapshot continued = terrainSignatures(outgoingActivationId);
+        return Optional.of(new PreparedPromotion(pendingActivationId,
+                boundaries.publishCopy(pendingActivationId, boundary(outgoingActivationId)),
+                Optional.of((blockX, blockZ) -> continued.signatureAt(blockX, blockZ).orElse(null))));
     }
 
     private TerrainBoundarySignatureStore.Snapshot publishTerrainSignatures(
             PreparedPromotion prepared, BoundarySignatureCapture signatureCapture
     ) throws IOException {
         try (TerrainBoundarySignatureStore.SignatureSampler sampler = Objects.requireNonNull(
-                signatureCapture.capture(prepared.boundary()), "boundary signature sampler"
+                prepared.continuedSignatures().isPresent() ? prepared.continuedSignatures().get()
+                        : signatureCapture.capture(prepared.boundary()), "boundary signature sampler"
         )) {
             return terrainSignatures.publish(prepared.activationId(), prepared.boundary(), sampler);
         }
@@ -953,13 +977,26 @@ public final class GenerationHistory {
             return existing;
         }
         ReclaimedChunks loaded = new ReclaimedChunks();
+        Set<Long> sameLand = activationsOfTheSameLand(requireActivation(activationId));
         ownership.forEachAssignment((chunkX, chunkZ, owner) -> {
-            if (owner == activationId && boundary.isHistoricalChunk(chunkX, chunkZ)) {
+            if (sameLand.contains(owner) && boundary.isHistoricalChunk(chunkX, chunkZ)) {
                 loaded.add(chunkX, chunkZ);
             }
         });
         reclaimedChunksByActivation.put(activationId, loaded);
         return loaded;
+    }
+
+    /** The activation and every older one whose land it continues without a border. */
+    private Set<Long> activationsOfTheSameLand(GenerationActivation activation) {
+        Set<Long> sameLand = new HashSet<>();
+        GenerationActivation current = activation;
+        sameLand.add(current.activationId());
+        while (!current.isInitial() && current.transition().continuesLand()) {
+            current = requireActivation(current.parentActivationId());
+            sameLand.add(current.activationId());
+        }
+        return sameLand;
     }
 
     public synchronized int explicitChunkCount() {
@@ -1026,7 +1063,10 @@ public final class GenerationHistory {
         GenerationActivation active = store.activeActivation();
         GenerationBoundary expectedBoundary = active.isInitial() ? null : boundary(activeActivationId);
         boolean pendingCutover = store.pendingActivation().isPresent();
+        Set<Long> continued = active.isInitial() || !active.transition().continuesLand()
+                ? Set.of() : activationsOfTheSameLand(active);
         int[] assignedCount = new int[1];
+        int[] continuedCount = new int[1];
         ownership.forEachAssignment((chunkX, chunkZ, activationId) -> {
             assignedCount[0] = Math.addExact(assignedCount[0], 1);
             if (store.activation(activationId).isEmpty()) {
@@ -1040,6 +1080,10 @@ public final class GenerationHistory {
             if (expectedBoundary != null && expectedBoundary.isHistoricalChunk(chunkX, chunkZ)) {
                 return;
             }
+            if (continued.contains(activationId)) {
+                continuedCount[0]++;
+                return;
+            }
             if (!pendingCutover) {
                 throw new IOException("Generation ownership contains chunk " + chunkX + "," + chunkZ
                         + " outside the active immutable boundary.");
@@ -1051,7 +1095,7 @@ public final class GenerationHistory {
             }
         });
 
-        int expectedCount = expectedBoundary == null ? 0 : expectedBoundary.historicalChunkCount();
+        int expectedCount = (expectedBoundary == null ? 0 : expectedBoundary.historicalChunkCount()) + continuedCount[0];
         if (!pendingCutover && assignedCount[0] != expectedCount) {
             throw ownershipCoverageMismatch(expectedCount, assignedCount[0]);
         }
@@ -1319,7 +1363,8 @@ public final class GenerationHistory {
         TerrainBoundarySignatureStore.SignatureSampler capture(GenerationBoundary boundary) throws IOException;
     }
 
-    private record PreparedPromotion(long activationId, GenerationBoundary boundary) {
+    private record PreparedPromotion(long activationId, GenerationBoundary boundary,
+                                     Optional<TerrainBoundarySignatureStore.SignatureSampler> continuedSignatures) {
     }
     public record FreshCreation(Path dimensionRoot, Path packSource, String packFingerprint, long worldSeed,
                                 GenerationEpoch.DimensionContract dimensionContract, GenerationRegistryContract registryContract) {

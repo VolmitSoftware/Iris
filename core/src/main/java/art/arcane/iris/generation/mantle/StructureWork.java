@@ -37,8 +37,6 @@ import art.arcane.iris.structure.layout.LayoutSite;
 import art.arcane.iris.structure.layout.LayoutTerrain;
 import art.arcane.iris.structure.nativegen.NativeStructureSuppression;
 import art.arcane.iris.structure.object.IrisObject;
-import art.arcane.iris.structure.object.IrisObjectPlacement;
-import art.arcane.iris.structure.object.ObjectPlaceMode;
 import art.arcane.iris.structure.object.ObjectWaterRule;
 import art.arcane.iris.structure.placement.IrisStructure;
 import art.arcane.iris.structure.placement.IrisStructureLocator;
@@ -48,6 +46,7 @@ import art.arcane.iris.structure.placement.PlacedStructurePiece;
 import art.arcane.iris.structure.placement.StructurePlacementMarker;
 import art.arcane.iris.world.storage.matter.PreObjectMatterCell;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
+import art.arcane.volmlib.nativelib.terrain.structure.StructureStagePolicy.StandInPart;
 import art.arcane.volmlib.util.cache.CacheKey;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.mantle.runtime.MantleChunk;
@@ -63,6 +62,7 @@ import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -85,13 +85,14 @@ final class StructureWork {
     private final Pieces pieces;
     private final CaveWorks caves;
     private final CaveWorks.Meeting meeting;
+    private final StructureStandIns standIns;
     private final RNG rng;
     private final LongOpenHashSet chunks;
     private final AtomicBoolean handedOn = new AtomicBoolean();
 
     /** @param built the columns the site lies in, without what is carved around it */
     StructureWork(EngineMantle engineMantle, StructureStart start, String structure, LayoutBounds built, GroundWorks ground,
-                  StructureCarve carve, Pieces pieces, CaveWorks caves, RNG rng) {
+                  StructureCarve carve, Pieces pieces, CaveWorks caves, StructureStandIns standIns, RNG rng) {
         this.engineMantle = engineMantle;
         this.start = start;
         this.structure = structure;
@@ -99,6 +100,7 @@ final class StructureWork {
         this.carve = carve;
         this.pieces = pieces;
         this.caves = caves;
+        this.standIns = standIns;
         this.rng = rng;
         this.meeting = new CaveWorks.Meeting(caves);
         this.columns = carve == null ? built : built.union(carve.columns());
@@ -137,7 +139,8 @@ final class StructureWork {
             LayoutSite site = resolved.site();
             return new StructureWork(engineMantle, start, resolved.structureKey(), site.plan().built(), site.ground(),
                     StructureCarve.of(engine, resolved.structureKey(), pieces, placement.resolvedTerrain(), engine.getSeedManager().getMantle()),
-                    Pieces.record(engineMantle, placement, resolved.structure(), pieces, resolved.rng()), site.caves(), resolved.rng());
+                    Pieces.record(engineMantle, placement, resolved.structure(), pieces, resolved.rng()), site.caves(),
+                    StructureStandIns.of(resolved.structure(), pieces, site.plan().drawing(), placement.isUnderground()), resolved.rng());
         }
     }
 
@@ -212,9 +215,14 @@ final class StructureWork {
         return !start.placement().isUnderground() && pieces.blocks().meets(x, y, z);
     }
 
+    /** What the chunk has of the structures of the game this one stands in for. */
+    void addStandInsAt(int chunkX, int chunkZ, List<StandInPart> found) {
+        standIns.addAt(chunkX, chunkZ, found);
+    }
+
     /** About how much memory it takes. */
     long heapBytes() {
-        return ground.heapBytes() + caves.heapBytes() + pieces.blocks().heapBytes() + (carve == null ? 0L : carve.heapBytes()) + HeapBytes.longs(chunks.size() * 2L);
+        return standIns.heapBytes() + ground.heapBytes() + caves.heapBytes() + pieces.blocks().heapBytes() + (carve == null ? 0L : carve.heapBytes()) + HeapBytes.longs(chunks.size() * 2L);
     }
 
     /**
@@ -265,22 +273,24 @@ final class StructureWork {
     /**
      * The blocks of the pieces.
      *
-     * @param failed how many pieces could not be placed; without all of them nothing is put under the others
+     * @param failed    how many pieces could not be placed; without all of them nothing is put under the others
+     * @param waterRule whether they go into rivers and lakes
      */
-    record Pieces(RecordedPieces blocks, int failed) {
+    record Pieces(RecordedPieces blocks, int failed, ObjectWaterRule waterRule) {
         static Pieces record(EngineMantle engineMantle, IrisStructurePlacement placement, IrisStructure structure, KList<PlacedStructurePiece> pieces, RNG rng) {
             PieceRecorder recorder = new PieceRecorder(engineMantle);
             boolean replacesSource = placement.getNativeSuppression() == NativeStructureSuppression.REPLACE_SOURCE;
             int failed = 0;
             for (PlacedStructurePiece piece : pieces) {
-                if (place(recorder, engineMantle, structure, piece, rng, replacesSource) == -1) {
+                if (place(recorder, engineMantle, placement, structure, piece, rng, replacesSource) == -1) {
                     failed++;
                 }
             }
-            return new Pieces(recorder.recorded(), failed);
+            return new Pieces(recorder.recorded(), failed, placement.isAllowWater() || structure.keepsLand() ? ObjectWaterRule.ENTERS_WATER : ObjectWaterRule.KEEP_OUT);
         }
 
-        private static int place(PieceRecorder recorder, EngineMantle engineMantle, IrisStructure structure, PlacedStructurePiece piece, RNG rng, boolean replacesSource) {
+        private static int place(PieceRecorder recorder, EngineMantle engineMantle, IrisStructurePlacement placement, IrisStructure structure,
+                                 PlacedStructurePiece piece, RNG rng, boolean replacesSource) {
             IrisObject object = piece.getObject();
             String key = object.getLoadKey();
             String marker = structurePlacementMarker(structure, piece, key);
@@ -291,7 +301,7 @@ final class StructureWork {
             };
             try {
                 int placed = object.place(piece.getX(), piece.getY() - engineMantle.getEngine().getMinHeight(), piece.getZ(), recorder,
-                        piecePlacement(structure, piece), rng, listener, null, engineMantle.getData());
+                        structure.piecePlacement(piece).setWaterloggable(placement.isAllowWater()), rng, listener, null, engineMantle.getData());
                 if (placed == -1 && replacesSource) {
                     GenerationFailures.skipStructureObject(structure.getLoadKey(), key, "it can not be placed there", piece.getX() >> 4, piece.getZ() >> 4);
                 }
@@ -305,7 +315,7 @@ final class StructureWork {
         void write(MantleWriter writer, EngineMantle engineMantle, IrisStructurePlacement placement, RNG rng, int chunkX, int chunkZ) {
             IrisStructureStiltSettings stilt = failed == 0 ? placement.getStilt() : null;
             Long2IntOpenHashMap feet = new Long2IntOpenHashMap();
-            writer.beginObjectPlacement(placement.isAllowWater() ? ObjectWaterRule.ENTERS_WATER : ObjectWaterRule.KEEP_OUT);
+            writer.beginObjectPlacement(waterRule);
             try {
                 blocks.write(writer, chunkX, chunkZ, (x, y, z, state) -> {
                     if (stilt != null) {
@@ -358,16 +368,6 @@ final class StructureWork {
         }
         writer.clearData(worldX, mantleY, worldZ, MatterCavern.class);
         writer.set(worldX, mantleY, worldZ, support);
-    }
-
-    static IrisObjectPlacement piecePlacement(IrisStructure structure, PlacedStructurePiece piece) {
-        IrisObjectPlacement config = structure.createLootPlacement(piece.getObject().getLoadKey());
-        config.setMode(ObjectPlaceMode.STRUCTURE_PIECE);
-        config.setRotation(piece.getRotation());
-        if (!structure.getEdit().isEmpty()) {
-            config.setEdit(structure.getEdit());
-        }
-        return config;
     }
 
     static boolean shouldWriteStructureMarker(NativeBlockState state) {

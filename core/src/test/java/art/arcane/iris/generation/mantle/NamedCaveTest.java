@@ -1,6 +1,7 @@
 package art.arcane.iris.generation.mantle;
 
 import java.util.Arrays;
+import art.arcane.iris.generation.cave.field.HeightBand;
 import art.arcane.iris.generation.terrain.IrisDimensionCarvingResolver;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisRegion;
@@ -118,7 +119,7 @@ public class NamedCaveTest {
         for (int x = -64; x < 64; x += 16) {
             Arrays.fill(cells, null);
             carving.carve(x, 0, terrain, new Cells(cells),
-                    new IrisDimensionCarvingResolver.State());
+                    new IrisDimensionCarvingResolver.State(), HeightBand.UNLIMITED);
             for (int index = 0; index < cells.length; index++) {
                 if (cells[index] == null) continue;
                 int y = index / 256;
@@ -151,10 +152,10 @@ public class NamedCaveTest {
         int thinFoot = 0;
         for (int x = -64; x < 64; x += 16) {
             MatterCavern[] alone = new MatterCavern[128 * 256];
-            new NamedCaveCarving(engine).carve(x, 0, terrain, new Cells(alone), new IrisDimensionCarvingResolver.State());
+            new NamedCaveCarving(engine).carve(x, 0, terrain, new Cells(alone), new IrisDimensionCarvingResolver.State(), HeightBand.UNLIMITED);
             MatterCavern[] joined = new MatterCavern[128 * 256];
             Arrays.fill(joined, noiseBottom * 256, (noiseTop + 1) * 256, new MatterCavern(true, "noise", (byte) 3));
-            new NamedCaveCarving(engine).carve(x, 0, terrain, new Cells(joined), new IrisDimensionCarvingResolver.State());
+            new NamedCaveCarving(engine).carve(x, 0, terrain, new Cells(joined), new IrisDimensionCarvingResolver.State(), HeightBand.UNLIMITED);
             for (int column = 0; column < 256; column++) {
                 for (int y = noiseBottom; y <= noiseTop; y++) {
                     int index = y * 256 + column;
@@ -189,13 +190,13 @@ public class NamedCaveTest {
         for (int x = -64; x < 64; x += 16) {
             WaterCaveCorridor corridor = WaterCaveCorridor.of(water, x >> 4, 0);
             MatterCavern[] dry = new MatterCavern[128 * 256];
-            new NamedCaveCarving(engine()).carve(x, 0, terrain(surface), new Cells(dry), new IrisDimensionCarvingResolver.State());
+            new NamedCaveCarving(engine()).carve(x, 0, terrain(surface), new Cells(dry), new IrisDimensionCarvingResolver.State(), HeightBand.UNLIMITED);
             MatterCavern[] beside = new MatterCavern[128 * 256];
             for (int index = 0; index < beside.length; index++) {
                 boolean opened = index >= 8 * 256 && index < 110 * 256 && corridor.openness(index >> 4 & 15, index >> 8, index & 15) > 0D;
                 beside[index] = opened ? new MatterCavern(true, "noise", (byte) 3) : null;
             }
-            new NamedCaveCarving(engine()).carve(x, 0, terrain(surface, corridor, null), new Cells(beside), new IrisDimensionCarvingResolver.State());
+            new NamedCaveCarving(engine()).carve(x, 0, terrain(surface, corridor, null), new Cells(beside), new IrisDimensionCarvingResolver.State(), HeightBand.UNLIMITED);
             for (int index = 0; index < dry.length; index++) {
                 double openness = corridor.openness(index >> 4 & 15, index >> 8, index & 15);
                 if (openness <= 0D) {
@@ -227,10 +228,10 @@ public class NamedCaveTest {
         int kept = 0;
         for (int x = -64; x < 64; x += 16) {
             MatterCavern[] alone = new MatterCavern[128 * 256];
-            new NamedCaveCarving(engine()).carve(x, 0, terrain(surface), new Cells(alone), new IrisDimensionCarvingResolver.State());
+            new NamedCaveCarving(engine()).carve(x, 0, terrain(surface), new Cells(alone), new IrisDimensionCarvingResolver.State(), HeightBand.UNLIMITED);
             MatterCavern[] beside = new MatterCavern[128 * 256];
             new NamedCaveCarving(engine()).carve(x, 0, terrain(surface, WaterCaveCorridor.NONE, CaveLandRoom.of(runtime, x >> 4, 0)), new Cells(beside),
-                    new IrisDimensionCarvingResolver.State());
+                    new IrisDimensionCarvingResolver.State(), HeightBand.UNLIMITED);
             for (int index = 0; index < alone.length; index++) {
                 int blockX = x + (index >> 4 & 15);
                 if (blockX >= 4 - 6) {
@@ -260,7 +261,7 @@ public class NamedCaveTest {
         int[] painted = new int[2];
         for (int x = -64; x < 64; x += 16) {
             Arrays.fill(cells, null);
-            new NamedCaveCarving(engine()).carve(x, 0, terrain(surface), new Cells(cells), new IrisDimensionCarvingResolver.State());
+            new NamedCaveCarving(engine()).carve(x, 0, terrain(surface), new Cells(cells), new IrisDimensionCarvingResolver.State(), HeightBand.UNLIMITED);
             for (MatterCavern cell : cells) {
                 if (cell != null) painted[cell.getCustomBiome().equals("pillar") ? 1 : 0]++;
             }

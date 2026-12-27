@@ -35,6 +35,7 @@ import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.math.Rarity;
 
 import art.arcane.iris.pack.loading.IrisData;
+import art.arcane.iris.pack.validation.ContentGate;
 import art.arcane.volmlib.util.cache.AtomicCache;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.pack.schema.annotation.ArrayType;
@@ -53,6 +54,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
+import org.jetbrains.annotations.Nullable;
 
 @Snippet("floating-child-biome")
 @Accessors(chain = true)
@@ -290,7 +292,7 @@ public class IrisFloatingChildBiomes implements Rarity {
     @Description("When true, the target biome's decorators apply to the island's top surface.")
     private boolean inheritDecorators = true;
 
-    @Description("When true, the target biome's surface objects are placed on the island's top surface instead of the parent terrain.")
+    @Description("When true, the island's top places what the target biome places on its surface: the objects and the recipes of proceduralObjects.")
     private boolean inheritObjects = true;
 
     @MinNumber(0.01)
@@ -303,43 +305,38 @@ public class IrisFloatingChildBiomes implements Rarity {
     private KList<IrisObjectPlacement> extraObjects = new KList<>();
 
     @ArrayType(min = 1, type = IrisObjectPlacement.class)
-    @Description("Additional object placements that float freely in air, independent of the island. Forced to ObjectPlaceMode.FLOATING.")
+    @Description("Additional objects that float freely in the air, independent of the island. They always use the mode FLOATING: translate.y sets their height, counted from the bottom of the world.")
     private KList<IrisObjectPlacement> floatingObjects = new KList<>();
 
     @ColorValue
     @Description("Visualization color for this floating child in Iris Studio.")
     private String color = null;
 
-    @Description("Controls how topObjectOverrides are combined with the inherited surface objects from the target biome. INHERIT_ONLY (default) = behaves identically to before this field was added. MERGE = appends overrides after inherited objects. REPLACE = uses only overrides, ignoring all inherited objects.")
+    @Description("Controls how topObjectOverrides are combined with the surface objects and recipes inherited from the target biome. INHERIT_ONLY (default) = only the inherited ones. MERGE = the inherited ones, then the overrides. REPLACE = only the overrides.")
     private OverrideMode topObjectMode = OverrideMode.INHERIT_ONLY;
 
     @Description("Controls how bottomObjectOverrides are combined. INHERIT_ONLY (default) = no bottom objects placed (there is no inherited bottom set). MERGE = same as REPLACE for bottom (no inherited source). REPLACE = uses bottomObjectOverrides list only.")
     private OverrideMode bottomObjectMode = OverrideMode.INHERIT_ONLY;
 
     @ArrayType(min = 1, type = IrisObjectPlacement.class)
-    @Description("Object placements that override or supplement the inherited surface objects on the island TOP. Behaviour depends on topObjectMode. INHERIT_ONLY = this list is ignored. MERGE = appended after inherited. REPLACE = used instead of inherited.")
+    @Description("Object placements that override or supplement the inherited surface objects and recipes on the island TOP. Behaviour depends on topObjectMode. INHERIT_ONLY = this list is ignored. MERGE = placed after the inherited ones. REPLACE = placed instead of the inherited ones.")
     private KList<IrisObjectPlacement> topObjectOverrides = new KList<>();
 
     @ArrayType(min = 1, type = IrisObjectPlacement.class)
     @Description("Object placements anchored to the island BOTTOM face. Each entry is auto-inverted 180 degrees around the X axis and placed flush against the lowest solid face of the island, so objects appear to hang upside-down from the underside. WARNING: directional blocks (stairs, doors, slabs) will not render correctly when flipped — use non-directional content (logs, leaves, stone, mycelium, ice, glass) for bottom placements.")
     private KList<IrisObjectPlacement> bottomObjectOverrides = new KList<>();
 
-    public KList<IrisObjectPlacement> resolveTopObjects(IrisBiome target) {
-        KList<IrisObjectPlacement> surfaceObjects = (inheritObjects && target != null) ? target.getSurfaceObjects() : new KList<>();
-        return resolveTopObjectsFromSurface(surfaceObjects);
-    }
-
-    KList<IrisObjectPlacement> resolveTopObjectsFromSurface(KList<IrisObjectPlacement> surfaceObjects) {
-        return switch (topObjectMode) {
-            case REPLACE -> new KList<>(topObjectOverrides);
-            case MERGE -> {
-                KList<IrisObjectPlacement> merged = new KList<>();
-                merged.addAll(surfaceObjects);
-                merged.addAll(topObjectOverrides);
-                yield merged;
-            }
-            case INHERIT_ONLY -> surfaceObjects;
-        };
+    /** Everything the top of the island places, the saved objects and recipes it inherits first. */
+    public KList<IrisObjectPlacement> resolveTopObjects(@Nullable IrisBiome target) {
+        KList<IrisObjectPlacement> placements = new KList<>();
+        if (topObjectMode != OverrideMode.REPLACE && inheritObjects && target != null) {
+            placements.addAll(target.getSurfaceObjects());
+            placements.addAll(target.getSurfaceRecipes());
+        }
+        if (topObjectMode != OverrideMode.INHERIT_ONLY) {
+            placements.addAll(topObjectOverrides);
+        }
+        return placements;
     }
 
     public KList<IrisObjectPlacement> resolveBottomObjects(IrisBiome target) {
@@ -361,10 +358,10 @@ public class IrisFloatingChildBiomes implements Rarity {
         });
     }
 
-    /** The block of the water pool, which is water when the server does not know {@link #fluidBlock}. */
-    public NativeBlockState resolveFluid() {
+    /** The block of the water pool, which is water when the server knows neither {@link #fluidBlock} nor its fallback. */
+    public NativeBlockState resolveFluid(IrisData data) {
         return resolvedFluid.aquire(() -> {
-            NativeBlockState fluid = B.getStateOrNull(fluidBlock);
+            NativeBlockState fluid = ContentGate.stateOrNull(data, fluidBlock);
             return fluid == null ? B.getState("minecraft:water") : fluid;
         });
     }

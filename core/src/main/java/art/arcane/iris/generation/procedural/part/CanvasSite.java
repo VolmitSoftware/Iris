@@ -70,7 +70,11 @@ record CanvasSite(PartCanvas canvas, PartFill fill, int originX, int originY, in
 
     @Override
     public void remove(int x, int y, int z) {
-        canvas.remove(PartCanvas.key(originX + x, originY + y, originZ + z));
+        if (originY + y < 0) {
+            clear(x, y, z);
+        } else {
+            canvas.remove(PartCanvas.key(originX + x, originY + y, originZ + z));
+        }
     }
 
     @Override

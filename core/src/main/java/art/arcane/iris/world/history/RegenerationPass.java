@@ -273,6 +273,7 @@ public final class RegenerationPass<B, G> implements RegenerationService.Pass {
                     attempted = true;
                     install.run();
                 }, scratch);
+                engine.getWorldManager().onRegenerated(x, z);
                 return Result.APPLIED;
             } catch (Throwable failure) {
                 if (attempted) restore.run();

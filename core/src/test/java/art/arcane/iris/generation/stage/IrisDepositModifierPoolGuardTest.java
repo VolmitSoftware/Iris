@@ -43,6 +43,7 @@ import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.doReturn;
@@ -140,7 +141,7 @@ public class IrisDepositModifierPoolGuardTest {
         when(generator.getPlacementScope()).thenReturn(IrisDepositPlacementScope.FULL_HEIGHT);
         when(generator.getHeightDistribution()).thenReturn(IrisDepositHeightDistribution.UNIFORM);
         when(generator.matchesBiome(any(), any())).thenReturn(true);
-        when(generator.canReplace(stone)).thenReturn(true);
+        when(generator.canReplace(eq(stone), any())).thenReturn(true);
         IrisObject clump = new IrisObject(33, 1, 33);
         for (int x = -16; x <= 16; x++) {
             for (int z = -16; z <= 16; z++) {

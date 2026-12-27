@@ -59,6 +59,17 @@ public class ObjectReachesTest {
     }
 
     @Test
+    public void theDimensionAboveCountsWithItsSurfaceRecipes() {
+        Pools pools = new Pools();
+        pools.put("procedural/wide", variant("wide", 41, 41));
+        pools.put("procedural/crystal", variant("crystal", 61, 61));
+        IrisBiome biome = biome(place("procedural/wide"), place("procedural/crystal").setCarvingSupport(CarvingMode.CARVING_ONLY));
+
+        assertEquals(pools.reaches(new IrisBiome().setObjects(new KList<>(place("procedural/wide")))).upperDimension(), pools.reaches(biome).upperDimension());
+        assertTrue(pools.reaches(biome).upperDimension().horizontal() >= 20);
+    }
+
+    @Test
     public void aBiomeCountsWithWhatItPlacesWhereItIsAndNothingIsBaked() {
         Pools pools = new Pools();
         pools.put("procedural/oak", variant("oak", 61, 45));

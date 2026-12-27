@@ -27,6 +27,7 @@ import art.arcane.iris.structure.placement.IrisStructureLocator;
 import art.arcane.iris.generation.hydrology.raster.ChunkWaterRaster;
 import art.arcane.iris.world.history.GenerationSemanticIndex;
 import art.arcane.iris.generation.biome.IrisBiome;
+import art.arcane.iris.generation.procedural.ProceduralObjectCatalog;
 import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.volmlib.util.math.Position2;
@@ -70,7 +71,7 @@ public interface Locator<T> {
         Locator<IrisObject> exact = new HistoryAwareLocator<>(
                 GenerationSemanticIndex.SemanticKind.OBJECT,
                 loadKey,
-                (e, c) -> e.getObjectsAt(c.getX(), c.getZ()).contains(loadKey)
+                (e, c) -> ProceduralObjectCatalog.contains(e.getObjectsAt(c.getX(), c.getZ()), loadKey)
         );
         return new HintedLocator<>(exact, (engine) -> HintedLocator.objectPlan(engine, loadKey));
     }

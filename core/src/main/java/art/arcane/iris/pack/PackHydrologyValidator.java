@@ -69,7 +69,10 @@ final class PackHydrologyValidator {
             new RangeField("underground.grottos.headroom", Floor.POSITIVE, true),
             new RangeField("underground.grottos.mouthWidth", Floor.POSITIVE, false),
             new RangeField("underground.grottos.length", Floor.POSITIVE, true),
-            new RangeField("underground.cavePools.freeboard", Floor.NON_NEGATIVE, true)
+            new RangeField("underground.cavePools.freeboard", Floor.NON_NEGATIVE, true),
+            new RangeField("underground.lavaCaves.area", Floor.POSITIVE, true),
+            new RangeField("underground.lavaCaves.streams", Floor.NON_NEGATIVE, true),
+            new RangeField("underground.lavaCaves.falls", Floor.NON_NEGATIVE, true)
     );
     private static final List<TierRange> TIER_RANGES = List.of(
             new TierRange("halfWidth", 0D, HydrologySettings.MAX_HALF_WIDTH),

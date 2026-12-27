@@ -179,6 +179,47 @@ public class CurvedRoofTest {
         assertTrue(flaws.size() + " flaws\n" + String.join("\n", flaws), flaws.isEmpty());
     }
 
+    @Test
+    public void wingsUnderTheGableOfAHigherOneAreClosed() {
+        List<String> flaws = new ArrayList<>();
+        for (String footprint : List.of("L", "T", "U")) {
+            for (String shape : List.of("GABLE", "GAMBREL")) {
+                for (int sag = 0; sag <= 2; sag++) {
+                    for (int overhang = 0; overhang <= 3; overhang++) {
+                        String name = shape + " " + footprint + " sag " + sag + " overhang " + overhang;
+                        IrisObject house = bake("\"building\":{\"width\":21,\"depth\":19,\"storeys\":1,\"footprints\":[\"" + footprint + "\"],\"doors\":[{\"porch\":\"NONE\"}],"
+                                + "\"openRoof\":true,\"roofs\":[{\"shape\":\"" + shape + "\",\"ridge\":\"FRONT_TO_BACK\",\"overhang\":" + overhang + ",\"sag\":" + sag + "}]}", overhang);
+                        if (BuildingWalkTest.isOpenInside(new BlockWalk(house))) {
+                            flaws.add(name);
+                        }
+                    }
+                }
+            }
+        }
+        assertTrue(flaws.size() + " open\n" + String.join("\n", flaws), flaws.isEmpty());
+    }
+
+    /** Stairs and slabs in the upper half leave half a block open over the wall below them. */
+    @Test
+    public void gablesReachUpToEverySlabOverThem() {
+        List<String> flaws = new ArrayList<>();
+        for (String shape : List.of("GABLE", "GAMBREL")) {
+            for (double pitch = 0.5; pitch <= 1.5; pitch += 0.5) {
+                for (int sag = 0; sag <= 2; sag++) {
+                    String name = shape + " " + pitch + " sag " + sag;
+                    BlockWalk walk = new BlockWalk(onWalls(11, 13, "\"shape\":\"" + shape + "\",\"pitch\":" + pitch + ",\"overhang\":2,\"sag\":" + sag));
+                    walk.blocks().forEach((key, state) -> {
+                        String below = walk.blocks().get(BlockWalk.key(BlockWalk.x(key), BlockWalk.y(key) - 1, BlockWalk.z(key)));
+                        if ((state.contains("type=top") || state.contains("half=top")) && below != null) {
+                            flaws.add(name + ": " + state + " on " + below);
+                        }
+                    });
+                }
+            }
+        }
+        assertTrue(flaws.size() + " gaps\n" + String.join("\n", flaws), flaws.isEmpty());
+    }
+
     /** The height of the roof in half blocks along its northern edge. */
     private static Map<Integer, Integer> eave(IrisObject object) {
         BlockWalk walk = new BlockWalk(object);

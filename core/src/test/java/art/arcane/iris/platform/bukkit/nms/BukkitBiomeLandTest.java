@@ -2,6 +2,7 @@ package art.arcane.iris.platform.bukkit.nms;
 
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.biome.IrisBiomeEntry;
+import art.arcane.iris.generation.context.IrisContext;
 import art.arcane.iris.generation.land.SampleLand;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.GenerationSessionException;
@@ -29,6 +30,7 @@ import java.util.Set;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
@@ -39,6 +41,7 @@ public class BukkitBiomeLandTest {
     private static final int QUART_Z = 10;
 
     private BukkitBiomePolicy<String, String> policy;
+    private Engine engine;
 
     @BeforeClass
     public static void initializeBukkit() {
@@ -77,6 +80,18 @@ public class BukkitBiomeLandTest {
     }
 
     @Test
+    public void aStartOnASteepHillFindsNoBiome() {
+        when(engine.getHeight(anyInt(), anyInt(), anyBoolean())).thenAnswer(call -> 150 + 2 * call.<Integer>getArgument(0));
+        int surface = 150 - 64 >> 2;
+        assertEquals(OWN, policy.getNoiseBiome(0, surface, QUART_Z));
+        try (IrisContext.Scope ignored = IrisContext.open(engine, 1L, null)) {
+            assertEquals("minecraft:the_void", policy.getNoiseBiome(0, surface, QUART_Z));
+            assertEquals("deep below it", OWN, policy.getNoiseBiome(0, surface - 20, QUART_Z));
+        }
+        assertEquals(OWN, policy.getNoiseBiome(0, surface, QUART_Z));
+    }
+
+    @Test
     public void searchFindsBiomesOfTheLand() {
         assertEquals(Set.of(OWN, "minecraft:plains", "minecraft:ocean"), policy.possibleBiomes());
         assertEquals(new NativeBiomeSourcePolicy.BiomeLocation<>(128, 60, 40, "minecraft:ocean"), find("minecraft:ocean"));
@@ -97,7 +112,7 @@ public class BukkitBiomeLandTest {
         }));
     }
 
-    private static BukkitBiomePolicy<String, String> policy() throws GenerationSessionException {
+    private BukkitBiomePolicy<String, String> policy() throws GenerationSessionException {
         IrisBiome forest = new IrisBiome().setDerivative(OWN);
         forest.setLoadKey("forest");
         IrisRegion region = new IrisRegion().setLandBiomes(IrisBiomeEntry.plainList("forest"));
@@ -121,7 +136,7 @@ public class BukkitBiomeLandTest {
         when(complex.getShoreBiomeStream()).thenReturn(forests);
         when(complex.getRegionStream()).thenReturn(ProceduralStream.of((x, z) -> region, Interpolated.of(value -> 0D, value -> region)));
         when(complex.historicalPhysicalBiomeKeyAt(anyInt(), anyInt(), anyInt())).thenReturn(Optional.empty());
-        Engine engine = mock(Engine.class);
+        engine = mock(Engine.class);
         when(engine.getDimension()).thenReturn(dimension);
         when(engine.getData()).thenReturn(data);
         when(engine.getComplex()).thenReturn(complex);

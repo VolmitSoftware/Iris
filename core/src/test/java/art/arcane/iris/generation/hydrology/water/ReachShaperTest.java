@@ -1001,8 +1001,8 @@ public class ReachShaperTest {
             }
         }
         assertTrue(label + " grouped below the outlet zone", lowered > 0);
-        List<Pond> groupedPonds = PondChannelSettlement.settle(WINDOW, grouped, SEED, SEA_LEVEL).ponds();
-        List<Pond> plainPonds = PondChannelSettlement.settle(WINDOW, plain, SEED, SEA_LEVEL).ponds();
+        List<Pond> groupedPonds = new PondChannelSettlement(WINDOW, grouping, open.fine()).settle(grouped).ponds();
+        List<Pond> plainPonds = new PondChannelSettlement(WINDOW, ungrouped, open.fine()).settle(plain).ponds();
         assertEquals(plainPonds.size(), groupedPonds.size());
         for (int pond = 0; pond < plainPonds.size(); pond++) {
             assertEquals("pond " + pond, plainPonds.get(pond).level(), groupedPonds.get(pond).level());
@@ -1135,7 +1135,8 @@ public class ReachShaperTest {
         Pond shapedPond = shaped.ponds().get(0);
         assertEquals(99, shapedPond.level());
         assertOutletLeavesAtThePondLevel("lip outlet", shapedPond, byId(shaped.reaches()).get(shapedPond.outletReachId()));
-        assertEquals(99, PondChannelSettlement.settle(WINDOW, shaped, SEED, SEA_LEVEL).ponds().get(0).level());
+        HeightLattice rim = new HeightLattice(new Terrain((x, z) -> x <= 104D ? 100D : 100D - 0.5D * (x - 104D)), FINE, false);
+        assertEquals(99, new PondChannelSettlement(WINDOW, settings, rim).settle(shaped).ponds().get(0).level());
     }
 
     @Test
@@ -1160,20 +1161,22 @@ public class ReachShaperTest {
             }
             return x <= 104D ? 100D : 100D - 0.5D * (x - 104D);
         }), FINE, false);
+        HeightLattice rim = new HeightLattice(new Terrain((x, z) -> x <= 104D ? 100D : 100D - 0.5D * (x - 104D)), FINE, false);
+        HeightLattice hollow = new HeightLattice(new Terrain((x, z) -> Math.hypot(x - 96D, z - 64D) <= 5D ? 88D : 100D), FINE, false);
         PondPlanner planner = new PondPlanner(settings);
         ReachShaper shaper = new ReachShaper(settings);
         List<Pond> water = List.of(new Pond(41L, PondKind.NATURAL, 99, 93, 104, 64, 100f, disk(96, 64, 5), 0L, 0, "water", 96, 64));
-        ShapedNetwork network = PondChannelSettlement.settle(WINDOW, shaper.shape(WINDOW, flat, receivers, accumulation, channels,
-                SeaCells.atOrBelow(flat, SEA_LEVEL), water, fine, SEED), SEED, SEA_LEVEL);
+        ShapedNetwork network = new PondChannelSettlement(WINDOW, settings, rim).settle(shaper.shape(WINDOW, flat, receivers, accumulation, channels,
+                SeaCells.atOrBelow(flat, SEA_LEVEL), water, fine, SEED));
         int lowerings = 0;
         while (network.ponds().get(0).level() < water.get(0).level()) {
             lowerings++;
             assertTrue("pond still lowering after " + lowerings + " passes", lowerings <= 2);
-            Pond reflooded = planner.reflood(flat, fine, CupSet.EMPTY, network.ponds().get(0));
+            Pond reflooded = planner.reflood(flat, hollow, CupSet.EMPTY, network.ponds().get(0));
             assertNotNull("reflooded pond at " + network.ponds().get(0).level(), reflooded);
             water = List.of(reflooded.withOutletReachId(0L));
-            network = PondChannelSettlement.settle(WINDOW, shaper.shape(WINDOW, flat, receivers, accumulation, channels,
-                    SeaCells.atOrBelow(flat, SEA_LEVEL), water, fine, SEED), SEED, SEA_LEVEL);
+            network = new PondChannelSettlement(WINDOW, settings, rim).settle(shaper.shape(WINDOW, flat, receivers, accumulation, channels,
+                    SeaCells.atOrBelow(flat, SEA_LEVEL), water, fine, SEED));
         }
         Pond settled = network.ponds().get(0);
         Map<Long, Reach> byId = byId(network.reaches());
@@ -1222,7 +1225,7 @@ public class ReachShaperTest {
             assertEquals("held grade at " + point, shapedPond.level(), outlet.grade()[point]);
         }
         assertOutletTouchesAtThePondLevel("fallback outlet", shapedPond, outlet);
-        assertEquals(99, PondChannelSettlement.settle(WINDOW, shaped, SEED, SEA_LEVEL).ponds().get(0).level());
+        assertEquals(99, new PondChannelSettlement(WINDOW, settings, fine).settle(shaped).ponds().get(0).level());
     }
 
     @Test

@@ -44,5 +44,15 @@ public enum IrisBiomeCustomSpawnType {
     WATER_AMBIENT,
 
     @Description("Unknown")
-    MISC
+    MISC;
+
+    /** The group the server names, since the game has moved some mobs between its versions; what the pack says when it names none. */
+    public static IrisBiomeCustomSpawnType of(String category, IrisBiomeCustomSpawnType authored) {
+        for (IrisBiomeCustomSpawnType type : values()) {
+            if (type.name().equalsIgnoreCase(category)) {
+                return type;
+            }
+        }
+        return authored == null ? MISC : authored;
+    }
 }

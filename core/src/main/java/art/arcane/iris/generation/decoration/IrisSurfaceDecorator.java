@@ -144,21 +144,8 @@ public class IrisSurfaceDecorator extends IrisEngineDecorator {
         if (state == null) {
             return false;
         }
-        if (state.isWaterLogged()) {
-            return true;
-        }
-
-        String material = IrisProceduralBlocks.materialKey(state);
-        if (material.equals("minecraft:seagrass")
-                || material.equals("minecraft:tall_seagrass")
-                || material.equals("minecraft:kelp")
-                || material.equals("minecraft:kelp_plant")
-                || material.equals("minecraft:sea_pickle")) {
-            return true;
-        }
-        return material.startsWith("minecraft:")
-                && material.contains("_coral")
-                && !material.contains(":dead_");
+        return state.isWaterLogged() || IrisProceduralBlocks.isWaterPlant(state)
+                || IrisProceduralBlocks.isLivingCoral(IrisProceduralBlocks.materialKey(state));
     }
 
     public static boolean hasConnectedWater(Hunk<NativeBlockState> data, int x, int y, int z) {

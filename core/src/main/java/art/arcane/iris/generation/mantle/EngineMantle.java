@@ -27,6 +27,7 @@ import art.arcane.iris.generation.runtime.DimensionStackLayout;
 import art.arcane.iris.generation.runtime.UpperDimensionContext;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.EngineTarget;
+import art.arcane.iris.generation.decoration.StandingWater;
 import art.arcane.iris.generation.decoration.tree.TreeBlockMaterial;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.hydrology.cave.HydrologyCaveStorage;
@@ -53,6 +54,7 @@ import org.jetbrains.annotations.UnmodifiableView;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -238,6 +240,7 @@ public interface EngineMantle extends MatterGenerator {
         boolean protectUpper = upperCtx != null;
         DimensionStackContext stackContext = getEngine().getDimensionStackContext();
 
+        StandingWater water = new StandingWater(blocks);
         MantleChunk<Matter> chunk = getMantle().useChunk(x, z);
         try {
             if (stackContext != null) {
@@ -250,7 +253,7 @@ public interface EngineMantle extends MatterGenerator {
                 chunk.iterate(NativeBlockState.class, (localX, y, localZ, value) -> {
                     DimensionStackLayout layout = layouts[(localX << 4) | (localZ & 15)];
                     if (!layout.isHostFeatureProtectedY(y)) {
-                        blocks.set(localX, y, localZ, value);
+                        water.set(localX, y, localZ, value);
                     }
                 });
             } else if (protectUpper) {
@@ -267,12 +270,13 @@ public interface EngineMantle extends MatterGenerator {
                 chunk.iterate(NativeBlockState.class, (lx, y, lz, value) -> {
                     int colIdx = (lx << 4) | (lz & 15);
                     if (y < upperYs[colIdx]) {
-                        blocks.set(lx, y, lz, value);
+                        water.set(lx, y, lz, value);
                     }
                 });
             } else {
-                chunk.iterate(NativeBlockState.class, (lx, y, lz, value) -> blocks.set(lx, y, lz, value));
+                chunk.iterate(NativeBlockState.class, water::set);
             }
+            water.settle();
         } finally {
             chunk.release();
         }
@@ -287,7 +291,9 @@ public interface EngineMantle extends MatterGenerator {
         return getMantle().getLoadedRegionCount();
     }
 
-    MantleObjectComponent getObjectComponent();
+    /** The objects a chunk tries to place on the ground, on its islands and under the dimension above. */
+    @ChunkCoordinates
+    Set<String> guessObjects(int x, int z);
 
     default boolean isCovered(int x, int z) {
         int s = getCoverRadius();

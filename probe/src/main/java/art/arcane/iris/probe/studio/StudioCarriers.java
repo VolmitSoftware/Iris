@@ -35,12 +35,12 @@ import java.util.Set;
 import java.util.StringJoiner;
 import java.util.stream.Collectors;
 
-/** Which blocks carry others on which sides, which ones need it, and which ones stand or lie. */
+/** Which blocks carry others on which sides, which ones need it, which ones stand or lie, and which ones fences and walls join. */
 final class StudioCarriers {
     private StudioCarriers() {
     }
 
-    static void describe(JsonObject options, BlockTable blocks) {
+    static void describe(JsonObject options, BlockTable blocks, JsonObject joins) {
         NativeBlockState nothingWhole = state("minecraft:campfire", Map.of());
         NativeBlockState leaves = state("minecraft:oak_leaves", Map.of());
         NativeBlockState post = state("minecraft:oak_fence", Map.of());
@@ -84,6 +84,7 @@ final class StudioCarriers {
             groups.add(group);
         });
         options.add("wholeBlocks", whole);
+        joins.asMap().forEach(options::add);
         options.add("partlyWhole", groups);
         options.add("fastenedBlocks", fastened);
         options.add("clingingBlocks", clinging);

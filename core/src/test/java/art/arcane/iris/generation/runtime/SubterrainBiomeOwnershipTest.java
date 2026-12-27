@@ -1,5 +1,6 @@
 package art.arcane.iris.generation.runtime;
 
+import art.arcane.iris.generation.block.B;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.subterrain.IrisSubterrainFeature;
 import art.arcane.iris.generation.subterrain.SubterrainCell;
@@ -28,7 +29,7 @@ public class SubterrainBiomeOwnershipTest {
     @Test
     public void occupiedFeatureOwnsExactVolumeAndYWithoutSurfaceDepthGate() {
         IrisSubterrainFeature feature = new IrisSubterrainFeature().setId("basin").setBiome("basin-biome").setProbability(1);
-        SubterrainPlanner planner = new SubterrainPlanner(new SubterrainPlanner.Options(List.of(feature), 1191L, -64, 320, (x, z) -> "test-region"));
+        SubterrainPlanner planner = new SubterrainPlanner(new SubterrainPlanner.Options(List.of(feature), 1191L, -64, 320, (x, z) -> "test-region", B::getState));
         SubterrainPlan plan = planner.plansForBounds(0, 0, 512, 512).getFirst();
         Engine engine = mock(Engine.class, CALLS_REAL_METHODS);
         IrisComplex complex = mock(IrisComplex.class);

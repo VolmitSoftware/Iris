@@ -77,10 +77,10 @@ public class WorldEntitySpawnerBiomeTest {
         when(definition.getInitialSpawns()).thenReturn(new KList<>(entity));
         when(definition.canSpawn(engine, 0, 0)).thenReturn(true);
         when(entity.getRarity()).thenReturn(1);
-        when(entity.spawn(eq(engine), eq(position), any(RNG.class), any(SpawnContext.class))).thenReturn(1);
+        when(entity.spawn(eq(engine), eq(position), eq(position), any(RNG.class), eq(Integer.MAX_VALUE), any(SpawnContext.class))).thenReturn(1);
         KSet<IrisSpawner> definitions = new KSet<>();
         definitions.add(definition);
-        PreparedMarkerSpawn marker = new PreparedMarkerSpawn(position, definitions, environment, null);
+        PreparedMarkerSpawn marker = new PreparedMarkerSpawn(position, position, definitions, environment, null);
         IrisSettings settings = new IrisSettings();
         settings.getWorld().setAmbientEntitySpawningSystem(false);
 
@@ -92,7 +92,7 @@ public class WorldEntitySpawnerBiomeTest {
             doThrow(new SavedBiomeUnavailableException("Evicted", true)).when(engine)
                     .getBiomeEnvironment(anyInt(), anyInt(), anyInt());
             callback.getValue().run();
-            verify(entity).spawn(eq(engine), eq(position), any(RNG.class), any(SpawnContext.class));
+            verify(entity).spawn(eq(engine), eq(position), eq(position), any(RNG.class), eq(Integer.MAX_VALUE), any(SpawnContext.class));
             verify(engine).openBiomeEnvironmentScope(environment);
             verify(scope).close();
             verify(engine, never()).getBiomeEnvironment(anyInt(), anyInt(), anyInt());

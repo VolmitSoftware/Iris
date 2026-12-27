@@ -24,6 +24,7 @@ import art.arcane.iris.generation.block.IrisBlockData;
 import art.arcane.iris.structure.object.IrisObject;
 
 import art.arcane.iris.pack.loading.IrisData;
+import art.arcane.iris.pack.validation.ContentGate;
 import art.arcane.volmlib.util.cache.AtomicCache;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.pack.schema.annotation.ArrayType;
@@ -35,7 +36,6 @@ import art.arcane.iris.pack.schema.annotation.RegistryListResource;
 import art.arcane.iris.pack.schema.annotation.Required;
 import art.arcane.iris.pack.schema.annotation.Snippet;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
-import art.arcane.iris.generation.block.B;
 import art.arcane.iris.generation.geometry.IrisBlockVector;
 import art.arcane.volmlib.util.math.Vector3i;
 import art.arcane.volmlib.util.collection.KList;
@@ -592,11 +592,11 @@ public class IrisDepositGenerator {
         });
     }
 
-    public boolean canReplace(NativeBlockState state) {
+    public boolean canReplace(NativeBlockState state, IrisData rdata) {
         if (replaceableBlocks == null || replaceableBlocks.isEmpty()) {
             return true;
         }
-        return replaceableBlockData.aquire(this::resolveReplaceableBlocks)
+        return replaceableBlockData.aquire(() -> resolveBlockKeys(replaceableBlocks, rdata))
                 .contains(IrisProceduralBlocks.materialKey(state));
     }
 
@@ -608,11 +608,11 @@ public class IrisDepositGenerator {
         return this;
     }
 
-    public boolean canReplaceSurface(NativeBlockState state) {
+    public boolean canReplaceSurface(NativeBlockState state, IrisData rdata) {
         if (surfaceReplaceableBlocks == null || surfaceReplaceableBlocks.isEmpty()) {
             return true;
         }
-        return surfaceReplaceableBlockData.aquire(this::resolveSurfaceReplaceableBlocks)
+        return surfaceReplaceableBlockData.aquire(() -> resolveBlockKeys(surfaceReplaceableBlocks, rdata))
                 .contains(IrisProceduralBlocks.materialKey(state));
     }
 
@@ -623,11 +623,11 @@ public class IrisDepositGenerator {
         return surfaceReplaceableBlocks != null && !surfaceReplaceableBlocks.isEmpty();
     }
 
-    public boolean canReplaceSurface(NativeBlockState state, IrisBiome surfaceBiome) {
+    public boolean canReplaceSurface(NativeBlockState state, IrisBiome surfaceBiome, IrisData rdata) {
         if (surfaceBiome != null && surfaceBiome.hasSurfaceOreReplaceableBlocks()) {
             return surfaceBiome.canReplaceSurfaceOre(state);
         }
-        return canReplaceSurface(state);
+        return canReplaceSurface(state, rdata);
     }
 
     public boolean matchesBiome(IrisBiome surfaceBiome, IrisBiome caveBiome) {
@@ -644,18 +644,10 @@ public class IrisDepositGenerator {
                 || (excludedBiomes != null && !excludedBiomes.isEmpty()));
     }
 
-    private KSet<String> resolveReplaceableBlocks() {
-        return resolveBlockKeys(replaceableBlocks);
-    }
-
-    private KSet<String> resolveSurfaceReplaceableBlocks() {
-        return resolveBlockKeys(surfaceReplaceableBlocks);
-    }
-
-    private KSet<String> resolveBlockKeys(KList<String> keys) {
+    private static KSet<String> resolveBlockKeys(KList<String> keys, IrisData rdata) {
         KSet<String> resolved = new KSet<>();
         for (String key : keys) {
-            NativeBlockState state = B.getStateOrNull(key, false);
+            NativeBlockState state = ContentGate.stateOrNull(rdata, key);
             if (state != null) {
                 resolved.add(IrisProceduralBlocks.materialKey(state));
             }

@@ -220,7 +220,7 @@ public class IrisBiomeCustom {
                     IrisLogging.debug("Dropping custom biome spawn " + key + " in biome " + getId() + ": entity missing on this server");
                     continue;
                 }
-                IrisBiomeCustomSpawnType group = i.getGroup() == null ? IrisBiomeCustomSpawnType.MISC : i.getGroup();
+                IrisBiomeCustomSpawnType group = IrisBiomeCustomSpawnType.of(contentGate.spawnCategory(key), i.getGroup());
                 JSONArray g = groups.computeIfAbsent(group, (k) -> new JSONArray());
                 JSONObject o = new JSONObject();
                 o.put("type", key);

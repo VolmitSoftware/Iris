@@ -219,7 +219,7 @@ final class DungeonSamples {
                 failures.add(dug.name + ": " + reached + " of " + floor + " in the room at " + room.walls() + " y " + room.floor() + " " + (room.design() == null ? "object" : room.design().getShape() + " rough " + room.isRough()) + (room.isEnd() ? " end" : ""));
             }
         }
-        dug.world.written.forEach((long at, String state) -> {
+        dug.world.written.forEach((at, state) -> {
             if (state.startsWith("minecraft:chest") && dug.map.rooms().stream().noneMatch(room -> room.walls().contains(DugWorld.x(at), DugWorld.z(at)) && isWalledUp(dug, room))) {
                 boolean beside = false;
                 for (BlockFace side : DungeonFloor.SIDES) {
@@ -320,7 +320,7 @@ final class DungeonSamples {
     /** Fluids that would run into open space beside or under them. */
     static List<String> leaks(Dug dug) {
         List<String> leaks = new ArrayList<>();
-        dug.world.written.forEach((long at, String state) -> {
+        dug.world.written.forEach((at, state) -> {
             if (!isFluid(state)) {
                 return;
             }
@@ -354,7 +354,7 @@ final class DungeonSamples {
     static List<String> floating(Dug dug) {
         LongOpenHashSet held = new LongOpenHashSet();
         ArrayDeque<Long> next = new ArrayDeque<>();
-        dug.world.written.forEach((long at, String state) -> {
+        dug.world.written.forEach((at, state) -> {
             for (int[] step : Excavation.AROUND) {
                 int x = DugWorld.x(at) + step[0];
                 int y = DugWorld.y(at) + step[1];
@@ -374,7 +374,7 @@ final class DungeonSamples {
             }
         }
         List<String> floating = new ArrayList<>();
-        dug.world.written.forEach((long at, String state) -> {
+        dug.world.written.forEach((at, state) -> {
             if (!state.isEmpty() && !state.startsWith("minecraft:cobweb") && !held.contains(at)) {
                 floating.add(dug.name + ": " + state + " hangs in the air at " + DugWorld.x(at) + "," + DugWorld.y(at) + "," + DugWorld.z(at) + " in " + where(dug, at));
             }

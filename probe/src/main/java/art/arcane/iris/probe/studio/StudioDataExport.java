@@ -29,6 +29,7 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -62,13 +63,13 @@ public final class StudioDataExport {
         Path work = Files.createTempDirectory("iris-studio-data-");
         try {
             StudioArchive.write(output, export(work, Files.readAllBytes(minecraft.resolve("registries.json")),
-                    Files.readAllBytes(minecraft.resolve("placed-blocks.json")), Path.of(args[2]), Path.of(args[3]), args[4]));
+                    Files.readAllBytes(minecraft.resolve("placed-blocks.json")), Files.readAllBytes(minecraft.resolve("block-joins.json")), Path.of(args[2]), Path.of(args[3]), args[4]));
         } finally {
             delete(work);
         }
     }
 
-    static SortedMap<String, byte[]> export(Path work, byte[] registries, byte[] placedBlocks, Path coreSources, Path browserModule, String irisVersion) throws IOException {
+    static SortedMap<String, byte[]> export(Path work, byte[] registries, byte[] placedBlocks, byte[] blockJoins, Path coreSources, Path browserModule, String irisVersion) throws IOException {
         SortedMap<String, byte[]> entries = new TreeMap<>();
         Queue<Throwable> failures = new ConcurrentLinkedQueue<>();
         StudioPlatform.bind(work);
@@ -79,7 +80,7 @@ public final class StudioDataExport {
             entries.put("schemas.json", json(StudioSchemas.export(pack)));
             JsonObject options = StudioOptions.export(pack, model);
             BlockTable blocks = BlockTable.read(Files.write(work.resolve("registries.json"), registries));
-            addRecipes(entries, options, work, blocks);
+            addRecipes(entries, options, work, blocks, JsonParser.parseString(new String(blockJoins, StandardCharsets.UTF_8)).getAsJsonObject());
             entries.put("options.json", json(options));
             entries.put("defaults.json", json(StudioDefaults.export(pack, model)));
             entries.put("limits.json", json(StudioLimits.export()));
@@ -109,15 +110,16 @@ public final class StudioDataExport {
         return entries;
     }
 
-    private static void addRecipes(SortedMap<String, byte[]> entries, JsonObject options, Path work, BlockTable blocks) throws IOException {
+    private static void addRecipes(SortedMap<String, byte[]> entries, JsonObject options, Path work, BlockTable blocks, JsonObject blockJoins) throws IOException {
         StubPlatform.blocks(blocks);
         try {
-            StudioCarriers.describe(options, blocks);
+            StudioCarriers.describe(options, blocks, blockJoins);
             options.add("looseBlocks", StudioJoins.looseBlocks(blocks));
             options.addProperty("nowhereKind", IrisObjectDoor.NOWHERE);
             options.add("renamedBlocks", GSON.toJsonTree(new TreeMap<>(LegacyBlockRenames.names())));
             entries.put("golden/strands.json", json(StudioStrands.golden(work.resolve("strands"))));
             entries.put("golden/joined.json", json(StudioJoins.golden(work.resolve("joined"))));
+            entries.put("golden/hands.json", json(StudioHands.golden(work.resolve("hands"))));
         } finally {
             StubPlatform.blocks(null);
         }

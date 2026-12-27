@@ -27,10 +27,10 @@ public final class IrisEngineColumnSourceTest {
 
     @Test(timeout = 180_000L)
     public void columnsMatchTheGeneratedChunkSurface() throws Exception {
-        URL resource = IrisEngineColumnSourceTest.class.getResource("/seed-cohesion");
+        URL resource = IrisEngineColumnSourceTest.class.getResource("/bare-land");
         assertNotNull(resource);
         File pack = new File(resource.toURI());
-        try (RealPackProbeSupport.Workspace workspace = RealPackProbeSupport.openWorkspace(pack, "cohesion", "[fidelity]");
+        try (RealPackProbeSupport.Workspace workspace = RealPackProbeSupport.openWorkspace(pack, "bare-land", "[fidelity]");
              RealPackProbeSupport.EngineSession session = workspace.openEngine(1337L, false, "fidelity");
              IrisEngineColumnSource columns = new IrisEngineColumnSource(session.engine());
              IrisEngineFidelitySource chunks = new IrisEngineFidelitySource(session.engine())) {

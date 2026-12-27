@@ -95,6 +95,8 @@ public class ProceduralObjectValidatorTest {
                 problemWith("\"params\":[{\"name\":\"a\",\"value\":{\"param\":\"b\"}},{\"name\":\"b\"}],\"parts\":[{\"stem\":{}}]"));
         assertEquals("params[1]: there are two params named a",
                 problemWith("\"params\":[{\"name\":\"a\"},{\"name\":\"a\"}],\"parts\":[{\"stem\":{}}]"));
+        assertEquals("parts[0].hand.nailRole: unknown role claw", problemWith("\"parts\":[{\"hand\":{\"nailRole\":\"claw\"}}]"));
+        assertEquals("parts[0].hand.part: set only one of blob, field", problemWith("\"parts\":[{\"hand\":{\"part\":{\"blob\":{},\"field\":{}}}}]"));
         assertEquals("parts[0].cluster: unknown role moss",
                 problemWith("\"parts\":[{\"cluster\":{\"layout\":\"SURFACE\",\"on\":\"moss\",\"part\":{\"stem\":{}}}}]"));
         assertEquals("parts[0].cluster.part: at has no use on a SURFACE layout, which picks its own spots",

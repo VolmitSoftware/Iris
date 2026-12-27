@@ -297,6 +297,7 @@ final class BuildingDrawing {
                 drawRoof(wing.storeys(), wing.kind());
             }
         }
+        roofs.forEach(roof -> roof.closeNotches((x, z) -> covers(plan.outline().wings(), x, z), roofs));
         gables.forEach(Runnable::run);
     }
 
@@ -318,7 +319,8 @@ final class BuildingDrawing {
         boolean leaning = kind == BuildingWing.Kind.LEAN_TO;
         roof.draw(plan.layers() != null ? (x, y, z) -> plan.isBeforeOriel(x, y, z) || (y < top.ceilingY() ? plan.layers().covers(x, y, z) : plan.layers().isTaller(storeys, x, y, z))
                 : (x, y, z) -> plan.isBeforeOriel(x, y, z) || taller != null && y <= tallestY && (taller.shell().get(x, z) != StoreyPlan.OPEN_AIR || isInHigherFloor(storeys, x, y, z))
-                || leaning && (mason.has(x, y, z) || isMainAbove(storeys, x, z)));
+                || leaning && (mason.has(x, y, z) || isMainAbove(storeys, x, z)),
+                (x, y, z) -> !covers(wings, x, z) && (mason.isUncut(x, y, z) || roofs.stream().anyMatch(lower -> lower.isAt(x, y, z))));
         List<int[]> posts = new ArrayList<>();
         if (style.frame() == BuildingFrame.TIMBER) {
             for (WallRun run : plan.layers() == null ? top.runs() : plan.layers().runsAt(top.ceilingY())) {
@@ -341,10 +343,6 @@ final class BuildingDrawing {
                 gables.add(() -> openGables(wing, shell, roof, look, firstY));
             }
         }
-        if (main && plan.sizes().dormers()) {
-            new DormerDrawing(mason, roof, style.frame() == BuildingFrame.TIMBER, plan.hearth(), plan.attic())
-                    .draw(roofOf(standing.getFirst(), standing, wings, firstY), plan.sizes().plot());
-        }
         if (isOpenToRoof()) {
             top.shell().each((x, z, value) -> {
                 boolean open = value == StoreyPlan.INSIDE && shell.get(x, z) == StoreyPlan.INSIDE && (taller == null || taller.shell().get(x, z) == StoreyPlan.OPEN_AIR)
@@ -353,6 +351,13 @@ final class BuildingDrawing {
                     mason.air(x, y, z);
                 }
             });
+        }
+        if (!leaning) {
+            roof.closeSteps((x, z) -> covers(wings, x, z) && shell.get(x, z) != StoreyPlan.OPEN_AIR, firstY);
+        }
+        if (main && plan.sizes().dormers()) {
+            new DormerDrawing(mason, roof, style.frame() == BuildingFrame.TIMBER, plan.hearth(), plan.attic())
+                    .draw(roofOf(standing.getFirst(), standing, wings, firstY), plan.sizes().plot());
         }
         highestY = Math.max(highestY, roof.highestY());
         roofs.add(roof);

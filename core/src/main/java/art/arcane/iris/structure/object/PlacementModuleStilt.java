@@ -1,7 +1,6 @@
 package art.arcane.iris.structure.object;
 
 import art.arcane.iris.generation.runtime.PackRuntime;
-import art.arcane.iris.generation.block.BlockDataMergeSupport;
 import art.arcane.iris.generation.decoration.IrisStiltSettings;
 import art.arcane.iris.generation.hydrology.grid.CellHash;
 import art.arcane.iris.generation.runtime.Engine;
@@ -170,7 +169,7 @@ public final class PlacementModuleStilt implements PlacementModule {
         return best;
     }
 
-    private void fillCaveColumn(PlacementContext context, PlacementState state, NativeBlockState own, NativeBlockState rock, int x, int startY, int z, long seed, boolean up, boolean waterlogCandidate) {
+    private void fillCaveColumn(PlacementContext context, PlacementState state, NativeBlockState own, NativeBlockState rock, int x, int startY, int z, long seed, boolean up) {
         NativeBlockState filler = IrisObjectShaping.isStiltFiller(own) ? own : rock;
         if (filler == null) {
             return;
@@ -214,7 +213,7 @@ public final class PlacementModuleStilt implements PlacementModule {
                 }
             }
             int y = startY + direction * step;
-            place(context, placer, filler, x, y, z, waterlogCandidate);
+            place(context, placer, filler, x, y, z);
         }
     }
 
@@ -243,7 +242,6 @@ public final class PlacementModuleStilt implements PlacementModule {
         boolean hasEdits = !config.getEdit().isEmpty();
         PlacementWarp warp = PlacementWarp.of(context, state);
         boolean warped = warp != null;
-        boolean waterlogCandidate = config.isWaterloggable() || config.isUnderwater();
         double[] exact = warped || hasEdits || eroding ? bake.exact(self, state.spin) : null;
         int count = bake.count();
         int x = context.x;
@@ -310,15 +308,12 @@ public final class PlacementModuleStilt implements PlacementModule {
                 double exactZ = exact[index * 3 + 2];
                 for (IrisObjectReplace j : config.getEdit()) {
                     if (rng.chance(j.getChance())) {
-                        for (NativeBlockState k : j.getFind(rdata)) {
-                            if (d == null) {
-                                continue;
-                            }
-                            if (j.isExact() ? k.matches(d) : IrisObjectShaping.materialKey(k).equals(IrisObjectShaping.materialKey(d))) {
+                        for (IrisObjectReplace.Wanted wanted : j.getFind(rdata)) {
+                            if (d != null && wanted.matches(d)) {
                                 NativeBlockState newData = j.getReplace(rng, exactX + x, exactY + y, exactZ + z, context.runtime);
 
                                 if (IrisObjectShaping.materialKey(newData).equals(IrisObjectShaping.materialKey(d))) {
-                                    d = BlockDataMergeSupport.merge(d, newData);
+                                    d = j.restate(d, newData, rdata);
                                 } else {
                                     d = newData;
                                 }
@@ -343,7 +338,7 @@ public final class PlacementModuleStilt implements PlacementModule {
             }
 
             if (cave) {
-                fillCaveColumn(context, state, d, caveRock, xx, targetLayer + y, zz, caveSeed, ceilingHang, waterlogCandidate);
+                fillCaveColumn(context, state, d, caveRock, xx, targetLayer + y, zz, caveSeed, ceilingHang);
                 continue;
             }
 
@@ -375,7 +370,7 @@ public final class PlacementModuleStilt implements PlacementModule {
                                 }
                             }
                         }
-                        place(context, placer, d, xx, j, zz, waterlogCandidate);
+                        place(context, placer, d, xx, j, zz);
                     }
                 } else {
                     int scan = 0;
@@ -397,7 +392,7 @@ public final class PlacementModuleStilt implements PlacementModule {
                                 }
                             }
                         }
-                        place(context, placer, d, xx, j, zz, waterlogCandidate);
+                        place(context, placer, d, xx, j, zz);
                     }
                 }
                 continue;
@@ -443,14 +438,13 @@ public final class PlacementModuleStilt implements PlacementModule {
                 if (B.isVineBlock(d)) {
                     d = ObjectBlockPass.attachVineFaces(placer, d, xx, j, zz);
                 }
-                place(context, placer, d, xx, j, zz, waterlogCandidate);
+                place(context, placer, d, xx, j, zz);
             }
         }
     }
 
-    private static void place(PlacementContext context, IObjectPlacer placer, NativeBlockState filler, int x, int y, int z,
-                              boolean waterlogCandidate) {
-        NativeBlockState state = ObjectBlockPass.normalizePlacedWaterlogging(filler, placer, x, y, z, waterlogCandidate);
+    private static void place(PlacementContext context, IObjectPlacer placer, NativeBlockState filler, int x, int y, int z) {
+        NativeBlockState state = placer.waterlogged(x, y, z, filler);
         placer.set(x, y, z, state);
         context.report(x, y, z, state);
     }

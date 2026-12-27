@@ -384,8 +384,8 @@ public class IrisEntitySpawnTest {
                         IrisPosition position = invocation.getArgument(0);
                         return new Location(fixture.world, position.getX(), position.getY(), position.getZ());
                     });
-            assertEquals(0, fixture.entry.spawn(fixture.engine, new IrisPosition(0, 78, 0), new RNG(1L), new IrisEntitySpawn.SpawnContext(new IrisSpawner(), null, false)));
-            assertEquals(3, fixture.entry.spawn(fixture.engine, new IrisPosition(0, 77, 0), new RNG(1L), new IrisEntitySpawn.SpawnContext(new IrisSpawner(), null, false)));
+            assertEquals(0, fixture.entry.spawn(fixture.engine, new IrisPosition(0, 78, 0), new IrisPosition(0, 78, 0), new RNG(1L), Integer.MAX_VALUE, new IrisEntitySpawn.SpawnContext(new IrisSpawner(), null, false)));
+            assertEquals(3, fixture.entry.spawn(fixture.engine, new IrisPosition(0, 70, 0), new IrisPosition(0, 77, 0), new RNG(1L), Integer.MAX_VALUE, new IrisEntitySpawn.SpawnContext(new IrisSpawner(), null, false)));
         }
     }
 

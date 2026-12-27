@@ -47,6 +47,8 @@
   {"name": "cave pool freeboard as deep as the pool", "check": "hydrology", "dimension": {"hydrology": {"enabled": true, "underground": {"cavePools": {"freeboard": [0, 4], "maxDepth": 4}}}}},
   {"name": "cave pool deep fluid without a profile", "check": "hydrology", "dimension": {"hydrology": {"enabled": true, "underground": {"cavePools": {"deepFluid": "lava"}}}}},
   {"name": "cave springs without their lava", "check": "hydrology", "dimension": {"hydrology": {"enabled": true, "underground": {"caveSprings": {"enabled": true}}}}},
+  {"name": "lava caves without their lava", "check": "hydrology", "dimension": {"hydrology": {"enabled": true, "underground": {"lavaCaves": {"enabled": true}}}}},
+  {"name": "lava cave area swapped", "check": "hydrology", "dimension": {"hydrology": {"enabled": true, "underground": {"lavaCaves": {"area": [900, 200]}}}}},
   {"name": "water plants on dry ground", "check": "hydrology", "dimension": {"hydrology": {"enabled": true, "ponds": {"decorators": [{"partOf": "NONE", "palette": [{"block": "minecraft:seagrass"}]}]}}}},
   {"name": "water plants without blocks", "check": "hydrology", "dimension": {"hydrology": {"enabled": true, "ponds": {"decorators": [{"partOf": "SEA_FLOOR", "palette": []}]}}}},
   {"name": "policy rainfall above its limit", "check": "hydrology", "dimension": {"hydrology": {"enabled": true}, "hydrologyPolicy": {"rainfall": 16.5}}},

@@ -59,7 +59,7 @@ public class IrisCarveModifierSubterrainMaskTest {
         IrisSubterrainFeature feature = new IrisSubterrainFeature().setId("room").setFamily(IrisSubterrainFamily.CENOTE)
                 .setProbability(1).setLength(64).setRadius(12).setHeight(24).setPillarSpacing(0).setFormationFraction(0)
                 .setWorldYRange(new IrisRange(-48, 60));
-        SubterrainPlanner planner = new SubterrainPlanner(new SubterrainPlanner.Options(List.of(feature), 83L, MINIMUM_Y, 128, (x, z) -> "region"));
+        SubterrainPlanner planner = new SubterrainPlanner(new SubterrainPlanner.Options(List.of(feature), 83L, MINIMUM_Y, 128, (x, z) -> "region", B::getState));
         SubterrainPlan plan = planner.plansForBounds(-512, -512, 512, 512).getFirst();
         int blockX = plan.centerX() >> 4 << 4;
         int blockZ = plan.centerZ() >> 4 << 4;
@@ -108,7 +108,7 @@ public class IrisCarveModifierSubterrainMaskTest {
         IrisSubterrainFeature feature = new IrisSubterrainFeature().setId("room").setFamily(IrisSubterrainFamily.CENOTE)
                 .setProbability(1).setLength(64).setRadius(12).setHeight(24).setPillarSpacing(0).setFormationFraction(0)
                 .setWorldYRange(new IrisRange(-48, 60));
-        SubterrainPlanner planner = new SubterrainPlanner(new SubterrainPlanner.Options(List.of(feature), 83L, MINIMUM_Y, 128, (x, z) -> "region"));
+        SubterrainPlanner planner = new SubterrainPlanner(new SubterrainPlanner.Options(List.of(feature), 83L, MINIMUM_Y, 128, (x, z) -> "region", B::getState));
         SubterrainPlan plan = planner.plansForBounds(-512, -512, 512, 512).getFirst();
         int blockX = plan.centerX() >> 4 << 4;
         int blockZ = plan.centerZ() >> 4 << 4;

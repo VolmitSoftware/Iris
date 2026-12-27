@@ -20,10 +20,12 @@ package art.arcane.iris.generation.procedural.part;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
+import it.unimi.dsi.fastutil.longs.LongArrayList;
+import it.unimi.dsi.fastutil.longs.LongIterator;
+import it.unimi.dsi.fastutil.longs.LongList;
 import it.unimi.dsi.fastutil.objects.Reference2BooleanOpenHashMap;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -41,7 +43,7 @@ final class EdgeJoiner {
     /** Every painted block that has to be held by its sides, and those added. */
     private final BlockBits firm;
     private final LongArrayFIFOQueue open;
-    private boolean added;
+    private final LongArrayList added = new LongArrayList();
 
     private EdgeJoiner(PartCanvas canvas, Long2ObjectMap<NativeBlockState> painted) {
         this.canvas = canvas;
@@ -58,18 +60,32 @@ final class EdgeJoiner {
                 firm.add(PartCanvas.x(key), PartCanvas.y(key), PartCanvas.z(key));
             }
         }
-        long[] first = canvas.joined().keySet().toLongArray();
-        Arrays.sort(first);
-        this.open = new LongArrayFIFOQueue(first.length + 1);
-        for (long key : first) {
-            open.enqueue(key);
+        LongArrayList first = new LongArrayList();
+        for (LongIterator keys = canvas.joined().keySet().iterator(); keys.hasNext(); ) {
+            long key = keys.nextLong();
+            if (!isHeldAround(PartCanvas.x(key), PartCanvas.y(key), PartCanvas.z(key))) {
+                first.add(key);
+            }
         }
+        first.sort(null);
+        this.open = new LongArrayFIFOQueue(first.size() + 1);
+        first.forEach((long key) -> open.enqueue(key));
     }
 
-    /** Whether it added any block to the canvas; {@code painted} has to be painted again then. */
-    static boolean join(PartCanvas canvas, Long2ObjectMap<NativeBlockState> painted) {
-        if (canvas.joined().isEmpty()) {
+    /** Whether a firm block has firm blocks to both sides along two of the three axes, which hold whatever else is around it. */
+    private boolean isHeldAround(int x, int y, int z) {
+        if (!firm.has(x, y, z)) {
             return false;
+        }
+        int axes = firm.has(x - 1, y, z) && firm.has(x + 1, y, z) ? 1 : 0;
+        axes += firm.has(x, y - 1, z) && firm.has(x, y + 1, z) ? 1 : 0;
+        return axes == 2 || axes == 1 && firm.has(x, y, z - 1) && firm.has(x, y, z + 1);
+    }
+
+    /** Adds blocks to the canvas and returns where; they are not in {@code painted} yet. */
+    static LongList join(PartCanvas canvas, Long2ObjectMap<NativeBlockState> painted) {
+        if (canvas.joined().isEmpty()) {
+            return LongList.of();
         }
         EdgeJoiner joiner = new EdgeJoiner(canvas, painted);
         joiner.run();
@@ -203,7 +219,7 @@ final class EdgeJoiner {
             canvas.place(block[0], block[1], block[2], PartMode.ADD, cell);
             canvas.join(key(block), middle);
             firm.add(block[0], block[1], block[2]);
-            added = true;
+            added.add(key(block));
             open.enqueue(key(block));
         }
     }

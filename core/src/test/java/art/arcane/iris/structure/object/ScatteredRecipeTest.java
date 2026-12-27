@@ -17,7 +17,9 @@ import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
 import java.io.File;
+import java.util.Collections;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -74,18 +76,18 @@ public class ScatteredRecipeTest {
         RNG rng = new RNG(17);
         for (int height : List.of(5, 9, 14, 30, 60)) {
             for (int spot = 0; spot < 20; spot++) {
-                IrisObject object = placement.getScatteredObject(data, rng, new CaveRoom(20, 19 + height));
+                IrisObject object = placement.getObject(() -> data, rng, new CaveRoom(20, 19 + height));
                 assertEquals("room of " + height, height, object.getH());
                 picked.add(object.getLoadKey());
             }
         }
         assertEquals(4, picked.size());
-        assertEquals("on the surface it has its own size", 6, placement.getScatteredObject(data, new RNG(1), null).getH());
+        assertEquals("on the surface it has its own size", 6, placement.getObject(() -> data, new RNG(1), null).getH());
     }
 
     @Test
     public void aPinnedVariantFillsTheCaveToo() {
-        IrisObject object = placing(PILLAR + "#2").getScatteredObject(data, new RNG(5), new CaveRoom(20, 31));
+        IrisObject object = placing(PILLAR + "#2").getObject(() -> data, new RNG(5), new CaveRoom(20, 31));
         assertEquals(12, object.getH());
         assertEquals(PILLAR + "#2", object.getLoadKey());
     }
@@ -97,14 +99,15 @@ public class ScatteredRecipeTest {
         for (int seed = 0; seed < 50; seed++) {
             RNG expected = new RNG(seed);
             RNG drawn = new RNG(seed);
-            assertSame(data.loadObject(BOULDER, expected), one.getScatteredObject(data, drawn, new CaveRoom(20, 39)));
+            expected.nextInt(1);
+            assertSame(data.loadObject(BOULDER, expected), one.getObject(() -> data, drawn, new CaveRoom(20, 39)));
             assertEquals("draws after it", expected.nextLong(), drawn.nextLong());
 
             if (expected.nextInt(2) == 0) {
-                assertSame(data.loadObject(BOULDER, expected), several.getScatteredObject(data, drawn, new CaveRoom(20, 39)));
+                assertSame(data.loadObject(BOULDER, expected), several.getObject(() -> data, drawn, new CaveRoom(20, 39)));
             } else {
                 expected.i(4);
-                assertEquals(20, several.getScatteredObject(data, drawn, new CaveRoom(20, 39)).getH());
+                assertEquals(20, several.getObject(() -> data, drawn, new CaveRoom(20, 39)).getH());
             }
             assertEquals("draws after one of several", expected.nextLong(), drawn.nextLong());
         }
@@ -121,17 +124,42 @@ public class ScatteredRecipeTest {
     @Test
     public void aRoomTheRecipeCannotBeGrownForIsLeftEmpty() {
         IrisObjectPlacement placement = placing(TOWER);
-        assertNull(placement.getScatteredObject(data, new RNG(1), new CaveRoom(20, 219)));
-        assertNotNull(placement.getScatteredObject(data, new RNG(1), new CaveRoom(20, 24)));
+        assertNull(placement.getObject(() -> data, new RNG(1), new CaveRoom(20, 219)));
+        assertNotNull(placement.getObject(() -> data, new RNG(1), new CaveRoom(20, 24)));
 
         List<VariantSize> rooms = sizes(data.roomVariants(TOWER, height -> height == 5 || height >= 200));
         assertEquals("both variants of the room that works", 2, rooms.size());
     }
 
     @Test
+    public void aRecipeIsFlippedWhenItsPlacementAsksForIt() {
+        IrisObjectPlacement placement = placing(PILLAR);
+        placement.setMirror(ObjectMirror.RANDOM);
+        for (CaveRoom room : new CaveRoom[]{null, new CaveRoom(20, 39)}) {
+            Set<IrisObject> drawn = Collections.newSetFromMap(new IdentityHashMap<>());
+            RNG rng = new RNG(3);
+            for (int spot = 0; spot < 60; spot++) {
+                drawn.add(placement.getObject(() -> data, rng, room));
+            }
+            assertEquals("four variants and their images", 8, drawn.size());
+        }
+    }
+
+    @Test
+    public void theKeyOfTheNextObjectIsKnownWithoutBakingIt() {
+        IrisObjectPlacement placement = placing(BOULDER, PILLAR + "#2", PILLAR);
+        placement.setMirror(ObjectMirror.RANDOM);
+        for (int seed = 0; seed < 50; seed++) {
+            assertEquals(placement.getObject(() -> data, new RNG(seed)).getLoadKey(), placement.drawnKey(() -> data, new RNG(seed)));
+        }
+        assertNull(placing("procedural/missing").drawnKey(() -> data, new RNG(1)));
+        assertNull(new IrisObjectPlacement().drawnKey(() -> data, new RNG(1)));
+    }
+
+    @Test
     public void aPlacementWithoutObjectsGivesNone() {
-        assertNull(new IrisObjectPlacement().getScatteredObject(data, new RNG(1), null));
-        assertNotNull(placing(BOULDER).getScatteredObject(data, new RNG(1), null));
+        assertNull(new IrisObjectPlacement().getObject(() -> data, new RNG(1), null));
+        assertNotNull(placing(BOULDER).getObject(() -> data, new RNG(1), null));
     }
 
     private static List<VariantSize> sizes(List<PooledVariant> variants) {

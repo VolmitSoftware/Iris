@@ -9,6 +9,7 @@ import java.util.regex.Pattern;
 public record GenerationTransition(
         int algorithmVersion,
         int widthBlocks,
+        boolean continuesLand,
         String boundaryIdentity,
         String terrainSignatureIdentity
 ) {
@@ -38,8 +39,9 @@ public record GenerationTransition(
         }
     }
 
-    public static GenerationTransition pending(int widthBlocks) {
-        return new GenerationTransition(CURRENT_ALGORITHM_VERSION, widthBlocks, null, null);
+    /** A transition that continues the land of its parent keeps the parent's border instead of opening one. */
+    public static GenerationTransition pending(int widthBlocks, boolean continuesLand) {
+        return new GenerationTransition(CURRENT_ALGORITHM_VERSION, widthBlocks, continuesLand, null, null);
     }
 
     public boolean isComplete() {
@@ -57,6 +59,7 @@ public record GenerationTransition(
         return new GenerationTransition(
                 algorithmVersion,
                 widthBlocks,
+                continuesLand,
                 boundaryIdentity,
                 terrainSignatureIdentity
         );
@@ -66,6 +69,7 @@ public record GenerationTransition(
         JsonObject json = new JsonObject();
         json.addProperty("algorithmVersion", algorithmVersion);
         json.addProperty("widthBlocks", widthBlocks);
+        json.addProperty("continuesLand", continuesLand);
         if (boundaryIdentity == null) {
             json.add("boundaryIdentity", JsonNull.INSTANCE);
             json.add("terrainSignatureIdentity", JsonNull.INSTANCE);
@@ -82,6 +86,7 @@ public record GenerationTransition(
                 "generation transition",
                 "algorithmVersion",
                 "widthBlocks",
+                "continuesLand",
                 "boundaryIdentity",
                 "terrainSignatureIdentity"
         );
@@ -93,6 +98,11 @@ public record GenerationTransition(
         int widthBlocks = GenerationManifest.JsonSchema.requireInt(
                 json,
                 "widthBlocks",
+                "generation transition"
+        );
+        boolean continuesLand = GenerationManifest.JsonSchema.requireBoolean(
+                json,
+                "continuesLand",
                 "generation transition"
         );
         String boundaryIdentity = GenerationManifest.JsonSchema.requireNullableString(
@@ -108,6 +118,7 @@ public record GenerationTransition(
         return new GenerationTransition(
                 algorithmVersion,
                 widthBlocks,
+                continuesLand,
                 boundaryIdentity,
                 terrainSignatureIdentity
         );

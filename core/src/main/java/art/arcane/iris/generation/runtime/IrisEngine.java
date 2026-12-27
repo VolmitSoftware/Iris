@@ -419,6 +419,10 @@ public class IrisEngine implements Engine {
         }
     }
 
+    private IrisStructureComponent structureComponent() {
+        return getMantle().getRegisteredComponents().get(ReservedFlag.JIGSAW) instanceof IrisStructureComponent component ? component : null;
+    }
+
     private void planStructures(GenerationRuntimeBinding binding, ChunkArea chunks, BooleanSupplier asked) {
         BooleanSupplier wanted = () -> !closing.get() && generationSessions.isAccepting() && asked.getAsBoolean();
         if (!wanted.getAsBoolean()) {
@@ -428,8 +432,7 @@ public class IrisEngine implements Engine {
         try (GenerationSessionLease lease = acquireGenerationLease("structure_look_ahead");
              GenerationRuntimeScope runtimeScope = threadState.open(binding);
              IrisContext.Scope context = IrisContext.open(this, lease.sessionId(), null)) {
-            IrisStructureComponent structures = getMantle().getRegisteredComponents().get(ReservedFlag.JIGSAW)
-                    instanceof IrisStructureComponent component ? component : null;
+            IrisStructureComponent structures = structureComponent();
             ChunkArea around = chunks.grown(getMantle().getStructureQueryRadius());
             List<Runnable> unknown = new ArrayList<>();
             Consumer<Runnable> found = answer -> unknown.add(() -> {
@@ -906,7 +909,7 @@ public class IrisEngine implements Engine {
         }
         try (GenerationHistoryRuntimeRouter.CoordinateScope ignored =
                      openGenerationHistoryReadScope(x << 4, z << 4, "resolve chunk objects")) {
-            return getMantle().getObjectComponent().guess(x, z);
+            return getMantle().guessObjects(x, z);
         }
     }
 
@@ -1041,6 +1044,10 @@ public class IrisEngine implements Engine {
         nativeStructureVolumeQueriesEnabled.set(true);
         // Sites judged without the native structures may stand on one.
         IrisStructureLocator.invalidate(this);
+        IrisStructureComponent structures = structureComponent();
+        if (structures != null) {
+            structures.forgetSites();
+        }
     }
 
     @Override

@@ -58,12 +58,13 @@ public final class StudioLimitsTest {
                 "HEIGHT_STEP", 16, "MIN_LOGICAL_HEIGHT", 0));
         assertEquals(16D, limit("IrisHydrologyPolicy", "MAX_MULTIPLIER"), 0D);
         assertEquals(4194304D, limit("HydrologySettings", "MAX_LAKE_AREA"), 0D);
+        assertEquals(8D, limit("HydrologySettings", "MAX_LAVA_WAYS"), 0D);
         assertEquals(1000D, limit("Weighted", "MAX_WEIGHT"), 0D);
     }
 
     @Test
     public void limitsTheSchemaCannotStateAreExported() {
-        assertLimits("IrisImageMapCompiler", Map.of("MINIMUM_DIMENSION", 1, "MAXIMUM_DIMENSION", 16384, "MAXIMUM_PIXELS", 16777216,
+        assertLimits("IrisImageMapCompiler", Map.of("MINIMUM_DIMENSION", 1, "MAXIMUM_DIMENSION", 16384, "MAXIMUM_PIXELS", 67108864,
                 "MINIMUM_SMOOTHING_RADIUS", 0, "MAXIMUM_SMOOTHING_RADIUS", 32));
         assertLimits("WaterHeads", Map.of("STANDING_STEP", 2));
         assertEquals(64D, limit("SubterrainPlanner", "MAX_FEATURES"), 0D);

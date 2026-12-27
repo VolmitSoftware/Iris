@@ -245,7 +245,7 @@ final class CompatFixtures {
 
         @Override
         public boolean isOccluding() {
-            return false;
+            return isSolid() && !key.contains("_slab");
         }
 
         @Override

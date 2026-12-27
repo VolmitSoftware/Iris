@@ -25,40 +25,6 @@ public class EndPoolsTest {
     private static final long SEED = 1337L;
     private static final double BLOCKED_WEST = 560D;
     private static final double BLOCKED_EAST = 700D;
-    /** Low ground in the north-west, a higher river in the east, a pond in the south. */
-    private static final String POOL_BESIDE_WATER = """
-            ...............................
-            ...............................
-            ...............................
-            ...............................
-            ...............................
-            ..........#########............
-            ..........###########..........
-            ..........###########..........
-            ..........############.........
-            ..........###########..........
-            ..........############.........
-            .........############..........
-            ........##############.........
-            ....#################..........
-            ....##################.........
-            ....#################..........
-            ....##################.........
-            ....#################..........
-            .....#################.........
-            .....################..........
-            .....#################.........
-            ......###############..........
-            ......################.........
-            .......##############..........
-            ........###........###.........
-            .........##........##..........
-            ...............................
-            ...............................
-            ...............................
-            ...............................
-            ...............................
-            """;
 
     @Test
     public void riversStoppedByBlockedGroundEndInAPool() {
@@ -70,7 +36,7 @@ public class EndPoolsTest {
             Pond pool = pondAt(scene, river);
             assertTrue("the river ends dry: " + river, pool != null);
             assertTrue("the river runs down into its pool " + pool + ": " + river, pool.level() <= river.grade()[last]);
-            assertEquals(WaterRole.POND, scene.role(pool.floorX(), pool.floorZ()));
+            assertEquals(WaterRole.POND, scene.role(Math.round(river.xs()[last]), Math.round(river.zs()[last])));
             assertEquals(WindowKey.owning(river), WindowKey.owning(pool));
         }
     }
@@ -80,7 +46,7 @@ public class EndPoolsTest {
         PlannedScene scene = scene(blockedValley());
         for (Reach river : stopped(scene)) {
             float half = river.halfWidth()[river.halfWidth().length - 1];
-            assertTrue("pool of " + river, area(pondAt(scene, river)) > Math.PI * half * half);
+            assertTrue("pool of " + river, pondAt(scene, river).mask().area() > Math.PI * half * half);
         }
     }
 
@@ -102,17 +68,77 @@ public class EndPoolsTest {
     @Test
     public void aPoolKeepsClearOfWaterAndLowGround() {
         SyntheticTerrain terrain = SyntheticTerrain.flat(60D).withPit(758D, 760D, 6D, 30D);
-        HydrologySettings settings = PlannedScene.packSettings(SEED);
         long[] full = {-1L};
-        List<Pond> ponds = List.of(new Pond(7L, PondKind.NATURAL, 60, 57, 768, 778, 60, new PondMask(764, 777, 1, 8, 8, full), 0L, 0, "water", 768, 780));
-        List<Reach> reaches = List.of(river(1L, 0L, 640f, 768f, 768f, 768f, 60, 58, 5f), river(2L, 9L, 779f, 700f, 779f, 840f, 64, 62, 3f),
-                river(3L, 9L, 900f, 700f, 900f, 840f, 64, 62, 9f));
+        Pond pond = new Pond(7L, PondKind.NATURAL, 60, 57, 768, 778, 60, new PondMask(764, 777, 1, 8, 8, full), 0L, 0, "water", 768, 780);
+        Reach higher = river(2L, 9L, 779f, 700f, 779f, 840f, 64, 62, 3f);
 
-        ShapedNetwork filled = new EndPools(settings, new HeightLattice(terrain, WindowPlanner.FINE_CELL, false, TestBudgets.unbounded()))
-                .fill(new WindowKey(1, 1), new ShapedNetwork(reaches, ponds), terrain::natural);
+        ShapedNetwork filled = filled(terrain, List.of(pond),
+                List.of(river(1L, 0L, 640f, 768f, 768f, 768f, 60, 58, 5f), higher, river(3L, 9L, 900f, 700f, 900f, 840f, 64, 62, 9f)));
 
         assertEquals(2, filled.ponds().size());
-        assertEquals(POOL_BESIDE_WATER, drawn(filled.ponds().getLast().mask()));
+        Pond pool = filled.ponds().getLast();
+        assertTrue(pool.toString(), pool.level() <= 58);
+        assertTrue(lowestAround(pool, terrain) >= pool.level());
+        assertFalse(pool.mask().overlaps(pond.mask()));
+        for (int z = 740; z < 800; z++) {
+            assertFalse("beside the higher river at " + z, pool.mask().contains(775, z));
+        }
+    }
+
+    @Test
+    public void aPoolOnASlopeSinksUntilTheLandHoldsIt() {
+        SyntheticTerrain terrain = SyntheticTerrain.southSlope(200D, 0.18D);
+        int ground = (int) terrain.natural(768, 768);
+
+        ShapedNetwork filled = filled(terrain, List.of(), List.of(river(1L, 0L, 640f, 768f, 768f, 768f, ground + 3, ground + 1, 4f)));
+
+        Pond pool = filled.ponds().getFirst();
+        assertTrue("lowest ground " + lowestAround(pool, terrain) + " around " + pool, lowestAround(pool, terrain) >= pool.level());
+        assertTrue(pool.toString(), pool.level() <= ground);
+    }
+
+    @Test
+    public void noPoolStandsBetweenPits() {
+        SyntheticTerrain terrain = SyntheticTerrain.flat(60D).withPit(752D, 752D, 14D, 30D).withPit(784D, 752D, 14D, 30D)
+                .withPit(752D, 784D, 14D, 30D).withPit(784D, 784D, 14D, 30D);
+
+        ShapedNetwork filled = filled(terrain, List.of(), List.of(river(1L, 0L, 640f, 768f, 768f, 768f, 60, 60, 12f)));
+
+        assertTrue(filled.ponds().toString(), filled.ponds().isEmpty());
+    }
+
+    @Test
+    public void aPoolIsNoCircle() {
+        ShapedNetwork filled = filled(SyntheticTerrain.flat(60D), List.of(), List.of(river(1L, 0L, 640f, 768f, 768f, 768f, 60, 60, 5f)));
+
+        PondMask mask = filled.ponds().getFirst().mask();
+        float farthest = 0f;
+        for (int z = mask.originZ(); z < mask.originZ() + mask.depth(); z++) {
+            for (int x = mask.originX(); x < mask.originX() + mask.width(); x++) {
+                farthest = mask.contains(x, z) ? Math.max(farthest, (float) Math.hypot(x - 768, z - 768)) : farthest;
+            }
+        }
+        double round = mask.area() / (Math.PI * farthest * farthest);
+        assertTrue("fills " + round + " of the circle around it", round < 0.75D);
+    }
+
+    private static ShapedNetwork filled(SyntheticTerrain terrain, List<Pond> ponds, List<Reach> reaches) {
+        return new EndPools(PlannedScene.packSettings(SEED), new HeightLattice(terrain, WindowPlanner.FINE_CELL, false, TestBudgets.unbounded()))
+                .fill(new WindowKey(1, 1), new ShapedNetwork(reaches, ponds), terrain::natural);
+    }
+
+    /** The lowest natural ground within three blocks of the water. */
+    private static int lowestAround(Pond pool, SyntheticTerrain terrain) {
+        PondMask mask = pool.mask();
+        int lowest = Integer.MAX_VALUE;
+        for (int z = mask.originZ() - 3; z < mask.originZ() + mask.depth() + 3; z++) {
+            for (int x = mask.originX() - 3; x < mask.originX() + mask.width() + 3; x++) {
+                if (mask.nearest(x, z, 3f) != null) {
+                    lowest = Math.min(lowest, (int) Math.round(terrain.natural(x, z)));
+                }
+            }
+        }
+        return lowest;
     }
 
     private static Reach river(long id, long downstream, float fromX, float fromZ, float toX, float toZ, int fromGrade, int toGrade, float half) {
@@ -133,17 +159,6 @@ public class EndPoolsTest {
             style[point] = ReachStyle.RUN;
         }
         return new Reach(id, PlannedScene.packSettings(SEED).tiers().getFirst(), downstream, xs, zs, grade, halfWidth, depth, style, 1f);
-    }
-
-    private static String drawn(PondMask mask) {
-        StringBuilder rows = new StringBuilder();
-        for (int j = 0; j < mask.depth(); j++) {
-            for (int i = 0; i < mask.width(); i++) {
-                rows.append(mask.node(i, j) ? '#' : '.');
-            }
-            rows.append('\n');
-        }
-        return rows.toString();
     }
 
     private static SyntheticTerrain blockedValley() {
@@ -173,15 +188,5 @@ public class EndPoolsTest {
             }
         }
         return null;
-    }
-
-    private static int area(Pond pond) {
-        int area = 0;
-        for (int j = 0; j < pond.mask().depth(); j++) {
-            for (int i = 0; i < pond.mask().width(); i++) {
-                area += pond.mask().node(i, j) ? pond.mask().step() * pond.mask().step() : 0;
-            }
-        }
-        return area;
     }
 }

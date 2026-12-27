@@ -1,6 +1,7 @@
 package art.arcane.iris.generation.mantle;
 
 import art.arcane.iris.generation.biome.IrisBiome;
+import art.arcane.iris.generation.decoration.ObjectHost;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.runtime.UpperDimensionContext;
 import art.arcane.iris.generation.terrain.IrisRegion;
@@ -9,6 +10,7 @@ import art.arcane.iris.structure.object.IrisObjectPlacement;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -16,7 +18,7 @@ import java.util.List;
  *
  * @param upper the dimension above whose placements count, or null for the ground
  */
-record SurfaceRules(IrisComplex complex, IrisData data, @Nullable UpperDimensionContext upper) implements ObjectSeparation.SurfacePlacements {
+record SurfaceRules(IrisComplex complex, IrisData data, @Nullable UpperDimensionContext upper) implements ObjectSeparation.ChunkPlacements {
     @Override
     public List<IrisObjectPlacement> at(int chunkX, int chunkZ) {
         if (!complex.allowsNewGenerationChunk(chunkX, chunkZ)) {
@@ -44,13 +46,21 @@ record SurfaceRules(IrisComplex complex, IrisData data, @Nullable UpperDimension
         IrisBiome biome = upper == null ? complex.getTrueBiomeStream().get(side.x(), side.z()) : upper.getUpperBiome(side.x(), side.z());
         IrisRegion region = upper == null ? complex.getRegionStream().get(side.x(), side.z()) : upper.getUpperRegion(side.x(), side.z());
         List<IrisObjectPlacement> placements = new ArrayList<>();
-        if (biome != null) {
-            placements.addAll(biome.getSurfaceObjects());
+        for (PlacementList list : PlacementList.values()) {
+            for (ObjectHost host : Arrays.asList(biome, region)) {
+                if (host != null) {
+                    addSeparated(placements, list.surface(host));
+                }
+            }
         }
-        if (region != null) {
-            placements.addAll(region.getSurfaceObjects());
-        }
-        placements.removeIf(placement -> !placement.isSeparated() || placement.isCompatExcluded(data));
         return placements;
+    }
+
+    private void addSeparated(List<IrisObjectPlacement> placements, List<IrisObjectPlacement> surface) {
+        for (IrisObjectPlacement placement : surface) {
+            if (placement.isSeparated() && !placement.isCompatExcluded(data)) {
+                placements.add(placement);
+            }
+        }
     }
 }

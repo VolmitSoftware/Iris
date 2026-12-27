@@ -11,7 +11,7 @@ import lombok.experimental.Accessors;
 
 @Accessors(chain = true)
 @NoArgsConstructor
-@Description("Ponds cut into the terrain as bowls. On a slope the bowl spills downhill, so the pond sits perched above the ground below it.")
+@Description("Ponds cut into the terrain as bowls. The shore follows the ground, and the water stands no higher than the lowest ground around it.")
 @Data
 public class IrisPondSeeded {
     @Description("Cuts seeded cups into the terrain.")

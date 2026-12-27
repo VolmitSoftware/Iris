@@ -20,27 +20,38 @@ package art.arcane.iris.probe.browser;
 
 /** What keeps a preview from being drawn, for the person who edits the pack. */
 public final class PackProblem extends RuntimeException {
+    private static final String LIMIT = "limit";
     private final Place place;
+    private final boolean limit;
 
-    private PackProblem(Place place, String message) {
+    private PackProblem(Place place, String message, boolean limit) {
         super(message);
         this.place = place;
+        this.limit = limit;
     }
 
     boolean same(PackProblem other) {
         return other != null && place.equals(other.place) && getMessage().equals(other.getMessage());
     }
 
-    /** File, JSON path in it and message, as Studio gets them; null when the action succeeds. */
+    /**
+     * File, JSON path in it, message and kind, as Studio gets them; null when the action succeeds. The kind is
+     * {@code limit} for a pack that a server can use and a preview cannot draw, and empty for everything else.
+     */
     public static String[] in(Runnable action) {
         try {
             action.run();
             return null;
         } catch (PackProblem problem) {
-            return new String[]{problem.place.file, problem.place.at, problem.getMessage()};
+            return new String[]{problem.place.file, problem.place.at, problem.getMessage(), problem.limit ? LIMIT : ""};
         } catch (RuntimeException failure) {
-            return new String[]{"", "", failure.getMessage() == null ? failure.getClass().getName() : failure.getMessage()};
+            return unexpected(failure.getMessage() == null ? failure.getClass().getName() : failure.getMessage());
         }
+    }
+
+    /** The answer for a failure that has no place in the pack. */
+    public static String[] unexpected(String message) {
+        return new String[]{"", "", message, ""};
     }
 
     /** @param at a JSON path, empty for the file as a whole */
@@ -54,7 +65,12 @@ public final class PackProblem extends RuntimeException {
         }
 
         PackProblem problem(String message) {
-            return new PackProblem(this, message);
+            return new PackProblem(this, message, false);
+        }
+
+        /** Something that works on a server and that a preview does not draw. */
+        PackProblem limit(String message) {
+            return new PackProblem(this, message, true);
         }
     }
 }

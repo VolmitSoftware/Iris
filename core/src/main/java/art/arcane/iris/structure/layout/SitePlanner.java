@@ -31,7 +31,11 @@ import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
+import java.util.stream.Stream;
 
 /** Plans one site of an {@link IrisSiteLayout}. */
 final class SitePlanner {
@@ -42,6 +46,8 @@ final class SitePlanner {
     /** How many objects are tried on a spot of a grid: a large one does not fit beside those that stand already. */
     private static final int GRID_DRAWS = 3;
     private static final int SCATTER_TRIES = 48;
+    /** How many places a scattered object the site must have is tried on, when it found none before. */
+    private static final int NEED_TRIES = 240;
     /** How many of the objects have to find ground, or the site is not placed. */
     private static final double MIN_PLACED = 2 / 3D;
     private static final int SMOOTH_REACH = 3;
@@ -55,6 +61,9 @@ final class SitePlanner {
     private final LayoutDraft draft;
     private final PieceDraw objects;
     private final PieceDraw.Option center;
+    private final boolean keepsLand;
+    /** How the center stands in land that is kept; null on other land and without a center. */
+    private final Foothold foothold;
     private final int spacing;
     private final int count;
     private final int limit;
@@ -76,10 +85,12 @@ final class SitePlanner {
         this.objects = new PieceDraw(settings.getObjects(), context.pieces());
         this.rng = new RNG(context.seed() + OBJECT_SALT);
         this.center = new PieceDraw(settings.getCenter(), context.pieces()).draw(rng, PieceDraw.ANYWHERE);
+        this.keepsLand = settings.getGround() == SiteGround.KEEP;
+        this.foothold = keepsLand && center != null ? new Foothold(settings, context, center, rng.nextLong()) : null;
         RNG sizes = new RNG(context.seed() + SIZE_SALT);
         this.spacing = roll(settings.getSpacing(), sizes, PackLimits.MIN_SITE_SPACING, PackLimits.MAX_SITE_SPACING);
-        this.count = roll(settings.getCount(), sizes, PackLimits.MIN_SITE_OBJECTS, PackLimits.MAX_SITE_OBJECTS);
-        this.limit = context.radius() - LayoutDraft.SOFTEN_REACH - EDGE;
+        this.count = Math.max(objects.minimum(), roll(settings.getCount(), sizes, PackLimits.MIN_SITE_OBJECTS, PackLimits.MAX_SITE_OBJECTS));
+        this.limit = context.radius() - SiteGrounds.margin(settings) - EDGE;
         this.wear = GroundWear.of(context);
     }
 
@@ -108,15 +119,14 @@ final class SitePlanner {
         if (placed == null) {
             return null;
         }
-        layPaths(placed);
-        fence();
-        if (settings.getRetaining() == null) {
-            draft.soften(LayoutDraft.SOFTEN_REACH, LayoutDraft.SOFTEN_RISE);
-        } else {
-            draft.retain(settings.getRetaining());
+        complete(placed);
+        if (!keepsLand) {
+            layPaths(placed);
+            fence();
+            draft.soften(LayoutDraft.SOFTEN_RISE, settings.getRetaining());
+            clearArea();
+            overpasses.forEach(over -> over.clear(draft, terrain.minY()));
         }
-        clearArea();
-        overpasses.forEach(this::clearUnder);
         draft.knownAt(area.x(), draft.ground(area.x(), area.z()), area.z());
         return draft.finish();
     }
@@ -124,7 +134,7 @@ final class SitePlanner {
     /** Arranges the site and finds the ground for it; false when there is none. */
     private boolean settle(int objectCount, double wantedRadius) {
         arrangement = new SiteArrangement(settings, context, objects, center, spacing, objectCount, wantedRadius, limit);
-        SiteGrounds.Ground ground = new SiteGrounds(settings, context, arrangement).settle();
+        SiteGrounds.Ground ground = new SiteGrounds(settings, context, arrangement, foothold).settle();
         area = ground == null ? null : ground.area();
         terraces = ground == null ? null : ground.terraces();
         return ground != null;
@@ -132,7 +142,7 @@ final class SitePlanner {
 
     private void shapeArea() {
         LayoutBounds bounds = area.bounds();
-        if (settings.getGround() == SiteGround.FOLLOW && settings.getFloor() == null) {
+        if (keepsLand || settings.getGround() == SiteGround.FOLLOW && settings.getFloor() == null) {
             return;
         }
         double[] smooth = settings.getGround() == SiteGround.SMOOTH ? smoothed(bounds) : null;
@@ -144,14 +154,19 @@ final class SitePlanner {
                 }
                 int natural = terrain.ground(x, z);
                 int y = switch (settings.getGround()) {
-                    case FOLLOW -> natural;
+                    case FOLLOW, KEEP -> natural;
                     case LEVEL -> terraces.level(area.ahead(x, z));
                     case SMOOTH -> {
                         double even = smooth[(x - bounds.minX()) * bounds.depth() + z - bounds.minZ()];
                         yield (int) Math.round(natural + (even - natural) * Math.min(1, depth / SMOOTH_EDGE));
                     }
                 };
-                draft.shape(x, z, new GroundColumn(y, Kind.GROUND, surface(x, z, GroundSurface.NATURAL), settings.getClearance()));
+                GroundColumn column = new GroundColumn(y, Kind.GROUND, surface(x, z, GroundSurface.NATURAL), settings.getClearance());
+                if (settings.getGround() == SiteGround.LEVEL) {
+                    draft.shape(x, z, column);
+                } else {
+                    draft.loosen(x, z, column);
+                }
             }
         }
     }
@@ -220,25 +235,30 @@ final class SitePlanner {
     private List<PlannedPiece> arrange(List<Spot> spots) {
         List<PlannedPiece> placed = new ArrayList<>();
         PieceDraw.Option[] pairs = new PieceDraw.Option[settings.getPattern() == SitePattern.AXIS ? spots.size() / 2 : 0];
-        int wanted = 0;
+        int missed = 0;
+        int tried = 0;
         for (int index : shuffled(spots.size())) {
-            if (settings.getGaps() > 0 && rng.nextDouble() < settings.getGaps()) {
+            int left = pairs.length > 0 ? (int) Arrays.stream(pairs).filter(Objects::isNull).count() : spots.size() - tried++;
+            if (settings.getGaps() > 0 && rng.nextDouble() < settings.getGaps() && left > objects.missing()) {
                 continue;
             }
-            wanted++;
+            int before = context.objections().byLand();
             Spot spot = strayed(spots.get(index));
             PieceDraw.Option option = pairs.length > 0 ? pairs[index / 2] : null;
             if (option == null || !objects.allows(option)) {
-                option = objects.draw(rng, spot.zone());
+                option = draw(spot, left);
             }
             if (pairs.length > 0) {
                 pairs[index / 2] = option;
             }
-            if (option != null && stand(option, spot, 0)) {
+            // Where straying pushes it into another object or the fence, it stands in line.
+            if (option != null && (stand(option, spot, 0) || stand(option, spots.get(index), 0))) {
                 placed.add(draft.last());
+            } else if (context.objections().byLand() >= before) {
+                missed++;
             }
         }
-        return enough(placed, wanted);
+        return enough(placed, missed);
     }
 
     /** Fills the rows of a grid. Objects that are larger than its cells go first, since they need the spots around their own as well. */
@@ -260,25 +280,35 @@ final class SitePlanner {
                 open.add(spot);
             }
         }
-        int wanted = placed.size();
+        int missed = 0;
+        int left = open.size();
         for (Spot spot : open) {
+            left--;
             if (draft.isOccupied(area.worldX(spot.sideways(), spot.ahead()), area.worldZ(spot.sideways(), spot.ahead()))) {
                 continue;
             }
-            wanted++;
-            for (int draw = 0; draw < GRID_DRAWS; draw++) {
-                PieceDraw.Option option = objects.draw(rng, spot.zone());
-                if (option != null && stand(option, spot, 0)) {
-                    placed.add(draft.last());
-                    break;
-                }
+            int before = context.objections().byLand();
+            boolean stands = false;
+            for (int draw = 0; draw < GRID_DRAWS && !stands; draw++) {
+                PieceDraw.Option option = draw(spot, left + 1);
+                stands = option != null && stand(option, spot, 0);
+            }
+            if (stands) {
+                placed.add(draft.last());
+            } else if (context.objections().byLand() >= before) {
+                missed++;
             }
         }
-        return enough(placed, wanted);
+        return enough(placed, missed);
     }
 
-    private static List<PlannedPiece> enough(List<PlannedPiece> placed, int wanted) {
-        return placed.isEmpty() || placed.size() < wanted * MIN_PLACED ? null : placed;
+    /**
+     * The objects that stand; null when that is none, or too few of those the site should have.
+     *
+     * @param missed how many the land has refused. Those that the others crowd out are not missed, since the site is full then.
+     */
+    private static List<PlannedPiece> enough(List<PlannedPiece> placed, int missed) {
+        return placed.isEmpty() || placed.size() < (placed.size() + missed) * MIN_PLACED ? null : placed;
     }
 
     /** The spots in a random order, so an entry's minimum does not always end up next to the entrance. */
@@ -301,28 +331,65 @@ final class SitePlanner {
     private List<PlannedPiece> scatterObjects() {
         List<PlannedPiece> placed = new ArrayList<>();
         ways.add(new Way(area.worldX(0, area.along()), area.worldZ(0, area.along()), null));
-        int reach = area.across() - EDGE;
-        int wanted = 0;
+        int missed = 0;
         for (int index = 0; index < arrangement.spots().size(); index++) {
             if (settings.getGaps() > 0 && rng.nextDouble() < settings.getGaps()) {
                 continue;
             }
-            wanted++;
-            for (int attempt = 0; attempt < SCATTER_TRIES; attempt++) {
-                double zone = Math.sqrt(rng.nextDouble());
-                double angle = rng.nextDouble() * 2 * Math.PI;
-                PieceDraw.Option option = objects.draw(rng, zone);
-                if (option != null && stand(option, new Spot(Math.sin(angle) * zone * reach, Math.cos(angle) * zone * reach, zone), spacing)) {
-                    placed.add(draft.last());
-                    ways.add(Way.from(draft.last()));
-                    break;
+            int before = context.objections().byLand();
+            boolean stands = false;
+            for (int attempt = 0; attempt < SCATTER_TRIES && !stands; attempt++) {
+                Spot spot = scattered();
+                PieceDraw.Option option = objects.draw(rng, spot.zone());
+                stands = option != null && stand(option, spot, spacing);
+            }
+            if (stands) {
+                placed.add(draft.last());
+                ways.add(Way.from(draft.last()));
+            } else if (context.objections().byLand() >= before) {
+                missed++;
+            }
+        }
+        return enough(placed, missed);
+    }
+
+    private Spot scattered() {
+        double zone = Math.sqrt(rng.nextDouble());
+        double angle = rng.nextDouble() * 2 * Math.PI;
+        int reach = area.across() - EDGE;
+        return new Spot(Math.sin(angle) * zone * reach, Math.cos(angle) * zone * reach, zone);
+    }
+
+    /** An object for a spot. Once no more spots are left than objects the site must have, it is one of those, whatever its zone. */
+    private PieceDraw.Option draw(Spot spot, int left) {
+        PieceDraw.Option option = objects.draw(rng, spot.zone());
+        boolean isFree = objects.missing() == 0 || left > objects.missing();
+        return isFree || option != null && objects.lacks(option) ? option : objects.missing(rng).getFirst();
+    }
+
+    /** Stands what the site must have and has not yet wherever there is room for it, in its zone if possible, and the smallest that fits. */
+    private void complete(List<PlannedPiece> placed) {
+        if (objects.missing() == 0) {
+            return;
+        }
+        boolean scatters = settings.getPattern() == SitePattern.SCATTER;
+        List<Spot> spots = new ArrayList<>(scatters ? Stream.generate(this::scattered).limit(NEED_TRIES).toList() : arrangement.spots());
+        for (PieceDraw.Option missing : objects.missing(rng)) {
+            for (PieceDraw.Option option : objects.choices(missing)) {
+                spots.sort(Comparator.comparing(spot -> !option.stands(spot.zone())));
+                for (Spot spot : spots) {
+                    if (objects.lacks(option) && stand(option, spot, 0)) {
+                        placed.add(draft.last());
+                        if (scatters) {
+                            ways.add(Way.from(draft.last()));
+                        }
+                    }
                 }
             }
         }
-        return enough(placed, wanted);
     }
 
-    /** Levels the ground for an object and places it; false when the spot is taken, wet or too uneven. */
+    /** Levels the ground for an object, unless the land is kept, and places it; false when the spot is taken, wet or too uneven. */
     private boolean stand(PieceDraw.Option option, Spot spot, int gap) {
         int x = area.worldX(spot.sideways(), spot.ahead());
         int z = area.worldZ(spot.sideways(), spot.ahead());
@@ -334,7 +401,10 @@ final class SitePlanner {
             context.objections().add(LayoutRefusal.NO_ROOM);
             return false;
         }
-        if (!context.entersWater() && !draft.isDry(plot)) {
+        if (keepsLand) {
+            return standAsItIs(option, isCenter ? foothold : new Foothold(settings, context, option, rng.nextLong()), x, z, face);
+        }
+        if (!context.entersWater() && !draft.isDry(isCenter && settings.getObjects().isEmpty() ? plot.grown(Math.min(0, settings.getShore())) : plot)) {
             context.objections().add(LayoutRefusal.WATER);
             return false;
         }
@@ -350,7 +420,7 @@ final class SitePlanner {
         long seed = rng.nextLong();
         int sink = option.entry().getSink();
         PieceOutline outline = level ? PieceOutline.whole(plot)
-                : context.pieces().outline(new PlannedPiece(option.key(), x, 1 - sink, z, face, context.style(), seed, plot));
+                : context.outline(new PlannedPiece(option.key(), x, 1 - sink, z, face, context.style(), seed, plot));
         int y = level ? terraces.level(spot.ahead()) : outline.level().isEmpty() ? draft.level(plot) : draft.level(outline.level());
         int headroom = Math.max(settings.getClearance(), size.height());
         outline.level().forEach((long column) -> {
@@ -370,10 +440,17 @@ final class SitePlanner {
         return true;
     }
 
-    /** Keeps the land out of an object where it passes over or under the ground. */
-    private void clearUnder(Overpass over) {
-        over.outline().passing().forEach((column, range) -> draft.clear(GroundWorks.x(column), GroundWorks.z(column),
-                range.isUnderIt() ? over.top() : terrain.minY(), over.y() + range.lowest(), over.y() + range.highest()));
+    private boolean standAsItIs(PieceDraw.Option option, Foothold foot, int x, int z, BlockFace face) {
+        Foothold.Ground ground = foot.at(x, z, face);
+        if (ground.refusal() != null) {
+            context.objections().add(ground.refusal());
+            return false;
+        }
+        draft.place(option.key(), option.size(), x, ground.height() + 1 - option.entry().getSink(), z, face, context.style(), foot.seed());
+        if (foot != foothold) {
+            objects.place(option);
+        }
+        return true;
     }
 
     /** Whether a scattered object would stand on a way to the middle, or behind another object on its own way there. */
@@ -540,15 +617,6 @@ final class SitePlanner {
 
     private static int roll(ProceduralValue value, RNG rng, int lowest, int highest) {
         return (int) Math.round(Math.clamp(value.sample(rng, 0), lowest, highest));
-    }
-
-    /**
-     * An object as it stands on the ground.
-     *
-     * @param y   the ground it stands on
-     * @param top its highest layer
-     */
-    private record Overpass(PieceOutline outline, int y, int top) {
     }
 
     /** A straight way from a column to the middle of the site, and the plot of the object it comes from. */

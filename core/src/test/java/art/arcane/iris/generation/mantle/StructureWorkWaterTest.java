@@ -7,6 +7,9 @@ import art.arcane.iris.generation.hydrology.raster.WaterRole;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.integration.Identifier;
+import art.arcane.iris.structure.layout.IrisSiteLayout;
+import art.arcane.iris.structure.layout.IrisStructureLayout;
+import art.arcane.iris.structure.layout.SiteGround;
 import art.arcane.iris.structure.object.HydrologyWaterFixture;
 import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.iris.structure.object.IrisObjectPlacement;
@@ -141,6 +144,19 @@ public class StructureWorkWaterTest {
             place(new IrisStructurePlacement().setAnchor(anchor).setAllowWater(true), structure, raft);
             assertTrue("allowWater fills the water", writes.stream().anyMatch(write -> write.y() == head));
         }
+    }
+
+    @Test
+    public void aPieceOnKeptLandGoesIntoWaterToo() {
+        world.water(WaterRole.CHANNEL, 9, 13);
+        IrisStructure structure = new IrisStructure();
+        structure.setLayout(new IrisStructureLayout().setSite(new IrisSiteLayout().setGround(SiteGround.KEEP)));
+        int head = world.headAt(X, Z);
+
+        place(new IrisStructurePlacement(), structure, new PlacedStructurePiece(HydrologyWaterFixture.raft(), X, head + 1, Z, IrisObjectRotation.of(0, 0, 0),
+                X - 1, head, Z - 1, X + 1, head + 2, Z + 1));
+
+        assertTrue(writes.stream().anyMatch(write -> write.y() == head));
     }
 
     @Test

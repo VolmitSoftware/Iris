@@ -11,6 +11,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.IntFunction;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
@@ -148,6 +149,29 @@ public class TransitionDisplacementFieldTest extends GenerationHistorySupport {
         }
     }
 
+    @Test
+    public void caveMouthsAtTheBorderDoNotPullNewLandDown() throws Exception {
+        for (int waterline : new int[]{-1, 50}) {
+            TransitionDisplacementField field = field(new PlannedColumns(60, -1,
+                    y -> y <= 40 ? STONE : y <= waterline ? WATER : AIR), (x, z) -> 60D);
+            for (int x = 0; x < 32; x++) {
+                assertEquals(60D, field.height(x, 8, 60D), 0D);
+                assertEquals(30D, field.fluidHeight(x, 8, 30D), 0D);
+            }
+        }
+    }
+
+    @Test
+    public void surfaceWaterAndSmoothedGroundKeepTheirOwnHeight() throws Exception {
+        TransitionDisplacementField water = field(new PlannedColumns(24, 40,
+                y -> y <= 20 ? STONE : y <= 40 ? WATER : AIR), (x, z) -> 24D);
+        assertEquals(20D, water.height(0, 8, 24D), 0.0000001D);
+        assertEquals(40D, water.fluidHeight(0, 8, 48D), 0.0000001D);
+        TransitionDisplacementField smoothed = field(new PlannedColumns(60, -1,
+                y -> y <= 59 ? STONE : AIR), (x, z) -> 60D);
+        assertEquals(59D, smoothed.height(0, 8, 60D), 0.0000001D);
+    }
+
     private TransitionDisplacementField field(int ground, int fluid, TransitionDisplacementField.HeightSource source)
             throws Exception {
         return field(new SavedTerrainChunk.VoxelSource() {
@@ -174,5 +198,28 @@ public class TransitionDisplacementFieldTest extends GenerationHistorySupport {
                 2L, "old", "new", GenerationTransition.CURRENT_ALGORITHM_VERSION, 32, boundary.identity(), snapshot.identity()),
                 boundary, snapshot);
         return new TransitionDisplacementField(plan, new TransitionDisplacementField.Sources(source, 128));
+    }
+
+    private record PlannedColumns(int ground, int water, IntFunction<BoundaryColumnGeometry.Voxel> column)
+            implements SavedTerrainChunk.VoxelSource {
+        @Override
+        public OptionalInt groundSurface(int localX, int localZ) {
+            return OptionalInt.of(ground);
+        }
+
+        @Override
+        public OptionalInt waterSurface(int localX, int localZ) {
+            return OptionalInt.of(water);
+        }
+
+        @Override
+        public BoundaryColumnGeometry.Voxel voxel(int localX, int worldY, int localZ) {
+            return column.apply(worldY);
+        }
+
+        @Override
+        public String biome(int localX, int worldY, int localZ) {
+            return "minecraft:plains";
+        }
     }
 }

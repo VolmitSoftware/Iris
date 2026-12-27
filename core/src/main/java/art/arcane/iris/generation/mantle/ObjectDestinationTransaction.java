@@ -311,6 +311,11 @@ final class ObjectDestinationTransaction implements ObjectPassPlacer {
     }
 
     @Override
+    public NativeBlockState waterlogged(int x, int y, int z, NativeBlockState state) {
+        return state;
+    }
+
+    @Override
     public NativeBlockState getTerrain(int x, int y, int z) {
         return writer.getTerrain(x, y, z);
     }

@@ -564,7 +564,7 @@ public class StructureWorkTest {
         StructureWork.Pieces recorded = StructureWork.Pieces.record(engineMantle, placement, town, new KList<>(pieces), rng);
         assertEquals(0, recorded.failed());
         structures.add(new StructureWork(engineMantle, StructureStart.of(0, 0, structures.size(), placement), "town",
-                new LayoutBounds(-60, -60, 60, 60), works, null, recorded, CaveWorks.NONE, rng));
+                new LayoutBounds(-60, -60, 60, 60), works, null, recorded, CaveWorks.NONE, StructureStandIns.NONE, rng));
     }
 
     /** Every object from a source chunk of its own, and then all chunks with the structures in them. */

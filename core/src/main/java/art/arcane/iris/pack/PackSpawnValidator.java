@@ -157,7 +157,7 @@ final class PackSpawnValidator {
         }
     }
 
-    static List<String> validateCustomBiomeSpawns(File biomesFolder, Function<String, SpawnCategoryResolution> categoryResolver) {
+    static List<String> validateCustomBiomeSpawns(File biomesFolder, Function<String, String> categoryResolver) {
         List<String> blockingErrors = new ArrayList<>();
         if (biomesFolder == null || !biomesFolder.isDirectory()) {
             return blockingErrors;
@@ -245,7 +245,7 @@ final class PackSpawnValidator {
     private static void validateCustomBiomeDerivativeSpawns(String biomeKey,
                                                              JSONObject derivative,
                                                              int derivativeIndex,
-                                                             Function<String, SpawnCategoryResolution> categoryResolver,
+                                                             Function<String, String> categoryResolver,
                                                              List<String> blockingErrors) {
         JSONArray spawns = derivative.optJSONArray("spawns");
         if (spawns == null) {
@@ -272,21 +272,16 @@ final class PackSpawnValidator {
                 continue;
             }
             String typeKey = type.indexOf(':') >= 0 ? type : "minecraft:" + type;
-            SpawnCategoryResolution resolution;
+            // Null for an entity this server lacks: the content gate drops that spawn and names it.
+            String expectedGroup;
             try {
-                resolution = categoryResolver == null ? null : categoryResolver.apply(typeKey);
+                expectedGroup = categoryResolver == null ? null : categoryResolver.apply(typeKey);
             } catch (Throwable e) {
                 IrisLogging.reportError("PackValidator failed to resolve spawn category for '" + typeKey + "'", e);
                 blockingErrors.add("Biome '" + biomeKey + "' custom derivative '" + derivativeId
                         + "' spawn category lookup failed for '" + typeKey + "': " + e.getMessage());
                 continue;
             }
-            if (resolution != null && !resolution.entityKnown()) {
-                blockingErrors.add("Biome '" + biomeKey + "' custom derivative '" + derivativeId
-                        + "' spawn references unknown entity type '" + typeKey + "'.");
-                continue;
-            }
-            String expectedGroup = resolution == null ? null : resolution.category();
             String group = spawn.optString("group", "").trim();
             if (group.isEmpty()) {
                 if (expectedGroup != null && !expectedGroup.isBlank()
@@ -298,45 +293,22 @@ final class PackSpawnValidator {
                 continue;
             }
 
-            IrisBiomeCustomSpawnType configuredGroup;
             try {
-                configuredGroup = IrisBiomeCustomSpawnType.valueOf(group);
+                IrisBiomeCustomSpawnType.valueOf(group);
             } catch (IllegalArgumentException e) {
                 blockingErrors.add("Biome '" + biomeKey + "' custom derivative '" + derivativeId
                         + "' spawn '" + typeKey + "' declares unknown group '" + group + "'.");
-                continue;
-            }
-
-            if (expectedGroup != null && !expectedGroup.isBlank()
-                    && !configuredGroup.name().equalsIgnoreCase(expectedGroup)) {
-                blockingErrors.add("Biome '" + biomeKey + "' custom derivative '" + derivativeId
-                        + "' spawn '" + typeKey + "' declares group '" + configuredGroup.name()
-                        + "' but the live entity registry requires '" + expectedGroup.toUpperCase(Locale.ROOT) + "'.");
             }
         }
     }
 
-    static SpawnCategoryResolution resolveEntitySpawnCategory(String typeKey) {
+    /** Null while no registry is bound and for an entity it does not hold. */
+    static String resolveEntitySpawnCategory(String typeKey) {
         if (!IrisPlatforms.isBound()) {
             return null;
         }
         PlatformRegistries registries = IrisPlatforms.get().registries();
-        if (registries == null) {
-            return null;
-        }
-        NativeEntityType entityType = registries.entity(typeKey);
-        return entityType == null
-                ? SpawnCategoryResolution.unknown()
-                : SpawnCategoryResolution.known(entityType.spawnCategory());
-    }
-
-    record SpawnCategoryResolution(boolean entityKnown, String category) {
-        static SpawnCategoryResolution unknown() {
-            return new SpawnCategoryResolution(false, null);
-        }
-
-        static SpawnCategoryResolution known(String category) {
-            return new SpawnCategoryResolution(true, category);
-        }
+        NativeEntityType entityType = registries == null ? null : registries.entity(typeKey);
+        return entityType == null ? null : entityType.spawnCategory();
     }
 }

@@ -184,6 +184,7 @@ final class RoomMason {
                 }
             }
             flood(room, box);
+            pieces.openEnclosed(box, PieceMason.NO_SKY);
             openPits(room, piece);
         }
         room.doors().forEach((door, link) -> breakThrough(room, door.side(), link));

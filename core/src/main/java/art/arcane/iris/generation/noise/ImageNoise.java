@@ -23,7 +23,6 @@ import art.arcane.volmlib.util.noise.NoiseGenerator;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.generation.image.CompiledIrisImageMap;
 import art.arcane.iris.generation.image.IrisImageMapValidationException;
-import art.arcane.iris.generation.image.IrisImage;
 import art.arcane.iris.generation.image.IrisImageMap;
 import art.arcane.iris.generation.image.IrisImageMapType;
 
@@ -40,18 +39,7 @@ public class ImageNoise implements NoiseGenerator {
                     "Generator-style image-map resource '" + imageMapKey + "' must produce normalized scalar data"
             );
         }
-        IrisImage image = data.getImageLoader().load(definition.getSource());
-        if (image == null) {
-            throw new IrisImageMapValidationException(
-                    "Image-map resource '" + imageMapKey + "' references missing or invalid PNG '"
-                            + definition.getSource() + "'"
-            );
-        }
-        try {
-            compiled = CompiledIrisImageMap.compile(definition, image);
-        } finally {
-            data.getImageLoader().unload(definition.getSource());
-        }
+        compiled = definition.compiled(data);
     }
 
     public String getContentHash() {

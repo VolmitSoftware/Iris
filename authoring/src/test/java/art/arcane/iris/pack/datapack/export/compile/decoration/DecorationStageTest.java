@@ -2,6 +2,8 @@ package art.arcane.iris.pack.datapack.export.compile.decoration;
 
 import art.arcane.iris.generation.datapack.noise.NoiseParameters;
 import art.arcane.iris.generation.datapack.noise.NormalNoise;
+import art.arcane.iris.generation.decoration.IrisDecorator;
+import art.arcane.iris.generation.decoration.PatchShape;
 import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.generation.noise.IrisGeneratorStyle;
 import art.arcane.iris.pack.datapack.DataVersion;
@@ -288,14 +290,12 @@ public class DecorationStageTest {
                 .getAsJsonObject("to_place");
         assertEquals("minecraft:noise_threshold", provider.get("type").getAsString());
         assertEquals("minecraft:air", provider.getAsJsonObject("default_state").get("id").getAsString());
-        assertEquals(0.0, provider.get("high_chance").getAsDouble(), 0.0);
+        assertEquals(provider.getAsJsonArray("low_states"), provider.getAsJsonArray("high_states"));
         List<String> low = new ArrayList<>();
         for (JsonElement state : provider.getAsJsonArray("low_states")) {
             low.add(state.getAsJsonObject().get("id").getAsString());
         }
         assertEquals(List.of("minecraft:poppy", "minecraft:dandelion", "minecraft:dandelion", "minecraft:dandelion"), low);
-        assertTrue(StageTestPacks.ofType(placement(result, "data/iris_export/worldgen/placed_feature/decorator/poppy.json"),
-                "minecraft:random_chance").isEmpty());
 
         JsonObject noise = provider.getAsJsonObject("noise");
         List<Double> amplitudes = new ArrayList<>();
@@ -305,10 +305,20 @@ public class DecorationStageTest {
         NormalNoise source = NormalNoise.forWorld("iris_export:test", NoiseParameters.plain(noise.get("base_octave").getAsInt(), amplitudes), 99L);
         double scale = provider.get("scale").getAsDouble();
         double threshold = provider.get("threshold").getAsDouble();
-        GatePattern iris = irisPattern(style, 0.3);
+        double share = irisCoverage(style, 0.3);
         GatePattern vanilla = pattern((x, z) -> source.get(x * scale, 70.0 * scale, z * scale) < threshold);
-        assertTrue("iris coverage " + iris.coverage(), iris.coverage() > 0.1 && iris.coverage() < 0.5);
-        assertEquals(iris.coverage(), vanilla.coverage(), 0.03);
+        double chance = StageTestPacks.ofType(placement(result, "data/iris_export/worldgen/placed_feature/decorator/poppy.json"),
+                "minecraft:random_chance").getFirst().get("chance").getAsDouble();
+        double loners = provider.get("high_chance").getAsDouble();
+        assertTrue("loners " + loners, loners > 0.02 && loners < 0.5);
+        assertEquals(share, chance * (vanilla.coverage() + (1.0 - vanilla.coverage()) * loners), 0.03);
+        assertEquals(PatchShape.of(share, new IrisDecorator().getPatchFill()).reach(), vanilla.coverage(), 0.08);
+
+        double edge = 0.0;
+        while (irisCoverage(style, edge) < vanilla.coverage()) {
+            edge += 0.02;
+        }
+        GatePattern iris = irisPattern(style, edge);
         assertTrue("iris patch " + iris.patch() + " vanilla " + vanilla.patch(),
                 vanilla.patch() > iris.patch() * 0.7 && vanilla.patch() < iris.patch() * 1.4);
     }

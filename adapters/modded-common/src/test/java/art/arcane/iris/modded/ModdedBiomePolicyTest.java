@@ -2,6 +2,7 @@ package art.arcane.iris.modded;
 
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.biome.IrisBiomeEntry;
+import art.arcane.iris.generation.context.IrisContext;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.DimensionStackLayout;
 import art.arcane.iris.generation.terrain.IrisDimension;
@@ -39,6 +40,7 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
@@ -144,6 +146,34 @@ public class ModdedBiomePolicyTest {
 
         assertSame(forest, policy.requiredStructureBiome(6000, 0, -6000, null));
         assertSame(forest, policy.requiredStructureBiome(6000, -30, -6000, null));
+    }
+
+    @Test
+    public void aStartOnASteepHillFindsNoBiome() throws Exception {
+        BiomeToken forest = new BiomeToken("minecraft:forest");
+        BiomeToken nothing = new BiomeToken("minecraft:the_void");
+        IrisBiome surface = mock(IrisBiome.class);
+        when(surface.getStructureDerivativeKey()).thenReturn(forest.key());
+        IrisComplex complex = mock(IrisComplex.class);
+        when(complex.getTrueBiomeStream()).thenReturn(
+                ProceduralStream.of((x, z) -> surface, Interpolated.of(value -> 0D, value -> null)));
+        Engine engine = mock(Engine.class);
+        when(engine.getComplex()).thenReturn(complex);
+        when(engine.getDimension()).thenReturn(mock(IrisDimension.class));
+        when(engine.getMinHeight()).thenReturn(-64);
+        when(engine.getHeight(anyInt(), anyInt(), anyBoolean())).thenAnswer(call -> 150 + 2 * call.<Integer>getArgument(0));
+        when(engine.acquireGenerationLease(anyString())).thenReturn(GenerationSessionLease.noop());
+        ModdedBiomePolicy<BiomeToken, Object> policy = new ModdedBiomePolicy<>(
+                new Access(new ArrayList<>(List.of(forest, nothing))));
+        policy.bind(new ModdedBiomePolicy.RuntimeCallbacks(() -> engine, () -> engine, bound -> true,
+                () -> Set.of(forest.key()), bound -> Set.of(), () -> 0L, () -> "transient:test"));
+        int ground = 150 - 64 >> 2;
+
+        assertSame(forest, policy.getNoiseBiome(0, ground, 0, null));
+        try (IrisContext.Scope ignored = IrisContext.open(engine, 1L, null)) {
+            assertSame(nothing, policy.getNoiseBiome(0, ground, 0, null));
+            assertSame("high above it", forest, policy.getNoiseBiome(0, ground + 20, 0, null));
+        }
     }
 
     /**

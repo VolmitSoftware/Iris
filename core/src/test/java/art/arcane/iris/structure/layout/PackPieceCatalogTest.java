@@ -34,6 +34,8 @@ import java.util.List;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotSame;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.eq;
@@ -69,11 +71,26 @@ public class PackPieceCatalogTest {
         PackPieceCatalog catalog = new PackPieceCatalog(data);
         LayoutBounds plot = catalog.size("post").footprint(0, 0, BlockFace.SOUTH);
 
-        PieceOutline post = catalog.outline(new PlannedPiece("post", 0, 1 - 15, 0, BlockFace.SOUTH, ProceduralInputs.NONE, 1, plot));
-        PieceOutline gone = catalog.outline(new PlannedPiece("gone", 0, 1, 0, BlockFace.SOUTH, ProceduralInputs.NONE, 1, plot));
+        PieceOutline post = catalog.outline(new PlannedPiece("post", 0, 1 - 15, 0, BlockFace.SOUTH, ProceduralInputs.NONE, 1, plot), new SiteObjects(data));
+        PieceOutline gone = catalog.outline(new PlannedPiece("gone", 0, 1, 0, BlockFace.SOUTH, ProceduralInputs.NONE, 1, plot), new SiteObjects(data));
 
         assertEquals(21, post.level().size());
         assertEquals(0, gone.level().size());
+    }
+
+    /** A house is the same one where the plan asks for its outline and where the site is built. */
+    @Test
+    public void anObjectIsBakedOnceForAPlanAndItsSite() {
+        IrisData data = mock(IrisData.class);
+        when(data.load(IrisObject.class, "post", false)).thenAnswer(invocation -> object(5));
+        SiteObjects objects = new SiteObjects(data);
+        PlannedPiece piece = new PlannedPiece("post", 0, 1, 0, BlockFace.SOUTH, ProceduralInputs.NONE, 1, new LayoutBounds(-2, -2, 2, 2));
+
+        new PackPieceCatalog(data).outline(piece, objects);
+        PlannedPiece moved = new PlannedPiece("post", 40, 71, 8, BlockFace.WEST, ProceduralInputs.NONE, 1, new LayoutBounds(38, 6, 42, 10));
+
+        assertSame(objects.of(piece), objects.of(moved));
+        assertNotSame("another seed may look another way", objects.of(piece), objects.of(new PlannedPiece("post", 0, 1, 0, BlockFace.SOUTH, ProceduralInputs.NONE, 2, piece.plot())));
     }
 
     /** The path ends right before the front of the plot, and goes on from there to a door that lies farther back. */
@@ -95,7 +112,7 @@ public class PackPieceCatalogTest {
 
         for (BlockFace front : List.of(BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST)) {
             PlannedPiece piece = new PlannedPiece("hut", 100, 1, -40, front, ProceduralInputs.NONE, 1, catalog.size("hut").footprint(100, -40, front));
-            PieceOutline outline = catalog.outline(piece);
+            PieceOutline outline = catalog.outline(piece, new SiteObjects(data));
             for (int ahead = -15; ahead <= 0; ahead++) {
                 assertTrue(front + " " + ahead, outline.level().contains(GroundWorks.key(piece.columnX(ahead, 0), piece.columnZ(ahead, 0))));
             }

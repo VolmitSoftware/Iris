@@ -41,6 +41,15 @@ public class TargetBlocksTest {
     }
 
     @Test
+    public void aFallbackTheVersionLacksHandsOnToItsOwn() {
+        assertEquals(new TargetBlocks.Match("minecraft:sulfur_slab", "minecraft:diorite_slab[type=top,waterlogged=false]", false),
+                blocks(Map.of("minecraft:sulfur_slab", "calcite_slab[waterlogged=false]", "minecraft:calcite_slab", "diorite_slab"))
+                        .find("minecraft:sulfur_slab[type=top,waterlogged=true]"));
+        assertEquals(new TargetBlocks.Match("nexo:marble", null, false),
+                blocks(Map.of("nexo:marble", "nexo:slate", "nexo:slate", "nexo:marble")).find("nexo:marble"));
+    }
+
+    @Test
     public void withoutTheNamesOfTheVersionEveryNameOfMinecraftCounts() {
         TargetBlocks blocks = new TargetBlocks("26.3", Set.of(), Map.of(), Map.of());
 

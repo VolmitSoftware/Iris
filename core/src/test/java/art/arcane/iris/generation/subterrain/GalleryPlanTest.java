@@ -1,5 +1,6 @@
 package art.arcane.iris.generation.subterrain;
 
+import art.arcane.iris.generation.block.B;
 import org.junit.Test;
 
 import java.util.HashSet;
@@ -90,7 +91,7 @@ public class GalleryPlanTest {
             for (var fluid : IrisSubterrainFluid.values()) {
                 var f = feature(layout).setFluid(fluid).setProbability(1);
                 if (layout == ARCHES || layout == GORGE) f.setFluidDepth(2);
-                var planner = new SubterrainPlanner(new SubterrainPlanner.Options(List.of(f), 91, -64, 128, (x,z) -> ""));
+                var planner = new SubterrainPlanner(new SubterrainPlanner.Options(List.of(f), 91, -64, 128, (x,z) -> "", B::getState));
                 var p = planner.plansForBounds(-512, -512, 512, 512).getFirst();
                 var b = p.bounds();
                 int wet = 0;

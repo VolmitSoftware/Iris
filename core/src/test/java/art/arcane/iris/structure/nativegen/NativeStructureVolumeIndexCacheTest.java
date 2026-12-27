@@ -1,5 +1,6 @@
 package art.arcane.iris.structure.nativegen;
 
+import art.arcane.iris.generation.context.IrisContext;
 import art.arcane.iris.generation.mantle.ChunkArea;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.stream.ProvisionalSampling;
@@ -19,6 +20,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -58,6 +61,15 @@ public class NativeStructureVolumeIndexCacheTest {
         for (AtomicInteger count : builds.values()) {
             assertEquals(2, count.get());
         }
+    }
+
+    @Test
+    public void startsAreJudgedInAContextAsInTheChunkItself() {
+        Engine engine = mock(Engine.class);
+        NativeStructureVolumeIndex index = NativeStructureVolumeIndex.forTesting((asked, chunkX, chunkZ) ->
+                IrisContext.require().getEngine() == engine ? volumesAt(chunkX, chunkZ) : NativeStructureVolume.NONE);
+        assertFalse(index.resolve(engine, 0, 0, 47, 47).isEmpty());
+        assertNull(IrisContext.get());
     }
 
     @Test

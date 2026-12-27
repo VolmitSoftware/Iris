@@ -282,6 +282,52 @@ public class FixturePlacementTest {
     }
 
     @Test
+    public void anEditOfTheSameBlockKeepsThePropertiesItDoesNotName() {
+        IrisObject vaults = new IrisObject(3, 1, 1);
+        vaults.setLoadKey(KEY);
+        vaults.setLoader(data);
+        put(vaults, new Cell(-1, 0, 0), "minecraft:vault[facing=north,ominous=false,vault_state=inactive]");
+        put(vaults, new Cell(0, 0, 0), "minecraft:vault[facing=south,ominous=false,vault_state=inactive]");
+        IrisBlockData ominous = new IrisBlockData("minecraft:vault");
+        ominous.getData().put("ominous", "true");
+        IrisObjectReplace edit = new IrisObjectReplace();
+        edit.getFind().add(new IrisBlockData("minecraft:vault"));
+        edit.getReplace().getPalette().clear();
+        edit.getReplace().getPalette().add(ominous);
+        IrisObjectPlacement placement = new IrisObjectPlacement();
+        placement.getEdit().add(edit);
+
+        PlacedBlocks world = place(vaults, IrisObjectRotation.of(0, 0, 0), new PlacedBlocks(), placement);
+
+        assertEquals("minecraft:vault[facing=north,ominous=true,vault_state=inactive]", world.blocks.get(new Cell(-1, 0, 0)).key());
+        assertEquals("minecraft:vault[facing=south,ominous=true,vault_state=inactive]", world.blocks.get(new Cell(0, 0, 0)).key());
+    }
+
+    @Test
+    public void anExactEditFindsTheNamedPropertyWhicheverWayTheBlockFaces() {
+        IrisObject vaults = new IrisObject(3, 1, 1);
+        vaults.setLoadKey(KEY);
+        vaults.setLoader(data);
+        put(vaults, new Cell(-1, 0, 0), "minecraft:vault[facing=north,ominous=true,vault_state=inactive]");
+        put(vaults, new Cell(0, 0, 0), "minecraft:vault[facing=south,ominous=true,vault_state=inactive]");
+        put(vaults, new Cell(1, 0, 0), "minecraft:vault[facing=south,ominous=false,vault_state=inactive]");
+        IrisBlockData ominous = new IrisBlockData("minecraft:vault");
+        ominous.getData().put("ominous", "true");
+        IrisObjectReplace edit = new IrisObjectReplace().setExact(true);
+        edit.getFind().add(ominous);
+        edit.getReplace().getPalette().clear();
+        edit.getReplace().getPalette().add(new IrisBlockData("minecraft:gold_block"));
+        IrisObjectPlacement placement = new IrisObjectPlacement();
+        placement.getEdit().add(edit);
+
+        PlacedBlocks world = place(vaults, IrisObjectRotation.of(0, 0, 0), new PlacedBlocks(), placement);
+
+        assertEquals("minecraft:gold_block", world.key(new Cell(-1, 0, 0)));
+        assertEquals("minecraft:gold_block", world.key(new Cell(0, 0, 0)));
+        assertTrue(world.key(new Cell(1, 0, 0)).startsWith("minecraft:vault"));
+    }
+
+    @Test
     public void anAttachedBlockDoesNotTakeTheTilesOfTheBlocksAfterIt() {
         IrisObject object = new IrisObject(9, 3, 3);
         object.setLoadKey(KEY);

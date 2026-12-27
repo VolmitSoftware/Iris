@@ -1,5 +1,6 @@
 package art.arcane.iris.pack.datapack.export.compile.subterrain;
 
+import art.arcane.iris.generation.block.B;
 import art.arcane.iris.generation.subterrain.IrisSubterrainFeature;
 import art.arcane.iris.generation.subterrain.SubterrainCell;
 import art.arcane.iris.generation.subterrain.SubterrainPlan;
@@ -60,7 +61,7 @@ public class SubterrainBakerTest {
 
             assertEquals(SubterrainBaker.VARIANTS, baked.rooms().size());
             SubterrainPlanner planner = new SubterrainPlanner(new SubterrainPlanner.Options(List.of(feature), SEED,
-                    SubterrainTestPacks.MIN_Y, SubterrainTestPacks.MAX_Y, (x, z) -> ""));
+                    SubterrainTestPacks.MIN_Y, SubterrainTestPacks.MAX_Y, (x, z) -> "", B::getState));
             Set<String> kinds = new TreeSet<>();
             for (BakedRoom room : baked.rooms()) {
                 SubterrainPlan plan = plan(planner, room);

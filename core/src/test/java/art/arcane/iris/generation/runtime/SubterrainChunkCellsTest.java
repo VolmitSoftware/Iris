@@ -1,5 +1,6 @@
 package art.arcane.iris.generation.runtime;
 
+import art.arcane.iris.generation.block.B;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.subterrain.IrisSubterrainFamily;
 import art.arcane.iris.generation.subterrain.IrisSubterrainFeature;
@@ -30,7 +31,7 @@ public class SubterrainChunkCellsTest {
         IrisSubterrainFeature feature = new IrisSubterrainFeature().setId("hall").setBiome("subterranean/hall")
                 .setFamily(IrisSubterrainFamily.CENOTE).setProbability(1).setWorldYRange(new IrisRange(-64, 96))
                 .setLength(64).setRadius(12).setHeight(24);
-        SubterrainPlanner planner = new SubterrainPlanner(new SubterrainPlanner.Options(List.of(feature), 91L, MINIMUM_Y, 320, (x, z) -> ""));
+        SubterrainPlanner planner = new SubterrainPlanner(new SubterrainPlanner.Options(List.of(feature), 91L, MINIMUM_Y, 320, (x, z) -> "", B::getState));
         SubterrainPlan plan = planner.plansForBounds(-1024, -1024, 1024, 1024).getFirst();
         IrisBiome hall = new IrisBiome();
         Engine engine = mock(Engine.class);

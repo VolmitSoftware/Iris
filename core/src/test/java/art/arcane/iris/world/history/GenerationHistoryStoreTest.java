@@ -50,7 +50,7 @@ public class GenerationHistoryStoreTest {
         GenerationEpoch epochB = epoch(PACK_B);
         GenerationHistoryStore store = GenerationHistoryStore.initialize(directory, epochA, CLOCK);
 
-        GenerationActivation pending = store.preparePendingActivation(epochB, 512);
+        GenerationActivation pending = store.preparePendingActivation(epochB, GenerationTransition.pending(512, false));
         GenerationHistoryStore reopenedPending = GenerationHistoryStore.open(directory, CLOCK);
 
         assertEquals(epochA, reopenedPending.activeEpoch());
@@ -74,10 +74,10 @@ public class GenerationHistoryStoreTest {
         Path directory = temporaryFolder.getRoot().toPath().resolve("generation");
         GenerationHistoryStore store = GenerationHistoryStore.initialize(directory, epoch(PACK_A), CLOCK);
         GenerationEpoch epochB = epoch(PACK_B);
-        GenerationActivation first = store.preparePendingActivation(epochB, 512);
+        GenerationActivation first = store.preparePendingActivation(epochB, GenerationTransition.pending(512, false));
         byte[] firstManifest = Files.readAllBytes(directory.resolve(GenerationHistoryStore.MANIFEST_FILE_NAME));
 
-        GenerationActivation repeated = store.preparePendingActivation(epochB, 512);
+        GenerationActivation repeated = store.preparePendingActivation(epochB, GenerationTransition.pending(512, false));
         byte[] repeatedManifest = Files.readAllBytes(directory.resolve(GenerationHistoryStore.MANIFEST_FILE_NAME));
 
         assertEquals(first, repeated);
@@ -90,7 +90,7 @@ public class GenerationHistoryStoreTest {
     public void manifestMutationsLeaveOnlyTheCanonicalFile() throws Exception {
         Path directory = temporaryFolder.getRoot().toPath().resolve("generation");
         GenerationHistoryStore store = GenerationHistoryStore.initialize(directory, epoch(PACK_A), CLOCK);
-        GenerationActivation pending = store.preparePendingActivation(epoch(PACK_B), 512);
+        GenerationActivation pending = store.preparePendingActivation(epoch(PACK_B), GenerationTransition.pending(512, false));
         store.completePendingTransition(pending.activationId(), digest('d'), digest('e'));
         store.activatePending(pending.activationId());
 
@@ -177,7 +177,7 @@ public class GenerationHistoryStoreTest {
     public void failedActivationDoesNotChangePersistedState() throws Exception {
         Path directory = temporaryFolder.getRoot().toPath().resolve("generation");
         GenerationHistoryStore store = GenerationHistoryStore.initialize(directory, epoch(PACK_A), CLOCK);
-        store.preparePendingActivation(epoch(PACK_B), 512);
+        store.preparePendingActivation(epoch(PACK_B), GenerationTransition.pending(512, false));
 
         assertThrows(IllegalStateException.class, () -> store.activatePending(99L));
 
@@ -250,7 +250,7 @@ public class GenerationHistoryStoreTest {
                 directorySync
         );
 
-        assertThrows(IOException.class, () -> store.preparePendingActivation(epoch(PACK_B), 512));
+        assertThrows(IOException.class, () -> store.preparePendingActivation(epoch(PACK_B), GenerationTransition.pending(512, false)));
 
         assertEquals(PACK_B, store.pendingEpoch().orElseThrow().packFingerprint());
         assertEquals(store.manifest(), GenerationHistoryStore.open(directory, CLOCK).manifest());
@@ -273,7 +273,7 @@ public class GenerationHistoryStoreTest {
                 directorySync
         );
 
-        assertThrows(IOException.class, () -> store.preparePendingActivation(epoch(PACK_B), 512));
+        assertThrows(IOException.class, () -> store.preparePendingActivation(epoch(PACK_B), GenerationTransition.pending(512, false)));
         assertThrows(IllegalStateException.class, store::activeEpoch);
     }
 
@@ -282,7 +282,7 @@ public class GenerationHistoryStoreTest {
         Path directory = temporaryFolder.getRoot().toPath().resolve("epoch-index");
         GenerationEpoch first = epoch(PACK_A);
         GenerationHistoryStore store = GenerationHistoryStore.initialize(directory, first, CLOCK);
-        store.preparePendingActivation(epoch(PACK_B), 256);
+        store.preparePendingActivation(epoch(PACK_B), GenerationTransition.pending(256, false));
         JsonObject index = readJson(directory);
         assertTrue(index.getAsJsonArray("epochs").get(0).isJsonPrimitive());
         assertFalse(Files.readString(directory.resolve("manifest.json")).contains("registryContract"));
@@ -297,7 +297,7 @@ public class GenerationHistoryStoreTest {
         byte[] original = Files.readAllBytes(directory.resolve("manifest.json"));
         GenerationEpoch replacement = epoch(PACK_B);
         Files.writeString(directory.resolve("epochs").resolve(replacement.epochId()), "blocked");
-        assertThrows(IOException.class, () -> store.preparePendingActivation(replacement, 256));
+        assertThrows(IOException.class, () -> store.preparePendingActivation(replacement, GenerationTransition.pending(256, false)));
         assertArrayEquals(original, Files.readAllBytes(directory.resolve("manifest.json")));
         assertEquals(epoch(PACK_A), store.activeEpoch());
         assertFalse(store.pendingEpoch().isPresent());

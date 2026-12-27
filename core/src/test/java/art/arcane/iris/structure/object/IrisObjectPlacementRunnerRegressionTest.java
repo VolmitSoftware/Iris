@@ -259,7 +259,8 @@ public class IrisObjectPlacementRunnerRegressionTest {
         NativeBlockState replacement = state("minecraft:calcite", true);
         IrisObjectReplace edit = mock(IrisObjectReplace.class);
         when(edit.getChance()).thenReturn(0.45F);
-        when(edit.getFind(data)).thenReturn(new KList<>(solid));
+        KList<IrisObjectReplace.Wanted> found = new KList<>(new IrisObjectReplace.Wanted(solid.materialKey(), Map.of()));
+        when(edit.getFind(data)).thenReturn(found);
         when(edit.getReplace(any(RNG.class), anyDouble(), anyDouble(), anyDouble(), any(PackRuntime.class)))
                 .thenReturn(replacement);
         IrisMaterialPalette palette = mock(IrisMaterialPalette.class);
@@ -348,7 +349,8 @@ public class IrisObjectPlacementRunnerRegressionTest {
         IrisObjectReplace edit = mock(IrisObjectReplace.class);
         IrisMaterialPalette palette = mock(IrisMaterialPalette.class);
         when(edit.getChance()).thenReturn(1F);
-        when(edit.getFind(data)).thenReturn(new KList<>(chest));
+        KList<IrisObjectReplace.Wanted> found = new KList<>(new IrisObjectReplace.Wanted(chest.materialKey(), Map.of()));
+        when(edit.getFind(data)).thenReturn(found);
         when(edit.getReplace(any(RNG.class), anyDouble(), anyDouble(), anyDouble(), any(PackRuntime.class)))
                 .thenReturn(solid);
         when(edit.getReplace()).thenReturn(palette);
@@ -746,7 +748,8 @@ public class IrisObjectPlacementRunnerRegressionTest {
             IrisObjectReplace edit = mock(IrisObjectReplace.class);
             IrisMaterialPalette palette = mock(IrisMaterialPalette.class);
             when(edit.getChance()).thenReturn(1F);
-            when(edit.getFind(data)).thenReturn(new KList<>(solid));
+            KList<IrisObjectReplace.Wanted> found = new KList<>(new IrisObjectReplace.Wanted(solid.materialKey(), Map.of()));
+            when(edit.getFind(data)).thenReturn(found);
             when(edit.getReplace(any(RNG.class), anyDouble(), anyDouble(), anyDouble(), any(PackRuntime.class)))
                     .thenReturn(replacement);
             when(edit.getReplace()).thenReturn(palette);
@@ -828,30 +831,25 @@ public class IrisObjectPlacementRunnerRegressionTest {
     }
 
     @Test
-    public void waterloggedBlocksPreserveAuthoredAndEnabledSubmersionRules() {
+    public void blocksThatCanHoldWaterHoldTheWaterTheyArePlacedIn() {
         NativeBlockState wet = state("minecraft:oak_slab[type=bottom,waterlogged=true]", true);
         NativeBlockState dry = state("minecraft:oak_slab[type=bottom,waterlogged=false]", true);
         NativeBlockState water = state("minecraft:water", false);
         when(water.isWater()).thenReturn(true);
         when(wet.withProperty("waterlogged", "false")).thenReturn(dry);
         when(dry.withProperty("waterlogged", "true")).thenReturn(wet);
-        for (boolean authored : new boolean[]{false, true}) {
-            for (boolean enabled : new boolean[]{false, true}) {
-                for (boolean submerged : new boolean[]{false, true}) {
-                    RecordingPlacer placer = new RecordingPlacer(null);
-                    placer.world.put("0:" + ANCHOR_Y + ":0", submerged ? water : solid);
-                    IrisObject object = new IrisObject(1, 1, 1);
-                    object.setUnsigned(0, 0, 0, authored ? wet : dry);
-                    IrisObjectPlacement placement = placement().setMode(ObjectPlaceMode.STRUCTURE_PIECE)
-                            .setWaterloggable(enabled);
+        for (NativeBlockState drawn : List.of(dry, wet)) {
+            for (boolean submerged : new boolean[]{false, true}) {
+                RecordingPlacer placer = new RecordingPlacer(null);
+                placer.world.put("0:" + ANCHOR_Y + ":0", submerged ? water : solid);
+                IrisObject object = new IrisObject(1, 1, 1);
+                object.setUnsigned(0, 0, 0, drawn);
 
-                    object.place(0, ANCHOR_Y, 0, placer, placement, new RNG(2L), data);
+                object.place(0, ANCHOR_Y, 0, placer, placement().setMode(ObjectPlaceMode.STRUCTURE_PIECE), new RNG(2L), data);
 
-                    assertEquals(enabled || authored ? 1 : 0, placer.blockReads);
-                    assertEquals(1, placer.writes().size());
-                    assertSame(submerged && (enabled || authored) ? wet : dry,
-                            placer.writes().get(0).state());
-                }
+                assertEquals(1, placer.blockReads);
+                assertEquals(1, placer.writes().size());
+                assertSame(submerged ? wet : dry, placer.writes().get(0).state());
             }
         }
     }

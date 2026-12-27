@@ -4,10 +4,12 @@ import art.arcane.iris.pack.loading.ObjectResourceLoader;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.structure.placement.StructurePlacementMarker;
 import art.arcane.iris.generation.biome.IrisBiome;
+import art.arcane.iris.generation.runtime.UpperDimensionContext;
 import art.arcane.iris.structure.object.IrisObjectPlacement;
 import art.arcane.iris.generation.terrain.IrisRegion;
 
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 public final class TreeDefinitionIndex {
@@ -27,14 +29,20 @@ public final class TreeDefinitionIndex {
             if (region == null) {
                 continue;
             }
-            collectPlacements(region.getObjects(), explicitObjectKeys);
+            collectPlacements(region.placements(), explicitObjectKeys);
         }
 
         for (IrisBiome biome : engine.getDimension().getReachableBiomes(engine)) {
             if (biome == null) {
                 continue;
             }
-            collectPlacements(biome.getObjects(), explicitObjectKeys);
+            collectPlacements(biome.placements(), explicitObjectKeys);
+            collectPlacements(biome.getIslandPlacements(engine.getData()), explicitObjectKeys);
+        }
+
+        UpperDimensionContext upper = UpperDimensionContext.placingObjects(engine);
+        if (upper != null) {
+            upper.objectHosts().forEach(host -> collectPlacements(host.placements(), explicitObjectKeys));
         }
 
         if (engine.getData() != null && engine.getData().getObjectLoader() instanceof ObjectResourceLoader loader) {
@@ -62,13 +70,9 @@ public final class TreeDefinitionIndex {
         return objectKey.startsWith("trees/") || explicitObjectKeys.contains(objectKey);
     }
 
-    private static void collectPlacements(Iterable<IrisObjectPlacement> placements, Set<String> objectKeys) {
-        if (placements == null) {
-            return;
-        }
+    private static void collectPlacements(List<IrisObjectPlacement> placements, Set<String> objectKeys) {
         for (IrisObjectPlacement placement : placements) {
-            if (placement == null
-                    || placement.getTrees() == null
+            if (placement.getTrees() == null
                     || placement.getTrees().isEmpty()
                     || placement.getPlace() == null) {
                 continue;

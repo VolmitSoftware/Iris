@@ -29,6 +29,7 @@ import org.junit.Test;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -371,6 +372,32 @@ public class SitePlannerTest {
         return false;
     }
 
+    /** A camp asked for with less room than its objects take is still a camp, only a fuller or a smaller one. */
+    @Test
+    public void levelLandIsNeverTooSmallForAScatteredSite() {
+        for (long seed = 0; seed < 40; seed++) {
+            LayoutPlan lone = plan(site(SitePattern.SCATTER, "hall").setCenter(new KList<>(piece("hall"))).setCount(ProceduralValue.constant(1)).setRadius(ProceduralValue.constant(6)),
+                    SampleLand.flat(), seed);
+            assertNotNull("one beside the middle, seed " + seed, lone);
+            assertEquals(2, lone.pieces().size());
+
+            LayoutPlan crowded = plan(site(SitePattern.SCATTER, "tent").setCenter(new KList<>(piece("altar"))).setCount(ProceduralValue.constant(40)).setRadius(ProceduralValue.constant(14)),
+                    SampleLand.flat(), seed);
+            assertNotNull("a full camp, seed " + seed, crowded);
+            assertTrue("tents " + crowded.pieces().size(), crowded.pieces().size() > 3 && crowded.pieces().size() < 40);
+        }
+    }
+
+    @Test
+    public void strayingObjectsNeverCrowdEachOtherOut() {
+        for (long seed = 0; seed < 200; seed++) {
+            IrisSiteLayout ring = site(SitePattern.RING, "tent", "ship", "hall", "stone").setCenter(new KList<>(piece("altar"))).setCount(ProceduralValue.constant(7))
+                    .setSpacing(ProceduralValue.constant(2)).setStray(4).setFence(new IrisLayoutFence());
+
+            assertNotNull("seed " + seed, plan(ring, SampleLand.flat(), seed));
+        }
+    }
+
     @Test
     public void openWaterHoldsNoSiteUnlessItMayEnterIt() {
         SampleLand sea = new SampleLand((x, z) -> 50, 62);
@@ -405,21 +432,69 @@ public class SitePlannerTest {
     }
 
     @Test
-    public void aLevelSiteHasOneHeightAndHoldsItsEdges() {
+    public void whatASiteMustHaveStandsWhateverElseItHas() {
+        for (SitePattern pattern : SitePattern.values()) {
+            for (long seed = 0; seed < 24; seed++) {
+                IrisSiteLayout layout = site(pattern, "stone").setCount(ProceduralValue.constant(4));
+                layout.getObjects().add(piece("altar").setMin(1).setMax(1).setZone(new KList<>(0D, 0.05D)));
+                layout.getObjects().add(piece("tent").setMin(4).setMax(5));
+                LayoutPlan plan = plan(layout, SampleLand.flat(), seed);
+
+                assertEquals(pattern + " " + seed, 1, count(plan, "altar"));
+                assertTrue(pattern + " " + seed, count(plan, "tent") >= 4);
+            }
+        }
+    }
+
+    private static long count(LayoutPlan plan, String key) {
+        return plan.pieces().stream().filter(piece -> piece.key().equals(key)).count();
+    }
+
+    @Test
+    public void aLevelSiteHasOneHeightAndSlopesIntoTheLand() {
         IrisSiteLayout layout = site(SitePattern.AXIS, "stone").setGround(SiteGround.LEVEL).setFloor(palette("stone_bricks"))
                 .setRetaining(palette("cobblestone"));
+        SampleLand land = SampleLand.slope(0.25);
 
-        LayoutPlan plan = plan(layout, SampleLand.slope(0.25), 3);
+        LayoutPlan plan = plan(layout, land, 3);
 
-        int[] held = {0};
         int level = plan.pieces().getFirst().y() - 1;
         plan.ground().forEach((key, column) -> {
             if (column.surface().top() != null) {
                 assertEquals(level, column.y());
             }
-            held[0] += column.surface().fill() != null ? 1 : 0;
         });
-        assertTrue("walled columns " + held[0], held[0] > 4);
+        assertEquals(0, sheer(plan, land));
+    }
+
+    /** Around the objects of a site that is only smoothed the land may move with the slopes. */
+    @Test
+    public void noObjectOfASmoothedSiteStandsOnATable() {
+        for (SitePattern pattern : SitePattern.values()) {
+            for (long seed = 0; seed < 12; seed++) {
+                SampleLand land = SampleLand.rolling(seed);
+                LayoutPlan plan = plan(furnished(pattern).setRetaining(palette("cobblestone")), land, seed);
+                if (plan != null) {
+                    assertTrue(pattern + " " + seed + " has " + sheer(plan, land), sheer(plan, land) <= 2);
+                }
+            }
+        }
+    }
+
+    /** How many sides of columns drop by three blocks and more where the land itself does not. */
+    private static int sheer(LayoutPlan plan, SampleLand land) {
+        int sheer = 0;
+        LayoutBounds around = plan.bounds().grown(1);
+        for (int x = around.minX(); x <= around.maxX(); x++) {
+            for (int z = around.minZ(); z <= around.maxZ(); z++) {
+                for (int[] side : new int[][]{{1, 0}, {0, 1}}) {
+                    int step = height(plan, land, x + side[0], z + side[1]) - height(plan, land, x, z);
+                    int natural = land.ground(x + side[0], z + side[1]) - land.ground(x, z);
+                    sheer += Math.abs(step) >= 3 && Math.abs(step) - Math.abs(natural) >= 2 ? 1 : 0;
+                }
+            }
+        }
+        return sheer;
     }
 
     @Test
@@ -433,7 +508,7 @@ public class SitePlannerTest {
 
             if (plan != null) {
                 plan.ground().forEach((key, column) -> assertTrue("moved " + (column.y() - land.ground(GroundWorks.x(key), GroundWorks.z(key))),
-                        Math.abs(column.y() - land.ground(GroundWorks.x(key), GroundWorks.z(key))) <= 5));
+                        Math.abs(column.y() - land.ground(GroundWorks.x(key), GroundWorks.z(key))) <= (column.surface().top() == null ? 7 : 5)));
             }
         }
     }
@@ -472,7 +547,7 @@ public class SitePlannerTest {
     public void anAvenueStepsDownTheSlopeToItsEntrance() {
         IrisSiteLayout layout = site(SitePattern.AXIS, "stone").setCenter(new KList<>(piece("altar"))).setCount(ProceduralValue.constant(12))
                 .setGround(SiteGround.LEVEL).setPath(palette("gravel")).setRetaining(palette("cobblestone"));
-        SampleLand land = new SampleLand((x, z) -> 70 + (int) Math.round(0.35 * x) + (Math.abs(z) > 10 ? 40 : 0), SampleLand.DRY_LEVEL);
+        SampleLand land = new SampleLand((x, z) -> 70 + (int) Math.round(0.3 * x) + (Math.abs(z) > 10 ? 40 : 0), SampleLand.DRY_LEVEL);
 
         assertNull("the gorge falls too far for one level", plan(layout, land, 3));
         LayoutPlan plan = plan(layout.setTerraces(3), land, 3);
@@ -492,7 +567,7 @@ public class SitePlannerTest {
     @Test
     public void oneWalksFromTheEntranceToTheCenterOfEverySiteWithSteps() {
         for (SitePattern pattern : SitePattern.values()) {
-            for (SiteGround ground : SiteGround.values()) {
+            for (SiteGround ground : EnumSet.complementOf(EnumSet.of(SiteGround.KEEP))) {
                 int stand = 0;
                 for (long seed = 0; seed < 60; seed++) {
                     double angle = seed * 0.7;

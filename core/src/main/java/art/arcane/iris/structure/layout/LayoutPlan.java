@@ -21,6 +21,7 @@ package art.arcane.iris.structure.layout;
 import art.arcane.iris.generation.cache.HeapBytes;
 import art.arcane.iris.pack.value.IrisPosition;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -56,6 +57,24 @@ public record LayoutPlan(List<PlannedPiece> pieces, GroundWorks ground, List<Wal
     public LayoutBounds built() {
         LayoutBounds ways = drawing == null ? null : drawing.ways();
         return ways == null ? bounds : bounds.union(ways);
+    }
+
+    /** All the space between the lowest and the highest block of the site. */
+    LayoutBox space() {
+        return new LayoutBox(bounds, minY, maxY);
+    }
+
+    /** The rooms and passages of a dungeon and the ground around its way in; empty for any other site. */
+    List<LayoutBox> dug() {
+        if (!(drawing instanceof DungeonDrawing dungeon)) {
+            return List.of();
+        }
+        List<LayoutBox> dug = new ArrayList<>(dungeon.map().boxes());
+        LayoutBounds entrance = ground.bounds();
+        if (entrance != null) {
+            dug.add(new LayoutBox(entrance, minY, maxY));
+        }
+        return dug;
     }
 
     /**

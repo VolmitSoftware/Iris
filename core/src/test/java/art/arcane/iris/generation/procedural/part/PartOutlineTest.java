@@ -41,6 +41,16 @@ public class PartOutlineTest {
     }
 
     @Test
+    public void thePartAtTheFingertipsIsNumberedAfterItsHand() {
+        ProceduralObject object = object("""
+                {"parts":[{"hand":{"part":{"blob":{"radius":1}}},"children":[{"blob":{"radius":2}}]}]}""");
+        PartOutline outline = PartOutline.of(object);
+        ProceduralPart hand = object.parts().getFirst();
+        assertEquals(1, outline.idOf(hand.hand().part()));
+        assertEquals(2, outline.idOf(hand.children().getFirst()));
+    }
+
+    @Test
     public void copiesShareTheIdOfThePartTheyRepeatAndTheirChildrenComeFirst() {
         ProceduralObject object = object("""
                 {"parts":[{"branches":{"count":3,"part":{"stem":{"length":4},"children":[{"blob":{"radius":1}}]}},

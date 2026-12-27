@@ -61,12 +61,14 @@ import org.junit.Before;
 import org.junit.Test;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -75,6 +77,7 @@ import java.util.function.IntBinaryOperator;
 import java.util.function.IntConsumer;
 import java.util.stream.Collectors;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
@@ -97,10 +100,11 @@ public class LayoutPlacementTest {
     private static final int AREA = 4;
     private static final int WIDE_AREA = 8;
     /** The sites of {@link #theSameSitesStandAmongManyRivals}. */
-    private static final String CROWDED = "camp -124 -124, camp -115 59, circle -127 128, camp -61 -91, camp -57 -29, camp -64 22, camp -58 129, camp -25 16, circle -8 55, "
-            + "circle 13 16, camp 24 -59, circle 45 68, camp 35 126, camp 91 0, camp 84 74, circle 85 115, camp 124 -70, camp 128 94, circle 135 131";
-    private static final String APART = "camp -124 -124, camp -115 59, circle -127 128, camp -57 -29, camp -58 129, circle -8 55, circle 13 16, camp 24 -59, camp 91 0, camp 84 74, "
-            + "circle 85 115, camp 124 -70, circle 135 131";
+    private static final String CROWDED = "camp -124 -124, camp -117 -10, camp -115 59, circle -127 128, camp -105 -68, circle -110 25, circle -96 91, camp -61 -91, camp -57 -29, camp -64 22, circle -60 63, "
+            + "camp -62 115, circle -25 -39, circle -25 16, camp -2 -82, circle -8 55, camp 13 16, camp 16 -26, camp 29 113, camp 45 68, camp 51 -85, circle 84 -68, "
+            + "camp 81 10, camp 84 74, camp 91 131, camp 124 -70, camp 115 -31, camp 129 23, camp 128 79, camp 134 130";
+    private static final String APART = "camp -124 -124, circle -117 -29, camp -115 59, circle -127 128, circle -107 -80, circle -72 38, circle -64 -102, camp -57 -29, camp -62 115, circle -25 16, circle -8 55, "
+            + "circle 14 -73, camp 16 -26, circle 35 126, circle 57 -75, circle 91 0, camp 84 74, circle 85 115, camp 124 -70, circle 129 -26, camp 134 130";
     private static final IrisStructureLocator.CandidateFilter ANYWHERE = (chunkX, chunkZ) -> true;
 
     @Before
@@ -289,6 +293,138 @@ public class LayoutPlacementTest {
         assertTrue(generated.size() + " stand, " + refused + " refused", generated.size() > 10 && refused > 10);
     }
 
+    /** Three of ten strips of land are too steep before rivers, and as many others after them. */
+    private static Engine engineOnBrokenLand(IrisStructurePlacement... placements) {
+        Engine engine = engine(placements);
+        addNaturalLand(engine, (x, z) -> Math.floorMod(x, 200) < 60 ? 80 + 3 * Math.floorMod(x, 200) : 80);
+        when(engine.getHeight(anyInt(), anyInt(), anyBoolean())).thenAnswer(call -> {
+            int z = call.getArgument(1);
+            return Math.floorMod(z, 200) < 60 ? 80 + 3 * Math.floorMod(z, 200) : 80;
+        });
+        return engine;
+    }
+
+    @Test
+    public void aSiteThatIsRefusedStandsAtAnotherSpotOfItsCell() {
+        IrisStructurePlacement circles = spread().setSpacing(24).setSeparation(8);
+        Engine engine = engineOnBrokenLand(circles);
+        long seed = engine.getSeedManager().getMantle();
+        int cells = 0;
+        int first = 0;
+        int standing = 0;
+        for (int cellX = -3; cellX <= 3; cellX++) {
+            for (int cellZ = -3; cellZ <= 3; cellZ++) {
+                int[] start = StructurePlacementGrid.randomSpreadCellChunk(cellX, cellZ, 24, 8, StructurePlacementGrid.placementSalt(circles), seed);
+                int found = 0;
+                for (int[] spot : StructurePlacementGrid.spots(circles, start[0], start[1], seed)) {
+                    found += resolve(engine, spot[0], spot[1]) == null ? 0 : 1;
+                }
+                assertTrue("one structure in a cell, not " + found, found <= 1);
+                cells++;
+                standing += found;
+                first += resolve(engine, start[0], start[1]) == null ? 0 : 1;
+            }
+        }
+        assertTrue(first + " of " + cells + " stand at their first spot", first < cells * 2 / 3);
+        assertTrue(standing + " of " + cells + " stand", standing >= cells * 0.95);
+    }
+
+    /** A look at the land costs little next to a plan, so the spots where one is likely to fit come first. */
+    @Test
+    public void aCellTriesItsLevelSpotsFirst() {
+        IrisStructurePlacement sites = spread().setSpacing(24).setSeparation(8).setStructures(new KList<>(CIRCLE, CAMP));
+        Engine engine = engine(sites);
+        addNaturalLand(engine, (x, z) -> Math.floorMod(z, 200) < 100 ? 80 + 3 * Math.floorMod(z, 200) : 80);
+        long seed = engine.getSeedManager().getMantle();
+        int changed = 0;
+        for (int cell = -8; cell <= 8; cell++) {
+            int[] first = StructurePlacementGrid.randomSpreadCellChunk(cell, cell, 24, 8, StructurePlacementGrid.placementSalt(sites), seed);
+            List<String> given = StructurePlacementGrid.spots(sites, first[0], first[1], seed).stream().map(Arrays::toString).toList();
+            List<int[]> tried = LayoutSiteIndex.of(engine).spots(sites, first[0], first[1]);
+            assertArrayEquals(first, tried.getFirst());
+            assertEquals(Set.copyOf(given), Set.copyOf(tried.stream().map(Arrays::toString).toList()));
+            for (int index = 2; index < tried.size(); index++) {
+                int[] spot = tried.get(index);
+                int[] before = tried.get(index - 1);
+                int turn = StructurePlacementGrid.turn(sites, spot[0], spot[1], seed);
+                int turnBefore = StructurePlacementGrid.turn(sites, before[0], before[1], seed);
+                assertTrue("what the cell draws comes first", turnBefore <= turn);
+                assertTrue("a level spot after a steep one", turnBefore < turn || isLevel(before, 16) || !isLevel(spot, 24));
+            }
+            changed += given.equals(tried.stream().map(Arrays::toString).toList()) ? 0 : 1;
+        }
+        assertTrue("cells " + changed, changed > 8);
+    }
+
+    private static boolean isLevel(int[] chunk, int reach) {
+        int north = Math.floorMod(chunk[1] * 16 + 8 - reach, 200);
+        return north >= 100 && north + 2 * reach <= 200;
+    }
+
+    @Test
+    public void theSpotACellSettlesOnIsTheSameWhoeverAsksFirst() {
+        IrisStructurePlacement[] placements = {spread().setSpacing(16).setSeparation(6), spread().setSpacing(20).setSeparation(8).setSalt(5).setStructures(new KList<>(CAMP))};
+        List<int[]> chunks = chunks(20);
+        List<String> forwards = settled(engineOnBrokenLand(placements), chunks);
+        Collections.reverse(chunks);
+        List<String> backwards = settled(engineOnBrokenLand(placements), chunks);
+        Collections.shuffle(chunks, new Random(9));
+
+        assertTrue("sites " + forwards.size(), forwards.size() > 6);
+        assertEquals(forwards, backwards);
+        assertEquals(forwards, settled(engineOnBrokenLand(placements), chunks));
+    }
+
+    private static List<String> settled(Engine engine, List<int[]> chunks) {
+        List<String> found = new ArrayList<>();
+        for (int[] chunk : chunks) {
+            for (IrisStructurePlacement placement : StructurePlacementScope.startsAt(engine, chunk[0], chunk[1], IrisStructurePlacement::hasIrisStructures)) {
+                ResolvedPlacement resolved = IrisStructureLocator.resolvePlacement(engine, placement, chunk[0], chunk[1]);
+                if (resolved != null) {
+                    found.add(resolved.structureKey() + " " + chunk[0] + "," + chunk[1] + " " + resolved.originX() + "," + resolved.originZ());
+                }
+            }
+        }
+        Collections.sort(found);
+        return found;
+    }
+
+    /** Told without the rivers, so it is the first spot that the land before them leaves room at. */
+    @Test
+    public void aMapShowsEveryCellOnce() {
+        IrisStructurePlacement circles = spread().setSpacing(24).setSeparation(8);
+        Engine engine = engineOnBrokenLand(circles);
+        long seed = engine.getSeedManager().getMantle();
+        Set<Long> cells = new HashSet<>();
+        for (int[] chunk : chunks(30)) {
+            if (StructurePlacementScope.expectedAt(engine, chunk[0], chunk[1], IrisStructurePlacement::hasIrisStructures).isEmpty()) {
+                continue;
+            }
+            int[] first = StructurePlacementGrid.firstSpot(circles, chunk[0], chunk[1], seed);
+            assertTrue(cells.add(chunkOf(first[0], first[1])));
+            assertArrayEquals(chunk, LayoutSiteIndex.of(engine).spots(circles, chunk[0], chunk[1]).stream()
+                    .filter(spot -> IrisStructureLocator.standsBeforeRivers(engine, circles, spot[0], spot[1])).findFirst().orElseThrow());
+        }
+        assertTrue("cells " + cells.size(), cells.size() > 3);
+    }
+
+    /** The ground of a start is what the terrain around it is held back for, so a spot its cell does not need takes none. */
+    @Test
+    public void aSpotThatItsCellDoesNotNeedTakesNoGround() {
+        IrisStructurePlacement circles = spread().setSpacing(24).setSeparation(8);
+        Engine engine = engineOnBrokenLand(circles);
+        int taken = 0;
+        int standing = 0;
+        for (int[] chunk : chunks(30)) {
+            for (IrisStructurePlacement placement : StructurePlacementScope.startsAt(engine, chunk[0], chunk[1], IrisStructurePlacement::hasIrisStructures)) {
+                taken += IrisStructureLocator.siteGround(engine, placement, chunk[0], chunk[1]) == null ? 0 : 1;
+                standing += IrisStructureLocator.resolvePlacement(engine, placement, chunk[0], chunk[1]) == null ? 0 : 1;
+            }
+        }
+        assertTrue("sites " + standing, standing > 3);
+        assertEquals(standing, taken);
+    }
+
     @Test
     public void aCloselySpacedTypeIsSearchedToTheEndOfTheRadius() {
         int spacing = 2;
@@ -437,14 +573,14 @@ public class LayoutPlacementTest {
         return List.of(site.originX(), site.originZ());
     }
 
-    /** Level land before rivers, and one ground that an outline of the water shows and another that is generated. */
-    private static AtomicInteger addOutlines(Engine engine, IntBinaryOperator outlined, IntBinaryOperator generated) {
+    /** Level land before rivers, and one ground that an outline of the water shows and another that is generated. Returns where outlines were made. */
+    private static List<Long> addOutlines(Engine engine, IntBinaryOperator outlined, IntBinaryOperator generated) {
         addNaturalLand(engine, (x, z) -> 80);
         ThreadLocal<Boolean> open = ThreadLocal.withInitial(() -> false);
-        AtomicInteger opened = new AtomicInteger();
+        List<Long> opened = Collections.synchronizedList(new ArrayList<>());
         IrisComplex complex = engine.getComplex();
         when(complex.outlineWater(anyInt(), anyInt())).thenAnswer(call -> {
-            opened.incrementAndGet();
+            opened.add(chunkOf(call.getArgument(0), call.getArgument(1)));
             open.set(true);
             return (HydrologyRuntime.OutlineScope) open::remove;
         });
@@ -461,18 +597,68 @@ public class LayoutPlacementTest {
     }
 
     @Test
-    public void aStartThatAnOutlineOfTheRiversRefusesIsPassedOver() {
+    public void aCellThatAnOutlineOfTheRiversRefusesIsPassedOver() {
         LocateResult nearest = IrisStructureLocator.locate(engine(spread()), CIRCLE, 0, 0, 100, ANYWHERE, 60_000);
         Engine engine = engine(spread());
-        AtomicInteger outlines = addOutlines(engine, (x, z) -> near(nearest, x, z) ? 80 + 3 * x : 80, (x, z) -> 80);
+        int width = spread().getSpacing() * 16;
+        List<Long> outlines = addOutlines(engine, (x, z) -> Math.abs(x - nearest.originX()) <= width && Math.abs(z - nearest.originZ()) <= width ? 80 + 3 * x : 80,
+                (x, z) -> 80);
 
         LocateResult found = IrisStructureLocator.locate(engine, CIRCLE, 0, 0, 100, ANYWHERE, 60_000);
         assertTrue(found.found());
         assertNotEquals(origin(nearest), origin(found));
 
-        int before = outlines.get();
         assertEquals(found, IrisStructureLocator.locate(engine, CIRCLE, 0, 0, 100, ANYWHERE, 60_000));
-        assertEquals("outlined again", before, outlines.get());
+        assertFalse(outlines.isEmpty());
+        assertEquals("outlined again", new HashSet<>(outlines).size(), outlines.size());
+    }
+
+    /** Each look at another spot of the cell would plan rivers for an answer the cell gives at once. */
+    @Test
+    public void aSearchLooksAtACellWhereItStandsAndNotAtItsNearestSpot() {
+        Engine engine = engine(spread().setSpacing(24).setSeparation(8));
+        List<Long> outlines = addOutlines(engine, (x, z) -> 80, (x, z) -> 80);
+
+        assertTrue(IrisStructureLocator.locate(engine, CIRCLE, 0, 0, 100, ANYWHERE, 60_000).found());
+        assertEquals(1, outlines.size());
+    }
+
+    @Test
+    public void aCellThatDrawsAnotherStructureIsLeftForLast() {
+        IrisStructurePlacement sites = spread().setSpacing(24).setSeparation(8).setStructures(new KList<>(CAMP, CAMP, CAMP, CIRCLE));
+        for (int from = 0; from < 10; from++) {
+            Engine engine = engine(sites);
+            List<Long> outlines = addOutlines(engine, (x, z) -> 80, (x, z) -> 80);
+
+            assertTrue(IrisStructureLocator.locate(engine, CIRCLE, from * 1_000, 0, 200, ANYWHERE, 60_000).found());
+            assertFalse(outlines.isEmpty());
+            for (long block : outlines) {
+                assertEquals(CIRCLE, LayoutSiteIndex.of(engine).ofCell(sites, (int) (block >> 32) >> 4, (int) block >> 4));
+            }
+        }
+    }
+
+    @Test
+    public void aSpotTheLandHasNoPlaceAtIsRuledOutWithoutPlanningTheOnesBefore() {
+        IrisStructurePlacement circles = spread().setSpacing(24).setSeparation(8);
+        Engine engine = engine(circles);
+        addNaturalLand(engine, (x, z) -> Math.floorMod(x, 200) < 60 ? 80 + 3 * Math.floorMod(x, 200) : 80);
+        AtomicInteger planned = new AtomicInteger();
+        when(engine.getHeight(anyInt(), anyInt(), anyBoolean())).thenAnswer(call -> {
+            planned.incrementAndGet();
+            return 80;
+        });
+        long seed = engine.getSeedManager().getMantle();
+        int ruledOut = 0;
+        for (int[] chunk : chunks(30)) {
+            if (StructurePlacementGrid.startsInChunk(circles, chunk[0], chunk[1], seed) && !IrisStructureLocator.standsBeforeRivers(engine, circles, chunk[0], chunk[1])
+                    && !Arrays.equals(chunk, StructurePlacementGrid.firstSpot(circles, chunk[0], chunk[1], seed))) {
+                assertFalse(LayoutSiteIndex.of(engine).mayTurnTo(circles, chunk[0], chunk[1]));
+                ruledOut++;
+            }
+        }
+        assertEquals(0, planned.get());
+        assertTrue("spots " + ruledOut, ruledOut > 10);
     }
 
     @Test
@@ -580,10 +766,11 @@ public class LayoutPlacementTest {
 
     @Test
     public void aLargerSiteThatIsInNobodysWayIsNotPlanned() {
-        IrisStructurePlacement circles = spread().setSpacing(40).setSeparation(20);
-        IrisStructurePlacement camps = everywhere(0.02).setStructures(new KList<>(CAMP));
+        IrisStructurePlacement circles = spread().setSpacing(90).setSeparation(40);
+        IrisStructurePlacement camps = everywhere(0.005).setStructures(new KList<>(CAMP));
         Engine engine = engine(circles, camps);
-        engine.getData().load(IrisStructure.class, CIRCLE, false).getLayout().setApart(200);
+        engine.getData().load(IrisStructure.class, CIRCLE, false).getLayout().setApart(600);
+        long seed = engine.getSeedManager().getMantle();
         List<int[]> asked = new ArrayList<>();
         addNaturalLand(engine, (x, z) -> {
             asked.add(new int[]{x, z});
@@ -592,19 +779,64 @@ public class LayoutPlacementTest {
         int circleReach = 2 * 16;
         int campReach = 3 * 16;
         int standing = 0;
-        for (int[] chunk : chunks(60)) {
+        for (int[] chunk : chunks(120)) {
             asked.clear();
-            if (!StructurePlacementGrid.startsInChunk(circles, chunk[0], chunk[1], engine.getSeedManager().getMantle())) {
+            if (!Arrays.equals(chunk, StructurePlacementGrid.firstSpot(circles, chunk[0], chunk[1], seed))) {
                 continue;
             }
             standing += IrisStructureLocator.resolvePlacement(engine, circles, chunk[0], chunk[1]) == null ? 0 : 1;
             IrisStructureLocator.Start start = IrisStructureLocator.start(engine, circles, chunk[0], chunk[1]);
             for (int[] column : asked) {
+                // A camp in its way may itself have to make way for another.
                 assertTrue("a camp that keeps no distance was planned at " + column[0] + "," + column[1] + " for " + start.x() + "," + start.z(),
-                        Math.max(Math.abs(column[0] - start.x()), Math.abs(column[1] - start.z())) <= circleReach + 2 * campReach);
+                        Math.max(Math.abs(column[0] - start.x()), Math.abs(column[1] - start.z())) <= circleReach + 6 * campReach);
             }
         }
         assertTrue("circles " + standing, standing > 2);
+    }
+
+    @Test
+    public void aLargerSiteThatKeepsClearIsNotAskedWhetherItStands() {
+        IrisStructurePlacement circles = everywhere(0.02);
+        IrisStructurePlacement camps = everywhere(0.05).setStructures(new KList<>(CAMP));
+        Engine alone = engine(circles, camps);
+        Engine engine = engine(circles, camps);
+        List<int[]> asked = new ArrayList<>();
+        when(engine.getHeight(anyInt(), anyInt(), anyBoolean())).thenAnswer(call -> {
+            asked.add(new int[]{call.getArgument(0), call.getArgument(1)});
+            return alone.getHeight(call.getArgument(0), call.getArgument(1), true);
+        });
+        int reach = 2 * 16 + 2 * 3 * 16;
+        int clear = 0;
+        for (int[] chunk : chunks(32)) {
+            LayoutPlan site = undisturbed(alone, circles, chunk[0], chunk[1]);
+            if (site == null || hasOther(alone, site, chunk)) {
+                continue;
+            }
+            clear++;
+            asked.clear();
+            when(engine.getCacheID()).thenReturn(100 + clear);
+            assertNotNull(IrisStructureLocator.resolvePlacement(engine, circles, chunk[0], chunk[1]));
+            for (int[] column : asked) {
+                int away = Math.max(Math.abs(column[0] - chunk[0] * 16 - 8), Math.abs(column[1] - chunk[1] * 16 - 8));
+                assertTrue("planned at " + column[0] + "," + column[1] + " for " + Arrays.toString(chunk), away <= reach + 16);
+            }
+        }
+        assertTrue("circles " + clear, clear > 5);
+    }
+
+    private static LayoutPlan undisturbed(Engine engine, IrisStructurePlacement placement, int chunkX, int chunkZ) {
+        IrisStructureLocator.Start start = IrisStructureLocator.start(engine, placement, chunkX, chunkZ);
+        return start == null ? null : LayoutSiteIndex.of(engine).undisturbed(placement, chunkX, chunkZ, start);
+    }
+
+    /** Whether anything else could stand on or right beside the ground of the site that starts in the chunk. */
+    private static boolean hasOther(Engine engine, LayoutPlan site, int[] chunk) {
+        return engine.getDimension().getStructures().stream().anyMatch(placement -> chunks(8).stream().anyMatch(offset -> {
+            boolean isItself = placement == engine.getDimension().getStructures().getFirst() && offset[0] == 0 && offset[1] == 0;
+            LayoutPlan other = isItself ? null : undisturbed(engine, placement, chunk[0] + offset[0], chunk[1] + offset[1]);
+            return other != null && other.bounds().intersects(site.bounds(), 16);
+        }));
     }
 
     private static String described(List<IrisStructureLocator.Start> starts) {

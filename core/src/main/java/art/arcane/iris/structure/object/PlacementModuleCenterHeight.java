@@ -24,6 +24,10 @@ public final class PlacementModuleCenterHeight implements PlacementModule {
                 && context.self.getTreeGrounding() == null && !state.config.isFromBottom()
                 && state.config.getMode() == ObjectPlaceMode.CENTER_HEIGHT) {
             state.settled = SettledParts.of(context, state);
+            state.sunken = state.config.isUnderwater() && !state.config.isForcePlace();
+            if (state.sunken && state.settled != null && state.settled.mostlyLeftOut()) {
+                state.reject("sea-floor");
+            }
         }
     }
 }

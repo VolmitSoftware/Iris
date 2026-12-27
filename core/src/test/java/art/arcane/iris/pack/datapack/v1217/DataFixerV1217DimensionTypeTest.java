@@ -39,12 +39,13 @@ public class DataFixerV1217DimensionTypeTest {
                 .getString("minecraft:visual/ambient_light_color"));
     }
 
+    /** The game reads the number only to tell whether a monster finds its place dark enough, and at 1 none ever does. */
     @Test
-    public void mapsMaximumAmbientLightToWhite() {
+    public void aFullyLitDimensionStaysDarkEnoughForMonsters() {
         IrisDimensionTypeOptions options = new IrisDimensionTypeOptions().ambientLight(1F);
         JSONObject json = fixer.createDimension(Dimension.NETHER, -256, 768, 512, options);
 
-        assertEquals(1D, json.getDouble("ambient_light"), 0D);
+        assertEquals(0.1D, json.getDouble("ambient_light"), 0D);
         assertEquals("#ffffff", json.getJSONObject("attributes")
                 .getString("minecraft:visual/ambient_light_color"));
     }

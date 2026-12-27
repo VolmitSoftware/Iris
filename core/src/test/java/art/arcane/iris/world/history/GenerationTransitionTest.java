@@ -17,7 +17,7 @@ public class GenerationTransitionTest {
 
     @Test
     public void completionPreservesTheImmutableTransitionRecipe() {
-        GenerationTransition pending = GenerationTransition.pending(256);
+        GenerationTransition pending = GenerationTransition.pending(256, false);
 
         GenerationTransition completed = pending.complete(BOUNDARY, TERRAIN);
 
@@ -33,11 +33,12 @@ public class GenerationTransitionTest {
 
     @Test
     public void strictJsonRoundTripRetainsPendingAndCompleteStates() {
-        GenerationTransition pending = GenerationTransition.pending(512);
+        GenerationTransition pending = GenerationTransition.pending(512, true);
         GenerationTransition completed = pending.complete(BOUNDARY, TERRAIN);
 
         assertEquals(pending, GenerationTransition.fromJson(pending.toJson()));
         assertEquals(completed, GenerationTransition.fromJson(completed.toJson()));
+        assertTrue(completed.continuesLand());
 
         JsonObject unknown = completed.toJson();
         unknown.addProperty("unexpected", true);
@@ -48,30 +49,31 @@ public class GenerationTransitionTest {
     public void rejectsInvalidWidthsAndPartiallyCompletedSnapshots() {
         assertThrows(
                 IllegalArgumentException.class,
-                () -> GenerationTransition.pending(GenerationTransition.MINIMUM_WIDTH_BLOCKS - 1)
+                () -> GenerationTransition.pending(GenerationTransition.MINIMUM_WIDTH_BLOCKS - 1, false)
         );
         assertThrows(
                 IllegalArgumentException.class,
-                () -> GenerationTransition.pending(GenerationTransition.MAXIMUM_WIDTH_BLOCKS + 1)
+                () -> GenerationTransition.pending(GenerationTransition.MAXIMUM_WIDTH_BLOCKS + 1, false)
         );
         assertThrows(
                 IllegalArgumentException.class,
                 () -> new GenerationTransition(
                         GenerationTransition.CURRENT_ALGORITHM_VERSION,
                         256,
+                        false,
                         BOUNDARY,
                         null
                 )
         );
         assertThrows(
                 IllegalArgumentException.class,
-                () -> new GenerationTransition(0, 256, BOUNDARY, TERRAIN)
+                () -> new GenerationTransition(0, 256, false, BOUNDARY, TERRAIN)
         );
     }
 
     @Test
     public void zeroWidthCutoffSurvivesActivationRoundTrip() {
-        GenerationActivation activation = GenerationActivation.next(2L, BOUNDARY, 1L, 99L, 0)
+        GenerationActivation activation = GenerationActivation.next(2L, BOUNDARY, 1L, 99L, GenerationTransition.pending(0, false))
                 .completeTransition(BOUNDARY, TERRAIN);
 
         GenerationActivation restored = GenerationActivation.fromJson(activation.toJson());
@@ -82,7 +84,7 @@ public class GenerationTransitionTest {
 
     @Test
     public void activationRoundTripRetainsItsTransition() {
-        GenerationActivation activation = GenerationActivation.next(2L, BOUNDARY, 1L, 99L, 256)
+        GenerationActivation activation = GenerationActivation.next(2L, BOUNDARY, 1L, 99L, GenerationTransition.pending(256, false))
                 .completeTransition(BOUNDARY, TERRAIN);
 
         GenerationActivation restored = GenerationActivation.fromJson(activation.toJson());

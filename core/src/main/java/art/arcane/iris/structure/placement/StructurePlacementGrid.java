@@ -27,14 +27,26 @@ import java.util.List;
 public final class StructurePlacementGrid {
     private static final long DENSITY_SIGNATURE = 0x6A09E667F3BCC909L;
     private static final long PRIORITY_SIGNATURE = 0xBB67AE8584CAA73BL;
+    private static final long SPOT_SIGNATURE = 0x510E527FADE682D1L;
+    /** How many chunks a cell of a spread grid has for a layout, which takes the first that suits it. */
+    private static final int SPOTS = 18;
+    /** How many of them are for the structure the cell draws, and then for each one it takes instead. */
+    private static final int OWN_SPOTS = 10;
+    private static final int SPOTS_INSTEAD = 4;
+    /** How far the other spots of a cell lie from its first at most: this many chunks, or this part of a wide cell. */
+    private static final int SPOT_REACH = 10;
+    private static final int SPOT_REACH_PART = 4;
+    /** Steps that leave the spots of a cell well spread, however many of them are taken. */
+    private static final double SPOT_STEP_X = 0.7548776662466927D;
+    private static final double SPOT_STEP_Z = 0.5698402909980532D;
 
     private StructurePlacementGrid() {
     }
 
+    /** Whether the placement may start in the chunk. A layout on a spread grid does so in one of the {@link #spots} of its cell at most. */
     public static boolean startsInChunk(IrisStructurePlacement placement, int cx, int cz, long seed) {
         return switch (placement.getDistribution()) {
-            case RANDOM_SPREAD -> randomSpreadStart(cx, cz, placement.getSpacing(), placement.getSeparation(),
-                    placementSalt(placement), seed);
+            case RANDOM_SPREAD -> isSpot(placement, cx, cz, seed);
             case DENSITY -> densityStart(placement, cx, cz, seed);
             case CONCENTRIC_RINGS -> concentricRingsStart(cx, cz, placement, seed);
         };
@@ -43,14 +55,30 @@ public final class StructurePlacementGrid {
     /** Visits every chunk {@link #startsInChunk} accepts inside the bounds, one spread cell or ring entry at a time where it can. */
     public static void forEachStart(IrisStructurePlacement placement, int minX, int minZ, int maxX, int maxZ, long seed,
                                     StartVisitor visitor) {
+        forEachStart(placement, spotCount(placement), minX, minZ, maxX, maxZ, seed, visitor);
+    }
+
+    /** The same with nothing but the {@link #firstSpot} of each cell. */
+    static void forEachFirstSpot(IrisStructurePlacement placement, int minX, int minZ, int maxX, int maxZ, long seed, StartVisitor visitor) {
+        forEachStart(placement, 1, minX, minZ, maxX, maxZ, seed, visitor);
+    }
+
+    private static void forEachStart(IrisStructurePlacement placement, int spots, int minX, int minZ, int maxX, int maxZ, long seed,
+                                     StartVisitor visitor) {
         switch (placement.getDistribution()) {
             case RANDOM_SPREAD -> {
                 int spacing = Math.max(1, placement.getSpacing());
                 int salt = placementSalt(placement);
+                int reach = spots == 1 ? 0 : spotReach(spacing);
                 for (int cellX = Math.floorDiv(minX, spacing); cellX <= Math.floorDiv(maxX, spacing); cellX++) {
                     for (int cellZ = Math.floorDiv(minZ, spacing); cellZ <= Math.floorDiv(maxZ, spacing); cellZ++) {
-                        visitWithin(randomSpreadCellChunk(cellX, cellZ, spacing, placement.getSeparation(), salt, seed),
-                                minX, minZ, maxX, maxZ, visitor);
+                        int[] first = randomSpreadCellChunk(cellX, cellZ, spacing, placement.getSeparation(), salt, seed);
+                        if (first[0] < minX - reach || first[0] > maxX + reach || first[1] < minZ - reach || first[1] > maxZ + reach) {
+                            continue;
+                        }
+                        for (int[] spot : spots == 1 ? List.of(first) : cellSpots(cellX, cellZ, spacing, placement.getSeparation(), salt, spots, seed)) {
+                            visitWithin(spot, minX, minZ, maxX, maxZ, visitor);
+                        }
                     }
                 }
             }
@@ -81,19 +109,108 @@ public final class StructurePlacementGrid {
         return new RNG(placementSeed(placement, cx, cz, seed));
     }
 
-    public static boolean randomSpreadStart(int cx, int cz, int spacing, int separation, int salt, long seed) {
-        int sp = Math.max(1, spacing);
-        int cellX = Math.floorDiv(cx, sp);
-        int cellZ = Math.floorDiv(cz, sp);
-        int[] start = randomSpreadCellChunk(cellX, cellZ, spacing, separation, salt, seed);
-        return start[0] == cx && start[1] == cz;
+    /** How many chunks a cell of the placement's grid has for its one start. Only a layout can be refused by the land. */
+    static int spotCount(IrisStructurePlacement placement) {
+        return placement.getDistribution() == StructureDistribution.RANDOM_SPREAD && placement.hasIrisStructures() ? SPOTS : 1;
     }
 
-    /**
-     * Returns the single {chunkX, chunkZ} that a RANDOM_SPREAD placement occupies within the given
-     * grid cell. This is the inverse of {@link #randomSpreadStart} and uses the identical formula, so
-     * a locator can jump straight to the one candidate per cell instead of testing every chunk.
-     */
+    /** The chunks the cell around a chunk may start its structure in, the one it takes when nothing is in the way first. */
+    static List<int[]> spots(IrisStructurePlacement placement, int cx, int cz, long seed) {
+        if (placement.getDistribution() != StructureDistribution.RANDOM_SPREAD) {
+            return List.of(new int[]{cx, cz});
+        }
+        int spacing = Math.max(1, placement.getSpacing());
+        return cellSpots(Math.floorDiv(cx, spacing), Math.floorDiv(cz, spacing), spacing, placement.getSeparation(),
+                placementSalt(placement), spotCount(placement), seed);
+    }
+
+    /** The first of the {@link #spots}. */
+    static int[] firstSpot(IrisStructurePlacement placement, int cx, int cz, long seed) {
+        if (placement.getDistribution() != StructureDistribution.RANDOM_SPREAD) {
+            return new int[]{cx, cz};
+        }
+        int spacing = Math.max(1, placement.getSpacing());
+        return randomSpreadCellChunk(Math.floorDiv(cx, spacing), Math.floorDiv(cz, spacing), spacing, placement.getSeparation(), placementSalt(placement), seed);
+    }
+
+    /** Which structure a chunk of the {@link #spots} is for: 0 for the one the cell draws, 1 for the first it takes instead, and so on. */
+    static int turn(IrisStructurePlacement placement, int cx, int cz, long seed) {
+        int[] first = firstSpot(placement, cx, cz, seed);
+        if (first[0] == cx && first[1] == cz) {
+            return 0;
+        }
+        List<int[]> spots = spots(placement, cx, cz, seed);
+        for (int index = OWN_SPOTS; index < spots.size(); index++) {
+            if (spots.get(index)[0] == cx && spots.get(index)[1] == cz) {
+                return 1 + (index - OWN_SPOTS) / SPOTS_INSTEAD;
+            }
+        }
+        return 0;
+    }
+
+    private static boolean isSpot(IrisStructurePlacement placement, int cx, int cz, long seed) {
+        int[] first = firstSpot(placement, cx, cz, seed);
+        if (first[0] == cx && first[1] == cz) {
+            return true;
+        }
+        int reach = spotReach(placement.getSpacing());
+        if (Math.abs(first[0] - cx) > reach || Math.abs(first[1] - cz) > reach) {
+            return false;
+        }
+        return contains(spots(placement, cx, cz, seed), cx, cz);
+    }
+
+    /** The first {@code count} chunks a cell of a spread grid may start its structure in, without those that come twice. */
+    static List<int[]> cellSpots(int cellX, int cellZ, int spacing, int separation, int salt, int count, long seed) {
+        int[] first = randomSpreadCellChunk(cellX, cellZ, spacing, separation, salt, seed);
+        if (count == 1) {
+            return List.of(first);
+        }
+        int cell = Math.max(1, spacing);
+        int range = Math.max(1, cell - Math.max(0, Math.min(separation, cell - 1)));
+        int reach = spotReach(cell);
+        int west = Math.min(reach, first[0] - cellX * cell);
+        int east = Math.min(reach, cellX * cell + range - 1 - first[0]);
+        int north = Math.min(reach, first[1] - cellZ * cell);
+        int south = Math.min(reach, cellZ * cell + range - 1 - first[1]);
+        long start = mix(seed ^ SPOT_SIGNATURE, cellX, cellZ, salt);
+        double startX = unitDouble(start);
+        double startZ = unitDouble(mix(start, cellX, cellZ, salt));
+        List<int[]> spots = new ArrayList<>(count);
+        spots.add(first);
+        for (int index = 1; index < count; index++) {
+            double aside = fraction(startX + index * SPOT_STEP_X) * (west + east) - west;
+            double ahead = fraction(startZ + index * SPOT_STEP_Z) * (north + south) - north;
+            // Closer together around the first, where the land is most likely still the same.
+            double pull = Math.max(Math.abs(aside), Math.abs(ahead)) / Math.max(1, Math.max(Math.max(west, east), Math.max(north, south)));
+            int x = first[0] + (int) Math.round(aside * pull);
+            int z = first[1] + (int) Math.round(ahead * pull);
+            if (!contains(spots, x, z)) {
+                spots.add(new int[]{x, z});
+            }
+        }
+        return spots;
+    }
+
+    private static boolean contains(List<int[]> spots, int x, int z) {
+        for (int index = 0; index < spots.size(); index++) {
+            int[] spot = spots.get(index);
+            if (spot[0] == x && spot[1] == z) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static int spotReach(int spacing) {
+        return Math.max(SPOT_REACH, spacing / SPOT_REACH_PART);
+    }
+
+    private static double fraction(double value) {
+        return value - Math.floor(value);
+    }
+
+    /** The {chunkX, chunkZ} a cell of a spread grid prefers for its start. */
     public static int[] randomSpreadCellChunk(int cellX, int cellZ, int spacing, int separation, int salt, long seed) {
         int sp = Math.max(1, spacing);
         int sep = Math.max(0, Math.min(separation, sp - 1));

@@ -250,7 +250,7 @@ public class AssemblyPlannerTest {
             Built built = built(BURIED.formatted(PIECES, ",\"depth\":" + depth), SampleLand.flat(), 3);
             assertEquals(70 - depth, built.pieces().getFirst().lowestDoor() - 1);
         }
-        LayoutContext deep = new LayoutContext(DungeonSamples.data, 0, 20, 0, true, RADIUS, 3, false, ProceduralInputs.NONE, SampleLand.flat(), pieces, new LayoutObjections(), JoinLog.NONE);
+        LayoutContext deep = new LayoutContext(DungeonSamples.data, 0, 20, 0, true, RADIUS, 3, false, ProceduralInputs.NONE, SampleLand.flat(), pieces, new SiteObjects(DungeonSamples.data), new LayoutObjections(), JoinLog.NONE);
         LayoutPlan plan = layout(BURIED.formatted(PIECES, "")).plan(deep);
         assertEquals("an underground placement brings its own height", 20, ((AssemblyDrawing) plan.drawing()).pieces().getFirst().lowestDoor() - 1);
     }
@@ -398,7 +398,7 @@ public class AssemblyPlannerTest {
         assertEquals(1, surface.pieces().size());
         assertNull(surface.pieces().getFirst().doorstep());
 
-        LayoutContext band = new LayoutContext(DungeonSamples.data, 0, 20, 0, true, RADIUS, 3, false, ProceduralInputs.NONE, SampleLand.flat(), pieces, new LayoutObjections(), JoinLog.NONE);
+        LayoutContext band = new LayoutContext(DungeonSamples.data, 0, 20, 0, true, RADIUS, 3, false, ProceduralInputs.NONE, SampleLand.flat(), pieces, new SiteObjects(DungeonSamples.data), new LayoutObjections(), JoinLog.NONE);
         LayoutPlan plan = layout("{\"count\":1,\"buried\":true,\"start\":[{\"place\":[\"tomb\"]}]}").plan(band);
         AssemblyDrawing drawing = (AssemblyDrawing) plan.drawing();
         FittedPiece tomb = drawing.pieces().getFirst();

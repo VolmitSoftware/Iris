@@ -5,10 +5,14 @@ package art.arcane.iris.generation.hydrology.cave;
  * whichever chunk ran first. Fluids and the walls that hold them outrank anything that opens rock.
  */
 public enum HydrologyCaveAction {
-    WET_SOURCE(12, Fill.FLUID),
-    DRY_AIR(12, Fill.AIR),
+    WET_SOURCE(14, Fill.FLUID),
+    DRY_AIR(14, Fill.AIR),
     SEAL_GUARD(9, Fill.ROCK),
-    POOL_SOURCE(11, Fill.FLUID),
+    POOL_SOURCE(13, Fill.FLUID),
+    /** Fluid that comes down from the block above. */
+    POOL_FALL(12, Fill.FLUID),
+    /** Fluid that has left a source sideways and falls from here. */
+    POOL_LIP(11, Fill.FLUID),
     SPRING_SOURCE(2, Fill.FLUID),
     /** A pool wall made of the pack's own block. */
     POOL_LINING(10, Fill.BLOCK),

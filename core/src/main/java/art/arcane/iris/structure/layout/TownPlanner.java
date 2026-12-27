@@ -25,6 +25,7 @@ import art.arcane.iris.structure.layout.GroundColumn.Kind;
 import art.arcane.iris.structure.layout.PieceCatalog.PieceSize;
 import art.arcane.iris.structure.layout.TownFrontage.Spot;
 import art.arcane.volmlib.util.math.RNG;
+import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -32,13 +33,15 @@ import java.util.List;
 
 /**
  * Plans one town of an {@link IrisTownLayout}: a square on level ground, roads out of it, buildings along them from the
- * square outward, then gardens, fields and what stands in the streets. The ground is shaped last, from all of that.
+ * square outward, then what the streets must have, then gardens, fields and what else stands in the streets. When one of
+ * the pieces it must have finds no plot, it is planned anew with that one first. The ground is shaped last, from all of that.
  */
 final class TownPlanner {
     private static final long SIZE_SALT = 503L;
     private static final long ROAD_SALT = 521L;
     private static final long BUILDING_SALT = 541L;
     private static final long FIELD_SALT = 557L;
+    private static final long NEED_SALT = 563L;
     private static final long FURNITURE_SALT = 569L;
     private static final int EDGE = 4;
     /** How much of its reach a walled town leaves at least to the land outside its gates, and how far its roads lead there at most. */
@@ -59,6 +62,8 @@ final class TownPlanner {
     /** How far the plots of a town on a steep hill are dug into it, when gentler ones hold too few houses. */
     private static final int HILL_CUT = TownPlots.MAX_CUT + 3;
     private static final int DRAWS = 3;
+    /** How far a slope may lie from the land it leads to, over or under it; what is farther is a cliff and stays one. */
+    private static final int CLIFF = 6;
     /** How many others a house on the edge has beside it at most to count as standing alone, and how often a town builds closer by instead. */
     private static final int MOST_ALONE = 1;
     private static final int GATHERINGS = 2;
@@ -71,6 +76,8 @@ final class TownPlanner {
     /** How long the way to a field is at most when all land beside the roads is taken, and how much longer it gets with each row of them. */
     private static final int FIELD_PATH = 36;
     private static final int FIELD_ROW = 5;
+    /** How far the way to a field may be dug into the land, in blocks. */
+    private static final int LEVEL_WAY = 2;
     /** How many tracks a walled town lays to its fields when they do not all find land beside its roads. */
     private static final int MAX_TRACKS = 4;
     private static final int MIN_GARDEN = 4;
@@ -86,39 +93,50 @@ final class TownPlanner {
     private final TownMap map;
     private final GroundWear wear;
     private final PieceDraw buildings;
+    private final PieceDraw furnishing;
+    /** What is laid out before all else, because it found no plot when the town was planned before; empty the first time. */
+    private final List<IrisLayoutPiece> first;
     private final PieceDraw.Option center;
     private final boolean wary;
     private final int count;
+    private final double fewest;
     private final int wantedRoads;
     private final double wantedSquare;
     private final double smallestSquare;
     private final List<Built> built = new ArrayList<>();
     private final List<Worked> worked = new ArrayList<>();
     private final List<Built> furniture = new ArrayList<>();
+    private final List<Spot> furnished = new ArrayList<>();
     private double radius;
     private TownSquare square;
     private TownRoads roads;
     private TownPlots plots;
     private TownFrontage frontage;
     private TownWall wall;
+    /** How much of what it must have the plan is left without. */
+    private int left;
 
     TownPlanner(IrisTownLayout settings, LayoutContext context) {
-        this(settings, context.on(new OpenLand(context.terrain(), context.reach())), false);
+        this(settings, context.on(new OpenLand(context.terrain(), context.reach())), false, List.of());
     }
 
     /** @param wary whether every plot is searched for caves. That is slow, so a town first does without and only then looks under its buildings. */
-    private TownPlanner(IrisTownLayout settings, LayoutContext context, boolean wary) {
+    private TownPlanner(IrisTownLayout settings, LayoutContext context, boolean wary, List<IrisLayoutPiece> first) {
         this.settings = settings;
         this.wary = wary;
+        this.first = first;
         this.context = context;
         this.terrain = context.terrain();
         this.draft = new LayoutDraft(context);
         this.map = new TownMap(context.reach());
         this.wear = GroundWear.of(context);
         this.buildings = new PieceDraw(settings.getBuildings(), context.pieces());
+        this.furnishing = new PieceDraw(settings.getFurniture(), context.pieces());
         RNG rng = new RNG(context.seed() + SIZE_SALT);
         this.center = new PieceDraw(settings.getCenter(), context.pieces()).draw(rng, PieceDraw.ANYWHERE);
-        this.count = (int) Math.round(roll(settings.getCount(), rng, PackLimits.MIN_TOWN_BUILDINGS, PackLimits.MAX_TOWN_BUILDINGS));
+        long houses = Math.round(roll(settings.getCount(), rng, PackLimits.MIN_TOWN_BUILDINGS, PackLimits.MAX_TOWN_BUILDINGS));
+        this.count = (int) Math.max(buildings.minimum(), houses);
+        this.fewest = Math.max(1, houses * MIN_BUILT);
         this.wantedRoads = (int) Math.round(roll(settings.getRoads(), rng, PackLimits.MIN_TOWN_ROADS, PackLimits.MAX_TOWN_ROADS));
         double wide = roll(settings.getSquare(), rng, PackLimits.MIN_TOWN_SQUARE, PackLimits.MAX_TOWN_SQUARE) / 2;
         double needed = center == null ? 0 : Math.max(center.size().width(), center.size().depth()) / 2D + CENTER_ROOM;
@@ -131,10 +149,17 @@ final class TownPlanner {
             return null;
         }
         if (!wary && standsOnCaves()) {
-            return new TownPlanner(settings, context, true).plan();
+            TownPlanner careful = new TownPlanner(settings, context, true, first);
+            LayoutPlan plan = careful.plan();
+            left = careful.left;
+            return plan;
         }
         if (settings.getWall() != null && !enclose()) {
             return null;
+        }
+        LayoutPlan fuller = fuller();
+        if (fuller != null) {
+            return fuller;
         }
         farm();
         roads.trim();
@@ -142,7 +167,23 @@ final class TownPlanner {
         return draw();
     }
 
-    /** Decides on the square, the roads, the buildings and their gardens; false when the land has no room for the town. */
+    /** The town planned anew with what it must have laid out before all else; null when it lacks nothing, or as much then. */
+    private LayoutPlan fuller() {
+        left = furnishing.lacking().size() + buildings.lacking().size();
+        // Without houses beyond the least numbers there is none to give up for one it lacks.
+        boolean isCrowded = buildings.extra() > 0 && !buildings.lacking().isEmpty();
+        if (!first.isEmpty() || furnishing.lacking().isEmpty() && !isCrowded) {
+            return null;
+        }
+        List<IrisLayoutPiece> needed = new ArrayList<>(settings.getFurniture());
+        needed.removeIf(piece -> piece.getMin() <= 0);
+        needed.addAll(buildings.lacking());
+        TownPlanner other = new TownPlanner(settings, context, wary, needed);
+        LayoutPlan plan = other.plan();
+        return plan != null && other.left < left ? plan : null;
+    }
+
+    /** Decides on the square, the roads, the buildings, their gardens and what the streets must have; false when the land has no room for the town. */
     boolean settle() {
         if (buildings.isEmpty()) {
             context.refuse(LayoutRefusal.NO_OBJECTS);
@@ -153,9 +194,10 @@ final class TownPlanner {
         }
         context.objections().clear();
         build();
-        if (built.size() < fewest()) {
+        if (built.size() < fewest) {
             return false;
         }
+        equip(furnishing.lacking());
         garden();
         roads.trim();
         return true;
@@ -175,7 +217,7 @@ final class TownPlanner {
         abandon();
         frontage = new TownFrontage(roads, square, radius, TownRoads.PLAIN + TownRoads.TRACK);
         plots = new TownPlots(context, map, roads, map.reach(), TownPlots.SHORE);
-        if (built.size() < fewest()) {
+        if (built.size() < fewest) {
             context.refuse(LayoutRefusal.NO_ROOM);
             return false;
         }
@@ -190,9 +232,18 @@ final class TownPlanner {
                 continue;
             }
             built.remove(house);
+            buildings.remove(house.piece().option());
             plots.free(plot);
             worked.stream().filter(garden -> garden.plot() == plot).forEach(garden -> map.use(garden.bounds(), TownUse.FREE));
             worked.removeIf(garden -> garden.plot() == plot);
+        }
+        for (Built piece : List.copyOf(furniture)) {
+            TownPlot plot = piece.plot();
+            if (!roads.isJoined(plot.pathX(plot.steps()), plot.pathZ(plot.steps()))) {
+                furniture.remove(piece);
+                furnishing.remove(piece.piece().option());
+                plots.free(plot);
+            }
         }
     }
 
@@ -247,11 +298,43 @@ final class TownPlanner {
             }
         }
         spots.sort(Comparator.comparingDouble(this::order));
+        if (!first.isEmpty()) {
+            begin(spots, rng);
+        }
         fill(spots, rng);
         for (int pass = 0; settings.getWall() != null && gather(); pass++) {
             if (pass < GATHERINGS) {
                 TownHull hull = TownHull.around(plots());
                 fill(spots.stream().filter(spot -> hull.contains(spot.x(), spot.z())).toList(), rng);
+            }
+        }
+    }
+
+    /** Lays out what found no plot when the town was planned before, while all of the land is free. */
+    private void begin(List<Spot> spots, RNG rng) {
+        equip(first);
+        List<PieceDraw.Option> missing = buildings.missing(rng);
+        missing.sort(Comparator.comparingInt(option -> -option.size().width() * option.size().depth()));
+        for (PieceDraw.Option option : missing) {
+            boolean stands = first.contains(option.entry());
+            while (stands && buildings.lacks(option)) {
+                stands = require(option, spots, false, TownPlots.MAX_CUT, rng);
+            }
+        }
+        squeeze(first, spots, HILL_CUT, rng);
+    }
+
+    /** Builds what the town must have and has not yet, as small as it comes, whichever of its objects fits. */
+    private void squeeze(List<IrisLayoutPiece> wanted, List<Spot> spots, int cut, RNG rng) {
+        for (PieceDraw.Option missing : buildings.missing(rng)) {
+            if (!wanted.contains(missing.entry())) {
+                continue;
+            }
+            for (PieceDraw.Option option : buildings.choices(missing)) {
+                boolean stands = true;
+                while (stands && buildings.lacks(option) && built.size() < count) {
+                    stands = require(option, spots, true, cut, rng);
+                }
             }
         }
     }
@@ -262,15 +345,16 @@ final class TownPlanner {
         while (!missing.isEmpty() && built.size() < count) {
             boolean any = false;
             for (PieceDraw.Option option : missing) {
-                any |= require(option, spots, rng);
+                any |= require(option, spots, false, TownPlots.MAX_CUT, rng);
             }
             missing = any ? buildings.missing(rng) : List.of();
         }
         fill(spots, false, TownPlots.MAX_CUT, rng);
         fill(spots, true, TownPlots.MAX_CUT + 1, rng);
-        if (built.size() < fewest()) {
+        if (built.size() < fewest) {
             fill(spots, true, HILL_CUT, rng);
         }
+        squeeze(buildings.lacking(), spots, TownPlots.MAX_CUT + 1, rng);
     }
 
     /** Gives up the houses that stand so far out with hardly another beside them that the wall would reach out just for them; false when there are none. */
@@ -319,10 +403,6 @@ final class TownPlanner {
         return all;
     }
 
-    private double fewest() {
-        return Math.max(1, count * MIN_BUILT);
-    }
-
     /**
      * @param small whether it builds the smallest houses of every kind, for the land that holds no others
      * @param cut   how far their ground may be moved
@@ -345,10 +425,10 @@ final class TownPlanner {
     }
 
     /** Places a building the town must have in its zone, or anywhere when there is no room there. */
-    private boolean require(PieceDraw.Option option, List<Spot> spots, RNG rng) {
+    private boolean require(PieceDraw.Option option, List<Spot> spots, boolean small, int cut, RNG rng) {
         for (int pass = 0; pass < 2; pass++) {
             for (Spot spot : spots) {
-                if ((pass > 0 || option.stands(spot.zone())) && stand(option, spot, false, TownPlots.MAX_CUT, rng)) {
+                if ((pass > 0 || option.stands(spot.zone())) && stand(option, spot, small, cut, rng)) {
                     return true;
                 }
             }
@@ -369,8 +449,10 @@ final class TownPlanner {
         SizedPiece piece = small ? SizedPiece.smallest(option, context) : SizedPiece.roll(option, context, rng);
         int gap = Math.max(0, (int) Math.round(settings.getSpacing().at(spot.zone()) + rng.nextDouble() * LOOSE * spot.zone()));
         int setback = Math.max(1, (int) Math.round(settings.getSetback().at(spot.zone())));
-        TownPlot plot = plots.facing(spot, piece.size(), setback, PUSH, gap, cut);
-        if (plot == null) {
+        boolean follows = option.entry().isFollowGround();
+        TownPlot plot = plots.facing(spot, piece.size(), setback, PUSH, gap, cut, follows);
+        FieldGround ground = plot == null || !follows ? null : FieldGround.along(plot, terrain, TownPlots.MAX_CUT);
+        if (plot == null || follows && ground == null) {
             return false;
         }
         if (wary && isHollow(plot)) {
@@ -379,7 +461,7 @@ final class TownPlanner {
         }
         plots.take(plot, TownUse.BUILDING);
         buildings.place(option);
-        built.add(new Built(piece, plot, rng.nextLong()));
+        built.add(new Built(piece, plot, rng.nextLong(), ground));
         roads.lead(plot);
         return true;
     }
@@ -397,11 +479,11 @@ final class TownPlanner {
                 continue;
             }
             int depth = size(garden.getDepth(), rng);
-            LayoutBounds bounds = plots.behind(house.plot(), depth, Math.min(depth, MIN_GARDEN));
-            if (bounds != null) {
-                plots.take(bounds, TownUse.GARDEN);
+            FieldGround ground = plots.behind(house.plot(), depth, Math.min(depth, MIN_GARDEN));
+            if (ground != null) {
+                plots.take(ground, house.plot());
                 gardens.place(garden);
-                worked.add(new Worked(garden, bounds, house.plot(), true, rng.nextLong(), FieldGround.level(bounds, house.plot().y())));
+                worked.add(new Worked(garden, ground.bounds(), house.plot(), true, rng.nextLong(), ground));
             }
         }
     }
@@ -416,6 +498,7 @@ final class TownPlanner {
         List<LayoutBounds> held = new ArrayList<>();
         held.add(square.bounds());
         built.forEach(house -> held.add(house.plot().bounds()));
+        furniture.forEach(piece -> held.add(piece.plot().bounds()));
         worked.stream().filter(Worked::garden).forEach(garden -> held.add(garden.bounds()));
         for (TownRoad road : roads.roads()) {
             int last = road.leaves() ? road.used() : road.end();
@@ -471,7 +554,6 @@ final class TownPlanner {
         int laid = till(fields, spots, wanted, FieldKind.LARGE, 1, rng);
         for (int away = 1; away <= FIELD_PATH && laid < wanted; away += FIELD_ROW) {
             laid += till(fields, spots, wanted - laid, FieldKind.SMALL, away, rng);
-            laid += till(fields, spots, wanted - laid, FieldKind.SLOPING, away, rng);
         }
         return laid;
     }
@@ -494,12 +576,8 @@ final class TownPlanner {
             }
             PieceSize size = kind == FieldKind.LARGE ? new PieceSize(size(field.getWidth(), rng), size(field.getDepth(), rng), 1, 0)
                     : new PieceSize(size(field.getWidth().lowest()), size(field.getDepth().lowest()), 1, 0);
-            TownPlot plot = plots.facing(spot, size, away, PUSH, FIELD_GAP, kind.cut);
-            if (plot != null && kind == FieldKind.SLOPING) {
-                plot = plot.at(Math.clamp(terrain.ground(plot.doorX(), plot.doorZ()), plot.roadY() - plot.steps(), plot.roadY() + plot.steps()));
-            }
-            FieldGround ground = plot == null || !isLevelWay(plot) ? null
-                    : kind == FieldKind.SLOPING ? FieldGround.along(plot, terrain, FieldKind.SMALL.cut) : FieldGround.level(plot.bounds(), plot.y());
+            TownPlot plot = plots.facing(spot, size, away, PUSH, FIELD_GAP, kind.cut, true);
+            FieldGround ground = plot == null || !isLevelWay(plot) ? null : FieldGround.along(plot, terrain, TownPlots.MAX_CUT);
             if (ground != null) {
                 plots.take(plot, TownUse.FIELD);
                 fields.place(field);
@@ -514,47 +592,92 @@ final class TownPlanner {
     /** Whether the way to a plot needs no digging worth mentioning. */
     private boolean isLevelWay(TownPlot plot) {
         for (int away = 0; away < plot.steps(); away++) {
-            if (Math.abs(terrain.ground(plot.pathX(away), plot.pathZ(away)) - plot.pathY(away)) > FieldKind.LARGE.cut) {
+            if (Math.abs(terrain.ground(plot.pathX(away), plot.pathZ(away)) - plot.pathY(away)) > LEVEL_WAY) {
                 return false;
             }
         }
         return true;
     }
 
+    /** Stands what the streets must have beside them, before gardens and fields take the land. */
+    private void equip(List<IrisLayoutPiece> wanted) {
+        if (furnishing.lacking().stream().noneMatch(wanted::contains)) {
+            return;
+        }
+        built.forEach(house -> plots.clearFront(house.plot()));
+        RNG rng = new RNG(context.seed() + NEED_SALT);
+        List<Spot> spots = new ArrayList<>(frontage.spots());
+        spots.removeIf(spot -> spot.distance() > radius);
+        spots.sort(Comparator.comparingDouble(Spot::distance));
+        for (PieceDraw.Option option : furnishing.missing(rng)) {
+            boolean stands = wanted.contains(option.entry());
+            while (stands && furnishing.lacks(option)) {
+                stands = equip(furnishing.choices(option), spots, rng);
+            }
+        }
+    }
+
+    /** Stands one of the objects in its zone where the land is level, then where it has to be dug or lies back from the road, then anywhere, at last with the ground cut deep. */
+    private boolean equip(List<PieceDraw.Option> choices, List<Spot> spots, RNG rng) {
+        for (int pass = 0; pass < 4; pass++) {
+            int cut = pass < 3 ? TownPlots.MAX_CUT : HILL_CUT;
+            for (PieceDraw.Option option : choices) {
+                for (Spot spot : spots) {
+                    if (pass < 2 && !option.stands(spot.zone()) || pass == 0 && isCrowded(spot)) {
+                        continue;
+                    }
+                    TownPlot plot = pass == 0 ? plots.facing(spot, option.size(), 0, 0, 0, 1, false) : plots.facing(spot, option.size(), 0, PUSH, 1, cut, false);
+                    if (plot != null) {
+                        furnish(option, spot, plot, rng);
+                        roads.lead(plot);
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
     private void furnish() {
-        PieceDraw draw = new PieceDraw(settings.getFurniture(), context.pieces());
-        if (draw.isEmpty()) {
+        if (furnishing.isEmpty()) {
             return;
         }
         built.forEach(house -> plots.clearFront(house.plot()));
         RNG rng = new RNG(context.seed() + FURNITURE_SALT);
-        List<Spot> stood = new ArrayList<>();
         List<Spot> spots = new ArrayList<>(frontage.spots());
         spots.sort(Comparator.comparingDouble(Spot::distance));
         for (Spot spot : spots) {
-            double apart = settings.getFurnitureSpacing().at(spot.zone());
             boolean ends = spot.road() != null && spot.road().strength(spot.sample()) < 1;
-            if (ends || stood.stream().anyMatch(other -> Math.hypot(other.x() - spot.x(), other.z() - spot.z()) < apart) || rng.nextDouble() < 0.3D) {
+            if (ends || isCrowded(spot) || rng.nextDouble() < 0.3D) {
                 continue;
             }
-            PieceDraw.Option option = draw.draw(rng, spot.zone());
-            TownPlot plot = option == null ? null : plots.facing(spot, option.size(), 0, 0, 0, 1);
+            PieceDraw.Option option = furnishing.draw(rng, spot.zone());
+            TownPlot plot = option == null ? null : plots.facing(spot, option.size(), 0, 0, 0, 1, false);
             if (plot != null) {
-                plots.take(plot, TownUse.FURNITURE);
-                draw.place(option);
-                furniture.add(new Built(SizedPiece.roll(option, context, rng), plot, rng.nextLong()));
-                stood.add(spot);
+                furnish(option, spot, plot, rng);
             }
         }
+    }
+
+    private void furnish(PieceDraw.Option option, Spot spot, TownPlot plot, RNG rng) {
+        plots.take(plot, TownUse.FURNITURE);
+        furnishing.place(option);
+        furniture.add(new Built(SizedPiece.roll(option, context, rng), plot, rng.nextLong(), null));
+        furnished.add(spot);
+    }
+
+    /** Whether other furniture stands nearer than the town spaces it. */
+    private boolean isCrowded(Spot spot) {
+        double apart = settings.getFurnitureSpacing().at(spot.zone());
+        return furnished.stream().anyMatch(other -> Math.hypot(other.x() - spot.x(), other.z() - spot.z()) < apart);
     }
 
     /** Shapes the ground and places everything, from the square and the roads to what stands beside them; null when that leaves it too steep for the wall. */
     private LayoutPlan draw() {
         paveSquare();
         roads.pave(draft);
-        for (Built house : built) {
-            level(house.plot(), house.piece().size().height());
-        }
+        List<Overpass> overpasses = built.stream().map(this::ground).toList();
+        built.forEach(house -> loosen(house.plot().bounds().grown(1), house.piece().size().height()));
         if (center != null) {
             draft.place(center.key(), center.size(), square.x(), square.level() + 1 - center.entry().getSink(), square.z(),
                     BlockFace.SOUTH.turned(new RNG(context.seed()).nextInt(4)), context.style(), context.seed());
@@ -574,6 +697,7 @@ final class TownPlanner {
         }
         for (Built piece : furniture) {
             draft.pad(piece.plot().bounds(), piece.plot().y(), GroundSurface.BARE, Math.max(piece.piece().size().height(), settings.getClearance()));
+            path(piece.plot(), 1);
             raise(piece);
         }
         if (wall != null && !wall.leaveOutTowers()) {
@@ -583,11 +707,8 @@ final class TownPlanner {
             wall.raise();
         }
         roads.step(draft);
-        if (settings.getRetaining() == null) {
-            draft.soften(LayoutDraft.SOFTEN_REACH);
-        } else {
-            draft.retain(settings.getRetaining());
-        }
+        draft.soften(CLIFF, settings.getRetaining());
+        overpasses.forEach(over -> over.clear(draft, terrain.minY()));
         draft.closeMouths();
         if (wall != null && !wall.closeEnds(roads)) {
             return context.refuse(LayoutRefusal.NO_ROOM);
@@ -612,25 +733,62 @@ final class TownPlanner {
         }
     }
 
-    /** Levels a plot, and the columns around it so that one can walk around the house. */
-    private void level(TownPlot plot, int height) {
-        draft.pad(plot.bounds(), plot.y(), GroundSurface.BARE, Math.max(height, settings.getClearance()));
-        LayoutBounds around = plot.bounds().grown(1);
-        for (int x = around.minX(); x <= around.maxX(); x++) {
-            for (int z = around.minZ(); z <= around.maxZ(); z++) {
-                if (!plot.bounds().contains(x, z) && !draft.isShaped(x, z) && map.at(x, z) != TownUse.BUILDING && !terrain.isWater(x, z)
-                        && Math.abs(terrain.ground(x, z) - plot.y()) <= TownPlots.MAX_CUT + 1) {
-                    draft.shape(x, z, new GroundColumn(plot.y(), Kind.GROUND, GroundSurface.NATURAL, settings.getClearance()));
+    /** Shapes the ground a house stands on, and what is between the row before its front and the middle of that, where the path to it ends. */
+    private Overpass ground(Built house) {
+        TownPlot plot = house.plot();
+        int headroom = Math.max(house.piece().size().height(), settings.getClearance());
+        if (house.ground() != null) {
+            for (int x = plot.bounds().minX(); x <= plot.bounds().maxX(); x++) {
+                for (int z = plot.bounds().minZ(); z <= plot.bounds().maxZ(); z++) {
+                    draft.shape(x, z, new GroundColumn(house.ground().at(x, z), Kind.GROUND, GroundSurface.BARE, headroom));
                 }
+            }
+            return new Overpass(PieceOutline.NONE, plot.y(), plot.y());
+        }
+        PlannedPiece piece = piece(house);
+        PieceOutline outline = context.outline(new PlannedPiece(piece.key(), piece.x(), piece.y() - plot.y(), piece.z(), piece.front(), piece.inputs(), piece.seed(), piece.plot()));
+        LongLinkedOpenHashSet footing = outline.footing();
+        footing.forEach((long column) -> draft.shape(GroundWorks.x(column), GroundWorks.z(column), new GroundColumn(plot.y(), Kind.GROUND,
+                outline.covered().contains(column) ? GroundSurface.BARE : GroundSurface.NATURAL, headroom)));
+        // The path to the house finds its height in the middle column.
+        draft.shape(plot.x(), plot.z(), new GroundColumn(plot.y(), Kind.GROUND, GroundSurface.BARE, headroom));
+        int left = 0;
+        int right = 0;
+        int side = Math.max(plot.bounds().width(), plot.bounds().depth());
+        for (int sideways = -side; sideways <= side; sideways++) {
+            if (footing.contains(GroundWorks.key(piece.columnX(0, sideways), piece.columnZ(0, sideways)))) {
+                left = Math.min(left, sideways);
+                right = Math.max(right, sideways);
+            }
+        }
+        for (int sideways = left; sideways <= right; sideways++) {
+            int x = piece.columnX(1, sideways);
+            int z = piece.columnZ(1, sideways);
+            if (!draft.isShaped(x, z) && map.at(x, z) != TownUse.BUILDING && !terrain.isWater(x, z)) {
+                draft.shape(x, z, new GroundColumn(plot.y(), Kind.GROUND, GroundSurface.NATURAL, settings.getClearance()));
+            }
+        }
+        return new Overpass(outline, plot.y(), piece.y() + house.piece().size().height() - 1);
+    }
+
+    private void loosen(LayoutBounds columns, int headroom) {
+        for (int x = columns.minX(); x <= columns.maxX(); x++) {
+            for (int z = columns.minZ(); z <= columns.maxZ(); z++) {
+                draft.loosen(x, z, Math.max(headroom, settings.getClearance()));
             }
         }
     }
 
-    private PlannedPiece raise(Built built) {
+    private static PlannedPiece piece(Built built) {
         TownPlot plot = built.plot();
         SizedPiece piece = built.piece();
-        return draft.place(piece.option().key(), piece.size(), plot.x(), plot.y() + 1 - piece.option().entry().getSink(), plot.z(), plot.front(),
-                piece.inputs(), built.seed());
+        return new PlannedPiece(piece.option().key(), plot.x(), plot.y() + 1 - piece.option().entry().getSink(), plot.z(), plot.front(), piece.inputs(), built.seed(), plot.bounds());
+    }
+
+    private PlannedPiece raise(Built built) {
+        PlannedPiece piece = piece(built);
+        return built.ground() == null ? draft.place(piece.key(), built.piece().size(), piece.x(), piece.y(), piece.z(), piece.front(), piece.inputs(), piece.seed())
+                : draft.drape(built.piece(), piece.x(), piece.z(), piece.front(), piece.seed());
     }
 
     /** Lays the path from the road to the doorstep of a plot. */
@@ -668,8 +826,12 @@ final class TownPlanner {
         return curve.at(0.5D);
     }
 
-    /** An object with its plot. */
-    private record Built(SizedPiece piece, TownPlot plot, long seed) {
+    /**
+     * An object with its plot.
+     *
+     * @param ground the land it follows; null when its plot is level
+     */
+    private record Built(SizedPiece piece, TownPlot plot, long seed, FieldGround ground) {
     }
 
     /**
@@ -682,13 +844,11 @@ final class TownPlanner {
 
     /** The fields a town tries to have, the ones it likes best first. */
     private enum FieldKind {
-        LARGE(2),
+        LARGE(3),
         /** As small as its entry allows, for the land that has room for no others. */
-        SMALL(3),
-        /** The same, but following the land. */
-        SLOPING(5);
+        SMALL(5);
 
-        /** How far the ground of the whole plot may be moved to be level. */
+        /** How far a field may lie over its lowest and under its highest column in the middle. */
         private final int cut;
 
         FieldKind(int cut) {

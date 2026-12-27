@@ -8,9 +8,8 @@ import java.util.Set;
 
 /** Resolves decay, rotation, waterlog, air and stilt facts once per baked palette entry for one placement. */
 final class PlacementPalette {
-    record Facts(NativeBlockState rotated, boolean waterloggable, boolean authoredWaterlogged,
-                 NativeBlockState dry, boolean air) {
-        private static final Facts ROTATED_AWAY = new Facts(null, false, false, null, false);
+    record Facts(NativeBlockState rotated, boolean waterloggable, boolean air) {
+        private static final Facts ROTATED_AWAY = new Facts(null, false, false);
     }
 
     private static final Object ROTATED_AWAY = new Object();
@@ -106,11 +105,9 @@ final class PlacementPalette {
             return Facts.ROTATED_AWAY;
         }
         boolean waterloggable = IrisProceduralBlocks.hasProperty(rotated, "waterlogged");
-        boolean authored = waterloggable && "true".equals(IrisProceduralBlocks.propertyValue(rotated, "waterlogged"));
-        NativeBlockState dry = waterloggable ? IrisProceduralBlocks.normalizeWaterlogging(rotated, null, false) : rotated;
         String material = IrisObjectShaping.materialKey(rotated);
         boolean air = material.equals("minecraft:air") || material.equals("minecraft:cave_air");
-        return new Facts(rotated, waterloggable, authored, dry, air);
+        return new Facts(rotated, waterloggable, air);
     }
 
     NativeBlockState rotate(NativeBlockState state) {

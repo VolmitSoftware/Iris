@@ -27,7 +27,7 @@ public final class CompiledIrisImageMap {
     }
 
     public CompiledIrisImageMap withoutDecodedValues() {
-        return state.scalarValues() == null && state.targetIndices() == null
+        return state.scalarValues() == null && state.targetNumbers() == null
                 ? this
                 : new CompiledIrisImageMap(state.withoutDecodedValues());
     }
@@ -82,7 +82,7 @@ public final class CompiledIrisImageMap {
         if (state.type() != IrisImageMapType.COLOR_MAP) {
             throw new IrisImageMapValidationException("Image map type " + state.type() + " does not produce legend targets");
         }
-        if (state.targetIndices() == null) {
+        if (state.targetNumbers() == null) {
             throw new IrisImageMapValidationException("Compiled image-map view does not retain decoded target data");
         }
         requireWorldCoordinate(worldX, worldZ);
@@ -96,8 +96,8 @@ public final class CompiledIrisImageMap {
         if (resolvedX < 0 || resolvedZ < 0) {
             return state.fallbackTarget();
         }
-        int targetIndex = state.targetIndices().get((resolvedZ * state.sourceWidth()) + resolvedX);
-        return targetIndex < 0 ? null : state.targets()[targetIndex];
+        int target = state.targetNumbers().get((resolvedZ * state.sourceWidth()) + resolvedX);
+        return target == 0 ? null : state.targets()[target - 1];
     }
 
     private void requireWorldCoordinate(double worldX, double worldZ) {
@@ -276,8 +276,8 @@ public final class CompiledIrisImageMap {
             int sourceWidth,
             int sourceHeight,
             IrisImageMapType type,
-            FloatTiles scalarValues,
-            IntTiles targetIndices,
+            Scalars scalarValues,
+            IntTiles targetNumbers,
             String[] targets,
             SourceTransform sourceTransform,
             IrisImageMapSampling sampling,
@@ -330,22 +330,43 @@ public final class CompiledIrisImageMap {
         }
     }
 
-    static final class FloatTiles {
-        private static final int TILE_SHIFT = 20;
-        private static final int TILE_SIZE = 1 << TILE_SHIFT;
-        private static final int TILE_MASK = TILE_SIZE - 1;
+    private static final int TILE_SHIFT = 20;
+    private static final int TILE_SIZE = 1 << TILE_SHIFT;
+    private static final int TILE_MASK = TILE_SIZE - 1;
+
+    private static int tileCount(int size) {
+        return (size + TILE_SIZE - 1) >>> TILE_SHIFT;
+    }
+
+    private static int tileLength(int size, int tile) {
+        return Math.min(TILE_SIZE, size - (tile << TILE_SHIFT));
+    }
+
+    /** The value of each pixel, 0 to 1. */
+    sealed interface Scalars permits Levels, FloatTiles {
+        float get(int index);
+    }
+
+    /** Pixels that keep their source sample, with one value for each sample the source can have. */
+    record Levels(IntTiles samples, float[] values) implements Scalars {
+        @Override
+        public float get(int index) {
+            return values[samples.get(index)];
+        }
+    }
+
+    static final class FloatTiles implements Scalars {
         private final float[][] tiles;
 
         FloatTiles(int size) {
-            int tileCount = (size + TILE_SIZE - 1) >>> TILE_SHIFT;
-            tiles = new float[tileCount][];
-            for (int tile = 0; tile < tileCount; tile++) {
-                int remaining = size - (tile << TILE_SHIFT);
-                tiles[tile] = new float[Math.min(TILE_SIZE, remaining)];
+            tiles = new float[tileCount(size)][];
+            for (int tile = 0; tile < tiles.length; tile++) {
+                tiles[tile] = new float[tileLength(size, tile)];
             }
         }
 
-        float get(int index) {
+        @Override
+        public float get(int index) {
             return tiles[index >>> TILE_SHIFT][index & TILE_MASK];
         }
 
@@ -354,27 +375,48 @@ public final class CompiledIrisImageMap {
         }
     }
 
+    /** Numbers from 0 to a maximum, in as few bytes as the maximum needs. */
     static final class IntTiles {
-        private static final int TILE_SHIFT = 20;
-        private static final int TILE_SIZE = 1 << TILE_SHIFT;
-        private static final int TILE_MASK = TILE_SIZE - 1;
-        private final int[][] tiles;
+        private final byte[][] bytes;
+        private final short[][] shorts;
+        private final int[][] ints;
 
-        IntTiles(int size) {
-            int tileCount = (size + TILE_SIZE - 1) >>> TILE_SHIFT;
-            tiles = new int[tileCount][];
-            for (int tile = 0; tile < tileCount; tile++) {
-                int remaining = size - (tile << TILE_SHIFT);
-                tiles[tile] = new int[Math.min(TILE_SIZE, remaining)];
+        IntTiles(int size, int maximum) {
+            int count = tileCount(size);
+            bytes = maximum <= 0xFF ? new byte[count][] : null;
+            shorts = maximum > 0xFF && maximum <= 0xFFFF ? new short[count][] : null;
+            ints = maximum > 0xFFFF ? new int[count][] : null;
+            for (int tile = 0; tile < count; tile++) {
+                int length = tileLength(size, tile);
+                if (bytes != null) {
+                    bytes[tile] = new byte[length];
+                } else if (shorts != null) {
+                    shorts[tile] = new short[length];
+                } else {
+                    ints[tile] = new int[length];
+                }
             }
         }
 
         int get(int index) {
-            return tiles[index >>> TILE_SHIFT][index & TILE_MASK];
+            int tile = index >>> TILE_SHIFT;
+            int cell = index & TILE_MASK;
+            if (bytes != null) {
+                return bytes[tile][cell] & 0xFF;
+            }
+            return shorts != null ? shorts[tile][cell] & 0xFFFF : ints[tile][cell];
         }
 
         void set(int index, int value) {
-            tiles[index >>> TILE_SHIFT][index & TILE_MASK] = value;
+            int tile = index >>> TILE_SHIFT;
+            int cell = index & TILE_MASK;
+            if (bytes != null) {
+                bytes[tile][cell] = (byte) value;
+            } else if (shorts != null) {
+                shorts[tile][cell] = (short) value;
+            } else {
+                ints[tile][cell] = value;
+            }
         }
     }
 }

@@ -1,5 +1,6 @@
 package art.arcane.iris.world.history;
 
+import art.arcane.iris.generation.block.B;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.volmlib.util.stream.ProceduralStream;
@@ -213,7 +214,7 @@ public class SavedBiomeCaptureTest {
     public void capturesFeatureBoundariesAtExactBlockCoordinates() throws Exception {
         IrisSubterrainFeature feature = new IrisSubterrainFeature().setId("exact-basin").setBiome("authored-biome")
                 .setProbability(1).setPillarSpacing(0).setFormationFraction(0);
-        SubterrainPlanner planner = new SubterrainPlanner(new SubterrainPlanner.Options(List.of(feature), 1191L, -64, 320, (x, z) -> "test-region"));
+        SubterrainPlanner planner = new SubterrainPlanner(new SubterrainPlanner.Options(List.of(feature), 1191L, -64, 320, (x, z) -> "test-region", B::getState));
         SubterrainPlan plan = planner.plansForBounds(0, 0, 512, 512).getFirst();
         SubterrainPosition anchor = plan.anchor();
         int edgeX = plan.bounds().minX();

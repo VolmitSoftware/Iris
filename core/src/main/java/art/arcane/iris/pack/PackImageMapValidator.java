@@ -1,6 +1,7 @@
 package art.arcane.iris.pack;
 
 import art.arcane.iris.pack.loading.IrisData;
+import art.arcane.iris.pack.validation.ContentGate;
 import art.arcane.iris.generation.image.CompiledIrisImageMap;
 import art.arcane.iris.generation.image.IrisImageMapCompiler;
 import art.arcane.iris.generation.image.IrisImageMapRuntime;
@@ -540,7 +541,7 @@ final class PackImageMapValidator {
         } else if (application == IrisImageMapApplication.SURFACE_BLOCK && registries != null) {
             for (String target : targets) {
                 try {
-                    NativeBlockState block = registries.blockOrNull(target, false);
+                    NativeBlockState block = ContentGate.stateOrNull(data, target);
                     if (block == null) {
                         blockingErrors.add(context + " references unknown surface block target '" + target + "'.");
                     }

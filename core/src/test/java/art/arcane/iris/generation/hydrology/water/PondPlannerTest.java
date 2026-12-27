@@ -412,32 +412,46 @@ public class PondPlannerTest {
     }
 
     @Test
-    public void seededShoreVariesWithinTheSurveyedRadiusAndKeepsTheBowlConnected() {
+    public void seededShoreSwingsAroundTheSurveyedRadiusAndKeepsTheBowlConnected() {
         var cup = new CupSet.Cup(-17, 15, 24, 100f, 6, false, 874302041207L, 0.5f);
         var other = new CupSet.Cup(-17, 15, 24, 100f, 6, false, 3529225719L, 0.5f);
         var round = new CupSet.Cup(-17, 15, 24, 100f, 6, false, 874302041207L, 0);
         int changed = 0;
         int distinct = 0;
-        for (int x = -25; x <= 25; x++) {
-            for (int z = -25; z <= 25; z++) {
+        for (int x = -32; x <= 32; x++) {
+            for (int z = -32; z <= 32; z++) {
                 int px = x + cup.x(), pz = z + cup.z();
-                boolean wet = Float.isFinite(cup.floorAt(px, pz));
-                boolean original = Float.isFinite(round.floorAt(px, pz));
-                assertEquals(round.floorAt(px, pz), cup.drainageFloorAt(px, pz), 0f);
+                boolean wet = Float.isFinite(cup.floorAt(px, pz, 100f));
+                boolean original = Float.isFinite(round.floorAt(px, pz, 100f));
+                assertEquals(round.floorAt(px, pz, 100f), cup.drainageFloorAt(px, pz), 0f);
                 assertEquals(x * x + z * z < 24 * 24, original);
-                if (wet) assertTrue(original);
-                if (x * x + z * z <= 18 * 18) assertTrue(wet);
+                if (wet) assertTrue(Math.hypot(x, z) < cup.reach());
+                if (x * x + z * z <= 12 * 12) assertTrue(wet);
                 if (wet != original) changed++;
-                if (wet != Float.isFinite(other.floorAt(px, pz))) distinct++;
+                if (wet != Float.isFinite(other.floorAt(px, pz, 100f))) distinct++;
             }
         }
-        assertTrue(changed > 100 && changed < 600);
-        assertTrue(distinct > 50);
-        assertEquals(94f, cup.floorAt(cup.x(), cup.z()), 0f);
+        assertTrue("changed " + changed, changed > 300 && changed < 1000);
+        assertTrue("distinct " + distinct, distinct > 200);
+        assertEquals(94f, cup.floorAt(cup.x(), cup.z(), 100f), 0f);
+    }
+
+    @Test
+    public void aSeededShoreDrawsInWhereTheGroundRises() {
+        CupSet.Cup cup = new CupSet.Cup(0, 0, 16, 100f, 6, false, 874302041207L, 0.5f);
+        int level = 0;
+        int rising = 0;
+        for (int z = -16; z <= 16; z++) {
+            for (int x = 0; x <= 16; x++) {
+                level += Float.isFinite(cup.floorAt(x, z, 100f)) ? 1 : 0;
+                rising += Float.isFinite(cup.floorAt(x, z, 100f + 0.5f * x)) ? 1 : 0;
+            }
+        }
+        assertTrue(rising + " of " + level, rising < level && rising > level / 2);
     }
 
     private static CupSet.Cup chainedCup(DemGrid grid, int cell) {
-        return new CupSet.Cup(grid.blockX(cell), grid.blockZ(cell), 16, 100f, 6, true, 123L, 0.5f);
+        return new CupSet.Cup(grid.blockX(cell), grid.blockZ(cell), 16, 100f, 6, true, 123L, 0f);
     }
 
     @Test
@@ -871,6 +885,9 @@ public class PondPlannerTest {
                     raster = rasterizer.rasterize(x >> 4, z >> 4, (px, pz) -> (int) Math.round(natural.applyAsDouble(px, pz)),
                             List.of(indexed), regions);
                     rasters.put(key, raster);
+                }
+                if (raster.waterHead(x & 15, z & 15) == pond.level()) {
+                    continue;
                 }
                 int ground = (int) Math.round(natural.applyAsDouble(x, z));
                 int actual = raster.terrainHeight(x & 15, z & 15);

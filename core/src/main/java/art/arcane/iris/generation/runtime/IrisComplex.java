@@ -37,6 +37,7 @@ import art.arcane.iris.generation.subterrain.SubterrainRasterizer;
 
 
 import art.arcane.iris.pack.loading.IrisData;
+import art.arcane.iris.pack.validation.ContentGate;
 import art.arcane.iris.pack.loading.IrisRegistrant;
 import art.arcane.iris.world.history.BoundaryColumnGeometry;
 import art.arcane.iris.world.history.BoundaryGeometryInfluence;
@@ -283,13 +284,14 @@ public class IrisComplex implements DataProvider {
     private IrisComplex(Engine engine, TransitionGenerationPlan transitionGenerationPlan, IrisImageMapRuntime fixedMaps) {
         terrainEngine = engine;
         if (engine.getDimension().allowsSubterrainFeatures()) {
-            SubterrainRasterizer.validateMaterials(engine.getDimension().getSubterrainFeatures());
+            SubterrainRasterizer.validateMaterials(engine.getDimension().getSubterrainFeatures(), engine.getData());
         }
         subterrainPlanner = new SubterrainPlanner(new SubterrainPlanner.Options(
                 engine.getDimension().allowsSubterrainFeatures() ? engine.getDimension().getSubterrainFeatures() : List.of(),
                 engine.getSeedManager().getBodies(),
                 engine.getDimension().getMinHeight(), engine.getDimension().getMaxHeight(),
-                (x, z) -> regionStream.get(x, z).getLoadKey()),
+                (x, z) -> regionStream.get(x, z).getLoadKey(),
+                block -> ContentGate.stateOrNull(engine.getData(), block)),
                 this::allowsSubterrainRoom);
         this.transitionGenerationPlan = transitionGenerationPlan;
         UUID focusUUID = UUID.nameUUIDFromBytes("focus".getBytes());

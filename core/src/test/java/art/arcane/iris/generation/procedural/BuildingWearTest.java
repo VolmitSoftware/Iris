@@ -443,6 +443,28 @@ public class BuildingWearTest {
         assertEquals(List.of(), bare);
     }
 
+    /** Wool has no slab of its own, so only the material can say what its cut blocks are. */
+    @Test
+    public void brokenEdgesAndRubbleUseTheFormsTheMaterialNames() {
+        String recipe = "{\"variants\":1,\"materials\":[{\"role\":\"wall\",\"block\":\"minecraft:white_wool\",\"forms\":{\"slab\":\"minecraft:white_carpet\"}},{\"role\":\"foundation\",\"block\":\"minecraft:foundation_block\"}],"
+                + "\"parts\":[{\"building\":{\"width\":11,\"depth\":11,\"storeys\":2,\"windows\":[{\"chance\":0}]}}],\"wear\":{\"rubble\":1}}";
+        int edges = 0;
+        int heaps = 0;
+        for (int seed = 0; seed < BUILDINGS; seed++) {
+            BlockWalk worn = new BlockWalk(bake(recipe, 0.5, seed));
+            Map<Long, String> whole = movedOnto(worn, new BlockWalk(bake(recipe, 0, seed)));
+            for (Map.Entry<Long, String> block : worn.blocks().entrySet()) {
+                if (block.getValue().endsWith("white_carpet")) {
+                    String before = whole.getOrDefault(block.getKey(), "");
+                    edges += before.equals("minecraft:white_wool") ? 1 : 0;
+                    heaps += before.isEmpty() ? 1 : 0;
+                }
+            }
+        }
+        assertTrue("only " + edges + " broken edges", edges > BUILDINGS);
+        assertTrue("only " + heaps + " blocks in heaps", heaps > BUILDINGS);
+    }
+
     /** A mill whose axle comes through the wall over its door. */
     @Test
     public void theWallUnderWhatIsKeptStandsWithIt() {
@@ -604,6 +626,52 @@ public class BuildingWearTest {
                     }
                 }
             }
+        }
+    }
+
+    /** The posts of a well: they carry its roof as a wall would. */
+    @Test
+    public void aSmallRoofStaysOnItsFencePosts() {
+        StringBuilder posts = new StringBuilder();
+        for (int corner = 0; corner < 4; corner++) {
+            posts.append("{\"role\":\"post\",\"box\":{\"width\":1,\"depth\":1,\"height\":3},\"offset\":{\"y\":1,\"x\":").append(corner % 2 == 0 ? -2 : 2).append(",\"z\":").append(corner < 2 ? -2 : 2).append("}},");
+        }
+        String recipe = "{\"variants\":1," + BuildingWalkTest.MATERIALS.replace("[{", "[{\"role\":\"post\",\"block\":\"minecraft:oak_fence\"},{")
+                + ",\"parts\":[{\"role\":\"foundation\",\"box\":{\"width\":5,\"depth\":5,\"height\":1}}," + posts
+                + "{\"role\":\"roof\",\"offset\":{\"y\":4},\"roof\":{\"width\":5,\"depth\":5,\"shape\":\"GABLE\"}}],\"wear\":{\"rubble\":0}}";
+        for (double decay : new double[]{0.05, 0.1}) {
+            int roofed = 0;
+            for (int seed = 0; seed < 12; seed++) {
+                BlockWalk well = new BlockWalk(bake(recipe, decay, seed));
+                roofed += count(well, "roof_", 3) > 0 ? 1 : 0;
+                for (Map.Entry<Long, String> block : well.blocks().entrySet()) {
+                    assertTrue("well " + seed + " at " + decay + " has a post in the air", !block.getValue().contains("_fence") || well.blocks().containsKey(beside(block.getKey(), BlockFace.DOWN)));
+                }
+            }
+            assertTrue(roofed + " of 12 wells have a roof at " + decay, roofed > 8);
+        }
+    }
+
+    @Test
+    public void aBellStaysAsLongAsItsBeam() {
+        for (String hanging : List.of("minecraft:bell[attachment=ceiling]", "minecraft:hanging_roots", "minecraft:pointed_dripstone[vertical_direction=down]")) {
+            String recipe = "{\"variants\":1," + BuildingWalkTest.MATERIALS + ",\"parts\":[{\"role\":\"wall\",\"box\":{\"width\":1,\"depth\":1,\"height\":4},\"offset\":{\"x\":-2}},"
+                    + "{\"role\":\"wall\",\"box\":{\"width\":1,\"depth\":1,\"height\":4},\"offset\":{\"x\":2}},{\"role\":\"trim\",\"box\":{\"width\":5,\"depth\":1,\"height\":1},\"offset\":{\"y\":4}},"
+                    + "{\"role\":\"fence\",\"offset\":{\"y\":3},\"blocks\":[{\"fixture\":{\"block\":\"" + hanging + "\"}}]}],\"wear\":{\"rubble\":0}}";
+            String name = hanging.replaceAll("minecraft:|\\[.*", "");
+            int hung = 0;
+            for (int seed = 0; seed < 24; seed++) {
+                for (double decay : new double[]{0.05, 0.1, 0.3, 0.6}) {
+                    BlockWalk stand = new BlockWalk(bake(recipe, decay, seed));
+                    for (Map.Entry<Long, String> block : stand.blocks().entrySet()) {
+                        if (block.getValue().contains(name)) {
+                            hung++;
+                            assertTrue(name + " " + seed + " at " + decay + " without its beam", stand.blocks().containsKey(beside(block.getKey(), BlockFace.UP)));
+                        }
+                    }
+                }
+            }
+            assertTrue(hung + " times " + name, hung > 24);
         }
     }
 

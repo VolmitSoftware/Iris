@@ -20,7 +20,7 @@ final class RiffleProfile {
     private static final int GRID = CHUNK + 2 * PADDING;
     private static final int OUTPUT = CHUNK + 2;
     private static final int LIMIT = 10 * RADIUS;
-    private static final int DRY = Integer.MIN_VALUE;
+    private static final int DRY = WaterLevels.DRY;
     private static final int[] SIDES = {1, -1, GRID, -GRID};
     private static final int[] REMAINING = remaining();
 
@@ -30,16 +30,16 @@ final class RiffleProfile {
     private final List<Field> fields = new ArrayList<>();
     private final List<Plunge> plunges = new ArrayList<>();
 
-    RiffleProfile(int chunkX, int chunkZ, Water water) {
+    RiffleProfile(int chunkX, int chunkZ, WaterLevels.Water water) {
         int originX = (chunkX << 4) - PADDING;
         int originZ = (chunkZ << 4) - PADDING;
-        Sample sample = new Sample();
+        WaterLevels.Column column = new WaterLevels.Column();
         for (int cell = 0; cell < heads.length; cell++) {
-            sample.set(DRY, 0L, WaterRole.NONE);
-            water.sample(originX + cell % GRID, originZ + cell / GRID, sample);
-            heads[cell] = sample.head;
-            features[cell] = sample.feature;
-            flowing[cell] = sample.role.flowing();
+            column.dry(false);
+            water.sample(originX + cell % GRID, originZ + cell / GRID, column);
+            heads[cell] = column.level();
+            features[cell] = column.feature();
+            flowing[cell] = column.role().flowing();
         }
         TreeMap<Crest, Seeds> crests = new TreeMap<>();
         TreeMap<Fall, Seeds> feet = new TreeMap<>();
@@ -155,27 +155,6 @@ final class RiffleProfile {
             }
         }
         return remaining;
-    }
-
-    @FunctionalInterface
-    interface Water {
-        void sample(int x, int z, Sample sample);
-    }
-
-    static final class Sample {
-        private int head;
-        private long feature;
-        private WaterRole role;
-
-        void set(int head, long feature, WaterRole role) {
-            this.head = head;
-            this.feature = feature;
-            this.role = role;
-        }
-
-        int head() {
-            return head;
-        }
     }
 
     private record Crest(int level, long feature, boolean flowing) implements Comparable<Crest> {

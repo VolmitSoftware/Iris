@@ -27,6 +27,7 @@ import art.arcane.iris.generation.hydrology.config.IrisHydrologyTier;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyValley;
 import art.arcane.iris.generation.hydrology.config.IrisGrottos;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyUnderground;
+import art.arcane.iris.generation.hydrology.config.IrisLavaCaves;
 import art.arcane.iris.generation.hydrology.config.IrisMeanderShape;
 import art.arcane.iris.generation.hydrology.config.IrisPondDams;
 import art.arcane.iris.generation.hydrology.config.IrisPondNatural;
@@ -133,6 +134,11 @@ public final class HydrologySettings {
     public static final double MAX_SPRING_DENSITY = 2D;
     public static final int MIN_SPRING_DEPTH = 0;
     public static final int MAX_SPRING_DEPTH = 256;
+    public static final int MIN_LAVA_SPACING = 128;
+    public static final int MAX_LAVA_SPACING = 4096;
+    public static final int MIN_LAVA_AREA = 24;
+    public static final int MAX_LAVA_AREA = 12_000;
+    public static final int MAX_LAVA_WAYS = 8;
     public static final int MAX_REACH_EXTENT = WindowKey.SIZE;
     public static final int MAX_LAKE_SPAN = LakeCandidate.MAX_EXTENT;
     public static final int MAX_LAKE_AREA = MAX_LAKE_SPAN * MAX_LAKE_SPAN;
@@ -522,7 +528,7 @@ public final class HydrologySettings {
 
     private Underground underground(IrisHydrologyUnderground config) {
         return new Underground(seaInlets(config.getSeaInlets()), grottos(config.getGrottos()), trimmed(config.getPassages()),
-                cavePools(config.getCavePools()), caveSprings(config.getCaveSprings()));
+                cavePools(config.getCavePools()), caveSprings(config.getCaveSprings()), lavaCaves(config.getLavaCaves()));
     }
 
     private static String trimmed(String value) {
@@ -628,6 +634,23 @@ public final class HydrologySettings {
             requireWithin(config.getMinDepthBelowSurface(), MIN_SPRING_DEPTH, MAX_SPRING_DEPTH, "underground.caveSprings.minDepthBelowSurface");
         }
         return new CaveSprings(config.isEnabled(), (float) config.getDensity(), config.getFluid(), config.getMinDepthBelowSurface());
+    }
+
+    private static LavaCaves lavaCaves(IrisLavaCaves config) {
+        LavaCaves lava = new LavaCaves(config.isEnabled(), config.getSpacing(), config.getFluid(),
+                intRange(config.getHeight(), "underground.lavaCaves.height", RangeFloor.NONE),
+                intRange(config.getArea(), "underground.lavaCaves.area", RangeFloor.POSITIVE), config.getFloodChance(), config.getFloodArea(),
+                intRange(config.getStreams(), "underground.lavaCaves.streams", RangeFloor.NON_NEGATIVE),
+                intRange(config.getFalls(), "underground.lavaCaves.falls", RangeFloor.NON_NEGATIVE),
+                config.getShore(), config.getCrust(), config.getCrustCover());
+        requireWithin(lava.spacing(), MIN_LAVA_SPACING, MAX_LAVA_SPACING, "underground.lavaCaves.spacing");
+        requireWithin(lava.area().max(), MIN_LAVA_AREA, MAX_LAVA_AREA, "underground.lavaCaves.area");
+        requireWithin(lava.floodArea(), MIN_LAVA_AREA, MAX_LAVA_AREA, "underground.lavaCaves.floodArea");
+        requireWithin(lava.streams().max(), 0, MAX_LAVA_WAYS, "underground.lavaCaves.streams");
+        requireWithin(lava.falls().max(), 0, MAX_LAVA_WAYS, "underground.lavaCaves.falls");
+        requireScalarWithin(lava.floodChance(), 0, 1, "underground.lavaCaves.floodChance");
+        requireScalarWithin(lava.crustCover(), 0, 1, "underground.lavaCaves.crustCover");
+        return lava;
     }
 
     private static String blankToNull(String value) {
@@ -786,6 +809,7 @@ public final class HydrologySettings {
             throw new IllegalArgumentException("Hydrology range " + field + " has its min above its max: " + values);
         }
         boolean belowFloor = switch (floor) {
+            case NONE -> false;
             case NON_NEGATIVE -> min < 0D;
             case POSITIVE -> min <= 0D;
         };
@@ -888,6 +912,9 @@ public final class HydrologySettings {
         }
         if (underground.caveSprings().enabled()) {
             requireFillingFluid(underground.caveSprings().fluid(), "underground.caveSprings.fluid");
+        }
+        if (underground.lavaCaves().enabled()) {
+            requireFillingFluid(underground.lavaCaves().fluid(), "underground.lavaCaves.fluid");
         }
     }
 
@@ -1018,6 +1045,7 @@ public final class HydrologySettings {
         Grottos grottos = underground.grottos();
         CavePools pools = underground.cavePools();
         CaveSprings springs = underground.caveSprings();
+        LavaCaves lava = underground.lavaCaves();
         hash.add(grottos.enabled()).add(grottos.spacing()).add(grottos.radius()).add(grottos.headroom()).add(grottos.mouthWidth())
                 .add(grottos.length()).add(grottos.roughness()).add(grottos.arms()).add(grottos.linkChance()).add(grottos.biome())
                 .add(underground.passages());
@@ -1028,6 +1056,11 @@ public final class HydrologySettings {
                 .add(pools.maxDepth()).add(pools.radius()).add(pools.freeboard()).add(pools.fluid())
                 .add(pools.deepFluid()).add(pools.deepFluidMaxY())
                 .add(springs.enabled()).add(springs.density()).add(springs.fluid()).add(springs.minDepthBelowSurface());
+        if (lava.enabled()) {
+            hash.add("lavaCaves").add(lava.spacing()).add(lava.fluid()).add(lava.height()).add(lava.area())
+                    .add(Double.doubleToLongBits(lava.floodChance())).add(lava.floodArea()).add(lava.streams()).add(lava.falls())
+                    .add(lava.shore()).add(lava.crust()).add(Double.doubleToLongBits(lava.crustCover()));
+        }
         if (pools.streamChance() != 0 || pools.inletChance() != 0) {
             hash.add(Double.doubleToLongBits(pools.streamChance())).add(Double.doubleToLongBits(pools.inletChance()));
         }
@@ -1108,10 +1141,17 @@ public final class HydrologySettings {
     }
 
     /** @param passages key of the cave shape that dry tunnels lead into, or empty */
-    public record Underground(SeaInlets seaInlets, Grottos grottos, String passages, CavePools cavePools, CaveSprings caveSprings) {
+    /** @param spacing blocks between two places, @param height world heights of the lake surfaces */
+    public record LavaCaves(boolean enabled, int spacing, String fluid, IntRange height, IntRange area, double floodChance, int floodArea,
+                            IntRange streams, IntRange falls, IrisMaterialPalette shore, IrisMaterialPalette crust, double crustCover) {
+    }
+
+    public record Underground(SeaInlets seaInlets, Grottos grottos, String passages, CavePools cavePools, CaveSprings caveSprings,
+                              LavaCaves lavaCaves) {
     }
 
     private enum RangeFloor {
+        NONE(""),
         NON_NEGATIVE("not go below 0"),
         POSITIVE("stay above 0");
 

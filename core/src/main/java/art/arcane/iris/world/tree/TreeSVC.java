@@ -29,6 +29,7 @@ import art.arcane.iris.generation.runtime.EngineLifecycleTasks;
 import art.arcane.iris.generation.decoration.tree.TreeBlockMaterial;
 import art.arcane.iris.structure.object.IObjectPlacer;
 import art.arcane.iris.generation.biome.IrisBiome;
+import art.arcane.iris.generation.decoration.ObjectHost;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.iris.structure.object.IrisObjectPlacement;
@@ -339,7 +340,7 @@ public class TreeSVC implements IrisService {
 
         // Retrieve objectPlacements of type `species` from biome
         IrisBiome biome = worldAccess.getEngine().getBiome(location.getBlockX(), location.getBlockY()-worldAccess.getTarget().getWorld().minHeight(), location.getBlockZ());
-        placements.addAll(matchObjectPlacements(biome.getObjects(), size, type, worldAccess.getData()));
+        placements.addAll(matchObjectPlacements(biome, size, type, worldAccess.getData()));
 
         // Add more or find any in the region
         if (isUseAll || placements.isEmpty()) {
@@ -347,7 +348,7 @@ public class TreeSVC implements IrisService {
                     location.getBlockX(),
                     location.getBlockY() - worldAccess.getTarget().getWorld().minHeight(),
                     location.getBlockZ());
-            placements.addAll(matchObjectPlacements(region.getObjects(), size, type, worldAccess.getData()));
+            placements.addAll(matchObjectPlacements(region, size, type, worldAccess.getData()));
         }
 
         // Check if no matches were found, return a random one if they are
@@ -357,17 +358,17 @@ public class TreeSVC implements IrisService {
     /**
      * Filters out mismatches and returns matches
      *
-     * @param objects The object placements to check
+     * @param host    The biome or region whose placements to check
      * @param size    The size of the sapling area to filter with
      * @param type    The type of the tree to filter with
      * @param data    The pack, for the version-content gate
      * @return A list of objectPlacements that matched. May be empty.
      */
-    private KList<IrisObjectPlacement> matchObjectPlacements(KList<IrisObjectPlacement> objects, IrisTreeSize size, TreeType type, IrisData data) {
+    private KList<IrisObjectPlacement> matchObjectPlacements(ObjectHost host, IrisTreeSize size, TreeType type, IrisData data) {
 
         KList<IrisObjectPlacement> p = new KList<>();
 
-        for (IrisObjectPlacement i : objects) {
+        for (IrisObjectPlacement i : host.placements()) {
             if (i.matches(size, type) && !i.isCompatExcluded(data)) {
                 p.add(i);
             }

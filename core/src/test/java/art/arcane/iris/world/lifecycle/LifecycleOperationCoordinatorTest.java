@@ -75,6 +75,30 @@ public class LifecycleOperationCoordinatorTest {
     }
 
     @Test
+    public void whoHasToWaitReadsWhatIsRunningInPlainWords() {
+        LifecycleOperationCoordinator coordinator = new LifecycleOperationCoordinator();
+        LifecycleOperationCoordinator.Lease lease = coordinator.acquire(
+                LifecycleOperationCoordinator.Domain.WORLD_MUTATION,
+                LifecycleOperationCoordinator.OperationKind.WORLD_REMOVE,
+                "skylands");
+
+        LifecycleOperationCoordinator.BusyException exception = assertThrows(
+                LifecycleOperationCoordinator.BusyException.class,
+                () -> coordinator.acquire(
+                        LifecycleOperationCoordinator.Domain.WORLD_MUTATION,
+                        LifecycleOperationCoordinator.OperationKind.WORLD_CREATE,
+                        "highlands"));
+
+        assertEquals("Iris is still removing the world 'skylands'. Try again when that is done.", exception.getMessage());
+        for (LifecycleOperationCoordinator.OperationKind kind : LifecycleOperationCoordinator.OperationKind.values()) {
+            String message = new LifecycleOperationCoordinator.ActiveOperation(7L, LifecycleOperationCoordinator.Domain.PACK_MUTATION, kind, "skylands").busyMessage();
+            assertFalse(message, message.contains("_") || message.contains(kind.name()) || message.contains("7"));
+            assertTrue(message, message.contains("Try again when"));
+        }
+        lease.close();
+    }
+
+    @Test
     public void closeReleasesDomainForNextOperation() {
         LifecycleOperationCoordinator coordinator = new LifecycleOperationCoordinator();
         LifecycleOperationCoordinator.Lease firstLease = coordinator.acquire(

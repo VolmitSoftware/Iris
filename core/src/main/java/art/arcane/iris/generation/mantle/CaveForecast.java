@@ -19,17 +19,11 @@
 package art.arcane.iris.generation.mantle;
 
 import art.arcane.iris.generation.cache.ConcurrentClockCache;
-import art.arcane.iris.generation.context.ChunkContext;
-import art.arcane.iris.generation.context.IrisContext;
+import art.arcane.iris.generation.cave.field.HeightBand;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.IrisComplex;
-import art.arcane.iris.generation.runtime.IrisEngineMantle;
 import art.arcane.iris.generation.runtime.WorkAhead;
 import art.arcane.iris.generation.stream.ProvisionalSampling;
-import art.arcane.volmlib.util.mantle.flag.ReservedFlag;
-import art.arcane.volmlib.util.mantle.runtime.MantleChunk;
-import art.arcane.volmlib.util.mantle.runtime.MantleHooks;
-import art.arcane.volmlib.util.matter.Matter;
 import it.unimi.dsi.fastutil.longs.LongCollection;
 import it.unimi.dsi.fastutil.longs.LongIterator;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
@@ -56,7 +50,7 @@ public final class CaveForecast {
     private final ConcurrentHashMap<Long, int[]> deep = new ConcurrentHashMap<>();
 
     public CaveForecast(Engine engine) {
-        this(engine, new Carving(engine), new ConcurrentClockCache<>(RECENT_CHUNKS));
+        this(engine, new Carving(new CarvedCopy(engine)), new ConcurrentClockCache<>(RECENT_CHUNKS));
     }
 
     CaveForecast(Engine engine, ChunkCarver carver, ConcurrentClockCache<int[]> recent) {
@@ -178,31 +172,16 @@ public final class CaveForecast {
         int[] openings(IrisComplex complex, int chunkX, int chunkZ, int depth);
     }
 
-    /** Carves the chunk into a copy that is thrown away. */
-    private record Carving(Engine engine) implements ChunkCarver {
+    private record Carving(CarvedCopy copy) implements ChunkCarver {
         @Override
         public int[] openings(IrisComplex complex, int chunkX, int chunkZ, int depth) {
-            EngineMantle mantle = engine.getMantle();
-            int blockX = chunkX << 4;
-            int blockZ = chunkZ << 4;
-            IrisContext current = IrisContext.get();
-            long session = current == null ? 0L : current.getGenerationSessionId();
-            ChunkContext context = new ChunkContext(blockX, blockZ, complex, session, false, ChunkContext.PrefillPlan.NONE, null);
-            MantleChunk<Matter> chunk = new MantleChunk<>(engine.getHeight() + CHUNK - 1 >> 4, chunkX, chunkZ,
-                    IrisEngineMantle.createRuntimeDataAdapter(engine.getData()), MantleHooks.NONE);
-            MantleComponent caves = mantle.getRegisteredComponents().get(ReservedFlag.CARVED);
-            try (IrisContext.Scope contextScope = IrisContext.open(engine, session, context);
-                 MantleWriter writer = MantleWriter.around(mantle, mantle.getMantle(), chunk, chunkX, chunkZ, 0)) {
-                if (caves != null && caves.isEnabled()) {
-                    caves.generateLayer(writer, chunkX, chunkZ, context);
-                }
-                MantleHydrologyComponent.writeWaterCaves(writer, complex, complex.getHydrologyRuntime(), chunkX, chunkZ);
+            return copy.read(complex, chunkX, chunkZ, HeightBand.UNLIMITED, chunk -> {
                 int words = depth / DEPTH;
                 int[] openings = new int[CHUNK * CHUNK * words];
                 for (int column = 0; column < CHUNK * CHUNK; column++) {
-                    int x = blockX + (column >> 4);
-                    int z = blockZ + (column & CHUNK - 1);
-                    int ground = Engine.hostHeight(engine, x, z, true);
+                    int x = (chunkX << 4) + (column >> 4);
+                    int z = (chunkZ << 4) + (column & CHUNK - 1);
+                    int ground = Engine.hostHeight(copy.engine(), x, z, true);
                     for (int under = 0; under < depth && ground - under > 0; under++) {
                         if (TerrainMatterView.getComposedCavern(chunk, x, ground - under, z) != null || complex.isTerrain3DOpening(x, ground - under, z)) {
                             openings[column * words + under / DEPTH] |= 1 << under;
@@ -210,7 +189,7 @@ public final class CaveForecast {
                     }
                 }
                 return openings;
-            }
+            });
         }
     }
 }

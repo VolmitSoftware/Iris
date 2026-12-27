@@ -69,6 +69,11 @@ final class RoofDrawing {
     private final List<RoofRibs> ribs = new ArrayList<>();
     /** The columns whose lowest block has a whole underside, so that something can hang from it. */
     private final FloorGrid hooks;
+    /** The columns whose only block is a slab in the upper half, so that a wall below ends half a block short of it. */
+    private final FloorGrid slabs;
+    /** The tall side of the stairs a column ends in, counted from one; 0 for other blocks. */
+    private final FloorGrid stairs;
+    private Taken taken = (x, y, z) -> false;
     private int edgeRise = 1;
     private boolean angled;
     private int lowestY = Integer.MAX_VALUE;
@@ -83,6 +88,8 @@ final class RoofDrawing {
         this.undersides = FloorGrid.over(area, NONE);
         this.area = area;
         this.hooks = FloorGrid.over(area, 0);
+        this.slabs = FloorGrid.over(area, 0);
+        this.stairs = FloorGrid.over(area, 0);
     }
 
     void add(RoofWing wing) {
@@ -274,6 +281,16 @@ final class RoofDrawing {
     }
 
     void draw(Taken taken) {
+        draw(taken, (x, y, z) -> false);
+    }
+
+    /** Draws it with {@code standing} telling where its eaves run into something, which goes on through them. */
+    void draw(Taken taken, Taken standing) {
+        drawAround((x, y, z) -> taken.at(x, y, z) || standing.at(x, y, z));
+        this.taken = taken;
+    }
+
+    private void drawAround(Taken taken) {
         if (volume != null) {
             if (style.isRounded()) {
                 drawRounded(taken);
@@ -368,13 +385,18 @@ final class RoofDrawing {
         if (taken.at(x, y, z)) {
             return;
         }
-        mason.put(x, y, z, role, shape);
+        // Under a block of another roof or a wall the notch would only open what that closes.
+        BlockShape cut = !shape.upper() && mason.isUncut(x, y + 1, z) ? BlockShape.FULL : shape;
+        mason.put(x, y, z, role, cut);
         lowestY = Math.min(lowestY, y);
         highestY = Math.max(highestY, y);
-        tops.set(x, z, Math.max(tops.get(x, z), 2 * y + 2));
+        if (tops.get(x, z) < 2 * y + 1) {
+            stairs.set(x, z, cut.form() == BlockForm.STAIRS && !cut.upper() ? cut.facing().ordinal() + 1 : 0);
+        }
+        tops.set(x, z, Math.max(tops.get(x, z), cut.form() == BlockForm.SLAB && !cut.upper() ? 2 * y + 1 : 2 * y + 2));
         if (undersides.get(x, z) == NONE || y < undersides.get(x, z)) {
             undersides.set(x, z, y);
-            hooks.set(x, z, shape.upper() ? 0 : 1);
+            hooks.set(x, z, cut.upper() ? 0 : 1);
         }
     }
 
@@ -493,13 +515,17 @@ final class RoofDrawing {
         int topY = Math.floorDiv(top - 1, 2);
         int underside = topY;
         BuildRole role = trim ? BuildRole.TRIM : paintAt(x, topY, z);
+        slabs.set(x, z, 0);
+        stairs.set(x, z, 0);
         if (!taken.at(x, topY, z)) {
             if (Math.floorMod(top, 2) == 1) {
                 mason.slab(x, topY, z, role);
             } else if (exposed >= 2 && up != null) {
                 mason.stairs(x, topY, z, role, up);
+                stairs.set(x, z, up.ordinal() + 1);
             } else if (exposed == 1 && style.shape() != RoofShape.FLAT) {
                 mason.slabUnder(x, topY, z, role);
+                slabs.set(x, z, topY - 1 < Math.floorDiv(bottom, 2) ? 1 : 0);
             } else {
                 mason.full(x, topY, z, role);
             }
@@ -556,7 +582,7 @@ final class RoofDrawing {
                 mason.slab(x, capY + 1, z, BuildRole.TRIM);
             } else if (style.battlements() && merlon) {
                 mason.full(x, capY, z, BuildRole.UPPER);
-            } else {
+            } else if (!mason.isUncut(x, capY, z)) {
                 mason.slab(x, capY, z, BuildRole.TRIM);
             }
         }
@@ -586,9 +612,11 @@ final class RoofDrawing {
             tops.each((x, z, top) -> {
                 boolean isEnd = top != NONE && walls.at(x, z) && sloped.stream().anyMatch(slopes -> slopes.isUnderEnd(x, z));
                 boolean post = posts.stream().anyMatch(column -> column[0] == x && column[1] == z);
-                for (int y = firstY; isEnd && y < topY(x, z); y++) {
+                for (int y = firstY; isEnd && y <= topY(x, z); y++) {
                     if (volume.isUnder(x, y, z)) {
                         drawGable(x, y, z, post);
+                    } else if (volume.isOpenBelow(x, y, z) && !taken.at(x, y, z)) {
+                        mason.full(x, y, z, isTrim(x, y, z) ? BuildRole.TRIM : BuildRole.ROOF);
                     }
                 }
             });
@@ -602,7 +630,110 @@ final class RoofDrawing {
             for (int y = firstY; y < underside; y++) {
                 drawGable(x, y, z, post);
             }
+            if (underside >= firstY && slabs.get(x, z) == 1) {
+                mason.full(x, underside, z, skinAt(x, underside, z));
+            }
         });
+    }
+
+    /** Closes the house where it goes up behind the top of a lower roof beside it, also behind the notches of its stairs. */
+    void closeSteps(WallColumns house, int firstY) {
+        undersides.each((x, z, underside) -> {
+            for (int y = firstY; rounded.isEmpty() && house.at(x, z) && y < underside; y++) {
+                if (!mason.has(x, y, z) && isOverRoofBeside(x, y, z)) {
+                    mason.full(x, y, z, y == underside - 1 ? paintAt(x, y, z) : BuildRole.GABLE);
+                }
+            }
+        });
+    }
+
+    /** Closes what stays open where it meets the walls and the other roofs, once all of them stand. */
+    void closeNotches(WallColumns house, List<RoofDrawing> roofs) {
+        undersides.each((x, z, underside) -> {
+            int topY = topY(x, z);
+            if (underside != NONE && mason.isUncut(x, topY + 1, z) && mason.has(x, topY, z) && !mason.isUncut(x, topY, z)) {
+                fillTop(x, z);
+            }
+            for (int y = lowestY; house.at(x, z) && y < underside; y++) {
+                if (!mason.has(x, y, z) && isBesideNotch(x, y, z, roofs)) {
+                    mason.full(x, y, z, BuildRole.GABLE);
+                }
+            }
+        });
+    }
+
+    /** Whether a roof this one ends at is open half a block beside the space. */
+    private boolean isBesideNotch(int x, int y, int z, List<RoofDrawing> roofs) {
+        for (BlockFace side : SIDES) {
+            int besideX = x + side.stepX();
+            int besideZ = z + side.stepZ();
+            if (wings.stream().noneMatch(wing -> wing.covers(besideX, besideZ)) && !mason.has(besideX, y + 1, besideZ)
+                    && roofs.stream().anyMatch(other -> other != this && other.isNotched(besideX, y, besideZ, side.opposite()))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Whether a block of it is there, whatever was drawn over it since. */
+    boolean isAt(int x, int y, int z) {
+        return undersides.get(x, z) != NONE && y >= undersides.get(x, z) && y <= topY(x, z) && mason.has(x, y, z);
+    }
+
+    private boolean isOverRoofBeside(int x, int y, int z) {
+        for (BlockFace side : SIDES) {
+            int besideX = x + side.stepX();
+            int besideZ = z + side.stepZ();
+            boolean over = undersides.get(besideX, besideZ) != NONE && y > undersides.get(besideX, besideZ) && (y == topY(besideX, besideZ) + 1 || !mason.has(besideX, y, besideZ));
+            if ((over || isNotched(besideX, y, besideZ, side.opposite())) && !taken.at(besideX, y, besideZ)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Whether the block is a slab or stairs of the roof whose open upper half is not closed toward {@code side}. */
+    private boolean isNotched(int x, int y, int z, BlockFace side) {
+        if (volume != null) {
+            return volume.isNotched(x, y, z, side);
+        }
+        int tall = stairs.get(x, z);
+        return tops.get(x, z) == 2 * y + 1 || topY(x, z) == y && tall != 0 && tall != side.ordinal() + 1;
+    }
+
+    /** Carries walls that end under a leaning roof on up to it, where the space over them is open to the eaves. */
+    void raiseWalls(int firstY) {
+        for (int y = firstY + 1; !sloped.isEmpty() && style.curves().bend() > 0 && y < highestY; y++) {
+            List<int[]> open = new ArrayList<>();
+            for (int x = area.minX(); x <= area.maxX(); x++) {
+                for (int z = area.minZ(); z <= area.maxZ(); z++) {
+                    if (isAttic(x, y, z) && mason.isUncut(x, y - 1, z) && seesEaves(x, y - 1, z)) {
+                        open.add(new int[]{x, z});
+                    }
+                }
+            }
+            for (int[] column : open) {
+                mason.full(column[0], y, column[1], BuildRole.GABLE);
+            }
+        }
+    }
+
+    private boolean isAttic(int x, int y, int z) {
+        return volume.isUnder(x, y, z) && !mason.has(x, y, z);
+    }
+
+    /** Whether nothing stands between a wall and the roof on one of its sides. */
+    private boolean seesEaves(int x, int y, int z) {
+        for (BlockFace side : SIDES) {
+            int out = 1;
+            while (isAttic(x + out * side.stepX(), y, z + out * side.stepZ())) {
+                out++;
+            }
+            if (out > 1 && volume.isPart(x + out * side.stepX(), y, z + out * side.stepZ())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void drawGable(int x, int y, int z, boolean post) {
@@ -628,6 +759,18 @@ final class RoofDrawing {
     int topY(int x, int z) {
         int top = tops.get(x, z);
         return top == NONE ? NONE : Math.floorDiv(top - 1, 2);
+    }
+
+    /** Makes a whole block of the stairs or slab a column ends in, so that nothing stays open under what stands on it. */
+    void fillTop(int x, int z) {
+        int topY = topY(x, z);
+        if (topY != NONE && !taken.at(x, topY, z)) {
+            mason.full(x, topY, z, skinAt(x, topY, z));
+        }
+    }
+
+    private BuildRole skinAt(int x, int y, int z) {
+        return isTrim(x, y, z) || (marks.get(x, z) & (EDGE | VERGE)) != 0 ? BuildRole.TRIM : paintAt(x, y, z);
     }
 
     RoofShape shape() {

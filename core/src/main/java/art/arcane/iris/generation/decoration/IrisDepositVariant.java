@@ -19,6 +19,7 @@
 package art.arcane.iris.generation.decoration;
 
 import art.arcane.iris.pack.loading.IrisData;
+import art.arcane.iris.pack.validation.ContentGate;
 import art.arcane.volmlib.util.cache.AtomicCache;
 import art.arcane.volmlib.util.documentation.Description;
 import art.arcane.iris.pack.schema.annotation.MapKeys;
@@ -32,7 +33,6 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
-import art.arcane.iris.generation.block.B;
 import lombok.experimental.Accessors;
 
 @Snippet("deposit-variant")
@@ -75,8 +75,8 @@ public class IrisDepositVariant {
         KMap<String, NativeBlockState> out = new KMap<>();
 
         for (java.util.Map.Entry<String, String> entry : remap.entrySet()) {
-            NativeBlockState source = B.getStateOrNull(entry.getKey(), false);
-            NativeBlockState target = B.getStateOrNull(entry.getValue(), true);
+            NativeBlockState source = ContentGate.stateOrNull(rdata, entry.getKey());
+            NativeBlockState target = ContentGate.stateOrNull(rdata, entry.getValue());
 
             if (source == null || target == null) {
                 continue;

@@ -292,6 +292,7 @@ public final class DesktopMaps {
         for (String part : new String[]{"file", "at", "message"}) {
             problem.addProperty(part, string(answer));
         }
+        problem.addProperty("limit", string(answer).equals("limit"));
         throw new Refused(problem);
     }
 

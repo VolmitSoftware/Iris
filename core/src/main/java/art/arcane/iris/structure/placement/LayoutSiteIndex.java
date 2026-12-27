@@ -45,11 +45,15 @@ import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.atomic.LongAdder;
 import java.util.function.IntConsumer;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /**
@@ -62,6 +66,9 @@ final class LayoutSiteIndex {
     private static final int CHUNK = 16;
     /** How far under the ground of a site another structure is out of its way. */
     private static final int DEEP = 8;
+    /** How many columns a look at a spot takes along each side, and what a column that does not suit counts in blocks of height. */
+    private static final int SAMPLES = 5;
+    private static final int UNFIT = 4;
     /** A key, its answer and the entry that holds both. */
     private static final long ENTRY_BYTES = 128L;
     private static final Cache<RuntimeKey, LayoutSiteIndex> INDEXES = Caffeine.newBuilder().build();
@@ -69,7 +76,8 @@ final class LayoutSiteIndex {
     private final Engine engine;
     private final PackPieceCatalog pieces;
     private final CaveForecast caves;
-    private final List<LayoutPlacement> placements;
+    private final StructureChoice choice;
+    private final List<LayoutGrid> grids;
     private final int reachChunks;
     private final Cache<SiteKey, Planned> plans = Caffeine.newBuilder().maximumWeight(Long.MAX_VALUE)
             .weigher((SiteKey key, Planned plan) -> (int) Math.min(Integer.MAX_VALUE, plan.bytes())).build();
@@ -79,8 +87,9 @@ final class LayoutSiteIndex {
     private final LongAdder fittingBytes = new LongAdder();
     private final CaffeineParticipant retained = new CaffeineParticipant("Structure sites", () -> plans, planned.meter(),
             () -> ChunksInFlight.bytes(fittingBytes.sum(), fitting.sum()));
-    private final SharedAnswers<SiteKey, Boolean> natural = new SharedAnswers<>(Caffeine.newBuilder().maximumSize(4_096).build(), answer -> true);
-    private final Cache<SiteKey, Boolean> cleared = Caffeine.newBuilder().maximumSize(4_096).build();
+    private final SharedAnswers<SiteKey, Boolean> natural = new SharedAnswers<>(Caffeine.newBuilder().maximumSize(16_384).build(), answer -> true);
+    private final Cache<CellKey, Cell> cells = Caffeine.newBuilder().maximumSize(16_384).build();
+    private final Cache<SiteKey, Boolean> standing = Caffeine.newBuilder().maximumSize(16_384).build();
     private final SharedAnswers<SearchedStart, Boolean> guessed = new SharedAnswers<>(Caffeine.newBuilder().maximumSize(4_096).build(), answer -> true);
     private final Cache<SearchedStart, Optional<IrisStructureLocator.ResolvedStart>> looked = Caffeine.newBuilder().maximumSize(4_096).build();
 
@@ -88,17 +97,18 @@ final class LayoutSiteIndex {
         this.engine = engine;
         this.pieces = new PackPieceCatalog(engine.getData());
         this.caves = new CaveForecast(engine);
-        this.placements = new ArrayList<>();
+        this.choice = new StructureChoice(engine);
+        Map<StructurePlacementScope.GridKey, LayoutGrid> found = new LinkedHashMap<>();
         int reach = 0;
         for (IrisStructurePlacement placement : IrisStructureLocator.placements(engine)) {
             int radius = layoutRadius(placement);
             if (radius > 0) {
-                if (placements.stream().noneMatch(known -> known.placement().equals(placement))) {
-                    placements.add(new LayoutPlacement(placement, radius));
-                }
+                found.merge(StructurePlacementScope.GridKey.of(placement), new LayoutGrid(placement, radius),
+                        (known, other) -> known.radius() < other.radius() ? new LayoutGrid(known.placement(), other.radius()) : known);
                 reach = Math.max(reach, radius);
             }
         }
+        this.grids = List.copyOf(found.values());
         this.reachChunks = reach;
         MemoryBudget.get().register(retained);
     }
@@ -135,6 +145,21 @@ final class LayoutSiteIndex {
         }
     }
 
+    /** The key of the structure the placement starts in the chunk. */
+    String chosen(IrisStructurePlacement placement, int chunkX, int chunkZ) {
+        return choice.at(placement, chunkX, chunkZ);
+    }
+
+    /** The key of the structure the cell of the chunk draws before it knows the land. */
+    String ofCell(IrisStructurePlacement placement, int chunkX, int chunkZ) {
+        return choice.ofCell(placement, chunkX, chunkZ);
+    }
+
+    /** Whether the cell may start the placement at another spot than its first, see {@link StructureChoice#isOpen}. */
+    boolean isOpen(IrisStructurePlacement placement, int chunkX, int chunkZ) {
+        return choice.isOpen(placement, chunkX, chunkZ);
+    }
+
     /** False when the placement starts a layout in the chunk that finds no place on {@link NaturalGround}. */
     boolean standsBeforeRivers(IrisStructurePlacement placement, int chunkX, int chunkZ) {
         return natural.get(SiteKey.of(placement, chunkX, chunkZ), true, () -> {
@@ -142,6 +167,15 @@ final class LayoutSiteIndex {
             return start == null || !IrisStructureLocator.isNaturallySubmerged(engine, placement, start)
                     && plan(placement, chunkX, chunkZ, start, new NaturalGround(engine, start.key()), new PieceSizes(pieces)) != null;
         });
+    }
+
+    /**
+     * False when the land before rivers has no place here for what the cell draws, or when it has its site at a spot before
+     * this one. Asked before anything else is planned for one of the later spots.
+     */
+    boolean mayTurnTo(IrisStructurePlacement placement, int chunkX, int chunkZ) {
+        return isFirstSpot(placement, chunkX, chunkZ)
+                || IrisStructureLocator.standsBeforeRivers(engine, placement, chunkX, chunkZ) && !standsEarlier(placement, chunkX, chunkZ);
     }
 
     /** Whether a search may expect one of the starts to stand, told from an outline of the water and without looking at its neighbours. */
@@ -178,28 +212,168 @@ final class LayoutSiteIndex {
         looked.put(new SearchedStart(structures, chunkX, chunkZ), Optional.ofNullable(found));
     }
 
-    /** The site the placement generates in the chunk; null when it does not fit there or another structure has the ground. */
+    /**
+     * The site the placement generates in the chunk; null when it does not fit there, another structure has the ground or its
+     * cell has a site at a spot it prefers.
+     */
     LayoutSite site(IrisStructurePlacement placement, int chunkX, int chunkZ, IrisStructureLocator.Start start) {
-        long revision = ProvisionalSampling.revision();
-        LayoutSite site = planned(placement, chunkX, chunkZ, start);
-        if (site == null) {
-            return null;
-        }
         SiteKey key = SiteKey.of(placement, chunkX, chunkZ);
-        Boolean wins = cleared.getIfPresent(key);
-        if (wins == null) {
-            Rank rank = Rank.of(placement, start.structure(), chunkX, chunkZ, engine);
-            wins = !meetsNativeStructure(site) && !losesToNeighbour(site, rank) && !isTooClose(start, rank);
+        Boolean stands = standing.getIfPresent(key);
+        if (stands == null) {
+            long revision = ProvisionalSampling.revision();
+            stands = stands(placement, chunkX, chunkZ, start);
             if (ProvisionalSampling.revision() == revision) {
-                cleared.put(key, wins);
+                standing.put(key, stands);
             }
         }
-        return wins ? site : null;
+        return stands ? planned(placement, chunkX, chunkZ, start) : null;
     }
 
-    /** The site as planned if nothing else wanted its ground; null when it does not fit there. */
-    LayoutPlan undisturbed(IrisStructurePlacement placement, int chunkX, int chunkZ, IrisStructureLocator.Start start) {
+    /** It only asks spots its cell prefers and cells that rank higher, so the question never comes back to it. */
+    private boolean stands(IrisStructurePlacement placement, int chunkX, int chunkZ, IrisStructureLocator.Start start) {
+        if (standsEarlier(placement, chunkX, chunkZ)) {
+            return false;
+        }
         LayoutSite site = planned(placement, chunkX, chunkZ, start);
+        if (site == null || meetsNativeStructure(site)) {
+            return false;
+        }
+        Rank rank = rank(placement, chunkX, chunkZ);
+        return !losesToNeighbour(site, rank) && !isTooClose(start, rank);
+    }
+
+    /** Whether the cell has a site at one of the spots it tries before this one. */
+    private boolean standsEarlier(IrisStructurePlacement placement, int chunkX, int chunkZ) {
+        int[] first = StructurePlacementGrid.firstSpot(placement, chunkX, chunkZ, engine.getSeedManager().getMantle());
+        if (first[0] == chunkX && first[1] == chunkZ) {
+            return false;
+        }
+        Cell cell = cell(placement, first);
+        if (standsAt(cell, 0, placement, first)) {
+            return true;
+        }
+        List<int[]> spots = spots(placement, chunkX, chunkZ);
+        for (int index = 1; index < spots.size(); index++) {
+            int[] spot = spots.get(index);
+            if (spot[0] == chunkX && spot[1] == chunkZ) {
+                return false;
+            }
+            if (standsAt(cell, index, placement, spot)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Whether a spot has the site of its cell, once those before it are known not to. */
+    private boolean standsAt(Cell cell, int index, IrisStructurePlacement placement, int[] spot) {
+        if (index < cell.refused) {
+            return false;
+        }
+        if (index == cell.standing) {
+            return true;
+        }
+        long revision = ProvisionalSampling.revision();
+        boolean stands = siteAt(isOn(placement), spot[0], spot[1]) != null;
+        if (ProvisionalSampling.revision() == revision) {
+            if (stands) {
+                cell.standing = index;
+            } else if (index == cell.refused) {
+                cell.refused = index + 1;
+            }
+        }
+        return stands;
+    }
+
+    /** The {@link StructurePlacementGrid#spots} of the cell of a chunk in the order it tries them, the first of the grid always first. */
+    List<int[]> spots(IrisStructurePlacement placement, int chunkX, int chunkZ) {
+        List<int[]> spots = StructurePlacementGrid.spots(placement, chunkX, chunkZ, engine.getSeedManager().getMantle());
+        if (spots.size() == 1) {
+            return spots;
+        }
+        Cell cell = cell(placement, spots.getFirst());
+        List<int[]> ordered = cell.spots;
+        if (ordered == null) {
+            // Lands on one grid may differ in their settings, so the land of the cell decides, whoever asks.
+            IrisStructurePlacement ofLand = choice.ofLand(placement, chunkX, chunkZ);
+            ordered = ofLand == null || ofLand.isUnderground() || engine.getComplex() == null ? spots : levelFirst(ofLand, spots);
+            cell.spots = ordered;
+        }
+        return ordered;
+    }
+
+    /** The spots for each structure of a cell from the most level one on, as the land before rivers is. */
+    private List<int[]> levelFirst(IrisStructurePlacement placement, List<int[]> spots) {
+        long seed = engine.getSeedManager().getMantle();
+        boolean isWet = placement.isAllowWater() || placement.isUnderwater();
+        List<Spot> found = new ArrayList<>();
+        for (int[] spot : spots.subList(1, spots.size())) {
+            String key = chosen(placement, spot[0], spot[1]);
+            IrisStructure structure = engine.getData().load(IrisStructure.class, key, false);
+            int step = structure == null ? 1 : Math.max(1, radius(structure) * CHUNK / 4);
+            found.add(new Spot(spot, StructurePlacementGrid.turn(placement, spot[0], spot[1], seed), roughness(new NaturalGround(engine, key), spot, step, isWet)));
+        }
+        found.sort(Comparator.comparingInt(Spot::turn).thenComparingInt(Spot::roughness));
+        List<int[]> ordered = new ArrayList<>(spots.size());
+        ordered.add(spots.getFirst());
+        found.forEach(spot -> ordered.add(spot.chunk()));
+        return List.copyOf(ordered);
+    }
+
+    /** How far the ground of a few columns around a spot goes up and down, in blocks. Water and land of another kind count as steep. */
+    private static int roughness(NaturalGround ground, int[] spot, int step, boolean isWet) {
+        int least = Integer.MAX_VALUE;
+        int most = Integer.MIN_VALUE;
+        int unfit = 0;
+        for (int column = 0; column < SAMPLES * SAMPLES; column++) {
+            int x = spot[0] * CHUNK + CHUNK / 2 + (column % SAMPLES - SAMPLES / 2) * step;
+            int z = spot[1] * CHUNK + CHUNK / 2 + (column / SAMPLES - SAMPLES / 2) * step;
+            int height = ground.ground(x, z);
+            least = Math.min(least, height);
+            most = Math.max(most, height);
+            unfit += !isWet && ground.isWater(x, z) || !ground.suits(x, z) ? 1 : 0;
+        }
+        return most - least + UNFIT * unfit;
+    }
+
+    private Cell cell(IrisStructurePlacement placement, int[] first) {
+        return cells.get(new CellKey(StructurePlacementGrid.placementIdentity(placement), first[0], first[1]), key -> new Cell());
+    }
+
+    /** The site one of the wanted placements has in the chunk; null when none does. It may plan a layout, so ask what is drawn first. */
+    private LayoutSite siteAt(Predicate<IrisStructurePlacement> wanted, int chunkX, int chunkZ) {
+        if (!allowsStart(chunkX, chunkZ)) {
+            return null;
+        }
+        for (IrisStructurePlacement placement : StructurePlacementScope.startsAt(engine, chunkX, chunkZ, wanted)) {
+            IrisStructureLocator.Start start = mayTurnTo(placement, chunkX, chunkZ) ? IrisStructureLocator.start(engine, placement, chunkX, chunkZ) : null;
+            LayoutSite site = start == null ? null : site(placement, chunkX, chunkZ, start);
+            if (site != null) {
+                return site;
+            }
+        }
+        return null;
+    }
+
+    /** The same for what a cell starts in the chunk: at its first spot the placement itself, at the others whichever its land has on the grid. */
+    private LayoutSite siteOfCell(IrisStructurePlacement placement, int chunkX, int chunkZ) {
+        // Compared by its settings, since a region or biome that is loaded again brings its placements as new objects.
+        return siteAt(isFirstSpot(placement, chunkX, chunkZ) ? placement::equals : isOn(placement), chunkX, chunkZ);
+    }
+
+    private static Predicate<IrisStructurePlacement> isOn(IrisStructurePlacement onGrid) {
+        long grid = StructurePlacementGrid.placementIdentity(onGrid);
+        return placement -> StructurePlacementGrid.placementIdentity(placement) == grid;
+    }
+
+    private boolean isFirstSpot(IrisStructurePlacement placement, int chunkX, int chunkZ) {
+        int[] first = StructurePlacementGrid.firstSpot(placement, chunkX, chunkZ, engine.getSeedManager().getMantle());
+        return first[0] == chunkX && first[1] == chunkZ;
+    }
+
+    /** The site as planned if no other cell wanted its ground; null when it does not fit there or its cell does not need the spot. */
+    LayoutPlan undisturbed(IrisStructurePlacement placement, int chunkX, int chunkZ, IrisStructureLocator.Start start) {
+        LayoutSite site = standsEarlier(placement, chunkX, chunkZ) ? null : planned(placement, chunkX, chunkZ, start);
         return site == null ? null : site.plan();
     }
 
@@ -242,8 +416,7 @@ final class LayoutSiteIndex {
         List<Volume> sites = new ArrayList<>();
         anyStartNear(near, 0, (other, startX, startZ) -> {
             IrisStructureLocator.Drawn drawn = IrisStructureLocator.drawn(engine, other, startX, startZ);
-            IrisStructureLocator.Start start = drawn == null || !drawn.reaches(near) ? null : startAt(other, startX, startZ);
-            LayoutSite site = start == null ? null : site(other, startX, startZ, start);
+            LayoutSite site = drawn == null || !drawn.reaches(near) ? null : siteOfCell(other, startX, startZ);
             if (site != null && site.plan().bounds().intersects(near, 0)) {
                 sites.add(new Volume(site.plan().bounds(), site.plan().minY(), site.plan().maxY()));
             }
@@ -298,22 +471,70 @@ final class LayoutSiteIndex {
 
     /** Only a site that ranks higher is planned to compare, so two that overlap agree on the winner from either side. */
     private boolean losesToNeighbour(LayoutSite site, Rank rank) {
-        return anyStartNear(site.plan().bounds(), rank.radius(), (other, chunkX, chunkZ) -> takesGround(other, chunkX, chunkZ, site, rank));
+        return anyStands(site.plan().bounds(), rank, drawn -> drawn.reaches(site.plan().bounds()), rival -> rival.overlaps(site));
     }
 
     /** Whether a site that ranks higher stands nearer than both keep from each other. */
     private boolean isTooClose(IrisStructureLocator.Start start, Rank rank) {
         int apart = start.structure().getLayout().getApart();
-        LayoutBounds around = new LayoutBounds(start.x(), start.z(), start.x(), start.z()).grown(apart);
-        return apart > 0 && anyStartNear(around, rank.radius(), (other, chunkX, chunkZ) -> {
+        return apart > 0 && anyStands(new LayoutBounds(start.x(), start.z(), start.x(), start.z()).grown(apart), rank,
+                drawn -> Math.hypot(drawn.x() - start.x(), drawn.z() - start.z()) < Math.min(apart, drawn.structure().requireLayout().getApart()), rival -> true);
+    }
+
+    /**
+     * Whether a start near the bounds that ranks higher has a site that is in the way.
+     *
+     * @param nearby what is known of a start without planning it
+     */
+    private boolean anyStands(LayoutBounds bounds, Rank rank, Predicate<IrisStructureLocator.Drawn> nearby, Predicate<LayoutSite> isInTheWay) {
+        List<Rival> rivals = new ArrayList<>();
+        anyStartNear(bounds, rank.radius(), (other, chunkX, chunkZ) -> {
             IrisStructureLocator.Drawn drawn = IrisStructureLocator.drawn(engine, other, chunkX, chunkZ);
-            if (drawn == null || Math.hypot(drawn.x() - start.x(), drawn.z() - start.z()) >= Math.min(apart, drawn.structure().requireLayout().getApart())
-                    || !Rank.of(other, drawn.structure(), chunkX, chunkZ, engine).precedes(rank)) {
+            Rank otherRank = drawn == null || !nearby.test(drawn) ? null : rank(other, chunkX, chunkZ);
+            if (otherRank != null && otherRank.precedes(rank)) {
+                rivals.add(new Rival(other, chunkX, chunkZ, otherRank));
+            }
+            return false;
+        });
+        // The highest first: the fewest others decide whether it stands.
+        rivals.sort(Comparator.comparing(Rival::rank).reversed());
+        for (Rival rival : rivals) {
+            LayoutSite site = isPlannedClear(rival, isInTheWay) ? null : siteOfCell(rival.placement(), rival.chunkX(), rival.chunkZ());
+            if (site != null && isInTheWay.test(site)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Whether the first spot of a cell plans nothing that is in the way. Most sites stay far smaller than they may get, and
+     * whether one stands takes the plans of everything around it too.
+     */
+    private boolean isPlannedClear(Rival rival, Predicate<LayoutSite> isInTheWay) {
+        int chunkX = rival.chunkX();
+        int chunkZ = rival.chunkZ();
+        if (!allowsStart(chunkX, chunkZ)) {
+            return true;
+        }
+        if (!isFirstSpot(rival.placement(), chunkX, chunkZ)) {
+            return false;
+        }
+        for (IrisStructurePlacement placement : StructurePlacementScope.startsAt(engine, chunkX, chunkZ, rival.placement()::equals)) {
+            IrisStructureLocator.Start start = IrisStructureLocator.start(engine, placement, chunkX, chunkZ);
+            LayoutSite site = start == null ? null : planned(placement, chunkX, chunkZ, start);
+            if (site != null && isInTheWay.test(site)) {
                 return false;
             }
-            IrisStructureLocator.Start rival = startAt(other, chunkX, chunkZ);
-            return rival != null && site(other, chunkX, chunkZ, rival) != null;
-        });
+        }
+        return true;
+    }
+
+    private Rank rank(IrisStructurePlacement placement, int chunkX, int chunkZ) {
+        long seed = engine.getSeedManager().getMantle();
+        int[] first = StructurePlacementGrid.firstSpot(placement, chunkX, chunkZ, seed);
+        IrisStructure structure = engine.getData().load(IrisStructure.class, ofCell(placement, chunkX, chunkZ), false);
+        return new Rank(structure == null ? 1 : radius(structure), StructurePlacementGrid.placementPriority(placement, first[0], first[1], seed), first[0], first[1]);
     }
 
     private boolean anyStartNear(LayoutBounds bounds, int leastRadius, StartTest test) {
@@ -323,12 +544,15 @@ final class LayoutSiteIndex {
         int minZ = Math.floorDiv(bounds.minZ(), CHUNK) - reachChunks - 1;
         int maxZ = Math.floorDiv(bounds.maxZ(), CHUNK) + reachChunks + 1;
         boolean[] found = new boolean[1];
-        for (LayoutPlacement other : placements) {
-            if (other.radius() < leastRadius) {
+        for (LayoutGrid grid : grids) {
+            if (grid.radius() < leastRadius) {
                 continue;
             }
-            StructurePlacementGrid.forEachStart(other.placement(), minX, minZ, maxX, maxZ, seed,
-                    (x, z) -> found[0] = found[0] || test.passes(other.placement(), x, z));
+            StructurePlacementGrid.forEachStart(grid.placement(), minX, minZ, maxX, maxZ, seed, (x, z) -> {
+                for (IrisStructurePlacement placement : found[0] ? List.<IrisStructurePlacement>of() : startingAt(grid.placement(), x, z)) {
+                    found[0] = found[0] || test.passes(placement, x, z);
+                }
+            });
             if (found[0]) {
                 return true;
             }
@@ -336,27 +560,24 @@ final class LayoutSiteIndex {
         return false;
     }
 
-    private boolean takesGround(IrisStructurePlacement other, int chunkX, int chunkZ, LayoutSite site, Rank rank) {
-        IrisStructureLocator.Drawn drawn = IrisStructureLocator.drawn(engine, other, chunkX, chunkZ);
-        if (drawn == null || !Rank.of(other, drawn.structure(), chunkX, chunkZ, engine).precedes(rank) || !drawn.reaches(site.plan().bounds())) {
-            return false;
+    /** The placements of a grid that may start in one of its spots: at the first whatever the rivers bring, at the others what the cell belongs to. */
+    private List<IrisStructurePlacement> startingAt(IrisStructurePlacement onGrid, int chunkX, int chunkZ) {
+        if (!isFirstSpot(onGrid, chunkX, chunkZ)) {
+            IrisStructurePlacement ofLand = choice.ofLand(onGrid, chunkX, chunkZ);
+            return ofLand == null || !ofLand.hasIrisStructures() ? List.of() : List.of(ofLand);
         }
-        IrisStructureLocator.Start start = startAt(other, chunkX, chunkZ);
-        LayoutSite rival = start == null ? null : planned(other, chunkX, chunkZ, start);
-        return rival != null && rival.overlaps(site) && !meetsNativeStructure(rival);
+        long grid = StructurePlacementGrid.placementIdentity(onGrid);
+        Cell cell = cell(onGrid, new int[]{chunkX, chunkZ});
+        List<IrisStructurePlacement> possible = cell.possible;
+        if (possible == null) {
+            possible = StructurePlacementScope.possibleAt(engine, grid, chunkX, chunkZ).stream().filter(IrisStructurePlacement::hasIrisStructures).toList();
+            cell.possible = possible;
+        }
+        return possible;
     }
 
-    /** The start of the placement in the chunk; null when it starts nothing there. It may plan a layout, so ask what is drawn first. */
-    private IrisStructureLocator.Start startAt(IrisStructurePlacement placement, int chunkX, int chunkZ) {
-        if (!isPlacedAt(placement, chunkX, chunkZ) || engine.getComplex() != null && !engine.getComplex().allowsNewGenerationChunk(chunkX, chunkZ)) {
-            return null;
-        }
-        return IrisStructureLocator.start(engine, placement, chunkX, chunkZ);
-    }
-
-    /** Compared by their settings, since a region or biome that is loaded again brings its placements as new objects. */
-    private boolean isPlacedAt(IrisStructurePlacement placement, int chunkX, int chunkZ) {
-        return !StructurePlacementScope.startsAt(engine, chunkX, chunkZ, placement::equals).isEmpty();
+    private boolean allowsStart(int chunkX, int chunkZ) {
+        return engine.getComplex() == null || engine.getComplex().allowsNewGenerationChunk(chunkX, chunkZ);
     }
 
     /** The largest reach of the placement's layouts in chunks; 0 when it places none. */
@@ -399,8 +620,8 @@ final class LayoutSiteIndex {
         boolean passes(IrisStructurePlacement placement, int chunkX, int chunkZ);
     }
 
-    /** A placement of layouts, and the farthest any of them reaches in chunks. */
-    private record LayoutPlacement(IrisStructurePlacement placement, int radius) {
+    /** One of the placements of layouts on a grid, and the farthest any of them reaches in chunks. */
+    private record LayoutGrid(IrisStructurePlacement placement, int radius) {
     }
 
     /**
@@ -414,23 +635,46 @@ final class LayoutSiteIndex {
     private record Volume(LayoutBounds bounds, int minY, int maxY) {
     }
 
-    /** What decides between two sites that want the same ground. */
-    private record Rank(int radius, long priority, int chunkX, int chunkZ) {
-        static Rank of(IrisStructurePlacement placement, IrisStructure structure, int chunkX, int chunkZ, Engine engine) {
-            return new Rank(LayoutSiteIndex.radius(structure),
-                    StructurePlacementGrid.placementPriority(placement, chunkX, chunkZ, engine.getSeedManager().getMantle()), chunkX, chunkZ);
+    /**
+     * What decides between two sites that want the same ground.
+     *
+     * @param chunkX the first spot of the cell, so that all its spots rank the same
+     */
+    private record Rank(int radius, long priority, int chunkX, int chunkZ) implements Comparable<Rank> {
+        private static final Comparator<Rank> ORDER = Comparator.comparingInt(Rank::radius).thenComparing(Rank::priority, Long::compareUnsigned)
+                .thenComparingInt(Rank::chunkX).thenComparingInt(Rank::chunkZ);
+
+        @Override
+        public int compareTo(Rank other) {
+            return ORDER.compare(this, other);
         }
 
         boolean precedes(Rank other) {
-            if (radius != other.radius) {
-                return radius > other.radius;
-            }
-            int compared = Long.compareUnsigned(priority, other.priority);
-            if (compared == 0) {
-                compared = chunkX == other.chunkX ? Integer.compare(chunkZ, other.chunkZ) : Integer.compare(chunkX, other.chunkX);
-            }
-            return compared > 0;
+            return compareTo(other) > 0;
         }
+    }
+
+    private record Rival(IrisStructurePlacement placement, int chunkX, int chunkZ, Rank rank) {
+    }
+
+    /** @param turn see {@link StructurePlacementGrid#turn} */
+    private record Spot(int[] chunk, int turn, int roughness) {
+    }
+
+    /** A cell of a grid by its first spot. */
+    private record CellKey(long grid, int chunkX, int chunkZ) {
+    }
+
+    /** What is known of the spots of a cell. */
+    private static final class Cell {
+        /** In the order it tries them, null until it needs more than the first. */
+        private volatile List<int[]> spots;
+        /** How many of them, from the first on, have no site. */
+        private volatile int refused;
+        /** The one that has the site, -1 until it is found. */
+        private volatile int standing = -1;
+        /** The placements that may count at the first one, null until they are asked for. */
+        private volatile List<IrisStructurePlacement> possible;
     }
 
     /** What a search asks about, whichever placement answers. */

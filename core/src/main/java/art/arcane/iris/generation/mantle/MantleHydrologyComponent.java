@@ -16,6 +16,7 @@ import art.arcane.iris.generation.hydrology.underground.CavePolicies;
 import art.arcane.iris.generation.hydrology.underground.CavePoolFiller;
 import art.arcane.iris.generation.hydrology.underground.CaveRunoff;
 import art.arcane.iris.generation.hydrology.underground.CaveSpringPlacer;
+import art.arcane.iris.generation.hydrology.underground.LavaCaves;
 import art.arcane.iris.generation.hydrology.underground.WaterCave;
 import art.arcane.iris.generation.hydrology.underground.WaterCaveRasterizer;
 import art.arcane.iris.generation.runtime.Engine;
@@ -45,6 +46,10 @@ public final class MantleHydrologyComponent extends IrisMantleComponent {
     private static final WaterCaveRasterizer WATER_CAVES = new WaterCaveRasterizer();
 
     private volatile Boolean crevasses;
+    private volatile DeepLava lava;
+
+    private record DeepLava(IrisComplex complex, LavaCaves caves) {
+    }
 
     public MantleHydrologyComponent(EngineMantle engineMantle) {
         super(engineMantle, ReservedFlag.RIVER_HYDROLOGY, PRIORITY);
@@ -54,6 +59,7 @@ public final class MantleHydrologyComponent extends IrisMantleComponent {
     public void hotload() {
         super.hotload();
         crevasses = null;
+        lava = null;
     }
 
     @Override
@@ -91,7 +97,8 @@ public final class MantleHydrologyComponent extends IrisMantleComponent {
             return false;
         }
         IrisHydrologyUnderground underground = dimension.getHydrology().getUnderground();
-        return underground.getCavePools().isEnabled() || underground.getCaveSprings().isEnabled() || crevasses(dimension, engine);
+        return underground.getCavePools().isEnabled() || underground.getCaveSprings().isEnabled() || underground.getLavaCaves().isEnabled()
+                || crevasses(dimension, engine);
     }
 
     private boolean crevasses(IrisDimension dimension, Engine engine) {
@@ -101,6 +108,26 @@ public final class MantleHydrologyComponent extends IrisMantleComponent {
             crevasses = known;
         }
         return known;
+    }
+
+    /** Null where the dimension has no lava caves. */
+    private LavaCaves lavaCaves(Engine engine, IrisComplex complex, HydrologySettings settings) {
+        if (!settings.underground().lavaCaves().enabled() || engine.getDimension().getTerrainTransform() != null) {
+            return null;
+        }
+        DeepLava known = lava;
+        if (known == null || known.complex() != complex) {
+            synchronized (this) {
+                known = lava;
+                if (known == null || known.complex() != complex) {
+                    known = new DeepLava(complex, new LavaCaves(settings.underground().lavaCaves(),
+                            new DeepCaveCarving(engine, complex, settings.underground().lavaCaves().fluid()),
+                            CaveBlocks.of(settings.seed(), PackRuntime.of(engine)), settings.seed(), engine.getWorld().minHeight()));
+                    lava = known;
+                }
+            }
+        }
+        return known.caves();
     }
 
     @Override
@@ -121,15 +148,19 @@ public final class MantleHydrologyComponent extends IrisMantleComponent {
         if (runtime.enabled() && caveWaterActive()) {
             HydrologySettings settings = runtime.settings();
             Engine engine = getEngineMantle().getEngine();
+            CavePolicies policies = runtime.cavePolicies();
+            CaveBlocks blocks = policies.empty() ? CaveBlocks.NONE : CaveBlocks.of(settings.seed(), PackRuntime.of(engine));
+            LavaCaves lavaCaves = lavaCaves(engine, complex, settings);
+            if (lavaCaves != null) {
+                lavaCaves.at(chunkX, chunkZ).write(chunkX, chunkZ, writer);
+            }
             CarvedTerrain[] opened = new CarvedTerrain[1];
             Supplier<CarvedTerrain> carved = () -> {
                 if (opened[0] == null) {
-                    opened[0] = new MantleCarvedTerrain(writer, complex, engine, chunkX, chunkZ);
+                    opened[0] = new MantleCarvedTerrain(writer, complex, engine, lavaCaves, chunkX, chunkZ);
                 }
                 return opened[0];
             };
-            CavePolicies policies = runtime.cavePolicies();
-            CaveBlocks blocks = policies.empty() ? CaveBlocks.NONE : CaveBlocks.of(settings.seed(), PackRuntime.of(engine));
             new CavePoolFiller(settings, policies, blocks, engine.getWorld().minHeight()).fill(chunkX, chunkZ, carved, writer, settings.seed());
             new CaveCrevasses(policies, blocks).open(chunkX, chunkZ, carved, writer, settings.seed());
             CaveRunoff.inlet(chunkX, chunkZ, own, carved, writer, settings);
@@ -286,10 +317,15 @@ public final class MantleHydrologyComponent extends IrisMantleComponent {
     }
 
     static NativeBlockState fallingFluidState(NativeBlockState fluid) {
-        if (!levelled(fluid) || "8".equals(IrisProceduralBlocks.propertyValue(fluid, "level"))) {
+        return fluidAtLevel(fluid, "8");
+    }
+
+    /** The fluid as the game has it at this level, 8 where it falls. A block without levels stays as it is. */
+    public static NativeBlockState fluidAtLevel(NativeBlockState fluid, String level) {
+        if (!levelled(fluid) || level.equals(IrisProceduralBlocks.propertyValue(fluid, "level"))) {
             return fluid;
         }
-        return fluid.withProperty("level", "8");
+        return fluid.withProperty("level", level);
     }
 
     private static boolean levelled(NativeBlockState fluid) {

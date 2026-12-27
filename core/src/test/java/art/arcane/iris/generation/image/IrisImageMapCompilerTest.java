@@ -379,7 +379,7 @@ public class IrisImageMapCompilerTest {
         );
         assertTrue(dimensions.getMessage().contains("16385"));
 
-        BufferedImage tooManyPixels = new ReportedSizeImage(4_097, 4_097);
+        BufferedImage tooManyPixels = new ReportedSizeImage(8_193, 8_193);
         IrisImageMapValidationException pixels = assertThrows(
                 IrisImageMapValidationException.class,
                 () -> compile(grayscaleDefinition, tooManyPixels)
@@ -457,6 +457,64 @@ public class IrisImageMapCompilerTest {
 
         assertEquals(0D, compiled.sampleNormalized(0D, 1_023D), 0D);
         assertEquals(1D, compiled.sampleNormalized(1D, 1_023D), 0D);
+    }
+
+    @Test
+    public void everySampleOfAGrayscaleOrAlphaMapKeepsItsFullPrecision() {
+        for (IrisImageMapType type : new IrisImageMapType[]{
+                IrisImageMapType.GRAYSCALE_HEIGHT, IrisImageMapType.GRAYSCALE_MASK, IrisImageMapType.BINARY_MASK, IrisImageMapType.ALPHA_MASK}) {
+            for (int maximum : type == IrisImageMapType.ALPHA_MASK ? new int[]{255} : new int[]{255, 65_535}) {
+                int[][] samples = new int[(maximum + 1) / 256][256];
+                for (int sample = 0; sample <= maximum; sample++) {
+                    samples[sample / 256][sample % 256] = type == IrisImageMapType.ALPHA_MASK ? sample << 24 | 0x335577 : sample;
+                }
+                BufferedImage image = type == IrisImageMapType.ALPHA_MASK ? rgba(samples)
+                        : maximum == 255 ? grayscale8(samples) : grayscale16(samples);
+                CompiledIrisImageMap compiled = compile(scalarDefinition(type)
+                        .setInverted(true).setCurveExponent(1.7D).setThreshold(0.2D).setFalloff(0.5D), image);
+                for (int sample = 0; sample <= maximum; sample++) {
+                    double expected = Math.pow(1D - (sample / (double) maximum), 1.7D);
+                    if (type == IrisImageMapType.BINARY_MASK) {
+                        expected = Math.max(0D, Math.min(1D, (expected - 0.2D) / 0.5D));
+                    }
+                    assertEquals(type + " sample " + sample + " of " + maximum,
+                            (float) expected, compiled.sampleNormalized(sample % 256, sample / 256), 0D);
+                }
+            }
+        }
+    }
+
+    @Test
+    public void resolvesMoreTargetsThanAByteCanCount() {
+        for (int count : new int[]{254, 255, 256, 300}) {
+            int[][] pixels = new int[1][count + 1];
+            KMap<String, String> colors = new KMap<>();
+            for (int target = 0; target < count; target++) {
+                pixels[0][target] = target + 1;
+                colors.put(String.format("#%06X", target + 1), "target-" + target);
+            }
+            pixels[0][count] = 0xFFFFFF;
+            CompiledIrisImageMap compiled = compile(colorDefinition(colors)
+                    .setUnknownColor(IrisImageMapUnknownColor.IGNORE), rgb(pixels));
+
+            for (int target = 0; target < count; target++) {
+                assertEquals("target-" + target, compiled.sampleTarget(target, 0D));
+            }
+            assertNull(compiled.sampleTarget(count, 0D));
+        }
+    }
+
+    @Test
+    public void numbersOfEveryWidthSurviveTileEdges() {
+        int size = (1 << 20) + 3;
+        for (int maximum : new int[]{0xFF, 0x100, 0xFFFF, 0x10000, Integer.MAX_VALUE}) {
+            CompiledIrisImageMap.IntTiles tiles = new CompiledIrisImageMap.IntTiles(size, maximum);
+            for (int index : new int[]{0, (1 << 20) - 1, 1 << 20, size - 1}) {
+                tiles.set(index, maximum);
+                assertEquals(maximum, tiles.get(index));
+            }
+            assertEquals(0, tiles.get(1));
+        }
     }
 
     private static CompiledIrisImageMap compile(IrisImageMap definition, BufferedImage image) {

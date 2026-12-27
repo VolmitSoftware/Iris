@@ -2,7 +2,6 @@ package art.arcane.iris.structure.object;
 
 import art.arcane.iris.testsupport.MockPackData;
 import art.arcane.iris.generation.hydrology.raster.WaterRole;
-import art.arcane.iris.generation.block.BlockDataMergeSupport;
 import art.arcane.iris.generation.block.IrisBlockData;
 import art.arcane.iris.generation.block.TileData;
 import art.arcane.iris.generation.cave.CarvingMode;
@@ -65,9 +64,9 @@ public class ObjectPlacementGoldenTest {
 
     private static final int OBJECTS = 200;
     private static final int SEEDS = 5;
-    private static final long GOLDEN = 0x3e611b28f392ec6aL;
-    private static final long MARKER_GOLDEN = 0x67ae55d574c3894eL;
-    private static final long HIGH_VARIANT_GOLDEN = 0xb178826f52af58bbL;
+    private static final long GOLDEN = 0x7ce647c5de2bc5f0L;
+    private static final long MARKER_GOLDEN = 0xf97b15369f52742L;
+    private static final long HIGH_VARIANT_GOLDEN = 0xcda179ce35425e26L;
 
     private static final List<String> PALETTE = List.of(
             "minecraft:stone",
@@ -94,7 +93,6 @@ public class ObjectPlacementGoldenTest {
     private IrisData objectData;
     private Engine engine;
     private IrisObjectRotation.StateRotator previousRotator;
-    private BlockDataMergeSupport.StateMerger previousMerger;
 
     @Before
     public void bindPlatform() {
@@ -108,7 +106,6 @@ public class ObjectPlacementGoldenTest {
         when(platform.registries()).thenReturn(registries);
         IrisPlatforms.bind(platform);
         previousRotator = IrisObjectRotation.bindPlatformRotator(ObjectPlacementGoldenTest::rotateState);
-        previousMerger = BlockDataMergeSupport.bindPlatformMerger(this::mergeStates);
 
         ProceduralStream<NativeBlockState> rock = mock(ProceduralStream.class, withSettings().stubOnly());
         when(rock.get(anyDouble(), anyDouble())).thenAnswer(invocation -> state("minecraft:stone"));
@@ -135,7 +132,6 @@ public class ObjectPlacementGoldenTest {
     @After
     public void unbindPlatform() {
         IrisObjectRotation.restorePlatformRotator(previousRotator);
-        BlockDataMergeSupport.restorePlatformMerger(previousMerger);
         IrisPlatforms.unbind();
     }
 
@@ -414,17 +410,6 @@ public class ObjectPlacementGoldenTest {
             key = "minecraft:" + key;
         }
         return states.computeIfAbsent(key, GoldenState::new);
-    }
-
-    private NativeBlockState mergeStates(NativeBlockState base, NativeBlockState update) {
-        GoldenState left = (GoldenState) base;
-        GoldenState right = (GoldenState) update;
-        if (!left.material.equals(right.material)) {
-            return update;
-        }
-        LinkedHashMap<String, String> merged = new LinkedHashMap<>(left.properties);
-        merged.putAll(right.properties);
-        return state(GoldenState.compose(left.material, merged));
     }
 
     private static NativeBlockState rotateState(IrisObjectRotation rotation, NativeBlockState state, int spinX, int spinY, int spinZ) {

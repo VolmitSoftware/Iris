@@ -1,5 +1,6 @@
 package art.arcane.iris.generation.mantle;
 
+import art.arcane.iris.generation.block.B;
 import art.arcane.iris.generation.cave.CarvingMode;
 import art.arcane.iris.generation.procedural.part.ProceduralObject;
 import art.arcane.iris.generation.procedural.part.ResolvedProceduralObject;
@@ -210,7 +211,7 @@ public class NaturalCaveProceduralPlacementTest {
         IrisSubterrainFeature feature = new IrisSubterrainFeature().setId("natural-room").setProbability(1)
                 .setRadius(32).setHeight(40).setFluid(options.fluid()).setFluidDepth(options.fluidDepth())
                 .setPillarSpacing(0).setFormationFraction(0).setWorldYRange(new IrisRange(20, 120));
-        SubterrainPlanner planner = new SubterrainPlanner(new SubterrainPlanner.Options(List.of(feature), 83L, 0, 256, (x, z) -> "test-region"));
+        SubterrainPlanner planner = new SubterrainPlanner(new SubterrainPlanner.Options(List.of(feature), 83L, 0, 256, (x, z) -> "test-region", B::getState));
         SubterrainPlan plan = planner.plansForBounds(0, 0, 512, 512).getFirst();
         int x = plan.centerX() + 8;
         int z = plan.centerZ() + 8;
@@ -241,6 +242,7 @@ public class NaturalCaveProceduralPlacementTest {
             SubterrainCell cell = planner.sample(position.x(), position.y(), position.z());
             return state(cell.owned() ? cell.material() : "minecraft:stone");
         });
+        when(placer.waterlogged(anyInt(), anyInt(), anyInt(), any())).thenCallRealMethod();
         when(placer.isCarved(anyInt(), anyInt(), anyInt())).thenAnswer(invocation ->
                 planner.sample(invocation.getArgument(0), invocation.getArgument(1), invocation.getArgument(2)).occupied());
         when(placer.isSolid(anyInt(), anyInt(), anyInt())).thenAnswer(invocation ->

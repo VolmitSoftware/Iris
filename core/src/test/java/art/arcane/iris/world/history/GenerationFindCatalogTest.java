@@ -7,14 +7,19 @@ import art.arcane.volmlib.util.math.Position2;
 import art.arcane.iris.pack.loading.ResourceLoader;
 import art.arcane.iris.generation.runtime.IrisEngine;
 import art.arcane.iris.generation.biome.IrisBiome;
+import art.arcane.iris.generation.biome.IrisFloatingChildBiomes;
+import art.arcane.iris.generation.runtime.UpperDimensionContext;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.structure.object.IrisObject;
+import art.arcane.iris.structure.object.IrisObjectPlacement;
 import art.arcane.iris.generation.terrain.IrisRegion;
 import art.arcane.volmlib.util.collection.KList;
+import art.arcane.volmlib.util.collection.KSet;
 import org.junit.Test;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.Assert.assertEquals;
@@ -75,6 +80,63 @@ public class GenerationFindCatalogTest {
         verify(fixture.history, times(1)).forEachRecordedSemantic(any());
         verify(fixture.history, never()).packRoot(anyLong());
         verify(fixture.engine, never()).getActiveGenerationRuntimeBinding();
+    }
+
+    @Test
+    public void aRecipeIsFoundByItsPoolAndByOneOfItsVariants() throws Exception {
+        Fixture fixture = new Fixture();
+        IrisRegion region = mock(IrisRegion.class);
+        when(region.getLoadKey()).thenReturn("redwoods");
+        when(region.getAllBiomeIds(any(), any())).thenReturn(new KSet<>());
+        when(region.placements()).thenReturn(List.of(new IrisObjectPlacement().setPlace(new KList<>("procedural/trees/redwood"))));
+        IrisDimension dimension = fixture.engine.getDimension();
+        when(dimension.getAllRegions(fixture.engine)).thenReturn(new KList<>(region));
+        when(dimension.getReachableBiomes(any())).thenReturn(new KList<>());
+        when(fixture.engine.hasObjectPlacement(any())).thenCallRealMethod();
+
+        assertTrue(GenerationFindCatalog.hasObjectPlacement(fixture.engine, "procedural/trees/redwood"));
+        assertTrue(GenerationFindCatalog.hasObjectPlacement(fixture.engine, "procedural/trees/redwood#3"));
+        assertFalse(GenerationFindCatalog.hasObjectPlacement(fixture.engine, "procedural/trees/sequoia"));
+    }
+
+    @Test
+    public void whatOnlyIslandsOrTheDimensionAboveHoldIsFoundToo() throws Exception {
+        Fixture fixture = new Fixture();
+        IrisBiome biome = new IrisBiome();
+        biome.setLoadKey("plains");
+        biome.getFloatingChildBiomes().add(new IrisFloatingChildBiomes()
+                .setExtraObjects(new KList<>(new IrisObjectPlacement().setPlace(new KList<>("procedural/trees/oak")))));
+        IrisRegion region = mock(IrisRegion.class);
+        when(region.getLoadKey()).thenReturn("temperate");
+        KSet<String> biomes = new KSet<>();
+        biomes.add("plains");
+        when(region.getAllBiomeIds(any(), any())).thenReturn(biomes);
+        IrisDimension dimension = fixture.engine.getDimension();
+        when(dimension.getAllRegions(fixture.engine)).thenReturn(new KList<>(region));
+        when(dimension.getReachableBiomes(any())).thenReturn(new KList<>(biome));
+        when(dimension.isUpperDimensionObjects()).thenReturn(true);
+        UpperDimensionContext upper = mock(UpperDimensionContext.class);
+        when(upper.objectHosts()).thenReturn(List.of(new IrisBiome().setObjects(new KList<>(new IrisObjectPlacement().setPlace(new KList<>("trees/elm"))))));
+        when(fixture.engine.getUpperContext()).thenReturn(upper);
+        when(fixture.engine.hasObjectPlacement(any())).thenCallRealMethod();
+
+        assertTrue(GenerationFindCatalog.hasObjectPlacement(fixture.engine, "procedural/trees/oak#1"));
+        assertTrue(GenerationFindCatalog.hasObjectPlacement(fixture.engine, "trees/elm"));
+        assertFalse(GenerationFindCatalog.hasObjectPlacement(fixture.engine, "trees/oak"));
+    }
+
+    @Test
+    public void recordedVariantsAnswerForTheirPool() throws Exception {
+        Fixture fixture = new Fixture();
+        doAnswer(invocation -> {
+            GenerationSemanticIndex.RecordConsumer consumer = invocation.getArgument(0);
+            consumer.accept(ChunkGenerationSemantics.builder(0, 0, 1L).addObject("procedural/ruins/arch#4").seal().build());
+            return null;
+        }).when(fixture.history).forEachRecordedSemantic(any());
+
+        assertTrue(GenerationFindCatalog.hasObjectPlacement(fixture.engine, "procedural/ruins/arch"));
+        assertTrue(GenerationFindCatalog.hasObjectPlacement(fixture.engine, "procedural/ruins/arch#4"));
+        assertFalse(GenerationFindCatalog.hasObjectPlacement(fixture.engine, "procedural/ruins/arch#5"));
     }
 
     @Test

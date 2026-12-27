@@ -19,12 +19,12 @@ public class GenerationManifestTest {
         GenerationEpoch epochA = epoch(PACK_A, contract("iris:type_a"));
         GenerationEpoch epochB = epoch(PACK_B, contract("iris:type_a"));
         GenerationManifest initial = GenerationManifest.initial(epochA, 10L);
-        GenerationManifest pendingB = initial.preparePending(epochB, 20L, 256);
+        GenerationManifest pendingB = initial.preparePending(epochB, 20L, GenerationTransition.pending(256, false));
         GenerationActivation activationB = pendingB.pendingActivation().orElseThrow();
         GenerationManifest activeB = complete(pendingB, activationB.activationId()).activatePending(
                 activationB.activationId()
         );
-        GenerationManifest pendingA = activeB.preparePending(epochA, 30L, 256);
+        GenerationManifest pendingA = activeB.preparePending(epochA, 30L, GenerationTransition.pending(256, false));
         GenerationActivation activationA2 = pendingA.pendingActivation().orElseThrow();
 
         assertEquals(3L, activationA2.activationId());
@@ -41,9 +41,9 @@ public class GenerationManifestTest {
     public void repeatedPendingPreparationIsIdempotent() {
         GenerationEpoch epochA = epoch(PACK_A, contract("iris:type_a"));
         GenerationEpoch epochB = epoch(PACK_B, contract("iris:type_a"));
-        GenerationManifest pending = GenerationManifest.initial(epochA, 10L).preparePending(epochB, 20L, 256);
+        GenerationManifest pending = GenerationManifest.initial(epochA, 10L).preparePending(epochB, 20L, GenerationTransition.pending(256, false));
 
-        GenerationManifest repeated = pending.preparePending(epochB, 99L, 256);
+        GenerationManifest repeated = pending.preparePending(epochB, 99L, GenerationTransition.pending(256, false));
 
         assertSame(pending, repeated);
         assertEquals(2, repeated.activations().size());
@@ -58,9 +58,9 @@ public class GenerationManifestTest {
                 "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
                 contract("iris:type_a")
         );
-        GenerationManifest pending = GenerationManifest.initial(epochA, 10L).preparePending(epochB, 20L, 256);
+        GenerationManifest pending = GenerationManifest.initial(epochA, 10L).preparePending(epochB, 20L, GenerationTransition.pending(256, false));
 
-        assertThrows(IllegalStateException.class, () -> pending.preparePending(epochC, 30L, 256));
+        assertThrows(IllegalStateException.class, () -> pending.preparePending(epochC, 30L, GenerationTransition.pending(256, false)));
     }
 
     @Test
@@ -69,7 +69,7 @@ public class GenerationManifestTest {
         GenerationEpoch changedType = epoch(PACK_B, contract("iris:type_b"));
         GenerationManifest manifest = GenerationManifest.initial(epochA, 10L);
 
-        assertThrows(IllegalArgumentException.class, () -> manifest.preparePending(changedType, 20L, 256));
+        assertThrows(IllegalArgumentException.class, () -> manifest.preparePending(changedType, 20L, GenerationTransition.pending(256, false)));
         assertFalse(manifest.pendingActivation().isPresent());
         assertEquals(epochA, manifest.activeEpoch());
     }
@@ -78,7 +78,7 @@ public class GenerationManifestTest {
     public void activatesOnlyTheExpectedPendingRecord() {
         GenerationEpoch epochA = epoch(PACK_A, contract("iris:type_a"));
         GenerationEpoch epochB = epoch(PACK_B, contract("iris:type_a"));
-        GenerationManifest pending = GenerationManifest.initial(epochA, 10L).preparePending(epochB, 20L, 256);
+        GenerationManifest pending = GenerationManifest.initial(epochA, 10L).preparePending(epochB, 20L, GenerationTransition.pending(256, false));
 
         assertThrows(IllegalStateException.class, () -> pending.activatePending(3L));
         assertThrows(IllegalArgumentException.class, () -> pending.activatePending(2L));

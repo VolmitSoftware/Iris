@@ -27,6 +27,7 @@ import art.arcane.iris.structure.object.ObjectAnchor;
 import art.arcane.iris.structure.object.ObjectDetails;
 import art.arcane.iris.structure.placement.PlacedStructurePiece;
 import art.arcane.iris.testsupport.PlainBlocks;
+import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import org.junit.Test;
 
@@ -114,6 +115,41 @@ public class PieceOutlineTest {
             }
             assertFalse(front.name(), outline.level().contains(GroundWorks.key(piece.columnX(-18, 0), piece.columnZ(-18, 0))));
         }
+    }
+
+    /** Around what stands there the land may slope up to it. */
+    @Test
+    public void aFootingLeavesOutTheMarginButNotTheWayIn() {
+        IrisObject hut = new IrisObject(5, 4, 5);
+        fill(hut, -2, 0, -2, 2, 3, 2);
+        hut.setDetails(new ObjectDetails(new IrisBlockVector(0, -2, 0), Map.of(), List.of(),
+                List.of(new ObjectAnchor(ObjectAnchor.ENTRANCE, new IrisBlockVector(0, -2, 2), BlockFace.SOUTH)), false));
+        LayoutBounds plot = new PieceSize(15, 15, 4, 0).footprint(0, 0, BlockFace.SOUTH);
+        PieceOutline outline = PieceOutline.of(PieceBaker.place(hut, new PlannedPiece("hut", 0, 1, 0, BlockFace.SOUTH, ProceduralInputs.NONE, 1, plot)), plot);
+
+        LongLinkedOpenHashSet footing = outline.footing();
+
+        assertTrue(footing.containsAll(outline.covered()));
+        assertTrue("beside the wall", outline.level().contains(GroundWorks.key(4, 0)));
+        assertFalse("beside the wall", footing.contains(GroundWorks.key(4, 0)));
+        for (int z = 3; z <= 7; z++) {
+            assertTrue("before the door at " + z, footing.contains(GroundWorks.key(0, z)));
+        }
+    }
+
+    @Test
+    public void aCourtyardBelongsToTheFooting() {
+        IrisObject ring = new IrisObject(5, 3, 5);
+        fill(ring, -2, 0, -2, 2, 2, -2);
+        fill(ring, -2, 0, 2, 2, 2, 2);
+        fill(ring, -2, 0, -2, -2, 2, 2);
+        fill(ring, 2, 0, -2, 2, 2, 2);
+        PlannedPiece piece = piece(ring, BlockFace.SOUTH, 0);
+
+        LongLinkedOpenHashSet footing = PieceOutline.of(PieceBaker.place(ring, piece), piece.plot().grown(4)).footing();
+
+        assertTrue("inside", footing.contains(GroundWorks.key(0, 0)));
+        assertFalse("outside", footing.contains(GroundWorks.key(4, 0)));
     }
 
     private static PlannedPiece piece(IrisObject object, BlockFace front, int sink) {

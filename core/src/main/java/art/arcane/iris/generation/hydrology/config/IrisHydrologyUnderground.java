@@ -9,7 +9,7 @@ import lombok.experimental.Accessors;
 
 @Accessors(chain = true)
 @NoArgsConstructor
-@Description("Sea inlets and grottos on the coast, pools on cave floors and springs in cave walls.")
+@Description("Sea inlets and grottos on the coast, pools on cave floors, springs in cave walls and lava in deep caves.")
 @Data
 public class IrisHydrologyUnderground {
     @Description("Tidal arms of the sea that wind inland from low coasts at sea level.")
@@ -27,4 +27,7 @@ public class IrisHydrologyUnderground {
 
     @Description("Seep points in cave walls with one source block that the game's fluid physics spreads.")
     private IrisCaveSprings caveSprings = new IrisCaveSprings();
+
+    @Description("Lava deep under the ground: lakes in carved caves, streams that run down the cave floor into them and falls out of cracks in the walls.")
+    private IrisLavaCaves lavaCaves = new IrisLavaCaves();
 }

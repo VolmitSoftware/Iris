@@ -14,6 +14,7 @@ import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.runtime.IrisEngine;
 import art.arcane.iris.world.history.GenerationHistoryRuntimeRouter;
+import art.arcane.iris.generation.decoration.StandingWater;
 import art.arcane.iris.generation.decoration.tree.TreeBlockMaterial;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.hunk.Hunk;
@@ -201,6 +202,7 @@ public final class IrisStaticObjectLayer {
             return;
         }
         persistContinuations(engine, x >> 4, z >> 4, output.getHeight());
+        StandingWater water = new StandingWater(output);
         MantleChunk<Matter> chunk = engine.getMantle().getMantle().useChunk(x >> 4, z >> 4);
         try {
             for (Block block : blocks) {
@@ -224,8 +226,9 @@ public final class IrisStaticObjectLayer {
                 for (Object value : block.data()) {
                     section.slice(section.getClass(value)).set(block.x(), block.y() & 15, block.z(), value);
                 }
-                output.set(block.x(), block.y(), block.z(), state.placementBaseState());
+                water.set(block.x(), block.y(), block.z(), state.placementBaseState());
             }
+            water.settle();
         } finally {
             chunk.release();
         }
@@ -341,6 +344,11 @@ public final class IrisStaticObjectLayer {
             maximumZ = Math.max(maximumZ, z);
             Map<Integer, Block> chunk = chunks.computeIfAbsent(chunkKey(x >> 4, z >> 4), key -> new HashMap<>());
             chunk.put(blockKey(x, y, z), new Block(x & 15, y, z & 15, state, null, List.of()));
+        }
+
+        @Override
+        public NativeBlockState waterlogged(int x, int y, int z, NativeBlockState state) {
+            return state;
         }
 
         @Override

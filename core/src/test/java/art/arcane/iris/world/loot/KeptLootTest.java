@@ -9,24 +9,39 @@ import java.util.Set;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertTrue;
 
 public class KeptLootTest {
     @Test
     public void theTableOfTheObjectComesBeforeThoseOfTheLand() {
         for (int seed = 0; seed < 20; seed++) {
-            assertEquals("object", KeptLoot.only(List.of("object", "region", "biome"), "object", new RNG(seed)));
+            assertEquals(List.of("object"), KeptLoot.of(List.of("object", "region", "biome"), "object", table -> true, new RNG(seed)));
         }
     }
 
     @Test
     public void everyTableOfTheLandGetsItsTurnOnceTheObjectHasNone() {
-        Set<String> drawn = new HashSet<>();
+        Set<List<String>> drawn = new HashSet<>();
         for (int seed = 0; seed < 60; seed++) {
-            drawn.add(KeptLoot.only(List.of("region", "biome"), seed % 2 == 0 ? null : "cleared",
+            drawn.add(KeptLoot.of(List.of("region", "biome"), seed % 2 == 0 ? null : "cleared", table -> true,
                     LootDraw.containerRng(seed, 1, 2, 3)));
         }
 
-        assertEquals(Set.of("region", "biome"), drawn);
+        assertEquals(Set.of(List.of("region"), List.of("biome")), drawn);
+    }
+
+    @Test
+    public void tablesForOneTimeAreAllRolledUnlessOneCanBeRerolled() {
+        List<String> tables = List.of("object", "region", "biome");
+
+        assertEquals(tables, KeptLoot.of(tables, "object", table -> false, new RNG(1)));
+        assertEquals(List.of("object"), KeptLoot.of(tables, "object", "biome"::equals, new RNG(1)));
+    }
+
+    @Test
+    public void tablesCanBeRerolledUnlessTheySayOtherwise() {
+        assertTrue(new IrisLootTable().isRerollable());
+        assertTrue(new IrisVanillaLootTable("minecraft:chests/simple_dungeon").isRerollable());
     }
 
     @Test

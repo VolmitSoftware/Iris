@@ -18,7 +18,6 @@
 
 package art.arcane.iris.world.loot;
 
-import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.volmlib.util.math.RNG;
@@ -26,24 +25,24 @@ import art.arcane.volmlib.util.math.RNG;
 import java.util.List;
 import java.util.function.Predicate;
 
-/** Containers that name a loot table and leave the items to the game, as a server setting asks for. */
+/** Containers that name a rerollable loot table and leave the items to the game. */
 public final class KeptLoot {
     private static final String WARNING_KIND = "unkept-loot-table";
 
     private KeptLoot() {
     }
 
-    public static boolean enabled() {
-        return IrisSettings.get().getGenerator().isKeepLootTables();
-    }
-
     /**
-     * The one source a container can name: its object's own, or any of the others.
+     * The sources a container gets its loot from. It can name only one, so once any can be rerolled that is its
+     * object's own, or one of the others.
      *
      * @param own the object's source, null for none
      */
-    public static <T> T only(List<T> sources, T own, RNG rng) {
-        return own != null && sources.contains(own) ? own : sources.get(rng.nextInt(sources.size()));
+    public static <T> List<T> of(List<T> sources, T own, Predicate<T> rerollable, RNG rng) {
+        if (sources.size() < 2 || sources.stream().noneMatch(rerollable)) {
+            return sources;
+        }
+        return List.of(own != null && sources.contains(own) ? own : sources.get(rng.nextInt(sources.size())));
     }
 
     /** The game draws a seed of its own for 0. */

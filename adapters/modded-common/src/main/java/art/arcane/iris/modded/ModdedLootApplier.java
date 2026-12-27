@@ -52,15 +52,11 @@ public final class ModdedLootApplier {
 
     public static void apply(Engine engine, NativeWorld world, NativeBlockPoint pos, NativeBlockState state, MantleChunk<Matter> mc) {
         NativeContainerLoot access = new NativeContainerLoot(new NativeContainerLoot.Target(world, pos, state));
-        if (!access.canonical()) {
-            return;
-        }
-        boolean nativeLoot = access.hasNativeTable();
-        if (nativeLoot && KeptLoot.enabled()) {
+        if (!access.canonical() || access.hasNativeTable()) {
             return;
         }
         RNG rng = LootDraw.containerRng(engine.getSeedManager().getLoot(), pos.x(), pos.y(), pos.z());
-        List<LootSource> sources = resolveSources(engine, access, rng, pos, state, mc, nativeLoot);
+        List<LootSource> sources = resolveSources(engine, access, rng, pos, state, mc);
         if (sources.isEmpty() || sources.size() == 1 && keep(engine, access, pos, sources.getFirst(), engine.getData())) {
             return;
         }
@@ -83,7 +79,7 @@ public final class ModdedLootApplier {
 
     /** Names the source on an empty container, which the game fills when it is opened; false when Iris has to. */
     private static boolean keep(Engine engine, NativeContainerLoot access, NativeBlockPoint pos, LootSource source, IrisData data) {
-        if (!KeptLoot.enabled() || engine == null) {
+        if (!source.rerollable() || engine == null) {
             return false;
         }
         String key = source.key(engine.getDimension().getLoadKey());
@@ -116,18 +112,17 @@ public final class ModdedLootApplier {
         session.fill(rng, message -> IrisLogging.debug("Iris loot: " + message));
     }
 
-    private static List<LootSource> resolveSources(Engine engine, NativeContainerLoot access, RNG rng, NativeBlockPoint pos, NativeBlockState state, MantleChunk<Matter> mc, boolean nativeLootDefined) {
+    private static List<LootSource> resolveSources(Engine engine, NativeContainerLoot access, RNG rng, NativeBlockPoint pos, NativeBlockState state, MantleChunk<Matter> mc) {
         int rx = pos.x();
         int rz = pos.z();
         int ry = pos.y() - engine.getWorld().minHeight();
         List<LootSource> sources = new ArrayList<>();
-        boolean objectLootDefined = nativeLootDefined;
+        boolean objectLootDefined = false;
         LootSource own = null;
 
         PlacedObject po = engine.getObjectPlacement(rx, ry, rz, mc);
         if (po != null && po.getPlacement() != null && state.isStorageChest()) {
-            objectLootDefined = objectLootDefined
-                    || po.getPlacement().getLoot().isNotEmpty()
+            objectLootDefined = po.getPlacement().getLoot().isNotEmpty()
                     || po.getPlacement().getVanillaLoot().isNotEmpty();
             Candidate picked = pickPlacementTable(engine.getData(), access, po.getPlacement(), rng);
             if (picked != null) {
@@ -149,7 +144,7 @@ public final class ModdedLootApplier {
                 objectLootDefined,
                 IrisLootSource::new
         );
-        return sources.size() > 1 && KeptLoot.enabled() ? List.of(KeptLoot.only(sources, own, rng)) : sources;
+        return KeptLoot.of(sources, own, LootSource::rerollable, rng);
     }
 
     private static Candidate pickPlacementTable(IrisData data, NativeContainerLoot access, IrisObjectPlacement placement, RNG rng) {
@@ -203,6 +198,8 @@ public final class ModdedLootApplier {
 
     private interface LootSource {
         String key(String dimension);
+
+        boolean rerollable();
     }
 
     private record IrisLootSource(IrisLootTable table) implements LootSource {
@@ -210,12 +207,22 @@ public final class ModdedLootApplier {
         public String key(String dimension) {
             return table.minecraftKey(dimension);
         }
+
+        @Override
+        public boolean rerollable() {
+            return table.isRerollable();
+        }
     }
 
     private record NativeLootSource(NativeContainerLoot.Table table, String name) implements LootSource {
         @Override
         public String key(String dimension) {
             return name;
+        }
+
+        @Override
+        public boolean rerollable() {
+            return true;
         }
     }
 

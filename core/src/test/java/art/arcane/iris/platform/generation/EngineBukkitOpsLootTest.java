@@ -1,6 +1,5 @@
 package art.arcane.iris.platform.generation;
 
-import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.EngineMetrics;
 import art.arcane.iris.platform.bukkit.BukkitBlockResolution;
@@ -42,8 +41,6 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.loot.LootTable;
 import org.bukkit.plugin.PluginManager;
-import org.junit.After;
-import org.junit.Before;
 import org.junit.Test;
 import org.mockito.MockedStatic;
 
@@ -69,18 +66,6 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 public class EngineBukkitOpsLootTest {
-    private final IrisSettings previousSettings = IrisSettings.settings;
-
-    @Before
-    public void useDefaultSettings() {
-        IrisSettings.settings = new IrisSettings();
-    }
-
-    @After
-    public void restoreSettings() {
-        IrisSettings.settings = previousSettings;
-    }
-
     @Test
     public void singleChestIsCanonical() {
         Block block = chestBlock(4, 8, Chest.Type.SINGLE, BlockFace.NORTH);
@@ -338,6 +323,14 @@ public class EngineBukkitOpsLootTest {
     }
 
     @Test
+    public void aTableForOneTimeIsFilledAndNotNamed() {
+        org.bukkit.block.Chest chest = updateKept(mock(LootTable.class), true, null, false);
+
+        verify(chest, never()).setLootTable(any());
+        verify(chest.getInventory()).setContents(any());
+    }
+
+    @Test
     public void aChestWithATableOfItsOwnIsLeftAlone() {
         org.bukkit.block.Chest chest = updateKept(mock(LootTable.class), true, mock(LootTable.class));
 
@@ -345,10 +338,13 @@ public class EngineBukkitOpsLootTest {
         verify(chest.getInventory(), never()).setContents(any());
     }
 
-    /** One chest of a world with kept tables, whose object names {@code iris:overworld/homes/kitchen}. */
     private org.bukkit.block.Chest updateKept(LootTable registered, boolean empty, LootTable own) {
+        return updateKept(registered, empty, own, true);
+    }
+
+    /** One chest whose object names {@code iris:overworld/homes/kitchen}. */
+    private org.bukkit.block.Chest updateKept(LootTable registered, boolean empty, LootTable own, boolean rerollable) {
         BukkitTestServer.install();
-        IrisSettings.settings.getGenerator().setKeepLootTables(true);
         Engine engine = mock(Engine.class, RETURNS_DEEP_STUBS);
         when(engine.getMetrics()).thenReturn(new EngineMetrics(8));
         when(engine.getDimension().getLoadKey()).thenReturn("overworld");
@@ -372,6 +368,7 @@ public class EngineBukkitOpsLootTest {
         when(inventory.getContents()).thenReturn(new ItemStack[1]);
         when(inventory.getSize()).thenReturn(1);
         IrisLootTable table = mock(IrisLootTable.class);
+        when(table.isRerollable()).thenReturn(rerollable);
         when(table.minecraftKey("overworld")).thenReturn("iris:overworld/homes/kitchen");
         when(table.getLoot()).thenReturn(new KList<>());
         when(table.getLoot(eq(false), anyLong(), any(), anyInt(), anyInt(), anyInt())).thenReturn(new KList<>());
@@ -454,7 +451,7 @@ public class EngineBukkitOpsLootTest {
                 resolution.when(() -> BukkitBlockResolution.isStorage(state)).thenReturn(true);
                 resolution.when(() -> BukkitBlockResolution.isStorageChest(state)).thenReturn(true);
                 operations.when(() -> EngineBukkitOps.isCanonicalContainer(block)).thenReturn(true);
-                operations.when(() -> EngineBukkitOps.getLootTables(eq(engine), any(RNG.class), eq(block), eq(mantle), eq(false))).thenReturn(tables);
+                operations.when(() -> EngineBukkitOps.getLootTables(eq(engine), any(RNG.class), eq(block), eq(mantle))).thenReturn(tables);
                 operations.when(() -> EngineBukkitOps.addItems(engine, inventory, tables, world, 1, 64, 1)).thenCallRealMethod();
                 operations.when(() -> EngineBukkitOps.populateInventory(eq(engine), eq(inventory), any(), any())).thenCallRealMethod();
                 operations.when(() -> EngineBukkitOps.update(engine, 1, 64, 1, chunk, mantle)).thenCallRealMethod();

@@ -77,6 +77,9 @@ public class IrisLootTable extends IrisRegistrant {
     @Description("The maximum amount of tries to generate loot, from 1 to 256")
     private int maxTries = 10;
 
+    @Description("Containers name this table, so that Minecraft rolls the loot when a player first opens or breaks them, and plugins can roll it again or once for each player. When false, Iris rolls the loot once and puts the items in.")
+    private boolean rerollable = true;
+
     @Description("The loot in this table")
     @ArrayType(min = 1, type = IrisLoot.class)
     private KList<IrisLoot> loot = new KList<>();

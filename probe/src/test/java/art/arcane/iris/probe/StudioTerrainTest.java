@@ -69,6 +69,28 @@ public final class StudioTerrainTest {
     }
 
     @Test
+    public void regionStartsOnHalfARegionFile() {
+        assertEquals(-16, StudioRegion.corner(-16, 32));
+        assertEquals(-16, StudioRegion.corner(-1, 32));
+        assertEquals(64, StudioRegion.corner(79, 32));
+        assertEquals(-8, StudioRegion.corner(-1, 8));
+        assertEquals(4, StudioRegion.corner(7, 4));
+    }
+
+    @Test
+    public void riversReachEveryRegionFileOfTheSquare() throws Exception {
+        World world = new World();
+        StudioJob job = job();
+        CompletableFuture<Void> done = CompletableFuture.runAsync(() -> run(() -> new StudioTerrain(-16, 16, job)
+                .generate(world.engine, new StudioPools(), square -> {
+                })));
+        assertNotNull(parts.poll(10, TimeUnit.SECONDS));
+        job.stop();
+        assertThrows(ExecutionException.class, () -> done.get(10, TimeUnit.SECONDS));
+        verify(world.rivers).bound(-1, 0, 0, 1);
+    }
+
+    @Test
     public void columnsWriteTheSameChunkAgain() {
         Random random = new Random(7);
         SectionBuffer blocks = new SectionBuffer(HEIGHT);

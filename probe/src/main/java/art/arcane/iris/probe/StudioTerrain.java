@@ -115,7 +115,7 @@ final class StudioTerrain {
         int row = Math.floorDiv(cz, SIZE);
         MultiBurst.hydrology.raiseParallelism(Runtime.getRuntime().availableProcessors());
         try (HydrologyPregeneration rivers = engine.getComplex().getHydrologyRuntime().openPregeneration()) {
-            rivers.bound(region, row, region, row);
+            rivers.bound(region, row, Math.floorDiv(cx + SIZE - 1, SIZE), Math.floorDiv(cz + SIZE - 1, SIZE));
             // A chunk that waited for the rivers itself could not be stopped.
             CompletableFuture<Void> near = rivers.demand(region, row, 1);
             CompletableFuture<Void> far = rivers.demand(region, row, 2);

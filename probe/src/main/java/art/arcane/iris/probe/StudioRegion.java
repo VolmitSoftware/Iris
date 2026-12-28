@@ -40,7 +40,7 @@ import java.util.function.Consumer;
 import java.util.stream.IntStream;
 
 /**
- * Generates an aligned square of chunks and stores every column as vertical runs of one block.
+ * Generates a square of chunks and stores every column as vertical runs of one block.
  */
 final class StudioRegion {
     private static final int MAGIC = 0x49525331;
@@ -49,12 +49,13 @@ final class StudioRegion {
     private StudioRegion() {
     }
 
-    /** The chunk at the corner of the square that holds {@code chunk}. */
+    /** The chunk at the corner of the square from {@code chunk}. A region can start halfway through a region file. */
     static int corner(int chunk, int size) {
         if (size != 32 && size != 8 && size != 4) {
             throw new IllegalArgumentException("Invalid chunk width");
         }
-        return Math.floorDiv(chunk, size) * size;
+        int step = Math.min(size, 16);
+        return Math.floorDiv(chunk, step) * step;
     }
 
     static byte[] generate(Engine engine, int cx, int cz, int size, StudioPools pools, BooleanSupplier stopped,

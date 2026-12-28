@@ -22,15 +22,7 @@ import art.arcane.volmlib.util.noise.NoiseGenerator;
 
 import art.arcane.volmlib.util.math.RNG;
 
-public class ExpressionNoise implements NoiseGenerator {
-    private final RNG rng;
-    private final ExpressionRuntime expression;
-
-    public ExpressionNoise(RNG rng, ExpressionRuntime expression) {
-        this.rng = rng;
-        this.expression = expression;
-    }
-
+public record ExpressionNoise(RNG rng, ExpressionRuntime expression) implements NoiseGenerator {
     @Override
     public double noise(double x) {
         return expression.evaluate(rng, x, -1);

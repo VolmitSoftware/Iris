@@ -18,14 +18,23 @@
 
 package art.arcane.iris.generation.memory;
 
-/** A browser does not tell how much memory is left, so nothing is shared out here. */
+/** A browser does not tell how much memory is left, so every cache gets the same. */
 public final class MemoryBudget {
-    private static final MemoryBudget NONE = new MemoryBudget();
+    private static final long SHARE = 16L << 20;
+    private static final MemoryBudget FIXED = new MemoryBudget();
 
     private MemoryBudget() {
     }
 
     public static MemoryBudget get() {
-        return NONE;
+        return FIXED;
+    }
+
+    public void register(Participant participant) {
+        participant.limit(SHARE);
+    }
+
+    public interface Participant {
+        void limit(long bytes);
     }
 }

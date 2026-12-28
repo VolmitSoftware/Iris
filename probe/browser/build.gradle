@@ -57,6 +57,7 @@ dependencies {
     translated(libs.gson) {
         transitive = false
     }
+    translated(libs.fastutil)
     translated(libs.asm)
     translated(libs.teavm.classlib)
     translated(libs.teavm.jso)

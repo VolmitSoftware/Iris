@@ -21,6 +21,7 @@ package art.arcane.iris.probe.browser.compile;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.cave.IrisCave;
 import art.arcane.iris.generation.cave.IrisCaveProfile;
+import art.arcane.iris.generation.decoration.IrisOreGenerator;
 import art.arcane.iris.generation.hydrology.config.IrisHydrology;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyPolicy;
 import art.arcane.iris.generation.image.IrisImageMapBinding;
@@ -29,7 +30,6 @@ import art.arcane.iris.generation.noise.IrisExpression;
 import art.arcane.iris.generation.noise.IrisGenerator;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisRegion;
-import art.arcane.iris.generation.terrain.IrisTerrain3D;
 import art.arcane.iris.generation.terrain.transform.IrisTerrainTransform;
 import art.arcane.iris.pack.schema.annotation.AcceptsPlainNumber;
 import art.arcane.iris.pack.schema.annotation.Required;
@@ -87,7 +87,7 @@ public final class SourceGenerator {
                     "allowSurfaceBreak", "surfaceBreakStyle", "surfaceBreakNoiseThreshold", "surfaceBreakDepth",
                     "surfaceBreakThresholdBoost", "modules", "allowFluid", "fluidMinDepthBelowSurface", "fluidRequiresFloor", "allowLava")),
             Map.entry(IrisHydrologyPolicy.class, List.of("shoreBiomes", "shoreBiomeWidth")),
-            Map.entry(IrisTerrain3D.class, List.of("enabled")),
+            Map.entry(IrisOreGenerator.class, List.of("chanceStyle", "generateSurface", "threshold", "range")),
             Map.entry(IrisHydrology.class, List.of("enabled")),
             Map.entry(IrisImageMapBinding.class, List.of("application")),
             Map.entry(IrisLandmark.class, List.of()),
@@ -122,7 +122,7 @@ public final class SourceGenerator {
 
     public static void main(String[] args) throws ReflectiveOperationException, IOException {
         write(Path.of(args[0]), FILES, "PackTypes", packTypes(IrisGenerator.class, IrisExpression.class, IrisDimension.class,
-                IrisRegion.class, IrisBiome.class, IrisCave.class, IrisLootTable.class));
+                IrisRegion.class, IrisBiome.class, IrisCave.class, IrisLootTable.class, IrisOreGenerator.class));
         write(Path.of(args[1]), MATH, "MathCall", mathCall());
     }
 

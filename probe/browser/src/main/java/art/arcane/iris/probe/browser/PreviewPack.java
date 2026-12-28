@@ -20,6 +20,7 @@ package art.arcane.iris.probe.browser;
 
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.cave.IrisCave;
+import art.arcane.iris.generation.decoration.IrisOreGenerator;
 import art.arcane.iris.generation.mantle.CaveSample;
 import art.arcane.iris.generation.noise.IrisExpression;
 import art.arcane.iris.generation.noise.IrisExpressionFunction;
@@ -151,6 +152,14 @@ public final class PreviewPack {
         cave.setLoadKey(key);
         cave.bindNoise();
         return new CaveSample(dimension(dimension, dimensionFile(dimension)).value, cave, seed, offset, ground, new PreviewRuntime(this, seed));
+    }
+
+    /** The ores of a list that is no file, such as those of a biome. */
+    public PreviewOres ores(String text, long seed) {
+        PackReader in = new PackReader(this, "", text);
+        List<IrisOreGenerator> ores = in.snippetContent(PackTypes.IRIS_ORE_GENERATOR);
+        follow(in.reading());
+        return new PreviewOres(ores, new PreviewRuntime(this, seed), seed);
     }
 
     private static String keyOf(String path, String folder) {

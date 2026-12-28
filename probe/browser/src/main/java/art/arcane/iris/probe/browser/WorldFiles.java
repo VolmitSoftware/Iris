@@ -292,13 +292,31 @@ final class WorldFiles implements TerrainFiles {
         if (dimension.getHydrology() != null && dimension.getHydrology().isEnabled()) {
             missing.add("rivers");
         }
-        if (reached.stream().anyMatch(biome -> biome.getTerrain3D() != null && biome.getTerrain3D().isEnabled())) {
+        if (reached.stream().anyMatch(WorldFiles::isShaped)) {
             missing.add("terrain3D");
         }
         if (dimension.getTerrainTransform() != null) {
             missing.add("terrainTransform");
         }
         return missing;
+    }
+
+    private static boolean isShaped(IrisBiome biome) {
+        return biome.getTerrain3D() != null && biome.getTerrain3D().isEnabled();
+    }
+
+    /** Finds the 3D terrain that Iris would refuse. */
+    void checkTerrain3D() {
+        for (IrisBiome biome : reached) {
+            if (!isShaped(biome)) {
+                continue;
+            }
+            try {
+                biome.getTerrain3D().validate();
+            } catch (IllegalArgumentException refused) {
+                throw PreviewPack.biomeFile(biome).of("terrain3D").problem(refused.getMessage());
+            }
+        }
     }
 
     /** Whether the same land shows, wherever it does. */

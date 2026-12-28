@@ -164,7 +164,7 @@
             this.biomes = Array.from(world.biomes());
             /** #rrggbb for the biomes that come with the land of another dimension, empty for those of the pack. */
             this.colors = Array.from(world.colors());
-            /** What the pack has and this does not show: 'rivers', 'terrain3D', 'terrainTransform'. */
+            /** What the pack has and fill does not show: 'rivers', 'terrain3D', which solids shows, 'terrainTransform'. */
             this.missing = Array.from(world.missing());
             /**
              * The most blocks between two cells of a grid whose heights show how the ground bends where land from
@@ -210,12 +210,47 @@
             return Array.from(this.#world.ground(x, z));
         }
 
+        /**
+         * The solid blocks of width x depth columns with their 3D terrain, by rows from the column x, z. The Int32Array
+         * has for each column how many runs it has, then the lowest and the highest block of each above the bottom.
+         */
+        solids(x, z, width, depth) {
+            if (![x, z, width, depth].every(Number.isInteger) || width < 1 || depth < 1) {
+                throw new RangeError('There are no such columns');
+            }
+            const answer = {};
+            guarded(() => this.#world.solids(x, z, width, depth, answer));
+            return answer.values;
+        }
+
         /** Like the run of a field. */
         async run(targets, grid, options) {
             checkGrid(grid, false);
             const given = Object.entries(targets).filter(([, target]) => target);
             return inSlices(grid, options, (start, from, to) =>
                 this.fill(Object.fromEntries(given.map(([name, target]) => [name, target.subarray(start)])), grid, from, to));
+        }
+    }
+
+    /** The ores of one list. */
+    class Ores {
+        #ores;
+
+        constructor(ores) {
+            this.#ores = ores;
+        }
+
+        /**
+         * The place in the list of the ore at each block, -1 where none lies. places is an Int32Array with x, z and the
+         * height above the bottom of one block after the other.
+         */
+        read(places) {
+            if (!(places instanceof Int32Array)) {
+                throw new TypeError('The places are not an Int32Array');
+            }
+            const answer = {};
+            guarded(() => this.#ores.read(places, answer));
+            return answer.values;
         }
     }
 
@@ -344,6 +379,13 @@
             const opened = guarded(() => this.#files.cave(JSON.stringify(cave), key, dimension, ...halves(seed), ...halves(offset), ground));
             guarded(() => opened.problem());
             return new Cave(opened);
+        }
+
+        /** Opens a list of ores as a biome, a region or a dimension has it. Throws a Problem. */
+        ores({ores, seed = 0}) {
+            const opened = guarded(() => this.#files.ores(JSON.stringify(ores), ...halves(seed)));
+            guarded(() => opened.problem());
+            return new Ores(opened);
         }
 
         /** Opens {generator}, {expression} or {style}: a key in the pack or the object itself. Throws a Problem. */

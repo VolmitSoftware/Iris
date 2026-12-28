@@ -86,7 +86,7 @@ public final class DesktopMaps {
             ask(pack, new Frame(8).string(request.get("check").getAsString()));
             return JsonNull.INSTANCE;
         }
-        return request.has("chests") ? chests(pack, request.getAsJsonObject("chests")) : request.has("world") ? map(pack, request)
+        return request.has("ores") ? ores(pack, request) : request.has("solids") ? solids(pack, request) : request.has("chests") ? chests(pack, request.getAsJsonObject("chests")) : request.has("world") ? map(pack, request)
                 : request.has("cave") ? cave(pack, request) : field(pack, request);
     }
 
@@ -95,12 +95,32 @@ public final class DesktopMaps {
         Frame frame = new Frame(11).string(chests.get("table").getAsString()).number(chests.get("from").getAsInt())
                 .number(chests.get("to").getAsInt()).number(sizes.size());
         sizes.forEach(size -> frame.number(size.getAsInt()));
-        ByteBuffer filled = ask(pack, frame);
-        JsonArray answer = new JsonArray();
-        while (filled.hasRemaining()) {
-            answer.add(filled.getInt());
+        return numbers(ask(pack, frame));
+    }
+
+    private JsonArray ores(int pack, JsonObject request) throws InterruptedException {
+        JsonObject ores = request.getAsJsonObject("ores");
+        ask(pack, new Frame(16).number(HANDLE).string(ores.get("ores").toString()).whole(seed(ores)));
+        JsonArray blocks = request.getAsJsonArray("blocks");
+        Frame read = new Frame(17).number(HANDLE).number(blocks.size() / 3);
+        blocks.forEach(number -> read.number(number.getAsInt()));
+        return numbers(ask(pack, read));
+    }
+
+    private JsonArray solids(int pack, JsonObject request) throws InterruptedException {
+        JsonObject world = request.getAsJsonObject("world");
+        ask(pack, new Frame(5).number(HANDLE).string(world.get("dimension").getAsString()).whole(seed(world)));
+        Frame solids = new Frame(15).number(HANDLE);
+        request.getAsJsonArray("solids").forEach(number -> solids.number(number.getAsInt()));
+        return numbers(ask(pack, solids));
+    }
+
+    private static JsonArray numbers(ByteBuffer in) {
+        JsonArray numbers = new JsonArray();
+        while (in.hasRemaining()) {
+            numbers.add(in.getInt());
         }
-        return answer;
+        return numbers;
     }
 
     private JsonObject field(int pack, JsonObject request) throws InterruptedException {

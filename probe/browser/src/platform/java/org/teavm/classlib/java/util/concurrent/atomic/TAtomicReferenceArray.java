@@ -73,6 +73,14 @@ public class TAtomicReferenceArray<E> {
         return old;
     }
 
+    public final E compareAndExchange(int index, E expected, E value) {
+        E old = get(index);
+        if (old == expected) {
+            values[index] = value;
+        }
+        return old;
+    }
+
     public final boolean compareAndSet(int index, E expected, E value) {
         if (values[index] != expected) {
             return false;

@@ -182,7 +182,8 @@ final class WorldLand {
             }
         }
 
-        private double bent(int x, int z, double own) {
+        /** The height that the ground of Iris has at a column, which the border of the land may bend. */
+        double bent(int x, int z, double own) {
             double world = own + bottom;
             double bent = runtime.plan().irisHeight(x, z, world);
             return bent == world ? own : bent - bottom;

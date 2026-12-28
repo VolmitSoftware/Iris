@@ -18,7 +18,7 @@
 
 package com.dfsek.paralithic.node.special.function;
 
-import com.dfsek.paralithic.eval.ExpressionBuilder;
+import com.dfsek.paralithic.eval.TreeExpression;
 import com.dfsek.paralithic.functions.dynamic.DynamicFunction;
 import com.dfsek.paralithic.node.Constant;
 import com.dfsek.paralithic.node.Node;
@@ -37,6 +37,14 @@ public class FunctionNode implements Simplifiable {
     public FunctionNode(List<Node> arguments, DynamicFunction function, String name) {
         this.function = function;
         this.arguments = arguments.toArray(new Node[0]);
+    }
+
+    public DynamicFunction function() {
+        return function;
+    }
+
+    public Node[] arguments() {
+        return arguments;
     }
 
     @Override
@@ -69,6 +77,6 @@ public class FunctionNode implements Simplifiable {
         for (int index = 0; index < values.length; index++) {
             values[index] = arguments[index].eval(locals, inputs);
         }
-        return function.eval(ExpressionBuilder.context(), values);
+        return function.eval(TreeExpression.context(), values);
     }
 }

@@ -20,6 +20,7 @@ package art.arcane.iris.probe.browser;
 
 import org.teavm.jso.JSExport;
 import org.teavm.jso.JSObject;
+import org.teavm.jso.typedarrays.Int32Array;
 
 /** A world for noise.js. */
 public final class ScriptWorld {
@@ -85,6 +86,11 @@ public final class ScriptWorld {
     @JSExport
     public String[] ground(int x, int z) {
         return world.ground(x, z).toArray(new String[0]);
+    }
+
+    @JSExport
+    public String[] solids(int x, int z, int width, int depth, JSObject answer) {
+        return PackProblem.in(() -> ScriptArrays.give(answer, Int32Array.copyFromJavaArray(world.solids(x, z, width, depth))));
     }
 
     /** @param arrays one typed array for every bit of the targets, in the order of the bits */

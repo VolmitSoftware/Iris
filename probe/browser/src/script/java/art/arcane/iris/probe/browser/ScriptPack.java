@@ -61,6 +61,12 @@ public final class ScriptPack {
         return PackProblem.in(() -> ScriptArrays.give(answer, Int32Array.copyFromJavaArray(pack.chests(table, from, to, sizes.copyToJavaArray()))));
     }
 
+    @JSExport
+    public ScriptOres ores(String text, int seedHigh, int seedLow) {
+        Opened<PreviewOres> opened = new Opened<>(() -> pack.ores(text, seed(seedHigh, seedLow)));
+        return new ScriptOres(opened.value, opened.problem);
+    }
+
     /** @param offset moves a shape to another seed */
     @JSExport
     public ScriptCave cave(String text, String key, String dimension, int seedHigh, int seedLow, int offsetHigh, int offsetLow, int ground) {

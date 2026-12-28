@@ -58,6 +58,7 @@ public final class PreviewWorld {
     private final Map<IrisBiome, Integer> biomeNumbers = new IdentityHashMap<>();
     // The noise of a generator lives as long as its file stays the same.
     final Map<IrisGenerator, PreviewRuntime> generatorNoise = new IdentityHashMap<>();
+    private SolidGround solid;
 
     /** @param former the world of the same dimension that was opened last, or null */
     static PreviewWorld open(WorldFiles files, long seed, PreviewWorld former) {
@@ -150,6 +151,25 @@ public final class PreviewWorld {
      */
     public List<String> ground(int x, int z) {
         return land == null ? List.of() : land.ground(x, z);
+    }
+
+    /**
+     * The solid blocks of some columns with their 3D terrain, by rows from the column at x and z: for each column how
+     * many runs it has, then the lowest and the highest block of each above the bottom of the dimension.
+     */
+    public int[] solids(int x, int z, int width, int depth) {
+        return solid().solids(x, z, width, depth);
+    }
+
+    private synchronized SolidGround solid() {
+        if (surface == null) {
+            throw files.edgeProblem();
+        }
+        if (solid == null) {
+            files.checkTerrain3D();
+            solid = new SolidGround(this, files.dimension(), new PreviewRuntime(files.pack(), seed), seed);
+        }
+        return solid;
     }
 
     /** Writes rows of the grid. A cell shows the block column it lies in. */

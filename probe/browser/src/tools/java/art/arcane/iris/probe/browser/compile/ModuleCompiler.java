@@ -43,6 +43,9 @@ import java.util.TreeSet;
 /** Translates the compiled module to WebAssembly and to a script, and puts TeaVM's runtime in front of the loader. */
 public final class ModuleCompiler {
     private static final String RUNTIME = "org/teavm/backend/wasm/wasm-gc-runtime.min.js";
+    // String.intern fails in WebAssembly once the browser has collected an equal string, so none is ever collected.
+    private static final String WEAK_STRING = "createStringWeakRef(e,t){n.register(e,t);return new WeakRef(e)}";
+    private static final String KEPT_STRING = "createStringWeakRef(e){return{deref:()=>e}}";
     private static final String WASM = "noise.wasm";
     private static final String SCRIPT = "noise-script.js";
     private static final String LOADER = "noise.js";
@@ -126,7 +129,11 @@ public final class ModuleCompiler {
 
     private static String runtime() throws IOException {
         try (InputStream source = TeaVMTool.class.getClassLoader().getResourceAsStream(RUNTIME)) {
-            return new String(source.readAllBytes(), StandardCharsets.UTF_8);
+            String text = new String(source.readAllBytes(), StandardCharsets.UTF_8);
+            if (!text.contains(WEAK_STRING)) {
+                throw new IllegalStateException("The runtime of TeaVM makes its interned strings in another way now. Run memory.cjs without KEPT_STRING and drop it if it passes.");
+            }
+            return text.replace(WEAK_STRING, KEPT_STRING);
         }
     }
 }

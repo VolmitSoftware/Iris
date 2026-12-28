@@ -23,6 +23,7 @@ import art.arcane.iris.generation.noise.NoiseStyle;
 import art.arcane.iris.probe.browser.Grid;
 import art.arcane.iris.probe.browser.PackProblem;
 import art.arcane.iris.probe.browser.PreviewNoise;
+import art.arcane.iris.probe.browser.PreviewOres;
 import art.arcane.iris.probe.browser.PreviewPack;
 import art.arcane.iris.probe.browser.PreviewWorld;
 import art.arcane.iris.probe.browser.Target;
@@ -34,6 +35,7 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.DoubleBuffer;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.Base64;
 import java.util.HashMap;
 import java.util.List;
@@ -64,6 +66,9 @@ import java.util.stream.Stream;
  * 12 cave       handle, string content, key, dimension, long seed, offset, int ground      long seed, byte density, biomes
  * 13 fill cave  handle, box, byte density                              a byte for each block, then a float for each
  * 14 ground     handle, int x, z                                     fluid and blocks of borrowed land, list of names
+ * 15 solids     handle, int x, z, width, depth                       ints as {@link PreviewWorld#solids} has them
+ * 16 ores       handle, string content, long seed
+ * 17 read ores  handle, list of int x, z, height                     an int for each
  * grid          double x, z, step, int column, row, width, from, to
  * box           int x, y, z, width, height, depth, step
  * </pre>
@@ -83,6 +88,9 @@ final class StudioMaps {
     private static final byte CAVE = 12;
     private static final byte FILL_CAVE = 13;
     private static final byte GROUND = 14;
+    private static final byte SOLIDS = 15;
+    private static final byte ORES = 16;
+    private static final byte READ_ORES = 17;
     // Rows this close share the biomes around them.
     private static final int ROWS_TOGETHER = 4;
     private static final int PLACES_TOGETHER = 512;
@@ -118,6 +126,7 @@ final class StudioMaps {
         private final Map<Integer, PreviewNoise> noises = new HashMap<>();
         private final Map<Integer, PreviewWorld> worlds = new HashMap<>();
         private final Map<Integer, CaveSample> caves = new HashMap<>();
+        private final Map<Integer, PreviewOres> ores = new HashMap<>();
 
         private Pack(int number) {
             this.number = number;
@@ -183,6 +192,17 @@ final class StudioMaps {
                 case GROUND -> {
                     return written(strings(opened(worlds, in.getInt()).ground(in.getInt(), in.getInt()), true));
                 }
+                case SOLIDS -> {
+                    return solids(in);
+                }
+                case ORES -> {
+                    int handle = in.getInt();
+                    close(handle);
+                    ores.put(handle, files.ores(string(in), in.getLong()));
+                }
+                case READ_ORES -> {
+                    return readOres(in);
+                }
                 default -> throw new IllegalArgumentException("Unknown operation " + operation);
             }
             return new byte[0];
@@ -192,6 +212,7 @@ final class StudioMaps {
             noises.remove(handle);
             worlds.remove(handle);
             caves.remove(handle);
+            ores.remove(handle);
         }
 
         private byte[] open(ByteBuffer in) {
@@ -276,16 +297,34 @@ final class StudioMaps {
             return values.array();
         }
 
+        private byte[] solids(ByteBuffer in) {
+            PreviewWorld world = opened(worlds, in.getInt());
+            int x = in.getInt();
+            int z = in.getInt();
+            int width = in.getInt();
+            int depth = in.getInt();
+            int[][] pieces = new int[Math.ceilDiv(depth, ROWS_TOGETHER)][];
+            together(0, depth, ROWS_TOGETHER, (from, to) -> pieces[from / ROWS_TOGETHER] = world.solids(x, z + from, width, to - from));
+            return written(Stream.of(pieces).flatMapToInt(IntStream::of).toArray());
+        }
+
+        private byte[] readOres(ByteBuffer in) {
+            PreviewOres list = opened(ores, in.getInt());
+            int[] places = new int[in.getInt() * PreviewOres.PLACE];
+            in.asIntBuffer().get(places);
+            int[] found = new int[places.length / PreviewOres.PLACE];
+            together(0, found.length, PLACES_TOGETHER, (from, to) -> System.arraycopy(
+                    list.read(Arrays.copyOfRange(places, from * PreviewOres.PLACE, to * PreviewOres.PLACE)), 0, found, from, to - from));
+            return written(found);
+        }
+
         private byte[] chests(ByteBuffer in) {
             String table = string(in);
             int from = in.getInt();
             int to = in.getInt();
             int[] sizes = new int[in.getInt()];
             in.asIntBuffer().get(sizes);
-            int[] filled = files.chests(table, from, to, sizes);
-            ByteBuffer values = ByteBuffer.allocate(filled.length * Integer.BYTES).order(ByteOrder.LITTLE_ENDIAN);
-            values.asIntBuffer().put(filled);
-            return values.array();
+            return written(files.chests(table, from, to, sizes));
         }
 
         private byte[] cave(ByteBuffer in) {
@@ -347,6 +386,12 @@ final class StudioMaps {
                 data.write(text);
             }
         };
+    }
+
+    private static byte[] written(int[] numbers) {
+        ByteBuffer values = ByteBuffer.allocate(Math.multiplyExact(numbers.length, Integer.BYTES)).order(ByteOrder.LITTLE_ENDIAN);
+        values.asIntBuffer().put(numbers);
+        return values.array();
     }
 
     private static byte[] written(Body body) {

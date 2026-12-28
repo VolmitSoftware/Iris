@@ -7,9 +7,9 @@ import art.arcane.iris.generation.memory.CacheMeter;
 import art.arcane.iris.generation.memory.ChunksInFlight;
 import art.arcane.iris.generation.memory.ClockCacheParticipant;
 import art.arcane.iris.generation.memory.MemoryBudget;
-import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.noise.IrisGeneratorStyle;
+import art.arcane.iris.generation.noise.NoiseRuntime;
 import art.arcane.volmlib.util.noise.CNG;
 import art.arcane.volmlib.util.math.RNG;
 import it.unimi.dsi.fastutil.longs.LongIterator;
@@ -424,7 +424,7 @@ public final class Terrain3DRuntime {
         }
     }
 
-    public record Options(long seed, int height, double fluidHeight, PackRuntime runtime, boolean enabled) {
+    public record Options(long seed, int height, double fluidHeight, NoiseRuntime runtime, boolean enabled) {
         public Options {
             if (height < 2 || height > 4096 || !Double.isFinite(fluidHeight)) {
                 throw new IllegalArgumentException("Invalid volumetric terrain runtime options");

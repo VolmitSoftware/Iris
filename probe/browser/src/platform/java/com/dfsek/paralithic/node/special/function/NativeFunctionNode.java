@@ -41,6 +41,18 @@ public class NativeFunctionNode implements Simplifiable {
         this.arguments = arguments.toArray(new Node[0]);
     }
 
+    public NativeFunction function() {
+        return function;
+    }
+
+    public MathCall call() {
+        return call;
+    }
+
+    public Node[] arguments() {
+        return arguments;
+    }
+
     @Override
     public Node simplify() {
         boolean constant = true;

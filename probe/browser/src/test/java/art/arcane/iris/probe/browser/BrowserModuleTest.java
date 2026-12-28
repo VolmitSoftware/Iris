@@ -138,6 +138,35 @@ public final class BrowserModuleTest {
         compare();
     }
 
+    /** 3D terrain reads several columns by turns, one height after the other. */
+    @Test
+    public void expressionsReadUpSeveralColumnsMatchIris() throws IOException, InterruptedException {
+        for (String key : keys("expressions")) {
+            JsonObject open = new JsonObject();
+            open.addProperty("expression", key);
+            open.addProperty("seed", Long.toString(SEED));
+            CNG noise = new IrisGeneratorStyle().setExpression(key).create(SEED, runtime);
+            for (int columns : new int[]{1, 4, 7}) {
+                JsonArray places = new JsonArray();
+                List<Double> values = new ArrayList<>();
+                for (int y = 0; y < 60; y += 3) {
+                    for (int column = 0; column < columns; column++) {
+                        double x = 3D - column * 13.5D;
+                        double z = column * 29D - 40D;
+                        List.of(x, z, (double) y).forEach(places::add);
+                        values.add(noise.noise(x, y, z));
+                    }
+                }
+                JsonObject request = new JsonObject();
+                request.add("open", open);
+                request.add("places", places);
+                requests.add(request);
+                expected.add(new Expected(key + " in " + columns + " columns", values.stream().mapToDouble(Double::doubleValue).toArray()));
+            }
+        }
+        compare();
+    }
+
     @Test
     public void randomGeneratorsMatchIris() throws IOException, InterruptedException {
         for (JsonObject generator : RandomGenerators.of(20L, 60)) {
@@ -160,6 +189,11 @@ public final class BrowserModuleTest {
     @Test
     public void theLoaderFillsAndStops() throws IOException, InterruptedException {
         BuiltModule.test("loader.cjs");
+    }
+
+    @Test
+    public void aNameWorksAgainAfterTheMemoryWasCleaned() throws IOException, InterruptedException {
+        BuiltModule.test("memory.cjs");
     }
 
     private void expect(String name, JsonObject open, Grid grid, NoiseProvider iris) {

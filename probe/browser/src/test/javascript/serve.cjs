@@ -65,12 +65,13 @@ function packOf(noise, files) {
     return pack;
 }
 
-function answer(pack, {check, open, world, chests, cave, box, grid, targets, places, grounds}) {
+function answer(pack, {check, open, world, chests, cave, box, grid, targets, places, grounds, solids, ores, blocks}) {
     if (check !== undefined) {
         return described(pack.check(check));
     }
     try {
-        return chests ? Array.from(pack.chests(chests)) : world ? map(pack, world, grid, targets, grounds) : cave ? dig(pack, cave, box)
+        return ores ? Array.from(pack.ores(ores).read(Int32Array.from(blocks))) : solids ? Array.from(pack.world(world).solids(...solids))
+            : chests ? Array.from(pack.chests(chests)) : world ? map(pack, world, grid, targets, grounds) : cave ? dig(pack, cave, box)
             : places ? read(pack, open, places) : field(pack, open, grid);
     } catch (problem) {
         if (!(problem instanceof IrisNoise.Problem)) {

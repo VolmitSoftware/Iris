@@ -20,6 +20,7 @@ package art.arcane.iris.generation.decoration;
 
 import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.generation.noise.IrisGeneratorStyle;
+import art.arcane.iris.generation.noise.NoiseRuntime;
 import art.arcane.iris.generation.noise.NoiseStyle;
 import art.arcane.iris.generation.terrain.IrisMaterialPalette;
 import art.arcane.iris.pack.value.IrisRange;
@@ -65,29 +66,24 @@ public class IrisOreGenerator {
         if (!canPlaceAt(y)) {
             return null;
         }
-        return placeByChance(x, y, z, rng, runtime.oreChance(this, rng.getSeed()), runtime);
+        return generate(x, y, z, rng, runtime.oreChance(this, rng.getSeed()), runtime);
     }
 
     /** Places with a chance field already resolved for {@code rng}'s seed, as {@link OreBandsRuntime} holds them. */
     public NativeBlockState generate(int x, int y, int z, RNG rng, OreChance chance, PackRuntime runtime) {
-        if (!canPlaceAt(y)) {
-            return null;
-        }
-        return placeByChance(x, y, z, rng, chance, runtime);
+        return palette.getPalette().isEmpty() || !reaches(x, y, z, chance) ? null : palette.get(rng, x, y, z, runtime);
     }
 
     private boolean canPlaceAt(int y) {
         return threshold > 0 && range.contains(y) && !palette.getPalette().isEmpty();
     }
 
-    private NativeBlockState placeByChance(int x, int y, int z, RNG rng, OreChance chance, PackRuntime runtime) {
-        if (chance.sample(x, y, z) > threshold) {
-            return null;
-        }
-        return palette.get(rng, x, y, z, runtime);
+    /** Whether the chance and the band allow this ore at a block, whatever its palette holds. */
+    public boolean reaches(int x, int y, int z, OreChance chance) {
+        return threshold > 0 && range.contains(y) && chance.sample(x, y, z) <= threshold;
     }
 
-    public OreChance createChance(long seed, PackRuntime runtime) {
+    public OreChance createChance(long seed, NoiseRuntime runtime) {
         return OreChance.of(chanceStyle.create(new RNG(seed), runtime));
     }
 

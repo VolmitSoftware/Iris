@@ -19,37 +19,18 @@
 package com.dfsek.paralithic.eval;
 
 import com.dfsek.paralithic.Expression;
-import com.dfsek.paralithic.functions.dynamic.Context;
 import com.dfsek.paralithic.functions.dynamic.DynamicFunction;
 import com.dfsek.paralithic.node.Node;
 import com.dfsek.paralithic.node.NodeUtils;
 
 import java.util.Map;
 
-/** Evaluates the parsed tree. The original compiles it to a class, which a browser module cannot define. */
+/** Keeps the parsed tree. The original compiles it to a class, which a browser module cannot define. */
 public class ExpressionBuilder {
-    private static final int LOCAL_VARIABLES = 256;
-    private static Context context;
-
     public ExpressionBuilder(Map<String, DynamicFunction> functions) {
     }
 
     public Expression get(Node parsed) {
-        Node node = NodeUtils.simplify(parsed);
-        double[] locals = new double[LOCAL_VARIABLES];
-        return (Context given, double... inputs) -> {
-            Context outer = context;
-            context = given;
-            try {
-                return node.eval(locals, inputs);
-            } finally {
-                context = outer;
-            }
-        };
-    }
-
-    /** The context of the expression being evaluated, which the tree does not hand down. */
-    public static Context context() {
-        return context;
+        return new TreeExpression(NodeUtils.simplify(parsed));
     }
 }

@@ -1,5 +1,6 @@
 package art.arcane.iris.pack.value;
 
+import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.generation.terrain.IrisSlopeClip;
 import art.arcane.iris.structure.object.IrisObjectLimit;
 
@@ -22,6 +23,14 @@ public class SchemaMetadataCorrectionsTest {
         assertEquals(2048D, minimum.getAnnotation(MaxNumber.class).value(), 0D);
         assertEquals(-2048D, maximum.getAnnotation(MinNumber.class).value(), 0D);
         assertEquals(2048D, maximum.getAnnotation(MaxNumber.class).value(), 0D);
+    }
+
+    @Test
+    public void theSeaCanLieOnTheFloorOfTheDeepestWorld() throws Exception {
+        Field sea = IrisDimension.class.getDeclaredField("fluidHeight");
+
+        assertEquals(-2032D, sea.getAnnotation(MinNumber.class).value(), 0D);
+        assertEquals(1024D, sea.getAnnotation(MaxNumber.class).value(), 0D);
     }
 
     @Test

@@ -279,7 +279,7 @@ public class IrisDimension extends IrisRegistrant implements CaveHost {
     @Description("Define all of the regions to include in this dimension, each as a region name or an object with a region and a weight. Dimensions -> Regions -> Biomes -> Objects etc")
     private KList<IrisRegionEntry> regions = new KList<>();
     @Required
-    @MinNumber(0)
+    @MinNumber(-2032)
     @MaxNumber(1024)
     @Description("The fluid (sea level) height for this dimension, in world Y. Water fills every sea column up to this height, so 63 puts the water surface at world Y 63.")
     private int fluidHeight = 63;

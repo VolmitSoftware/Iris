@@ -375,6 +375,22 @@ public class CompoundPlannerTest {
     }
 
     @Test
+    public void aCompoundKeepsOffLandBelowItsLowestHeight() {
+        for (Map.Entry<String, IrisCompoundLayout> kind : kinds().entrySet()) {
+            int standing = 0;
+            for (long seed = 0; seed < 2 * SEEDS; seed++) {
+                LayoutPlan plan = plan(kind.getValue(), new LowLand(seed < SEEDS ? 20 : -30), seed, 0);
+                if (plan != null) {
+                    standing += seed < SEEDS ? 1 : 0;
+                    String name = kind.getKey() + " " + seed;
+                    plan.pieces().forEach(piece -> assertTrue(name + " " + piece, piece.y() > LowLand.HIGH - 20));
+                }
+            }
+            assertTrue(kind.getKey() + " stands " + standing, standing > SEEDS / 2);
+        }
+    }
+
+    @Test
     public void aCompoundStaysInLandThatSuitsIt() {
         BorderLand land = new BorderLand(SampleLand.flat(), 20);
         for (Map.Entry<String, IrisCompoundLayout> kind : kinds().entrySet()) {

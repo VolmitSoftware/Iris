@@ -141,6 +141,19 @@ public class TownPlannerTest {
         }
     }
 
+    @Test
+    public void aTownKeepsOffLandBelowItsLowestHeight() {
+        for (int border : new int[]{124, 60}) {
+            for (long seed = 0; seed < SEEDS; seed++) {
+                LayoutPlan plan = hamlet().plan(context(new LowLand(border), seed, ProceduralInputs.NONE));
+                if (plan != null) {
+                    plan.pieces().forEach(piece -> assertTrue(piece + " beyond " + border, piece.y() > LowLand.HIGH - 20));
+                }
+            }
+            assertNotNull(border + " leaves room", hamlet().plan(context(new LowLand(border), 3, ProceduralInputs.NONE)));
+        }
+    }
+
     /** Whatever stands under a tree is not seen, so nothing of a town is left under one. */
     @Test
     public void everythingInATownIsClearedAsHighAsAsked() {

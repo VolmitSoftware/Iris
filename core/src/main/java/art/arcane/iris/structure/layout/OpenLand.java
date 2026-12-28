@@ -22,7 +22,7 @@ import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import it.unimi.dsi.fastutil.longs.LongCollection;
 import org.jetbrains.annotations.Nullable;
 
-/** Land whose gorges and deep hollows count as land a town does not belong on. Not safe to share between threads. */
+/** Land whose gorges, deep hollows and ground outside the heights of the placement count as land a town does not belong on. Not safe to share between threads. */
 final class OpenLand implements LayoutTerrain {
     /** Blocks between two columns that are looked at. */
     private static final int CELL = 8;
@@ -66,7 +66,8 @@ final class OpenLand implements LayoutTerrain {
 
     @Override
     public LayoutRefusal objection(LayoutBounds columns) {
-        return land.suits(columns) ? LayoutRefusal.TOO_STEEP : land.objection(columns);
+        return !land.suits(columns) ? land.objection(columns)
+                : land.allows(land.ground(columns.minX(), columns.minZ())) ? LayoutRefusal.TOO_STEEP : LayoutRefusal.OUTSIDE_WORLD;
     }
 
     private interface Cell {
@@ -101,6 +102,9 @@ final class OpenLand implements LayoutTerrain {
     }
 
     private boolean isSunken(int cellX, int cellZ) {
+        if (isOutside(cellX * CELL + CELL / 2, cellZ * CELL + CELL / 2)) {
+            return true;
+        }
         int ground = height(cellX, cellZ);
         for (int[] across : ACROSS) {
             if (rises(cellX, cellZ, across[0], across[1], ground) && rises(cellX, cellZ, -across[0], -across[1], ground)) {
@@ -108,6 +112,11 @@ final class OpenLand implements LayoutTerrain {
             }
         }
         return false;
+    }
+
+    /** Whether the dry ground at the column lies outside the heights of the placement. */
+    private boolean isOutside(int x, int z) {
+        return reach.contains(x, z) && !land.isWater(x, z) && !land.allows(land.ground(x, z));
     }
 
     private boolean rises(int cellX, int cellZ, int stepX, int stepZ, int ground) {

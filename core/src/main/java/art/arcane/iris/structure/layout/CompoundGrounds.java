@@ -132,12 +132,16 @@ final class CompoundGrounds {
         return null;
     }
 
-    /** Whether the biomes in the middle and toward the edges of a spot are ones the compound belongs in. */
+    /** Whether the land in the middle and toward the edges of a spot is where the compound belongs. */
     private boolean isSuited(int x, int z, double reachX, double reachZ) {
         int asideX = (int) Math.round(0.7D * reachX);
         int asideZ = (int) Math.round(0.7D * reachZ);
-        return terrain.suits(x, z) && terrain.suits(x - asideX, z - asideZ) && terrain.suits(x + asideX, z - asideZ)
-                && terrain.suits(x - asideX, z + asideZ) && terrain.suits(x + asideX, z + asideZ);
+        return belongs(x, z) && belongs(x - asideX, z - asideZ) && belongs(x + asideX, z - asideZ)
+                && belongs(x - asideX, z + asideZ) && belongs(x + asideX, z + asideZ);
+    }
+
+    private boolean belongs(int x, int z) {
+        return terrain.suits(x, z) && (terrain.isWater(x, z) || terrain.allows(terrain.ground(x, z)));
     }
 
     private record Spot(int x, int z, double cost) {
@@ -198,6 +202,9 @@ final class CompoundGrounds {
                 if (line.contains(x, z)) {
                     if (!terrain.suits(x, z)) {
                         return LayoutRefusal.WRONG_BIOME;
+                    }
+                    if (!belongs(x, z)) {
+                        return LayoutRefusal.OUTSIDE_WORLD;
                     }
                     heights[columns++] = terrain.ground(x, z);
                     wet += terrain.isWater(x, z) ? 1 : 0;

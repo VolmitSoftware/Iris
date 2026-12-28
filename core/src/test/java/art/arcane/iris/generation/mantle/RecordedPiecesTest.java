@@ -155,11 +155,12 @@ public class RecordedPiecesTest {
     }
 
     @Test
-    public void onKeptLandNothingGivesWayToWhatIsEmptyInAPiece() {
+    public void onKeptLandOnlyClearedPositionsAndCaveAirDig() {
         IrisObject object = new IrisObject(5, 5, 5);
         object.setLoadKey("town/rock");
         object.getBlocks().put(new IrisBlockVector(0, 0, 0), B.getState("minecraft:oak_log"));
         object.getBlocks().put(new IrisBlockVector(0, 1, 0), B.getState("minecraft:air"));
+        object.getBlocks().put(new IrisBlockVector(1, 1, 0), B.getState("minecraft:cave_air"));
         object.setDetails(new ObjectDetails(null, Map.of(), List.of(new IrisBlockVector(0, 2, 0)), List.of(), false));
         PlacedStructurePiece piece = new PlacedStructurePiece(object, SHORE_X + 2, LAND, 1, IrisObjectRotation.of(0, 0, 0), SHORE_X, LAND - 2, -1, SHORE_X + 4, LAND + 2, 3);
         IrisStructure structure = structure();
@@ -174,7 +175,9 @@ public class RecordedPiecesTest {
 
         assertTrue(chunks.at(SHORE_X + 2, LAND, 1, NativeBlockState.class).key().startsWith("minecraft:oak_log"));
         assertNull(chunks.at(SHORE_X + 2, LAND + 1, 1, NativeBlockState.class));
-        assertNull(chunks.at(SHORE_X + 2, LAND + 2, 1, NativeBlockState.class));
+        assertNull(chunks.at(SHORE_X + 3, LAND + 2, 1, NativeBlockState.class));
+        assertTrue(chunks.at(SHORE_X + 2, LAND + 2, 1, NativeBlockState.class).isAir());
+        assertTrue(chunks.at(SHORE_X + 3, LAND + 1, 1, NativeBlockState.class).isAir());
     }
 
     @Test

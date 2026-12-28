@@ -25,6 +25,7 @@ import art.arcane.iris.localization.C;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.platform.bukkit.plugin.IrisService;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
+import art.arcane.iris.studio.editor.IrisEditor;
 import art.arcane.iris.world.task.J;
 import art.arcane.volmlib.util.director.DirectorEngineOptions;
 import art.arcane.volmlib.util.director.compat.DirectorEngineFactory;
@@ -191,11 +192,12 @@ public class CommandSVC implements IrisService, CommandExecutor, TabCompleter, D
             Iris.instance.selectLanguage(sender, Arrays.copyOfRange(args, 1, args.length));
             return;
         }
+        String permission = args.length > 0 && args[0].equalsIgnoreCase("editor") ? IrisEditor.PAIR : ROOT_PERMISSION;
         if (!(args.length > 1 && args[0].equalsIgnoreCase("debug") && args[1].equalsIgnoreCase("dump"))
-            && !sender.hasPermission(ROOT_PERMISSION)) {
+            && !sender.hasPermission(permission)) {
             ComponentMessenger.sendSection(sender, IrisLanguage.text(
                     IrisMessages.COMMAND_PERMISSION_DENIED,
-                    MessageArgument.trusted("permission", ROOT_PERMISSION)
+                    MessageArgument.trusted("permission", permission)
             ));
             return;
         }

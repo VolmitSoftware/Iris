@@ -163,6 +163,29 @@ public final class IrisObjectIO {
         }
     }
 
+    /** The block entity data an object holds, as the JSON text it is stored in. Resolves no block state. */
+    public static List<String> readTileProperties(File file) throws IOException {
+        try (DataInputStream input = new DataInputStream(new BufferedInputStream(new FileInputStream(file)))) {
+            readDimensions(input);
+            if (!V2_HEADER.equals(input.readUTF())) {
+                throw new IOException("Invalid object header");
+            }
+            int palette = requireNonnegativeCount(input.readShort(), "palette");
+            for (int index = 0; index < palette; index++) {
+                input.readUTF();
+            }
+            input.skipNBytes(8L * requireNonnegativeCount(input.readInt(), "block"));
+            int tiles = requireNonnegativeCount(input.readInt(), "tile");
+            List<String> properties = new ArrayList<>();
+            for (int index = 0; index < tiles; index++) {
+                input.skipNBytes(6L);
+                input.readUTF();
+                properties.add(input.readUTF());
+            }
+            return properties;
+        }
+    }
+
     static IrisBlockVector sampleSize(File file) throws IOException {
         try (DataInputStream din = new DataInputStream(new FileInputStream(file))) {
             return new IrisBlockVector(din.readInt(), din.readInt(), din.readInt());

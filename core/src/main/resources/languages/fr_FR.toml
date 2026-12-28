@@ -106,6 +106,7 @@
 #   {key}  Identifiant du paramètre, du message ou de la ressource indiqué par le texte environnant.
 #   {key2}  Identifiant de structure répété dans la commande de localisation proposée.
 #   {label}  Nom affiché de la cible localisée.
+#   {lifetime}  Durée sans utilisation avant l’expiration d’un jeton d’éditeur.
 #   {line}  Numéro de ligne dans l’éditeur de langue.
 #   {locale}  Identifiant de langue, par exemple en_US ou de_DE.
 #   {logicalWorldName}  Nom logique du monde visé par la commande.
@@ -139,6 +140,9 @@
 #   {packLogical}  Hauteur logique demandée par la définition de dimension du pack.
 #   {packMax}  Limite supérieure de hauteur demandée par le pack.
 #   {packMin}  Limite inférieure de hauteur demandée par le pack.
+#   {packs}  Packs accessibles à une association de l’éditeur.
+#   {page}  Numéro de la page actuelle.
+#   {pages}  Nombre total de pages.
 #   {parameter}  Paramètre de commande manquant ou impossible à interpréter.
 #   {parent}  Nom affiché du menu ou du chemin de commande parent.
 #   {path}  Chemin du fichier enregistré, ouvert ou signalé.
@@ -161,6 +165,7 @@
 #   {rotation}  Rotation appliquée à l’objet placé.
 #   {rx}  Coordonnée X du chunk dont l’empreinte est calculée.
 #   {rz}  Coordonnée Z du chunk dont l’empreinte est calculée.
+#   {scopes}  Actions permises par un jeton d’éditeur.
 #   {searchRadius}  Rayon de recherche pour la vérification des structures, en chunks.
 #   {seconds}  Composante en secondes d’une durée ou temps depuis la dernière mise à jour.
 #   {section}  Nom de la section d’aide demandée par l’utilisateur.
@@ -192,6 +197,7 @@
 #   {tileNote}  Note facultative sur les données d’entités de blocs enregistrées ou placées.
 #   {title}  Titre de l’opération dont le résultat est affiché.
 #   {to}  Nouveau réglage de débogage : true pour activé, false pour désactivé.
+#   {token}  Identifiant du jeton d’éditeur.
 #   {total}  Nombre total d’éléments de travail, de chunks, de dimensions ou d’entrées indiqués dans le message.
 #   {transferred}  Quantité mise en forme des données transférées jusqu’ici.
 #   {type}  Type de paramètre attendu, type de ressource ou catégorie d’objet indiqué dans le message.
@@ -292,7 +298,6 @@ failed = "Les paramètres ont été rechargés, mais la langue {locale} a été 
 
 [iris.modded.help]
 "entry.command.hotload_studio" = "Recharger le pack Studio ouvert pour les terrains générés ensuite"
-"entry.command.editor" = "Connecter Iris Studio à un pack de ce serveur"
 unknown_section = "Section d'aide Iris inconnue : {section}"
 back_hover = "Revenir à {parent}."
 command_parameter = "Paramètre de commande"
@@ -809,7 +814,6 @@ pregen_it_with_iris_pregen_start_radius = "Prégénérez avec : /iris pregen sta
 remove_it_with_iris_studio_close = "Supprimez-le avec : /iris studio close"
 studio_open_now_runs_seed_use_iris_studio_close_when = "Studio ouvert : {dimensionId} exécute maintenant '{pack}' avec la graine {seed}. Utilisez /iris studio close une fois terminé."
 you_do_not_have_open_studio_use_iris_studio_open = "Vous n'avez pas de Studio ouvert. Utilisez d'abord /iris studio open <pack>."
-invalid_editor_arguments = "Arguments invalides : {reason}. Utilisation : /iris studio editor [pack=<pack>] [apply=true] [pregen=true] [stop=true]"
 studio_close_failed = "Impossible de fermer Studio : {value}{errorMessage}"
 studio_closed_was_evacuated_unloaded_its_region_data_deleted = "Studio fermé : {dimensionId} a été évacué, déchargé de la mémoire et ses données de région ont été supprimées."
 no_studio_dimensions_are_currently_open = "Aucune dimension Studio n'est ouverte."
@@ -1542,3 +1546,40 @@ open = "Ouvrir : {url}"
 open-description = "Ouvrir le rapport de diagnostic envoyé."
 copy-path = "Copier le chemin local"
 copy-path-description = "Copier le chemin du rapport local."
+
+[iris.editor]
+link_ready = "Lien prêt. Ouvrez-le dans les {minutes} minutes"
+link_console = "Lien prêt. Ouvrez-le dans les {minutes} minutes : {url}"
+link_details = "Portées {scopes} ; {packs} ; expire après {lifetime} sans utilisation ; jeton {token}"
+all_packs = "tous les packs"
+some_packs = "packs {packs}"
+open_label = "Ouvrir l’éditeur"
+open_hover = "Ouvrir dans votre navigateur"
+copy_label = "Copier"
+copy_hover = "Copier le lien"
+revoke_label = "Révoquer"
+revoke_hover = "Annuler ce lien ou déconnecter l’éditeur qu’il a associé"
+details_label = "Détails"
+page = "Page {page}/{pages}"
+not_running = "L’éditeur n’est pas lancé ; mettez editor.enabled à true dans iris.json"
+tokens_empty = "Aucun jeton d’éditeur."
+unknown_token = "Aucun jeton {token}."
+revoked_one = "1 jeton révoqué ; ses connexions sont fermées."
+revoked_many = "{count} jetons révoqués ; leurs connexions sont fermées."
+token_required = "Indiquez un identifiant de jeton, ou all"
+
+[iris.editor.help]
+editor = "Associer Iris Studio à ce serveur"
+pair = "Créer un lien à usage unique pour associer un navigateur"
+status = "Afficher l’écoute, le relais et l’empreinte de l’éditeur"
+tokens = "Lister les navigateurs associés"
+revoke = "Mettre fin à une association ou annuler un lien"
+
+[iris.editor.help.arg]
+label = "Nom affiché dans la liste des jetons"
+scopes = "Actions permises à l’éditeur, séparées par des virgules"
+packs = "Limiter à ces packs, séparés par des virgules"
+pack = "Pack ouvert après l’association"
+expires = "Durée de vie sans utilisation, par exemple 7d, 12h ou 30m"
+token = "Identifiant du jeton, ou all"
+page = "Page de la liste, à partir de 1"

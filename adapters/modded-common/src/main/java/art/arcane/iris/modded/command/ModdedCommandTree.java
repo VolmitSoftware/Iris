@@ -141,6 +141,7 @@ final class ModdedCommandTree {
         root.then(ModdedStudioCommands.tree("studio"));
         root.then(ModdedStudioCommands.tree("std"));
         root.then(ModdedStudioCommands.tree("s"));
+        root.then(ModdedEditorCommands.tree());
         root.then(ModdedPackCommands.tree("pack"));
         root.then(ModdedPackCommands.tree("pk"));
         root.then(ModdedWorldCommands.tree("world"));

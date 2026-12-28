@@ -1,0 +1,17 @@
+{
+  "packs": [
+    {
+      "pack": "overworld",
+      "active": true,
+      "studio": false
+    },
+    {
+      "pack": "pine-coast",
+      "active": false,
+      "studio": true,
+      "validated": 1798360000000,
+      "errors": 0,
+      "warnings": 2
+    }
+  ]
+}

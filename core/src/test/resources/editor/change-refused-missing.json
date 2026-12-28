@@ -1,0 +1,12 @@
+{
+  "change": "Qm9hdHNBbmRDb2FzdHM",
+  "pack": "pine-coast",
+  "state": "refused",
+  "error": {
+    "code": "invalid-request",
+    "message": "Some contents were not uploaded.",
+    "missing": [
+      "78d911021fd24d558cd0481bd32c044df3dccad94fb01ad9d012bc2d388e00ed"
+    ]
+  }
+}

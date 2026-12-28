@@ -763,10 +763,6 @@ public final class ModdedCommandMessages {
             "iris.modded.moddedstudiocommands.you_do_not_have_open_studio_use_iris_studio_open",
             "You do not have an open studio. Use /iris studio open <pack> first."
     );
-    public static final TextKey MODDED_STUDIO_COMMANDS_INVALID_EDITOR_ARGUMENTS = TextKey.of(
-            "iris.modded.moddedstudiocommands.invalid_editor_arguments",
-            "Invalid arguments: {reason}. Usage: /iris studio editor [pack=<pack>] [apply=true] [pregen=true] [stop=true]"
-    );
     public static final TextKey MODDED_STUDIO_COMMANDS_STUDIO_CLOSE_FAILED = TextKey.of(
             "iris.modded.moddedstudiocommands.studio_close_failed",
             "Studio close failed: " + "{value}" + "{errorMessage}"
@@ -1190,7 +1186,6 @@ public final class ModdedCommandMessages {
             MODDED_STUDIO_COMMANDS_REMOVE_IT_WITH_IRIS_STUDIO_CLOSE,
             MODDED_STUDIO_COMMANDS_STUDIO_OPEN_NOW_RUNS_SEED_USE_IRIS_STUDIO_CLOSE_WHEN,
             MODDED_STUDIO_COMMANDS_YOU_DO_NOT_HAVE_OPEN_STUDIO_USE_IRIS_STUDIO_OPEN,
-            MODDED_STUDIO_COMMANDS_INVALID_EDITOR_ARGUMENTS,
             MODDED_STUDIO_COMMANDS_STUDIO_CLOSE_FAILED,
             MODDED_STUDIO_COMMANDS_STUDIO_HOTLOAD_COMPLETE,
             MODDED_STUDIO_COMMANDS_STUDIO_HOTLOAD_BUSY,

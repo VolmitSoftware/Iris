@@ -109,6 +109,7 @@
 #   {key}  Mã tham số, thông báo hoặc tài nguyên được nêu trong câu.
 #   {key2}  Mã cấu trúc lặp lại trong lệnh tìm vị trí gợi ý.
 #   {label}  Tên hiển thị của mục tiêu đã tìm thấy.
+#   {lifetime}  Thời gian không dùng trước khi mã thông báo trình chỉnh sửa hết hạn.
 #   {line}  Số dòng trong trình sửa ngôn ngữ.
 #   {locale}  Mã ngôn ngữ, chẳng hạn en_US hoặc de_DE.
 #   {logicalWorldName}  Tên logic của thế giới mà lệnh nhắm đến.
@@ -142,6 +143,9 @@
 #   {packLogical}  Độ cao logic mà định nghĩa chiều không gian của gói yêu cầu.
 #   {packMax}  Giới hạn độ cao trên mà gói yêu cầu.
 #   {packMin}  Giới hạn độ cao dưới mà gói yêu cầu.
+#   {packs}  Các gói mà một lượt ghép nối trình chỉnh sửa truy cập được.
+#   {page}  Số trang hiện tại.
+#   {pages}  Tổng số trang.
 #   {parameter}  Tham số lệnh bị thiếu hoặc không phân tích được.
 #   {parent}  Tên hiển thị của menu hoặc nhánh lệnh cha.
 #   {path}  Đường dẫn tệp được lưu, mở hoặc báo cáo.
@@ -164,6 +168,7 @@
 #   {rotation}  Góc xoay áp dụng cho đối tượng đã đặt.
 #   {rx}  Tọa độ X của chunk đang tính mã băm.
 #   {rz}  Tọa độ Z của chunk đang tính mã băm.
+#   {scopes}  Thao tác mà mã thông báo trình chỉnh sửa cho phép.
 #   {searchRadius}  Bán kính tìm kiếm để kiểm chứng cấu trúc, tính bằng chunk.
 #   {seconds}  Phần giây của thời lượng hoặc số giây từ lần cập nhật cuối.
 #   {section}  Tên mục trợ giúp người dùng yêu cầu.
@@ -195,6 +200,7 @@
 #   {tileNote}  Ghi chú tùy chọn về dữ liệu thực thể khối đã lưu hoặc đặt.
 #   {title}  Tiêu đề thao tác có kết quả đang hiển thị.
 #   {to}  Thiết lập gỡ lỗi mới: true là bật, false là tắt.
+#   {token}  ID mã thông báo trình chỉnh sửa.
 #   {total}  Tổng số hạng mục, chunk, chiều không gian hoặc mục được nêu trong câu.
 #   {transferred}  Lượng dữ liệu đã truyền đến hiện tại, có định dạng.
 #   {type}  Kiểu tham số cần có, loại tài nguyên hoặc loại đối tượng được nêu trong câu.
@@ -295,7 +301,6 @@ failed = "Đã tải lại cài đặt, nhưng ngôn ngữ {locale} bị từ ch
 
 [iris.modded.help]
 "entry.command.hotload_studio" = "Tải lại gói Studio đang mở để áp dụng cho địa hình được tạo tiếp theo"
-"entry.command.editor" = "Kết nối Iris Studio với một gói trên máy chủ này"
 unknown_section = "Phần trợ giúp Iris không xác định: {section}"
 back_hover = "Trở về {parent}."
 command_parameter = "Tham số lệnh"
@@ -812,7 +817,6 @@ pregen_it_with_iris_pregen_start_radius = "Tiền tạo bằng lệnh: /iris pre
 remove_it_with_iris_studio_close = "Gỡ bỏ nó bằng: /iris studio close"
 studio_open_now_runs_seed_use_iris_studio_close_when = "Đã mở Studio: {dimensionId} hiện chạy '{pack}' với seed {seed}. Dùng /iris studio close khi xong."
 you_do_not_have_open_studio_use_iris_studio_open = "Bạn chưa mở Studio nào. Hãy dùng /iris studio open <pack> trước."
-invalid_editor_arguments = "Đối số không hợp lệ: {reason}. Cách dùng: /iris studio editor [pack=<pack>] [apply=true] [pregen=true] [stop=true]"
 studio_close_failed = "Đóng Studio thất bại: {value}{errorMessage}"
 studio_closed_was_evacuated_unloaded_its_region_data_deleted = "Đã đóng Studio: {dimensionId} đã được sơ tán, hủy tải và xóa dữ liệu vùng."
 no_studio_dimensions_are_currently_open = "Hiện không có chiều không gian Studio nào đang mở."
@@ -1545,3 +1549,40 @@ open = "Mở: {url}"
 open-description = "Mở báo cáo chẩn đoán đã tải lên."
 copy-path = "Sao chép đường dẫn cục bộ"
 copy-path-description = "Sao chép đường dẫn của báo cáo cục bộ."
+
+[iris.editor]
+link_ready = "Liên kết đã sẵn sàng. Hãy mở trong vòng {minutes} phút"
+link_console = "Liên kết đã sẵn sàng. Hãy mở trong vòng {minutes} phút: {url}"
+link_details = "Quyền {scopes}; {packs}; hết hạn sau {lifetime} không dùng; mã thông báo {token}"
+all_packs = "mọi gói"
+some_packs = "gói {packs}"
+open_label = "Mở trình chỉnh sửa"
+open_hover = "Mở trong trình duyệt"
+copy_label = "Sao chép"
+copy_hover = "Sao chép liên kết"
+revoke_label = "Thu hồi"
+revoke_hover = "Hủy liên kết này, hoặc ngắt trình chỉnh sửa đã ghép nối qua nó"
+details_label = "Chi tiết"
+page = "Trang {page}/{pages}"
+not_running = "Trình chỉnh sửa chưa chạy; đặt editor.enabled thành true trong iris.json"
+tokens_empty = "Không có mã thông báo trình chỉnh sửa."
+unknown_token = "Không có mã thông báo {token}."
+revoked_one = "Đã thu hồi 1 mã thông báo; các kết nối của nó đã đóng."
+revoked_many = "Đã thu hồi {count} mã thông báo; các kết nối của chúng đã đóng."
+token_required = "Hãy nhập ID mã thông báo, hoặc all"
+
+[iris.editor.help]
+editor = "Ghép nối Iris Studio với máy chủ này"
+pair = "Tạo liên kết dùng một lần để ghép nối trình duyệt"
+status = "Hiện cổng lắng nghe, máy chủ chuyển tiếp và dấu vân tay của trình chỉnh sửa"
+tokens = "Liệt kê các trình duyệt đã ghép nối"
+revoke = "Kết thúc ghép nối hoặc hủy liên kết"
+
+[iris.editor.help.arg]
+label = "Tên hiển thị trong danh sách mã thông báo"
+scopes = "Những việc trình chỉnh sửa được làm, phân tách bằng dấu phẩy"
+packs = "Giới hạn ở các gói này, phân tách bằng dấu phẩy"
+pack = "Gói mở ra sau khi ghép nối"
+expires = "Thời hạn khi không dùng, ví dụ 7d, 12h hoặc 30m"
+token = "ID mã thông báo, hoặc all"
+page = "Trang danh sách, bắt đầu từ 1"

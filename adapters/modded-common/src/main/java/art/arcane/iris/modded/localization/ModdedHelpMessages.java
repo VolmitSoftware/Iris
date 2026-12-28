@@ -222,10 +222,6 @@ public final class ModdedHelpMessages {
             "iris.modded.help.entry.command.hotload_studio",
             "Reload the open Studio pack for newly generated terrain"
     );
-    public static final TextKey COMMAND_EDITOR_CONNECT_IRIS_STUDIO = TextKey.of(
-            "iris.modded.help.entry.command.editor",
-            "Connect Iris Studio to a pack on this server"
-    );
     public static final TextKey COMMAND_VALIDATE_VALIDATE_A_PACK_OR_EVERY_PACK = TextKey.of(
             "iris.modded.help.entry.command.validate",
             "Validate a pack or every pack"
@@ -390,7 +386,6 @@ public final class ModdedHelpMessages {
             COMMAND_TPSTUDIO_TELEPORT_INTO_THE_OPEN_STUDIO_DIMENSION,
             COMMAND_STATUS_SHOW_THE_OPEN_STUDIO_DIMENSION_AND_ITS_PACK,
             COMMAND_HOTLOAD_REFRESH_THE_OPEN_STUDIO,
-            COMMAND_EDITOR_CONNECT_IRIS_STUDIO,
             COMMAND_VALIDATE_VALIDATE_A_PACK_OR_EVERY_PACK,
             COMMAND_STATUS_SHOW_CACHED_VALIDATION_STATUS,
             COMMAND_COMPAT_SHOW_CONTENT_THAT_CANNOT_GENERATE_ON_THIS_MINECRAFT_VERSION,

@@ -1,5 +1,6 @@
 package art.arcane.iris;
 
+import art.arcane.iris.studio.editor.IrisEditor;
 import org.bukkit.plugin.PluginDescriptionFile;
 import org.bukkit.plugin.PluginLoadOrder;
 import org.bukkit.permissions.Permission;
@@ -13,6 +14,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -47,7 +50,7 @@ public class PaperPluginMetadataTest {
         assertTrue(metadata.contains("loader: " + IrisPluginLoader.class.getName()));
         assertTrue(metadata.contains("folia-supported: true"));
         assertTrue(metadata.contains("load: STARTUP"));
-        assertFalse(metadata.contains("commands:"));
+        assertFalse(metadata.lines().anyMatch("commands:"::equals));
         assertTrue(metadata.contains("permissions:\n"));
         assertTrue(metadata.contains("  iris.debugdump:\n"
                 + "    description: Allows creating and optionally uploading diagnostic reports.\n"
@@ -58,7 +61,11 @@ public class PaperPluginMetadataTest {
         assertTrue(metadata.contains("  iris.all:\n"
                 + "    description: Allows use of the full /iris command tree (worlds, studio, pregen, packs, developer tools).\n"
                 + "    default: op\n"
-                + "  iris.treefeller:\n"
+                + "    children:\n"
+                + "      iris.editor.pair: true\n"
+                + "      iris.editor.notify: true\n"
+                + "  iris.editor:\n"));
+        assertTrue(metadata.contains("  iris.treefeller:\n"
                 + "    description: Allows survival players to fell Iris-managed trees with an axe.\n"
                 + "    default: op"));
         for (String pluginId : JOINED_PLUGIN_IDS) {
@@ -96,6 +103,14 @@ public class PaperPluginMetadataTest {
                 "Allows use of the full /iris command tree (worlds, studio, pregen, packs, developer tools).",
                 all.getDescription());
         assertEquals(PermissionDefault.OP, all.getDefault());
+        assertEquals("console commands stay a grant of their own",
+                Map.of("iris.editor.pair", true, "iris.editor.notify", true), all.getChildren());
+        Map<String, Permission> permissions = metadata.getPermissions().stream()
+                .collect(Collectors.toMap(Permission::getName, permission -> permission));
+        for (String node : List.of("iris.editor", IrisEditor.PAIR, IrisEditor.COMMANDS, IrisEditor.NOTIFY)) {
+            assertEquals(node, PermissionDefault.OP, permissions.get(node).getDefault());
+        }
+        assertEquals(Set.of(IrisEditor.PAIR, IrisEditor.COMMANDS, IrisEditor.NOTIFY), permissions.get("iris.editor").getChildren().keySet());
         Permission treeFeller = metadata.getPermissions().stream()
                 .filter(permission -> "iris.treefeller".equals(permission.getName()))
                 .findFirst()

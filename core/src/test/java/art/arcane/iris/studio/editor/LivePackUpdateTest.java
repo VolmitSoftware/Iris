@@ -53,6 +53,7 @@ public class LivePackUpdateTest {
         assertEquals("old", Files.readString(root.resolve("biomes/cold.json")));
         assertEquals("old", Files.readString(root.resolve("biomes/gone.json")));
         assertFalse(Files.exists(root.resolve("objects")));
+        update.discard();
         assertFalse(Files.exists(backup));
     }
 

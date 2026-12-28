@@ -51,6 +51,7 @@ public class IrisSettings {
     private IrisSettingsGenerator generator = new IrisSettingsGenerator();
     private transient IrisSettingsConcurrency concurrency = new IrisSettingsConcurrency();
     private IrisSettingsStudio studio = new IrisSettingsStudio();
+    private IrisSettingsEditor editor = new IrisSettingsEditor();
     private IrisSettingsPerformance performance = new IrisSettingsPerformance();
     private IrisSettingsPregen pregen = new IrisSettingsPregen();
     private IrisSettingsTreeFeller treeFeller = new IrisSettingsTreeFeller();
@@ -204,6 +205,7 @@ public class IrisSettings {
         generator = generator == null ? new IrisSettingsGenerator() : generator;
         concurrency = concurrency == null ? new IrisSettingsConcurrency() : concurrency;
         studio = studio == null ? new IrisSettingsStudio() : studio;
+        editor = editor == null ? new IrisSettingsEditor() : editor;
         performance = performance == null ? new IrisSettingsPerformance() : performance;
         pregen = pregen == null ? new IrisSettingsPregen() : pregen;
         treeFeller = treeFeller == null ? new IrisSettingsTreeFeller() : treeFeller;
@@ -404,22 +406,26 @@ public class IrisSettings {
         public boolean disableTimeAndWeather = true;
         public boolean entitySpawning = true;
         public boolean autoStartDefaultStudio = false;
-        public IrisSettingsStudioEditor editor = new IrisSettingsStudioEditor();
-
-        public IrisSettingsStudioEditor getEditor() {
-            return editor == null ? new IrisSettingsStudioEditor() : editor;
-        }
     }
 
-    /** The listener behind {@code /iris studio editor}. TLS files are PEM, relative to the Iris folder. */
+    /** How Iris Studio reaches this server. TLS files are PEM, relative to the Iris folder. */
     @Data
-    public static class IrisSettingsStudioEditor {
+    public static class IrisSettingsEditor {
+        public boolean enabled = true;
+        public String serverName = "";
+        public String editorUrl = "https://iris.volmitsoftware.com";
+        public boolean listenerEnabled = true;
         public String listenAddress = "127.0.0.1";
-        public int port = 0;
+        public int port = 9798;
         public String advertisedUrl = "";
         public String tlsCertificate = "";
         public String tlsPrivateKey = "";
         public List<String> trustedProxies = new ArrayList<>();
+        public List<String> allowedOrigins = new ArrayList<>(List.of("https://iris.volmitsoftware.com",
+                "https://iris-dimension-studio.web.app", "https://iris-dimension-studio.firebaseapp.com"));
+        public int tokenDays = 7;
+        public boolean relayEnabled = true;
+        public String relayUrl = "wss://gloss-relay-437930007071.us-central1.run.app";
     }
 
     @Data

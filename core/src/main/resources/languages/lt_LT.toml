@@ -111,6 +111,7 @@
 #   {key}  Aplinkiniame tekste minimo parametro, pranešimo arba ištekliaus identifikatorius.
 #   {key2}  Siūlomoje paieškos komandoje pakartotas struktūros identifikatorius.
 #   {label}  Rasto tikslo rodomas pavadinimas.
+#   {lifetime}  Nenaudojimo laikas, po kurio baigiasi redaktoriaus prieigos rakto galiojimas.
 #   {line}  Eilutės numeris kalbos redaktoriuje.
 #   {locale}  Kalbos identifikatorius, pavyzdžiui, en_US arba de_DE.
 #   {logicalWorldName}  Komandos tikslinio pasaulio loginis pavadinimas.
@@ -144,6 +145,9 @@
 #   {packLogical}  Pack dimensijos apraše prašomas loginis aukštis.
 #   {packMax}  Pack prašoma viršutinė aukščio riba.
 #   {packMin}  Pack prašoma apatinė aukščio riba.
+#   {packs}  Paketai, kuriuos pasiekia redaktoriaus susiejimas.
+#   {page}  Dabartinio puslapio numeris.
+#   {pages}  Bendras puslapių skaičius.
 #   {parameter}  Trūkstamas arba neatpažintas komandos parametras.
 #   {parent}  Aukštesnio meniu arba komandos kelio rodomas pavadinimas.
 #   {path}  Įrašomo, atveriamo arba ataskaitoje minimo failo kelias.
@@ -166,6 +170,7 @@
 #   {rotation}  Įdėtam objektui pritaikytas pasukimas.
 #   {rx}  Chunk, kuriam skaičiuojama maiša, X koordinatė.
 #   {rz}  Chunk, kuriam skaičiuojama maiša, Z koordinatė.
+#   {scopes}  Redaktoriaus prieigos rakto leidžiami veiksmai.
 #   {searchRadius}  Struktūrų patikros paieškos spindulys chunk vienetais.
 #   {seconds}  Trukmės sekundžių dalis arba laikas nuo paskutinio atnaujinimo.
 #   {section}  Naudotojo prašomo pagalbos skyriaus pavadinimas.
@@ -197,6 +202,7 @@
 #   {tileNote}  Neprivaloma pastaba apie išsaugotus arba įdėtus blokų esybių duomenis.
 #   {title}  Operacijos, kurios rezultatas rodomas, antraštė.
 #   {to}  Nauja diagnostikos nuostata: true įjungia, false išjungia.
+#   {token}  Redaktoriaus prieigos rakto identifikatorius.
 #   {total}  Bendras pranešime minimų darbo elementų, chunk, dimensijų arba įrašų skaičius.
 #   {transferred}  Suformatuotas iki šiol perduotų duomenų kiekis.
 #   {type}  Pranešime nurodytas laukiamas parametro tipas, ištekliaus tipas arba objekto kategorija.
@@ -297,7 +303,6 @@ failed = "Nustatymai įkelti iš naujo, tačiau kalba {locale} atmesta; toliau n
 
 [iris.modded.help]
 "entry.command.hotload_studio" = "Iš naujo įkelti atidarytą Studio paketą naujai generuojamam reljefui"
-"entry.command.editor" = "Prijungti Iris Studio prie šio serverio paketo"
 unknown_section = "Nežinomas Iris pagalbos skyrius: {section}"
 back_hover = "Grįžti į {parent}."
 command_parameter = "Komandų parametras"
@@ -814,7 +819,6 @@ pregen_it_with_iris_pregen_start_radius = "Iš anksto sugeneruokite ją su: /iri
 remove_it_with_iris_studio_close = "Pašalinkite jį su: /iris studio close"
 studio_open_now_runs_seed_use_iris_studio_close_when = "Studio atidarytas: {dimensionId} dabar vykdo '{pack}' su sėkla {seed}. Baigę naudokite /iris studio close."
 you_do_not_have_open_studio_use_iris_studio_open = "Neturite atidaryto Studio. Pirmiausia naudokite /iris studio open <pack>."
-invalid_editor_arguments = "Netinkami argumentai: {reason}. Naudojimas: /iris studio editor [pack=<pack>] [apply=true] [pregen=true] [stop=true]"
 studio_close_failed = "Nepavyko uždaryti Studio: {value}{errorMessage}"
 studio_closed_was_evacuated_unloaded_its_region_data_deleted = "Studio uždarytas: {dimensionId} evakuota, iškelta, o jos regionų duomenys ištrinti."
 no_studio_dimensions_are_currently_open = "Šiuo metu nėra atidarytų Studio dimensijų."
@@ -1547,3 +1551,40 @@ open = "Atidaryti: {url}"
 open-description = "Atidaryti įkeltą diagnostikos ataskaitą."
 copy-path = "Kopijuoti vietinį kelią"
 copy-path-description = "Kopijuoti vietinės ataskaitos kelią."
+
+[iris.editor]
+link_ready = "Nuoroda paruošta. Atidarykite ją per {minutes} min."
+link_console = "Nuoroda paruošta. Atidarykite ją per {minutes} min.: {url}"
+link_details = "Teisės {scopes}; {packs}; nustoja galioti po {lifetime} nenaudojimo; prieigos raktas {token}"
+all_packs = "visi paketai"
+some_packs = "paketai {packs}"
+open_label = "Atidaryti redaktorių"
+open_hover = "Atidaryti naršyklėje"
+copy_label = "Kopijuoti"
+copy_hover = "Kopijuoti nuorodą"
+revoke_label = "Atšaukti"
+revoke_hover = "Atšaukti šią nuorodą arba atjungti jos susietą redaktorių"
+details_label = "Išsamiau"
+page = "Puslapis {page}/{pages}"
+not_running = "Redaktorius neveikia; iris.json nustatykite editor.enabled reikšmę true"
+tokens_empty = "Redaktoriaus prieigos raktų nėra."
+unknown_token = "Prieigos rakto {token} nėra."
+revoked_one = "Atšauktas 1 prieigos raktas; jo ryšiai nutraukti."
+revoked_many = "Atšaukta prieigos raktų: {count}; jų ryšiai nutraukti."
+token_required = "Nurodykite prieigos rakto identifikatorių arba all"
+
+[iris.editor.help]
+editor = "Susieti Iris Studio su šiuo serveriu"
+pair = "Sukurti vienkartinę nuorodą naršyklei susieti"
+status = "Rodyti redaktoriaus klausytoją, tarpinį serverį ir kontrolinį kodą"
+tokens = "Išvardyti susietas naršykles"
+revoke = "Nutraukti susiejimą arba atšaukti nuorodą"
+
+[iris.editor.help.arg]
+label = "Pavadinimas prieigos raktų sąraše"
+scopes = "Ką redaktorius gali daryti, atskirta kableliais"
+packs = "Apriboti šiais paketais, atskirtais kableliais"
+pack = "Paketas, atidaromas po susiejimo"
+expires = "Galiojimas nenaudojant, pvz., 7d, 12h arba 30m"
+token = "Prieigos rakto identifikatorius arba all"
+page = "Sąrašo puslapis, pradedant nuo 1"

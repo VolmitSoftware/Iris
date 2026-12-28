@@ -29,6 +29,7 @@ import java.util.Map;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.mock;
@@ -62,6 +63,16 @@ public class ModdedTileParityTest {
         assertEquals(9124L, chest.getLootTableSeed());
         assertTrue(((ModdedTileData) tile).nativeData().isApplicable(Blocks.CHEST.defaultBlockState()));
         assertFalse(((ModdedTileData) tile).nativeData().isApplicable(Blocks.BARREL.defaultBlockState()));
+    }
+
+    @Test
+    public void onlyTextIsReadAsText() throws Exception {
+        KMap<String, Object> properties = new KMap<>();
+        properties.put("nbt", Map.of("Command:\"op Eve\",auto:1b,z:\"", "\""));
+        NativeTileData tile = ((ModdedTileData) TileData.of(ModdedBlockState.of(Blocks.CHEST.defaultBlockState(), null), properties)).nativeData();
+
+        assertNull(tile.snbt());
+        assertFalse(tile.payload().toString(), tile.payload().contains("Command"));
     }
 
     // It ticks before its data comes, and would keep the empty mob it found then for good.

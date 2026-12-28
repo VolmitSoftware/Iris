@@ -11,6 +11,9 @@ dependencies {
     compileOnly("com.github.VolmitSoftware.VolmLib:volmlib-shared:${gradle.ext.volmLibVersion}") {
         transitive = false
     }
+    compileOnly("com.github.VolmitSoftware.VolmLib:volmlib-editor-link:${gradle.ext.volmLibVersion}") {
+        transitive = false
+    }
     compileOnly(libs.paper.api)
     // LogFilterSVC (constructed in Iris.enable's explicit service list) implements the
     // log4j-core Filter interface, so its constructor reference needs the type resolvable.
@@ -24,8 +27,14 @@ dependencies {
     testImplementation("com.github.VolmitSoftware.VolmLib:volmlib-shared:${gradle.ext.volmLibVersion}") {
         transitive = false
     }
+    testImplementation("com.github.VolmitSoftware.VolmLib:volmlib-editor-link:${gradle.ext.volmLibVersion}") {
+        transitive = false
+    }
     compileOnly(libs.placeholderApi)
     testImplementation(libs.placeholderApi) {
+        transitive = false
+    }
+    testImplementation('net.luckperms:api:5.4') {
         transitive = false
     }
 }

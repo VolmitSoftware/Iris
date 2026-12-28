@@ -111,6 +111,7 @@
 #   {key}  Çevreleyen metinde belirtilen parametre, mesaj veya kaynak kimliği.
 #   {key2}  Önerilen konum bulma komutunda tekrarlanan yapı kimliği.
 #   {label}  Bulunan hedefin görünen adı.
+#   {lifetime}  Düzenleyici belirtecinin sona ermesinden önceki kullanılmama süresi.
 #   {line}  Dil düzenleyicisindeki satır numarası.
 #   {locale}  en_US veya de_DE gibi dil kimliği.
 #   {logicalWorldName}  Komutun hedeflediği dünyanın mantıksal adı.
@@ -144,6 +145,9 @@
 #   {packLogical}  Pack boyut tanımının istediği mantıksal yükseklik.
 #   {packMax}  Pack tarafından istenen üst yükseklik sınırı.
 #   {packMin}  Pack tarafından istenen alt yükseklik sınırı.
+#   {packs}  Bir düzenleyici eşleştirmesinin eriştiği paketler.
+#   {page}  Geçerli sayfa numarası.
+#   {pages}  Toplam sayfa sayısı.
 #   {parameter}  Eksik veya ayrıştırılamayan komut parametresi.
 #   {parent}  Üst menünün veya komut yolunun görünen adı.
 #   {path}  Kaydedilen, açılan veya raporlanan dosyanın yolu.
@@ -166,6 +170,7 @@
 #   {rotation}  Yerleştirilen nesneye uygulanan döndürme.
 #   {rx}  Hash değeri hesaplanan chunk X koordinatı.
 #   {rz}  Hash değeri hesaplanan chunk Z koordinatı.
+#   {scopes}  Düzenleyici belirtecinin izin verdiği işlemler.
 #   {searchRadius}  Yapı doğrulama aramasının chunk cinsinden yarıçapı.
 #   {seconds}  Sürenin saniye bileşeni veya son güncellemeden beri geçen süre.
 #   {section}  Kullanıcının istediği yardım bölümünün adı.
@@ -197,6 +202,7 @@
 #   {tileNote}  Kaydedilen veya yerleştirilen blok varlığı verileriyle ilgili isteğe bağlı not.
 #   {title}  Sonucu gösterilen işlemin başlığı.
 #   {to}  Yeni hata ayıklama ayarı: true açık, false kapalı anlamına gelir.
+#   {token}  Düzenleyici belirteci kimliği.
 #   {total}  Mesajda belirtilen iş öğeleri, chunk, boyut veya girdilerin toplam sayısı.
 #   {transferred}  Şimdiye kadar aktarılan verinin biçimlendirilmiş miktarı.
 #   {type}  Mesajda belirtilen beklenen parametre türü, kaynak türü veya nesne kategorisi.
@@ -297,7 +303,6 @@ failed = "Ayarlar yeniden yüklendi, ancak {locale} dili reddedildi; {activeLoca
 
 [iris.modded.help]
 "entry.command.hotload_studio" = "Yeni oluşturulacak arazi için açık Studio paketini yeniden yükle"
-"entry.command.editor" = "Iris Studio'yu bu sunucudaki bir pakete bağla"
 unknown_section = "Bilinmeyen Iris yardım bölümü: {section}"
 back_hover = "{parent} öğesine geri dön."
 command_parameter = "Komut parametresi"
@@ -814,7 +819,6 @@ pregen_it_with_iris_pregen_start_radius = "Şununla önceden oluşturun: /iris p
 remove_it_with_iris_studio_close = "Şununla kaldırın: /iris studio close"
 studio_open_now_runs_seed_use_iris_studio_close_when = "Studio açık: {dimensionId} artık '{pack}' paketini {seed} tohumuyla çalıştırıyor. İşiniz bitince /iris studio close kullanın."
 you_do_not_have_open_studio_use_iris_studio_open = "Açık bir Studio'nuz yok. Önce /iris studio open <pack> kullanın."
-invalid_editor_arguments = "Geçersiz argümanlar: {reason}. Kullanım: /iris studio editor [pack=<pack>] [apply=true] [pregen=true] [stop=true]"
 studio_close_failed = "Studio kapatılamadı: {value}{errorMessage}"
 studio_closed_was_evacuated_unloaded_its_region_data_deleted = "Studio kapatıldı: {dimensionId} tahliye edildi, bellekten kaldırıldı ve bölge verileri silindi."
 no_studio_dimensions_are_currently_open = "Şu anda açık Studio boyutu yok."
@@ -1547,3 +1551,40 @@ open = "Aç: {url}"
 open-description = "Yüklenen tanılama raporunu açın."
 copy-path = "Yerel yolu kopyala"
 copy-path-description = "Yerel raporun yolunu kopyalayın."
+
+[iris.editor]
+link_ready = "Bağlantı hazır. {minutes} dakika içinde açın"
+link_console = "Bağlantı hazır. {minutes} dakika içinde açın: {url}"
+link_details = "Yetkiler {scopes}; {packs}; {lifetime} kullanılmazsa sona erer; belirteç {token}"
+all_packs = "tüm paketler"
+some_packs = "paketler {packs}"
+open_label = "Düzenleyiciyi aç"
+open_hover = "Tarayıcınızda açın"
+copy_label = "Kopyala"
+copy_hover = "Bağlantıyı kopyala"
+revoke_label = "İptal et"
+revoke_hover = "Bu bağlantıyı iptal edin veya eşleştirdiği düzenleyicinin bağlantısını kesin"
+details_label = "Ayrıntılar"
+page = "Sayfa {page}/{pages}"
+not_running = "Düzenleyici çalışmıyor; iris.json içinde editor.enabled değerini true yapın"
+tokens_empty = "Düzenleyici belirteci yok."
+unknown_token = "{token} belirteci yok."
+revoked_one = "1 belirteç iptal edildi; bağlantıları kapatıldı."
+revoked_many = "{count} belirteç iptal edildi; bağlantıları kapatıldı."
+token_required = "Bir belirteç kimliği veya all belirtin"
+
+[iris.editor.help]
+editor = "Iris Studio'yu bu sunucuyla eşleştir"
+pair = "Bir tarayıcıyı eşleştiren tek kullanımlık bağlantı oluştur"
+status = "Düzenleyici dinleyicisini, aktarma sunucusunu ve parmak izini göster"
+tokens = "Eşleştirilmiş tarayıcıları listele"
+revoke = "Bir eşleştirmeyi sonlandır veya bir bağlantıyı iptal et"
+
+[iris.editor.help.arg]
+label = "Belirteç listesinde görünen ad"
+scopes = "Düzenleyicinin yapabilecekleri, virgülle ayrılmış"
+packs = "Bu paketlerle sınırla, virgülle ayrılmış"
+pack = "Eşleştirmeden sonra açılan paket"
+expires = "Kullanılmadan geçerlilik süresi, örneğin 7d, 12h veya 30m"
+token = "Belirteç kimliği veya all"
+page = "1'den başlayan liste sayfası"

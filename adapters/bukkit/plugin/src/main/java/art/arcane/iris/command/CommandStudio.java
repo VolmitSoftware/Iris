@@ -19,10 +19,6 @@
 package art.arcane.iris.command;
 
 import art.arcane.iris.Iris;
-import art.arcane.iris.studio.editor.BukkitStudioOperator;
-import art.arcane.iris.studio.editor.BukkitServerContent;
-import art.arcane.iris.studio.editor.BukkitStudios;
-import art.arcane.iris.studio.editor.StudioPairing;
 import art.arcane.iris.studio.workspace.IrisProject;
 import art.arcane.iris.localization.RuntimeUiMessages;
 import art.arcane.iris.platform.bukkit.BoardSVC;
@@ -68,7 +64,6 @@ public class CommandStudio implements DirectorExecutor {
         CommandDeveloper.regenerate(player(), sender(), 0, true);
     }
 
-    private static final StudioPairing STUDIO_LINK = new StudioPairing(new BukkitStudios(), new BukkitServerContent());
     //private CommandDeepSearch deepSearch;
 
     @Director(description = "Open a new studio world", descriptionKey = "iris.director.commandstudio.director.open_new_studio_world", aliases = "o", sync = true)
@@ -167,24 +162,6 @@ public class CommandStudio implements DirectorExecutor {
             IrisDimension dimension
     ) {
         sender().sendMessage(IrisLanguage.text(BukkitCommandMessagesExtended.COMMAND_STUDIO_PACK_HAS_VERSION, MessageArgument.untrusted("value", dimension.getName()), MessageArgument.untrusted("value2", dimension.getVersion())));
-    }
-
-    @Director(description = "Pair an installed authoring pack with the local Iris Studio editor", sync = true)
-    public void editor(
-            @Param(name = "pack", description = "Pack folder in Iris/packs", defaultValue = "overworld") String pack,
-            @Param(name = "stop", description = "Close the current link", defaultValue = "false") boolean stop,
-            @Param(name = "apply", description = "Allow reviewed writes to a pack no running world uses", defaultValue = "false") boolean apply,
-            @Param(name = "pregen", description = "Allow pausing and cancelling pregeneration", defaultValue = "false") boolean pregen
-    ) {
-        VolmitSender user = sender();
-        boolean console = user.getS() instanceof org.bukkit.command.ConsoleCommandSender;
-        if (!console && !(user.isPlayer() && user.hasPermission("iris.all"))) {
-            user.sendMessage("Use the local console or a player with iris.all.");
-            return;
-        }
-        STUDIO_LINK.run(new BukkitStudioOperator(user, console),
-                new StudioPairing.Request(pack, stop, apply, pregen));
-        Iris.instance.closeOnStop(STUDIO_LINK::close);
     }
 
     private void sendHotloadResult(VolmitSender commandSender, Throwable failure) {

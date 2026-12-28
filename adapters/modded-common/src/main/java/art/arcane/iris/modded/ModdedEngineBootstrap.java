@@ -57,11 +57,11 @@ import art.arcane.iris.generation.block.TileData;
 import art.arcane.iris.modded.api.ModdedCustomContentRegistry;
 import art.arcane.iris.modded.catalog.ModdedWorldgenCatalogs;
 import art.arcane.iris.modded.command.IrisModdedCommands;
+import art.arcane.iris.modded.command.ModdedEditorCommands;
 import art.arcane.iris.modded.command.ModdedObjectUndo;
 import art.arcane.iris.modded.command.ModdedPregenBossBar;
 import art.arcane.iris.modded.command.ModdedPregenJob;
 import art.arcane.iris.modded.command.ModdedStudioCommands;
-import art.arcane.iris.modded.command.ModdedStudioEditor;
 import art.arcane.iris.modded.command.ModdedWandService;
 import art.arcane.iris.modded.service.ModdedBetterBoatsService;
 import art.arcane.iris.modded.service.ModdedChunkUpdateService;
@@ -190,6 +190,7 @@ public final class ModdedEngineBootstrap {
         }
         ModdedWorldCheck.serverStarted(server);
         ModdedWorldgenCatalogs.capture(server);
+        ModdedEditorCommands.start(server);
         IrisLanguage.checkUpstream();
     }
 
@@ -224,7 +225,7 @@ public final class ModdedEngineBootstrap {
         if (scheduler != null) {
             failure = runStopStage(failure, "scheduler", scheduler::serverStopping);
         }
-        failure = runStopStage(failure, "studio link", ModdedStudioEditor::close);
+        failure = runStopStage(failure, "editor", ModdedEditorCommands::close);
         failure = runStopStage(failure, "pack downloads", IrisModdedCommands::shutdownDownloads);
         failure = runStopStage(failure, "dimension creations", ModdedDimensionCreations::cancelAll);
         failure = runStopStage(failure, "world check", () -> ModdedWorldCheck.serverStopped(stoppingServer));

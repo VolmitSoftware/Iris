@@ -106,6 +106,7 @@
 #   {key}  Identificatie van de parameter, het bericht of de bron in de omringende tekst.
 #   {key2}  Structuuridentificatie die in het voorgestelde zoekcommando wordt herhaald.
 #   {label}  Weergavenaam van het gevonden doel.
+#   {lifetime}  Ongebruikte tijd voordat een editortoken verloopt.
 #   {line}  Regelnummer in de taaleditor.
 #   {locale}  Taalidentificatie, zoals en_US of de_DE.
 #   {logicalWorldName}  Logische naam van de wereld waarop het commando betrekking heeft.
@@ -139,6 +140,9 @@
 #   {packLogical}  Logische hoogte die de dimensiedefinitie van het pakket vraagt.
 #   {packMax}  Bovengrens van de hoogte die het pakket vraagt.
 #   {packMin}  Ondergrens van de hoogte die het pakket vraagt.
+#   {packs}  Pakketten die een editorkoppeling bereikt.
+#   {page}  Huidig paginanummer.
+#   {pages}  Totaal aantal pagina’s.
 #   {parameter}  Ontbrekende of niet te verwerken commandoparameter.
 #   {parent}  Weergavenaam van het bovenliggende menu of commandopad.
 #   {path}  Pad van het bestand dat wordt opgeslagen, geopend of gemeld.
@@ -161,6 +165,7 @@
 #   {rotation}  Rotatie die op het geplaatste object is toegepast.
 #   {rx}  X-coördinaat van de chunk waarvan de hash wordt berekend.
 #   {rz}  Z-coördinaat van de chunk waarvan de hash wordt berekend.
+#   {scopes}  Acties die een editortoken toestaat.
 #   {searchRadius}  Zoekstraal voor structuurcontrole, in chunks.
 #   {seconds}  Secondenonderdeel van een duur of tijd sinds de laatste update.
 #   {section}  Naam van de helpsectie die de gebruiker heeft aangevraagd.
@@ -192,6 +197,7 @@
 #   {tileNote}  Optionele opmerking over opgeslagen of geplaatste blokentiteitsgegevens.
 #   {title}  Titel van de bewerking waarvan het resultaat wordt getoond.
 #   {to}  Nieuwe debuginstelling: true voor ingeschakeld, false voor uitgeschakeld.
+#   {token}  ID van het editortoken.
 #   {total}  Totaal aantal werkeenheden, chunks, dimensies of vermeldingen in het bericht.
 #   {transferred}  Opgemaakte hoeveelheid tot nu toe overgedragen gegevens.
 #   {type}  Verwacht parametertype, brontype of objectcategorie die in het bericht wordt genoemd.
@@ -292,7 +298,6 @@ failed = "De instellingen zijn opnieuw geladen, maar taal {locale} is geweigerd;
 
 [iris.modded.help]
 "entry.command.hotload_studio" = "Het geopende Studio-pakket opnieuw laden voor nieuw gegenereerd terrein"
-"entry.command.editor" = "Iris Studio met een pakket op deze server verbinden"
 unknown_section = "Onbekende Iris-helpsectie: {section}"
 back_hover = "Terug naar {parent}."
 command_parameter = "Opdrachtparameter"
@@ -809,7 +814,6 @@ pregen_it_with_iris_pregen_start_radius = "Pregen het met: /iris pregen start <r
 remove_it_with_iris_studio_close = "Verwijderen met: /iris studio close"
 studio_open_now_runs_seed_use_iris_studio_close_when = "Studio geopend: {dimensionId} draait nu '{pack}' met seed {seed}. Gebruik /iris studio close wanneer je klaar bent."
 you_do_not_have_open_studio_use_iris_studio_open = "Je hebt geen open studio. Gebruik eerst /iris studio open <pack>."
-invalid_editor_arguments = "Ongeldige argumenten: {reason}. Gebruik: /iris studio editor [pack=<pack>] [apply=true] [pregen=true] [stop=true]"
 studio_close_failed = "Studio sluiten mislukt: {value}{errorMessage}"
 studio_closed_was_evacuated_unloaded_its_region_data_deleted = "Studio gesloten: {dimensionId} is geëvacueerd en ontladen, en de regiogegevens zijn verwijderd."
 no_studio_dimensions_are_currently_open = "Er zijn momenteel geen studiodimensies geopend."
@@ -1542,3 +1546,40 @@ open = "Openen: {url}"
 open-description = "Open het geüploade diagnoserapport."
 copy-path = "Lokaal pad kopiëren"
 copy-path-description = "Kopieer het pad van het lokale rapport."
+
+[iris.editor]
+link_ready = "Link klaar. Open hem binnen {minutes} minuten"
+link_console = "Link klaar. Open hem binnen {minutes} minuten: {url}"
+link_details = "Rechten {scopes}; {packs}; verloopt na {lifetime} zonder gebruik; token {token}"
+all_packs = "alle pakketten"
+some_packs = "pakketten {packs}"
+open_label = "Editor openen"
+open_hover = "Openen in je browser"
+copy_label = "Kopiëren"
+copy_hover = "De link kopiëren"
+revoke_label = "Intrekken"
+revoke_hover = "Deze link annuleren of de gekoppelde editor loskoppelen"
+details_label = "Details"
+page = "Pagina {page}/{pages}"
+not_running = "Editor draait niet; zet editor.enabled op true in iris.json"
+tokens_empty = "Geen editortokens."
+unknown_token = "Geen token {token}."
+revoked_one = "1 token ingetrokken; de verbindingen zijn gesloten."
+revoked_many = "{count} tokens ingetrokken; de verbindingen zijn gesloten."
+token_required = "Geef een token-ID op, of all"
+
+[iris.editor.help]
+editor = "Iris Studio aan deze server koppelen"
+pair = "Een eenmalige link maken die een browser koppelt"
+status = "Listener, relay en vingerafdruk van de editor tonen"
+tokens = "Gekoppelde browsers weergeven"
+revoke = "Een koppeling beëindigen of een link annuleren"
+
+[iris.editor.help.arg]
+label = "Naam in de tokenlijst"
+scopes = "Wat de editor mag doen, gescheiden door komma's"
+packs = "Beperken tot deze pakketten, gescheiden door komma's"
+pack = "Pakket dat na het koppelen opent"
+expires = "Geldigheid zonder gebruik, zoals 7d, 12h of 30m"
+token = "Token-ID, of all"
+page = "Paginanummer van de lijst, beginnend bij 1"

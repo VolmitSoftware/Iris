@@ -111,6 +111,7 @@
 #   {key}  Identyfikator parametru, wiadomości lub zasobu wskazany przez otaczający tekst.
 #   {key2}  Identyfikator struktury powtórzony w proponowanej komendzie lokalizacji.
 #   {label}  Nazwa wyświetlana znalezionego celu.
+#   {lifetime}  Czas bez użycia, po którym token edytora wygasa.
 #   {line}  Numer wiersza w edytorze języka.
 #   {locale}  Identyfikator języka, na przykład en_US lub de_DE.
 #   {logicalWorldName}  Logiczna nazwa świata będącego celem komendy.
@@ -144,6 +145,9 @@
 #   {packLogical}  Wysokość logiczna żądana przez definicję wymiaru w packu.
 #   {packMax}  Górna granica wysokości żądana przez pack.
 #   {packMin}  Dolna granica wysokości żądana przez pack.
+#   {packs}  Pakiety dostępne dla parowania edytora.
+#   {page}  Numer bieżącej strony.
+#   {pages}  Łączna liczba stron.
 #   {parameter}  Brakujący lub niemożliwy do odczytania parametr komendy.
 #   {parent}  Nazwa wyświetlana nadrzędnego menu lub ścieżki komendy.
 #   {path}  Ścieżka zapisywanego, otwieranego lub raportowanego pliku.
@@ -166,6 +170,7 @@
 #   {rotation}  Obrót zastosowany do umieszczonego obiektu.
 #   {rx}  Współrzędna X chunka, dla którego obliczany jest hash.
 #   {rz}  Współrzędna Z chunka, dla którego obliczany jest hash.
+#   {scopes}  Działania dozwolone przez token edytora.
 #   {searchRadius}  Promień wyszukiwania przy weryfikacji struktur w chunkach.
 #   {seconds}  Część sekundowa czasu trwania albo czas od ostatniej aktualizacji.
 #   {section}  Nazwa działu pomocy żądanego przez użytkownika.
@@ -197,6 +202,7 @@
 #   {tileNote}  Opcjonalna uwaga o zapisanych lub umieszczonych danych encji bloków.
 #   {title}  Tytuł operacji, której wynik jest wyświetlany.
 #   {to}  Nowe ustawienie diagnostyki: true oznacza włączone, false wyłączone.
+#   {token}  Identyfikator tokenu edytora.
 #   {total}  Łączna liczba zadań, chunków, wymiarów lub wpisów wskazanych w wiadomości.
 #   {transferred}  Sformatowana ilość danych przesłanych do tej pory.
 #   {type}  Oczekiwany typ parametru, typ zasobu lub kategoria obiektu wskazana w wiadomości.
@@ -297,7 +303,6 @@ failed = "Ustawienia zostały ponownie wczytane, ale język {locale} został odr
 
 [iris.modded.help]
 "entry.command.hotload_studio" = "Ponownie wczytaj otwarty pakiet Studio dla nowo generowanego terenu"
-"entry.command.editor" = "Połącz Iris Studio z pakietem na tym serwerze"
 unknown_section = "Nieznana sekcja pomocy Iris: {section}"
 back_hover = "Powrót do {parent}."
 command_parameter = "Parametr polecenia"
@@ -814,7 +819,6 @@ pregen_it_with_iris_pregen_start_radius = "Pregeneruj go poleceniem: /iris prege
 remove_it_with_iris_studio_close = "Usuń go poleceniem: /iris studio close"
 studio_open_now_runs_seed_use_iris_studio_close_when = "Studio otwarte: {dimensionId} działa teraz z '{pack}', ziarno {seed}. Po zakończeniu użyj /iris studio close."
 you_do_not_have_open_studio_use_iris_studio_open = "Nie masz otwartego studia. Najpierw użyj /iris studio open <pack>."
-invalid_editor_arguments = "Nieprawidłowe argumenty: {reason}. Użycie: /iris studio editor [pack=<pack>] [apply=true] [pregen=true] [stop=true]"
 studio_close_failed = "Zamknięcie studia nie powiodło się: {value}{errorMessage}"
 studio_closed_was_evacuated_unloaded_its_region_data_deleted = "Studio zamknięte: {dimensionId} został ewakuowany, wyładowany, a jego dane regionów zostały usunięte."
 no_studio_dimensions_are_currently_open = "Wymiary studia nie są obecnie otwarte."
@@ -1547,3 +1551,40 @@ open = "Otwórz: {url}"
 open-description = "Otwórz przesłany raport diagnostyczny."
 copy-path = "Kopiuj lokalną ścieżkę"
 copy-path-description = "Skopiuj ścieżkę raportu lokalnego."
+
+[iris.editor]
+link_ready = "Link gotowy. Otwórz go w ciągu {minutes} min"
+link_console = "Link gotowy. Otwórz go w ciągu {minutes} min: {url}"
+link_details = "Uprawnienia {scopes}; {packs}; wygasa po {lifetime} bez użycia; token {token}"
+all_packs = "wszystkie pakiety"
+some_packs = "pakiety {packs}"
+open_label = "Otwórz edytor"
+open_hover = "Otwórz w przeglądarce"
+copy_label = "Kopiuj"
+copy_hover = "Kopiuj link"
+revoke_label = "Odwołaj"
+revoke_hover = "Anuluj ten link lub odłącz sparowany przez niego edytor"
+details_label = "Szczegóły"
+page = "Strona {page}/{pages}"
+not_running = "Edytor nie działa; ustaw editor.enabled na true w iris.json"
+tokens_empty = "Brak tokenów edytora."
+unknown_token = "Brak tokenu {token}."
+revoked_one = "Odwołano 1 token; jego połączenia zostały zamknięte."
+revoked_many = "Odwołano tokeny: {count}; ich połączenia zostały zamknięte."
+token_required = "Podaj identyfikator tokenu lub all"
+
+[iris.editor.help]
+editor = "Sparuj Iris Studio z tym serwerem"
+pair = "Utwórz jednorazowy link do sparowania przeglądarki"
+status = "Pokaż nasłuch, przekaźnik i odcisk klucza edytora"
+tokens = "Wyświetl sparowane przeglądarki"
+revoke = "Zakończ parowanie lub anuluj link"
+
+[iris.editor.help.arg]
+label = "Nazwa widoczna na liście tokenów"
+scopes = "Co edytor może robić, rozdzielone przecinkami"
+packs = "Ogranicz do tych pakietów, rozdzielonych przecinkami"
+pack = "Pakiet otwierany po sparowaniu"
+expires = "Ważność bez użycia, np. 7d, 12h lub 30m"
+token = "Identyfikator tokenu lub all"
+page = "Strona listy, licząc od 1"

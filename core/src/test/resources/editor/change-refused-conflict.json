@@ -1,0 +1,10 @@
+{
+  "change": "Qm9hdHNBbmRDb2FzdHM",
+  "pack": "pine-coast",
+  "state": "refused",
+  "error": {
+    "code": "conflict",
+    "message": "The pack changed on the server.",
+    "revision": "240d0faa76b7094879773ecf2c8fe5cb199de5898a5cbcfa4ecc35e62e2e963d"
+  }
+}

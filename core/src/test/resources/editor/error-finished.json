@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "finished",
+    "message": "That pregeneration job is no longer running."
+  }
+}

@@ -25,7 +25,7 @@ public class NativeCommandSourceTest {
         assertTrue(sources.consoleAsPlayer().isConsole());
         for (NativeCommandSource other : List.of(sources.function(), sources.functionAsPlayer(), sources.remoteConsole(),
                 sources.commandBlock(), sources.commandBlockAsPlayer(), sources.player(), sources.playerFunction(),
-                sources.playerAsEntity())) {
+                sources.playerAsEntity(), sources.playerAsOtherPlayer())) {
             assertFalse(other.isConsole());
         }
     }
@@ -35,7 +35,7 @@ public class NativeCommandSourceTest {
         assertTrue(sources.player().isPlayer());
         for (NativeCommandSource other : List.of(sources.console(), sources.consoleAsPlayer(), sources.function(),
                 sources.functionAsPlayer(), sources.remoteConsole(), sources.commandBlock(), sources.commandBlockAsPlayer(),
-                sources.playerFunction(), sources.playerAsEntity())) {
+                sources.playerFunction(), sources.playerAsEntity(), sources.playerAsOtherPlayer())) {
             assertFalse(other.isPlayer());
         }
     }

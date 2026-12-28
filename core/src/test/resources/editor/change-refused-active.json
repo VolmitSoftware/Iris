@@ -1,0 +1,9 @@
+{
+  "change": "Qm9hdHNBbmRDb2FzdHM",
+  "pack": "pine-coast",
+  "state": "refused",
+  "error": {
+    "code": "pack-active",
+    "message": "A running world uses this pack."
+  }
+}

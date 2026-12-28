@@ -111,6 +111,7 @@
 #   {key}  Ympäröivässä tekstissä nimetyn parametrin, viestin tai resurssin tunniste.
 #   {key2}  Ehdotetussa paikannuskomennossa toistuva rakenteen tunniste.
 #   {label}  Paikannetun kohteen näyttönimi.
+#   {lifetime}  Käyttämätön aika ennen editorin käyttötunnuksen vanhenemista.
 #   {line}  Rivinumero kielieditorissa.
 #   {locale}  Kielen tunniste, esimerkiksi en_US tai de_DE.
 #   {logicalWorldName}  Komennon kohteena olevan maailman looginen nimi.
@@ -144,6 +145,9 @@
 #   {packLogical}  Paketin ulottuvuusmäärityksen pyytämä looginen korkeus.
 #   {packMax}  Paketin pyytämä korkeuden yläraja.
 #   {packMin}  Paketin pyytämä korkeuden alaraja.
+#   {packs}  Paketit, joihin editorin liitos ulottuu.
+#   {page}  Nykyinen sivunumero.
+#   {pages}  Sivujen kokonaismäärä.
 #   {parameter}  Puuttuva tai jäsentymätön komentoparametri.
 #   {parent}  Ylemmän valikon tai komentopolun näyttönimi.
 #   {path}  Tallennettavan, avattavan tai raportoitavan tiedoston polku.
@@ -166,6 +170,7 @@
 #   {rotation}  Sijoitettuun objektiin käytetty kierto.
 #   {rx}  Hajautettavan chunkin X-koordinaatti.
 #   {rz}  Hajautettavan chunkin Z-koordinaatti.
+#   {scopes}  Editorin käyttötunnuksen sallimat toiminnot.
 #   {searchRadius}  Rakenteiden tarkistuksen hakusäde chunkeissa.
 #   {seconds}  Keston sekuntiosa tai edellisestä päivityksestä kulunut aika.
 #   {section}  Käyttäjän pyytämän ohjeosion nimi.
@@ -197,6 +202,7 @@
 #   {tileNote}  Tallennettujen tai sijoitettujen lohkoentiteettitietojen valinnainen huomautus.
 #   {title}  Sen toiminnon otsikko, jonka tulos näytetään.
 #   {to}  Uusi debug-asetus: true ottaa käyttöön, false poistaa käytöstä.
+#   {token}  Editorin käyttötunnuksen tunniste.
 #   {total}  Viestissä nimettyjen työkohtien, chunkien, ulottuvuuksien tai merkintöjen kokonaismäärä.
 #   {transferred}  Tähän mennessä siirretyn datan määrä muotoiltuna.
 #   {type}  Viestissä nimetty odotettu parametrityyppi, resurssityyppi tai objektiluokka.
@@ -297,7 +303,6 @@ failed = "Asetukset ladattiin uudelleen, mutta kieli {locale} hylättiin; jatket
 
 [iris.modded.help]
 "entry.command.hotload_studio" = "Lataa avoin Studio-paketti uudelleen uutta maastoa varten"
-"entry.command.editor" = "Yhdistä Iris Studio tämän palvelimen pakettiin"
 unknown_section = "Tuntematon Iris-ohjeen osio: {section}"
 back_hover = "Palaa kohteeseen {parent}."
 command_parameter = "Komentoparametri"
@@ -814,7 +819,6 @@ pregen_it_with_iris_pregen_start_radius = "Esigeneroi se komennolla: /iris prege
 remove_it_with_iris_studio_close = "Poista se: /iris studio close"
 studio_open_now_runs_seed_use_iris_studio_close_when = "Studio auki: {dimensionId} käyttää nyt pakettia '{pack}' siemenellä {seed}. Käytä komentoa /iris studio close, kun olet valmis."
 you_do_not_have_open_studio_use_iris_studio_open = "Sinulla ei ole avointa studiota. Käytä ensin komentoa /iris studio open <pack>."
-invalid_editor_arguments = "Virheelliset argumentit: {reason}. Käyttö: /iris studio editor [pack=<pack>] [apply=true] [pregen=true] [stop=true]"
 studio_close_failed = "Studion sulkeminen epäonnistui: {value}{errorMessage}"
 studio_closed_was_evacuated_unloaded_its_region_data_deleted = "Studio suljettu: {dimensionId} evakuoitiin, poistettiin muistista ja sen aluetiedot poistettiin."
 no_studio_dimensions_are_currently_open = "Yhtään studioulottuvuutta ei ole tällä hetkellä auki."
@@ -1547,3 +1551,40 @@ open = "Avaa: {url}"
 open-description = "Avaa lähetetty vianmääritysraportti."
 copy-path = "Kopioi paikallinen polku"
 copy-path-description = "Kopioi paikallisen raportin polku."
+
+[iris.editor]
+link_ready = "Linkki valmis. Avaa se {minutes} minuutin kuluessa"
+link_console = "Linkki valmis. Avaa se {minutes} minuutin kuluessa: {url}"
+link_details = "Oikeudet {scopes}; {packs}; vanhenee {lifetime} käyttämättömyyden jälkeen; käyttötunnus {token}"
+all_packs = "kaikki paketit"
+some_packs = "paketit {packs}"
+open_label = "Avaa editori"
+open_hover = "Avaa selaimessa"
+copy_label = "Kopioi"
+copy_hover = "Kopioi linkki"
+revoke_label = "Peru"
+revoke_hover = "Peru tämä linkki tai katkaise sen liittämä editori"
+details_label = "Tiedot"
+page = "Sivu {page}/{pages}"
+not_running = "Editori ei ole käynnissä; aseta editor.enabled arvoon true tiedostossa iris.json"
+tokens_empty = "Ei editorin käyttötunnuksia."
+unknown_token = "Käyttötunnusta {token} ei ole."
+revoked_one = "1 käyttötunnus peruttiin; sen yhteydet suljettiin."
+revoked_many = "{count} käyttötunnusta peruttiin; niiden yhteydet suljettiin."
+token_required = "Anna käyttötunnuksen tunniste tai all"
+
+[iris.editor.help]
+editor = "Liitä Iris Studio tähän palvelimeen"
+pair = "Luo kertakäyttöinen linkki selaimen liittämiseen"
+status = "Näytä editorin kuuntelija, välityspalvelin ja sormenjälki"
+tokens = "Luettele liitetyt selaimet"
+revoke = "Päätä liitos tai peru linkki"
+
+[iris.editor.help.arg]
+label = "Käyttötunnusluettelossa näkyvä nimi"
+scopes = "Mitä editori saa tehdä, pilkuilla eroteltuna"
+packs = "Rajaa näihin paketteihin, pilkuilla eroteltuna"
+pack = "Paketti, joka avautuu liittämisen jälkeen"
+expires = "Voimassaolo ilman käyttöä, esimerkiksi 7d, 12h tai 30m"
+token = "Käyttötunnuksen tunniste tai all"
+page = "Luettelon sivu, alkaen 1:stä"

@@ -1,0 +1,11 @@
+{
+  "protocol": 1,
+  "protocols": [
+    1
+  ],
+  "fingerprint": "sha256:56475aa75463474c0285df5dbf2bcab73da651358839e9b77481b2eab107708c",
+  "iris": "5.0.0",
+  "platform": "paper",
+  "minecraft": "26.3",
+  "serverName": "Twin Peaks"
+}

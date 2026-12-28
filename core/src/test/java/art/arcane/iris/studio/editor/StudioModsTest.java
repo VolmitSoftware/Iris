@@ -92,12 +92,7 @@ public class StudioModsTest {
     @Test public void anArchiveIsReadOnRequest() throws IOException {
         mod("craft", zip("craft.jar", "craft"));
 
-        JsonObject answer = mods.archive("craft").join();
-
-        byte[] archive = java.util.Base64.getDecoder().decode(answer.get("archive").getAsString());
-        assertEquals("craft", answer.get("id").getAsString());
-        assertEquals(EditorSnapshot.digest(archive), answer.get("sha256").getAsString());
-        assertEquals(java.util.Set.of("data/craft/worldgen/biome/marsh.json"), ZipFiles.read(archive).keySet());
+        assertEquals(java.util.Set.of("data/craft/worldgen/biome/marsh.json"), ZipFiles.read(mods.archive("craft").join()).keySet());
         CompletionException missing = assertThrows(CompletionException.class, () -> mods.archive("../craft").join());
         assertTrue(missing.getCause() instanceof NoSuchElementException);
     }

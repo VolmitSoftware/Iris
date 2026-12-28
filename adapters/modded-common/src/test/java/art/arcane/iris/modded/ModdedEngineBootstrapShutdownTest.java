@@ -4,9 +4,8 @@ import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.generation.concurrent.MultiBurst;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.modded.command.IrisModdedCommands;
-import art.arcane.iris.modded.command.ModdedStudioEditor;
-import art.arcane.iris.studio.editor.StudioLink;
-import art.arcane.iris.studio.editor.StudioPairing;
+import art.arcane.iris.modded.command.ModdedEditorCommands;
+import art.arcane.iris.studio.editor.IrisEditor;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeModdedServer;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeServerSpawn;
 import art.arcane.volmlib.nativelib.terrain.NativeWorld;
@@ -98,18 +97,16 @@ public class ModdedEngineBootstrapShutdownTest {
     }
 
     @Test
-    public void aStoppingServerEndsItsStudioLink() throws ReflectiveOperationException {
-        Field pairing = ModdedStudioEditor.class.getDeclaredField("LINK");
-        Field current = StudioPairing.class.getDeclaredField("link");
-        pairing.setAccessible(true);
-        current.setAccessible(true);
-        StudioLink link = mock(StudioLink.class);
-        current.set(pairing.get(null), link);
+    public void aStoppingServerClosesItsEditor() throws ReflectiveOperationException {
+        Field running = ModdedEditorCommands.class.getDeclaredField("editor");
+        running.setAccessible(true);
+        IrisEditor editor = mock(IrisEditor.class);
+        running.set(null, editor);
 
         ModdedEngineBootstrap.stop();
 
-        verify(link).close();
-        assertNull(current.get(pairing.get(null)));
+        verify(editor).close();
+        assertNull(running.get(null));
         ModdedEngineBootstrap.stopped();
     }
 

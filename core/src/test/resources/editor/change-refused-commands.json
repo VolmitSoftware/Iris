@@ -1,0 +1,13 @@
+{
+  "change": "Qm9hdHNBbmRDb2FzdHM",
+  "pack": "pine-coast",
+  "state": "refused",
+  "error": {
+    "code": "scope-missing",
+    "message": "These files run console commands.",
+    "scope": "apply:commands",
+    "files": [
+      "entities/guard.json"
+    ]
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "counter-replayed",
+    "message": "counter must be greater than 7",
+    "counter": 7
+  }
+}

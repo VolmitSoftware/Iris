@@ -23,6 +23,25 @@ permissions:
   iris.all:
     description: Allows use of the full /iris command tree (worlds, studio, pregen, packs, developer tools).
     default: op
+    children:
+      iris.editor.pair: true
+      iris.editor.notify: true
+  iris.editor:
+    description: Allows pairing Iris Studio, also with console commands, and shows what paired browsers do.
+    default: op
+    children:
+      iris.editor.pair: true
+      iris.editor.commands: true
+      iris.editor.notify: true
+  iris.editor.pair:
+    description: Allows /iris editor. Paired browsers can read and change packs.
+    default: op
+  iris.editor.commands:
+    description: Allows pairing a browser that can write files with console commands into packs.
+    default: op
+  iris.editor.notify:
+    description: Shows in chat when browsers pair, end or apply changes.
+    default: op
   iris.treefeller:
     description: Allows survival players to fell Iris-managed trees with an axe.
     default: op

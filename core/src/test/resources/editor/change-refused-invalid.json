@@ -1,0 +1,12 @@
+{
+  "change": "Qm9hdHNBbmRDb2FzdHM",
+  "pack": "pine-coast",
+  "state": "refused",
+  "error": {
+    "code": "invalid-pack",
+    "message": "The pack does not load.",
+    "problems": [
+      "biomes/plains.json: unknown layer"
+    ]
+  }
+}

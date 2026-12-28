@@ -109,6 +109,7 @@
 #   {key}  上下文所指的参数、消息或资源标识符。
 #   {key2}  建议的定位命令中重复使用的结构标识符。
 #   {label}  已找到目标的显示名称。
+#   {lifetime}  编辑器令牌失效前的闲置时长。
 #   {line}  语言编辑器中的行号。
 #   {locale}  语言标识符，例如 en_US 或 de_DE。
 #   {logicalWorldName}  命令所针对世界的逻辑名称。
@@ -142,6 +143,9 @@
 #   {packLogical}  数据包维度定义所要求的逻辑高度。
 #   {packMax}  数据包要求的高度上限。
 #   {packMin}  数据包要求的高度下限。
+#   {packs}  编辑器配对可访问的包。
+#   {page}  当前页码。
+#   {pages}  总页数。
 #   {parameter}  缺失或无法解析的命令参数。
 #   {parent}  上级菜单或命令路径的显示名称。
 #   {path}  正在保存、打开或报告的文件路径。
@@ -164,6 +168,7 @@
 #   {rotation}  应用于已放置对象的旋转。
 #   {rx}  正在计算哈希的区块 X 坐标。
 #   {rz}  正在计算哈希的区块 Z 坐标。
+#   {scopes}  编辑器令牌允许的操作。
 #   {searchRadius}  结构验证的搜索半径，单位为区块。
 #   {seconds}  时长中的秒部分，或距上次更新的秒数。
 #   {section}  用户请求的帮助章节名称。
@@ -195,6 +200,7 @@
 #   {tileNote}  有关已保存或放置的方块实体数据的可选说明。
 #   {title}  正在显示结果的操作标题。
 #   {to}  新的调试设置：true 表示启用，false 表示禁用。
+#   {token}  编辑器令牌 ID。
 #   {total}  消息所指的工作项、区块、维度或条目总数。
 #   {transferred}  已格式化的目前传输数据量。
 #   {type}  消息所指的预期参数类型、资源类型或对象类别。
@@ -295,7 +301,6 @@ failed = "设置已重新加载，但语言 {locale} 验证失败；继续使用
 
 [iris.modded.help]
 "entry.command.hotload_studio" = "重新加载已打开的 Studio 包，应用于之后生成的地形"
-"entry.command.editor" = "将 Iris Studio 连接到此服务器上的包"
 unknown_section = "未知的 Iris 帮助章节：{section}"
 back_hover = "返回 {parent}。"
 command_parameter = "命令参数"
@@ -812,7 +817,6 @@ pregen_it_with_iris_pregen_start_radius = "预生成方式：/iris pregen start 
 remove_it_with_iris_studio_close = "删除方式: /iris studio close"
 studio_open_now_runs_seed_use_iris_studio_close_when = "Studio 已打开：{dimensionId} 现在运行 '{pack}'，种子 {seed}。完成后请使用 /iris studio close。"
 you_do_not_have_open_studio_use_iris_studio_open = "你没有打开的 Studio。请先使用 /iris studio open <pack>。"
-invalid_editor_arguments = "参数无效：{reason}。用法：/iris studio editor [pack=<pack>] [apply=true] [pregen=true] [stop=true]"
 studio_close_failed = "Studio 关闭失败：{value}{errorMessage}"
 studio_closed_was_evacuated_unloaded_its_region_data_deleted = "Studio 已关闭：{dimensionId} 已疏散、卸载，其区域数据已删除。"
 no_studio_dimensions_are_currently_open = "当前没有打开的 Studio 维度。"
@@ -1545,3 +1549,40 @@ open = "打开：{url}"
 open-description = "打开已上传的诊断报告。"
 copy-path = "复制本地路径"
 copy-path-description = "复制本地报告的路径。"
+
+[iris.editor]
+link_ready = "链接已就绪。请在 {minutes} 分钟内打开"
+link_console = "链接已就绪。请在 {minutes} 分钟内打开：{url}"
+link_details = "权限范围 {scopes}；{packs}；闲置 {lifetime} 后失效；令牌 {token}"
+all_packs = "所有包"
+some_packs = "包 {packs}"
+open_label = "打开编辑器"
+open_hover = "在浏览器中打开"
+copy_label = "复制"
+copy_hover = "复制链接"
+revoke_label = "撤销"
+revoke_hover = "取消此链接，或断开通过它配对的编辑器"
+details_label = "详情"
+page = "第 {page}/{pages} 页"
+not_running = "编辑器未运行；请在 iris.json 中将 editor.enabled 设为 true"
+tokens_empty = "没有编辑器令牌。"
+unknown_token = "令牌 {token} 不存在。"
+revoked_one = "已撤销 1 个令牌，其连接已关闭。"
+revoked_many = "已撤销 {count} 个令牌，其连接已关闭。"
+token_required = "请指定令牌 ID 或 all"
+
+[iris.editor.help]
+editor = "将 Iris Studio 与此服务器配对"
+pair = "生成用于配对浏览器的一次性链接"
+status = "显示编辑器的监听器、中继服务器和指纹"
+tokens = "列出已配对的浏览器"
+revoke = "结束配对或取消链接"
+
+[iris.editor.help.arg]
+label = "令牌列表中显示的名称"
+scopes = "编辑器可执行的操作，以逗号分隔"
+packs = "限定的包，以逗号分隔"
+pack = "配对后打开的包"
+expires = "未使用时的有效期，例如 7d、12h 或 30m"
+token = "令牌 ID 或 all"
+page = "列表页码，从 1 开始"

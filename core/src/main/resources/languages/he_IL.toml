@@ -111,6 +111,7 @@
 #   {key}  מזהה הפרמטר, ההודעה או המשאב הנקוב בטקסט הסמוך.
 #   {key2}  מזהה המבנה החוזר בפקודת האיתור המוצעת.
 #   {label}  שם התצוגה של היעד שאותר.
+#   {lifetime}  זמן ללא שימוש עד שתוקף אסימון העורך פג.
 #   {line}  מספר השורה בעורך השפה.
 #   {locale}  מזהה השפה, כגון en_US או de_DE.
 #   {logicalWorldName}  השם הלוגי של עולם היעד של הפקודה.
@@ -144,6 +145,9 @@
 #   {packLogical}  הגובה הלוגי שביקשה הגדרת הממד של ה-pack.
 #   {packMax}  גבול הגובה העליון שביקש ה-pack.
 #   {packMin}  גבול הגובה התחתון שביקש ה-pack.
+#   {packs}  החבילות שצימוד עורך מגיע אליהן.
+#   {page}  מספר העמוד הנוכחי.
+#   {pages}  מספר העמודים הכולל.
 #   {parameter}  פרמטר פקודה שחסר או שלא ניתן לפענח.
 #   {parent}  שם התצוגה של תפריט האב או נתיב הפקודה שמעל.
 #   {path}  נתיב הקובץ שנשמר, נפתח או מדווח.
@@ -166,6 +170,7 @@
 #   {rotation}  הסיבוב שהוחל על האובייקט שהוצב.
 #   {rx}  קואורדינטת X של הצ'אנק שעבורו מחושב גיבוב.
 #   {rz}  קואורדינטת Z של הצ'אנק שעבורו מחושב גיבוב.
+#   {scopes}  פעולות שאסימון עורך מתיר.
 #   {searchRadius}  רדיוס חיפוש אימות המבנים בצ'אנקים.
 #   {seconds}  רכיב השניות במשך הזמן, או הזמן מאז העדכון האחרון.
 #   {section}  שם מדור העזרה שביקש המשתמש.
@@ -197,6 +202,7 @@
 #   {tileNote}  הערה אופציונלית על נתוני ישות בלוק שנשמרו או הוצבו.
 #   {title}  כותרת הפעולה שתוצאתה מוצגת.
 #   {to}  הגדרת האבחון החדשה: true להפעלה, false להשבתה.
+#   {token}  מזהה אסימון העורך.
 #   {total}  מספר כולל של משימות, צ'אנקים, ממדים או רשומות שצוינו בהודעה.
 #   {transferred}  כמות הנתונים שהועברה עד כה, בתבנית תצוגה.
 #   {type}  סוג הפרמטר הצפוי, סוג המשאב או קטגוריית האובייקט שצוינו בהודעה.
@@ -297,7 +303,6 @@ failed = "ההגדרות נטענו מחדש, אך השפה {locale} נדחתה;
 
 [iris.modded.help]
 "entry.command.hotload_studio" = "טעינה מחדש של חבילת Studio הפתוחה עבור שטח שייווצר בהמשך"
-"entry.command.editor" = "חיבור Iris Studio לחבילה בשרת הזה"
 unknown_section = "מקטע עזרה לא ידוע של Iris: {section}"
 back_hover = "חזרה אל {parent}."
 command_parameter = "פרמטר פקודה"
@@ -814,7 +819,6 @@ pregen_it_with_iris_pregen_start_radius = "קדם-יצירה עם: /iris pregen 
 remove_it_with_iris_studio_close = "הסר את זה עם: /iris studio close"
 studio_open_now_runs_seed_use_iris_studio_close_when = "Studio פתוח: {dimensionId} מריץ כעת את '{pack}' עם הזרע {seed}. יש להשתמש ב-/iris studio close בסיום."
 you_do_not_have_open_studio_use_iris_studio_open = "אין לך Studio פתוח. יש להשתמש קודם ב-/iris studio open <pack>."
-invalid_editor_arguments = "ארגומנטים לא תקינים: {reason}. שימוש: /iris studio editor [pack=<pack>] [apply=true] [pregen=true] [stop=true]"
 studio_close_failed = "סגירת Studio נכשלה: {value}{errorMessage}"
 studio_closed_was_evacuated_unloaded_its_region_data_deleted = "Studio נסגר: {dimensionId} פונה, נפרק ונתוני האזורים שלו נמחקו."
 no_studio_dimensions_are_currently_open = "אין כרגע ממדי Studio פתוחים."
@@ -1547,3 +1551,40 @@ open = "פתיחה: {url}"
 open-description = "פתיחת דוח האבחון שהועלה."
 copy-path = "העתקת הנתיב המקומי"
 copy-path-description = "העתקת הנתיב של הדוח המקומי."
+
+[iris.editor]
+link_ready = "הקישור מוכן. פתחו אותו בתוך {minutes} דקות"
+link_console = "הקישור מוכן. פתחו אותו בתוך {minutes} דקות: {url}"
+link_details = "הרשאות {scopes}; {packs}; פג תוקף אחרי {lifetime} ללא שימוש; אסימון {token}"
+all_packs = "כל החבילות"
+some_packs = "החבילות {packs}"
+open_label = "פתיחת העורך"
+open_hover = "פתיחה בדפדפן"
+copy_label = "העתקה"
+copy_hover = "העתקת הקישור"
+revoke_label = "ביטול"
+revoke_hover = "ביטול הקישור הזה, או ניתוק העורך שצומד באמצעותו"
+details_label = "פרטים"
+page = "עמוד {page}/{pages}"
+not_running = "העורך אינו פועל; יש להגדיר את editor.enabled ל-true בקובץ iris.json"
+tokens_empty = "אין אסימוני עורך."
+unknown_token = "אין אסימון {token}."
+revoked_one = "בוטל אסימון אחד; החיבורים שלו נסגרו."
+revoked_many = "בוטלו {count} אסימונים; החיבורים שלהם נסגרו."
+token_required = "יש לציין מזהה אסימון, או all"
+
+[iris.editor.help]
+editor = "צימוד Iris Studio לשרת זה"
+pair = "יצירת קישור חד-פעמי לצימוד דפדפן"
+status = "הצגת המאזין, שרת הממסר וטביעת האצבע של העורך"
+tokens = "הצגת הדפדפנים המצומדים"
+revoke = "סיום צימוד או ביטול קישור"
+
+[iris.editor.help.arg]
+label = "השם המוצג ברשימת האסימונים"
+scopes = "מה מותר לעורך לעשות, מופרד בפסיקים"
+packs = "הגבלה לחבילות אלה, מופרדות בפסיקים"
+pack = "החבילה שתיפתח אחרי הצימוד"
+expires = "תוקף ללא שימוש, למשל 7d, 12h או 30m"
+token = "מזהה אסימון, או all"
+page = "עמוד הרשימה, החל מ-1"

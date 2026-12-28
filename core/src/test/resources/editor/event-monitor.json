@@ -1,0 +1,17 @@
+{
+  "type": "monitor",
+  "busy": true,
+  "studio": false,
+  "pregen": {
+    "generated": 5120,
+    "total": 160000,
+    "pending": 32,
+    "rate": 412.5,
+    "eta": 375000,
+    "paused": false,
+    "failed": 0,
+    "stopping": false,
+    "job": "a1b2",
+    "world": "overworld"
+  }
+}

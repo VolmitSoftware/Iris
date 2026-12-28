@@ -109,6 +109,7 @@
 #   {key}  上下文所指的參數、訊息或資源識別碼。
 #   {key2}  建議的定位指令中重複使用的結構識別碼。
 #   {label}  已找到目標的顯示名稱。
+#   {lifetime}  編輯器權杖失效前的閒置時間。
 #   {line}  語言編輯器中的行號。
 #   {locale}  語言識別碼，例如 en_US 或 de_DE。
 #   {logicalWorldName}  指令所針對世界的邏輯名稱。
@@ -142,6 +143,9 @@
 #   {packLogical}  套件維度定義所要求的邏輯高度。
 #   {packMax}  套件要求的高度上限。
 #   {packMin}  套件要求的高度下限。
+#   {packs}  編輯器配對可存取的包。
+#   {page}  目前頁碼。
+#   {pages}  總頁數。
 #   {parameter}  缺少或無法解析的指令參數。
 #   {parent}  上層選單或指令路徑的顯示名稱。
 #   {path}  正在儲存、開啟或回報的檔案路徑。
@@ -164,6 +168,7 @@
 #   {rotation}  套用於已放置物件的旋轉。
 #   {rx}  正在計算雜湊的區塊 X 座標。
 #   {rz}  正在計算雜湊的區塊 Z 座標。
+#   {scopes}  編輯器權杖允許的操作。
 #   {searchRadius}  結構驗證的搜尋半徑，單位為區塊。
 #   {seconds}  時長中的秒部分，或距上次更新的秒數。
 #   {section}  使用者要求的說明章節名稱。
@@ -195,6 +200,7 @@
 #   {tileNote}  有關已儲存或放置的方塊實體資料的選用說明。
 #   {title}  正在顯示結果的操作標題。
 #   {to}  新的偵錯設定：true 表示啟用，false 表示停用。
+#   {token}  編輯器權杖 ID。
 #   {total}  訊息所指的工作項目、區塊、維度或項目總數。
 #   {transferred}  已格式化的目前傳輸資料量。
 #   {type}  訊息所指的預期參數類型、資源類型或物件類別。
@@ -295,7 +301,6 @@ failed = "設定已重新載入，但語言 {locale} 驗證失敗；繼續使用
 
 [iris.modded.help]
 "entry.command.hotload_studio" = "重新載入已開啟的 Studio 包，套用至之後生成的地形"
-"entry.command.editor" = "將 Iris Studio 連線至此伺服器上的包"
 unknown_section = "未知的 Iris 說明章節：{section}"
 back_hover = "返回 {parent}。"
 command_parameter = "命令參數"
@@ -812,7 +817,6 @@ pregen_it_with_iris_pregen_start_radius = "使用以下命令預先生成：/iri
 remove_it_with_iris_studio_close = "使用以下命令移除：/iris studio close"
 studio_open_now_runs_seed_use_iris_studio_close_when = "Studio 已開啟：{dimensionId} 現在執行 '{pack}'，種子 {seed}。完成後請使用 /iris studio close。"
 you_do_not_have_open_studio_use_iris_studio_open = "你沒有開啟的 Studio。請先使用 /iris studio open <pack>。"
-invalid_editor_arguments = "參數無效：{reason}。用法：/iris studio editor [pack=<pack>] [apply=true] [pregen=true] [stop=true]"
 studio_close_failed = "Studio 關閉失敗：{value}{errorMessage}"
 studio_closed_was_evacuated_unloaded_its_region_data_deleted = "Studio 已關閉：{dimensionId} 已疏散、卸載，且其區域資料已刪除。"
 no_studio_dimensions_are_currently_open = "目前沒有開啟的 Studio 維度。"
@@ -1545,3 +1549,40 @@ open = "開啟：{url}"
 open-description = "開啟已上傳的診斷報告。"
 copy-path = "複製本機路徑"
 copy-path-description = "複製本機報告的路徑。"
+
+[iris.editor]
+link_ready = "連結已就緒。請在 {minutes} 分鐘內開啟"
+link_console = "連結已就緒。請在 {minutes} 分鐘內開啟：{url}"
+link_details = "權限範圍 {scopes}；{packs}；閒置 {lifetime} 後失效；權杖 {token}"
+all_packs = "所有包"
+some_packs = "包 {packs}"
+open_label = "開啟編輯器"
+open_hover = "在瀏覽器中開啟"
+copy_label = "複製"
+copy_hover = "複製連結"
+revoke_label = "撤銷"
+revoke_hover = "取消此連結，或中斷透過它配對的編輯器"
+details_label = "詳細資料"
+page = "第 {page}/{pages} 頁"
+not_running = "編輯器未執行；請在 iris.json 中將 editor.enabled 設為 true"
+tokens_empty = "沒有編輯器權杖。"
+unknown_token = "權杖 {token} 不存在。"
+revoked_one = "已撤銷 1 個權杖，其連線已關閉。"
+revoked_many = "已撤銷 {count} 個權杖，其連線已關閉。"
+token_required = "請指定權杖 ID 或 all"
+
+[iris.editor.help]
+editor = "將 Iris Studio 與此伺服器配對"
+pair = "產生用於配對瀏覽器的一次性連結"
+status = "顯示編輯器的監聽器、中繼伺服器和指紋"
+tokens = "列出已配對的瀏覽器"
+revoke = "結束配對或取消連結"
+
+[iris.editor.help.arg]
+label = "權杖清單中顯示的名稱"
+scopes = "編輯器可執行的操作，以逗號分隔"
+packs = "限定的包，以逗號分隔"
+pack = "配對後開啟的包"
+expires = "未使用時的有效期，例如 7d、12h 或 30m"
+token = "權杖 ID 或 all"
+page = "清單頁碼，從 1 開始"

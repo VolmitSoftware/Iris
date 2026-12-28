@@ -38,22 +38,22 @@ import java.util.concurrent.CompletionStage;
 public class Iris extends VolmitPlugin implements Listener, ReloadAware {
     public static Iris instance;
     private final IrisPluginRuntime runtime;
-    // Not typed as StudioPairing, which would pull the editor into the packed jar's bootstrap classes.
-    private Runnable studioClose;
+    // Not typed as IrisEditor, which would pull the editor into the packed jar's bootstrap classes.
+    private Runnable editorClose;
 
     /** Runs {@code close} when the plugin stops, or now when it already has. */
     public synchronized void closeOnStop(Runnable close) {
-        studioClose = close;
+        editorClose = close;
         if (!isEnabled()) {
-            closeStudio();
+            closeEditor();
         }
     }
 
-    private synchronized void closeStudio() {
-        if (studioClose != null) {
-            studioClose.run();
+    private synchronized void closeEditor() {
+        if (editorClose != null) {
+            editorClose.run();
         }
-        studioClose = null;
+        editorClose = null;
     }
 
     public Iris() {
@@ -148,13 +148,13 @@ public class Iris extends VolmitPlugin implements Listener, ReloadAware {
 
     @Override
     public void onDisable() {
-        closeStudio();
+        closeEditor();
         runtime.onDisable();
     }
 
     @Override
     public CompletionStage<Void> commitReload(ReloadAware.PreUnloadReason reason) {
-        closeStudio();
+        closeEditor();
         return runtime.commitReload(reason);
     }
 

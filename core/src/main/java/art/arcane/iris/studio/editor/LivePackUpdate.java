@@ -43,10 +43,15 @@ final class LivePackUpdate {
     }
 
     private Path touch(String name) throws IOException {
-        Path target = root.resolve(name).normalize();
-        if (target.equals(root) || !target.startsWith(root)) throw new IOException("Unsafe target");
+        Path target = target(name);
         open(target.getParent());
         touched.push(target);
+        return target;
+    }
+
+    private Path target(String name) throws IOException {
+        Path target = root.resolve(name).normalize();
+        if (target.equals(root) || !target.startsWith(root)) throw new IOException("Unsafe target");
         return target;
     }
 
@@ -59,7 +64,19 @@ final class LivePackUpdate {
         created.push(folder);
     }
 
-    /** Puts every touched file back. The backup is only removed when all of them are. */
+    /** Puts one file back that another run touched, or takes it away with the folders made for it. */
+    void putBack(String name) throws IOException {
+        Path target = target(name);
+        if (Files.exists(backup.resolve(root.relativize(target)), LinkOption.NOFOLLOW_LINKS)) {
+            open(target.getParent());
+        }
+        putBack(target);
+        for (Path folder = target.getParent(); !folder.equals(root) && !Files.exists(backup.resolve(root.relativize(folder))); folder = folder.getParent()) {
+            removeEmpty(folder);
+        }
+    }
+
+    /** Puts every touched file back. The backup is not needed any more when all of them are. */
     boolean restore() {
         try {
             while (!touched.isEmpty()) {
@@ -74,12 +91,16 @@ final class LivePackUpdate {
                     + "'. The previous files are in packs/.backups/" + backup.getFileName() + ".", failure);
             return false;
         }
+        return true;
+    }
+
+    /** Deletes the backup of a change that was put back. */
+    void discard() {
         try {
             AtomicDirectoryPublisher.deleteTree(backup);
         } catch (IOException failure) {
             IrisLogging.reportError("Iris Studio could not remove the unused backup " + backup.getFileName() + ".", failure);
         }
-        return true;
     }
 
     private void putBack(Path target) throws IOException {

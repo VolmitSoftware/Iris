@@ -9,22 +9,16 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.nio.file.attribute.FileTime;
-import java.security.DigestInputStream;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -73,7 +67,7 @@ final class StudioMods {
     }
 
     /** Fails with a {@link NoSuchElementException} for an id that is not in the list, and with {@link LinkArchive.TooLarge}. */
-    CompletableFuture<JsonObject> archive(String id) {
+    CompletableFuture<byte[]> archive(String id) {
         return current().thenApplyAsync(listing -> {
             ServerContent.Source source = listing.sources().get(id);
             if (source == null) {
@@ -82,7 +76,7 @@ final class StudioMods {
             // One at a time, each can take 48 MiB.
             synchronized (archives) {
                 try (ContentFiles files = ContentFiles.open(source.roots(), format())) {
-                    return LinkArchive.answer(id, files.archive());
+                    return files.archive();
                 } catch (IOException failure) {
                     throw new CompletionException(failure);
                 }
@@ -183,19 +177,9 @@ final class StudioMods {
             if (only == null) {
                 return new Entry(namespaces, files.size(), namespaces.isEmpty() ? "" : EditorSnapshot.digest(files.archive()));
             }
-            Entry entry = new Entry(namespaces, file.size(), namespaces.isEmpty() ? "" : digest(only));
+            Entry entry = new Entry(namespaces, file.size(), namespaces.isEmpty() ? "" : EditorSnapshot.digest(only));
             known.put(only, new Known(file.size(), file.lastModifiedTime(), entry));
             return entry;
-        }
-    }
-
-    private static String digest(Path file) throws IOException {
-        try (InputStream in = Files.newInputStream(file)) {
-            MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            new DigestInputStream(in, digest).transferTo(OutputStream.nullOutputStream());
-            return HexFormat.of().formatHex(digest.digest());
-        } catch (NoSuchAlgorithmException impossible) {
-            throw new AssertionError(impossible);
         }
     }
 }

@@ -1,0 +1,30 @@
+{
+  "type": "open",
+  "tokenId": "tok_Ab3dEf6hIj9kLm2n",
+  "expiresAt": "2027-01-03T10:03:12Z",
+  "scopes": [
+    "read",
+    "monitor",
+    "pregen",
+    "apply"
+  ],
+  "folders": [
+    "pine-coast"
+  ],
+  "packs": [
+    {
+      "pack": "pine-coast",
+      "active": false,
+      "studio": true,
+      "validated": 1798360000000,
+      "errors": 0,
+      "warnings": 2
+    }
+  ],
+  "revision": "8687f4dcea3a609679f0797d869c68befdbf52187564460cef41a9bb98cbc9ec",
+  "monitor": {
+    "busy": false,
+    "studio": true,
+    "pregen": null
+  }
+}

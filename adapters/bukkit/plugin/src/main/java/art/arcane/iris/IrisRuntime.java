@@ -74,6 +74,7 @@ import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.spi.LogLevel;
 import art.arcane.iris.studio.StudioSVC;
+import art.arcane.iris.studio.editor.EditorSVC;
 import art.arcane.iris.studio.object.ObjectSVC;
 import art.arcane.iris.world.pregen.PregenBossBarSVC;
 import art.arcane.iris.world.pregen.PregeneratorJob;
@@ -661,6 +662,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 new IrisProtocolService(),
                 new IrisApiEventSVC(),
                 new PregenBossBarSVC(),
+                new EditorSVC(),
                 new CommandSVC()
         );
         for (IrisService i : orderedServices) {

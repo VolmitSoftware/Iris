@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "scope-missing",
+    "message": "This token lacks apply.",
+    "scope": "apply"
+  }
+}

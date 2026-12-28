@@ -107,6 +107,7 @@ public final class IrisMessages {
         builder.addAll(BukkitRuntimeMessages.keys());
         builder.addAll(RuntimeProgressMessages.keys());
         builder.addAll(PackDownloadMessages.keys());
+        builder.addAll(EditorMessages.keys());
         builder.addAll(BukkitUiMessages.keys());
         for (IrisMessageContributor contributor : ServiceLoader.load(IrisMessageContributor.class, IrisMessages.class.getClassLoader())) {
             builder.addAll(contributor.keys());

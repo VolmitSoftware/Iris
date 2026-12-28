@@ -109,6 +109,7 @@
 #   {key}  前後の文が示すパラメーター、メッセージ、またはリソースの識別子。
 #   {key2}  検索コマンドの提案で再び使われる構造物識別子。
 #   {label}  見つかった対象の表示名。
+#   {lifetime}  エディタートークンが失効するまでの未使用時間。
 #   {line}  言語エディターの行番号。
 #   {locale}  en_US や de_DE などの言語識別子。
 #   {logicalWorldName}  コマンドの対象ワールドの論理名。
@@ -142,6 +143,9 @@
 #   {packLogical}  パックのディメンション定義が要求する論理的な高さ。
 #   {packMax}  パックが要求する高さの上限。
 #   {packMin}  パックが要求する高さの下限。
+#   {packs}  エディターのペアリングが扱えるパック。
+#   {page}  現在のページ番号。
+#   {pages}  総ページ数。
 #   {parameter}  不足している、または解析できないコマンドパラメーター。
 #   {parent}  親メニューまたは親コマンド経路の表示名。
 #   {path}  保存、開く、または報告するファイルのパス。
@@ -164,6 +168,7 @@
 #   {rotation}  配置したオブジェクトに適用された回転。
 #   {rx}  ハッシュを計算するチャンクの X 座標。
 #   {rz}  ハッシュを計算するチャンクの Z 座標。
+#   {scopes}  エディタートークンが許可する操作。
 #   {searchRadius}  構造物の検証で使う検索半径（チャンク）。
 #   {seconds}  時間の「秒」部分、または前回更新からの秒数。
 #   {section}  ユーザーが指定したヘルプセクションの名前。
@@ -195,6 +200,7 @@
 #   {tileNote}  保存または配置したブロックエンティティデータについての任意の補足。
 #   {title}  結果を表示している操作のタイトル。
 #   {to}  新しいデバッグ設定。true は有効、false は無効。
+#   {token}  エディタートークンの ID。
 #   {total}  文中に示された作業項目、チャンク、ディメンションなどの総数。
 #   {transferred}  これまでに転送したデータ量（書式付き）。
 #   {type}  文中に示された想定パラメーター型、リソース種別、またはオブジェクト分類。
@@ -295,7 +301,6 @@ failed = "設定は再読み込みされましたが、言語 {locale} は拒否
 
 [iris.modded.help]
 "entry.command.hotload_studio" = "開いている Studio パックを再読み込みし、これから生成される地形に適用"
-"entry.command.editor" = "Iris Studio をこのサーバーのパックに接続"
 unknown_section = "不明な Iris ヘルプセクション: {section}"
 back_hover = "{parent} に戻ります。"
 command_parameter = "コマンドパラメーター"
@@ -812,7 +817,6 @@ pregen_it_with_iris_pregen_start_radius = "事前生成するには次を実行�
 remove_it_with_iris_studio_close = "削除するには次を実行してください: /iris studio close"
 studio_open_now_runs_seed_use_iris_studio_close_when = "スタジオを開きました: {dimensionId} はパック '{pack}'、シード {seed} で実行中です。完了後は /iris studio close を実行してください。"
 you_do_not_have_open_studio_use_iris_studio_open = "開いているスタジオがありません。先に /iris studio open <pack> を実行してください。"
-invalid_editor_arguments = "引数が無効です: {reason}。使い方: /iris studio editor [pack=<pack>] [apply=true] [pregen=true] [stop=true]"
 studio_close_failed = "スタジオを閉じられませんでした: {value}{errorMessage}"
 studio_closed_was_evacuated_unloaded_its_region_data_deleted = "スタジオを閉じました: {dimensionId} から退避し、アンロードしてリージョンデータを削除しました。"
 no_studio_dimensions_are_currently_open = "現在開いているスタジオディメンションはありません。"
@@ -1545,3 +1549,40 @@ open = "開く: {url}"
 open-description = "アップロードした診断レポートを開きます。"
 copy-path = "ローカルパスをコピー"
 copy-path-description = "ローカルのレポートのパスをコピーします。"
+
+[iris.editor]
+link_ready = "リンクの準備ができました。{minutes} 分以内に開いてください"
+link_console = "リンクの準備ができました。{minutes} 分以内に開いてください: {url}"
+link_details = "スコープ {scopes}; {packs}; 未使用のまま {lifetime} で失効; トークン {token}"
+all_packs = "すべてのパック"
+some_packs = "パック {packs}"
+open_label = "エディターを開く"
+open_hover = "ブラウザーで開く"
+copy_label = "コピー"
+copy_hover = "リンクをコピー"
+revoke_label = "失効させる"
+revoke_hover = "このリンクを取り消すか、ペアリングしたエディターを切断します"
+details_label = "詳細"
+page = "ページ {page}/{pages}"
+not_running = "エディターは停止中です。iris.json で editor.enabled を true に設定してください"
+tokens_empty = "エディターのトークンはありません。"
+unknown_token = "トークン {token} はありません。"
+revoked_one = "トークンを 1 件失効させ、その接続を閉じました。"
+revoked_many = "トークンを {count} 件失効させ、その接続を閉じました。"
+token_required = "トークン ID か all を指定してください"
+
+[iris.editor.help]
+editor = "Iris Studio をこのサーバーとペアリングする"
+pair = "ブラウザーをペアリングする使い捨てリンクを作成する"
+status = "エディターのリスナー、中継サーバー、フィンガープリントを表示する"
+tokens = "ペアリング済みのブラウザーを一覧表示する"
+revoke = "ペアリングを解除するか、リンクを取り消す"
+
+[iris.editor.help.arg]
+label = "トークン一覧に表示する名前"
+scopes = "エディターに許可する操作 (カンマ区切り)"
+packs = "対象パックを制限 (カンマ区切り)"
+pack = "ペアリング後に開くパック"
+expires = "未使用時の有効期間 (例: 7d、12h、30m)"
+token = "トークン ID、または all"
+page = "一覧のページ番号(1から開始)"

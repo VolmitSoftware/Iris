@@ -1,0 +1,16 @@
+{
+  "pack": "pine-coast",
+  "revision": "8687f4dcea3a609679f0797d869c68befdbf52187564460cef41a9bb98cbc9ec",
+  "files": [
+    [
+      "dimensions/pine-coast.json",
+      "89575b7928b79a3e39baea89ede2b0e9249df6d268253f375a582d576c2ba110",
+      21
+    ],
+    [
+      "images/coast.png",
+      "0f4636c78f65d3639ece5a064b5ae753e3408614a14fb18ab4d7540d2c248543",
+      4
+    ]
+  ]
+}

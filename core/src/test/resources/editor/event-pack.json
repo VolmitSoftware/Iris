@@ -1,0 +1,13 @@
+{
+  "type": "pack",
+  "pack": "pine-coast",
+  "from": "8687f4dcea3a609679f0797d869c68befdbf52187564460cef41a9bb98cbc9ec",
+  "revision": "240d0faa76b7094879773ecf2c8fe5cb199de5898a5cbcfa4ecc35e62e2e963d",
+  "files": {
+    "biomes/plains.json": [
+      "78d911021fd24d558cd0481bd32c044df3dccad94fb01ad9d012bc2d388e00ed",
+      22
+    ],
+    "biomes/a/b.json": null
+  }
+}

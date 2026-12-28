@@ -1,13 +1,10 @@
 package art.arcane.iris.studio.editor;
 
-import com.google.gson.JsonObject;
-
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.time.LocalDateTime;
-import java.util.Base64;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.zip.ZipEntry;
@@ -76,16 +73,8 @@ final class LinkArchive implements AutoCloseable {
         zip.close();
     }
 
-    /** The answer that carries {@code archive}. Studio checks the digest before it reads the ZIP. */
-    static JsonObject answer(String id, byte[] archive) {
-        JsonObject answer = new JsonObject();
-        answer.addProperty("id", id);
-        answer.addProperty("sha256", EditorSnapshot.digest(archive));
-        answer.addProperty("archive", Base64.getEncoder().encodeToString(archive));
-        return answer;
-    }
-
-    private static boolean isPath(String path) {
+    /** Whether {@code path} is relative and stays inside its folder on every system. */
+    static boolean isPath(String path) {
         if (path.isEmpty() || path.length() > 1024 || path.chars().anyMatch(each -> each < ' ' || each == '\\' || each == ':')) {
             return false;
         }

@@ -19,6 +19,7 @@
 package art.arcane.iris.modded.command;
 
 import art.arcane.iris.localization.DirectorCommandMessages;
+import art.arcane.iris.localization.EditorMessages;
 import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.localization.IrisMessages;
 import art.arcane.iris.modded.localization.ModdedCatalogMessages;
@@ -80,6 +81,7 @@ final class ModdedCommandHelp {
                 Entry.command("height", "", ModdedHelpMessages.COMMAND_HEIGHT_PRINT_WORLD_HEIGHT),
                 Entry.command("worlds", "", ModdedHelpMessages.COMMAND_WORLDS_LIST_WORLD_ACCESS, "accesslist"),
                 Entry.group("studio", ModdedHelpMessages.GROUP_STUDIO_PACK_PROJECT_CREATION_AND_REPORTS, "std", "s"),
+                Entry.group("editor", EditorMessages.HELP),
                 Entry.group("pack", ModdedHelpMessages.GROUP_PACK_PACK_VALIDATION_AND_MAINTENANCE, "pk"),
                 Entry.group("world", ModdedHelpMessages.GROUP_WORLD_RUNTIME_IRIS_DIMENSION_CREATION_REMOVAL_AND_STATUS, "w"),
                 Entry.group("datapack", ModdedHelpMessages.GROUP_DATAPACK_WORLD_DATAPACK_INSTALL_AND_STATUS_HELPERS, "datapacks", "dp"),
@@ -139,11 +141,16 @@ final class ModdedCommandHelp {
                 Entry.command("tpstudio", "", ModdedHelpMessages.COMMAND_TPSTUDIO_TELEPORT_INTO_THE_OPEN_STUDIO_DIMENSION, "stp"),
                 Entry.command("status", "", ModdedHelpMessages.COMMAND_STATUS_SHOW_THE_OPEN_STUDIO_DIMENSION_AND_ITS_PACK),
                 Entry.command("hotload", "", ModdedHelpMessages.COMMAND_HOTLOAD_REFRESH_THE_OPEN_STUDIO, "refresh"),
-                Entry.command("editor", "[pack=<pack>] [apply=true] [pregen=true] [stop=true]", ModdedHelpMessages.COMMAND_EDITOR_CONNECT_IRIS_STUDIO),
                 Entry.command("spawn", "", ModdedHelpMessages.COMMAND_STUDIO_SPAWN_BUKKIT_ONLY, "summon")
         ));
         SECTIONS.put("std", SECTIONS.get("studio"));
         SECTIONS.put("s", SECTIONS.get("studio"));
+        SECTIONS.put("editor", List.of(
+                Entry.command("pair", "[label=<text>] [scopes=a,b] [packs=a,b] [pack=a] [expires=7d]", EditorMessages.HELP_PAIR),
+                Entry.command("status", "", EditorMessages.HELP_STATUS),
+                Entry.command("tokens", "[page=<n>]", EditorMessages.HELP_TOKENS),
+                Entry.command("revoke", "<token|all>", EditorMessages.HELP_REVOKE)
+        ));
         SECTIONS.put("pack", List.of(
                 Entry.command("validate", "[pack]", ModdedHelpMessages.COMMAND_VALIDATE_VALIDATE_A_PACK_OR_EVERY_PACK, "v"),
                 Entry.command("status", "[pack]", ModdedHelpMessages.COMMAND_STATUS_SHOW_CACHED_VALIDATION_STATUS, "s"),

@@ -1,0 +1,26 @@
+{
+  "pack": "pine-coast",
+  "revision": "8687f4dcea3a609679f0797d869c68befdbf52187564460cef41a9bb98cbc9ec",
+  "files": [
+    [
+      "biomes/a/b.json",
+      "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      2
+    ],
+    [
+      "biomes/plains.json",
+      "1f2e565935559c399d06678d57b19c7692c1a8c1c27686e79cc9f8f46bb790fb",
+      17
+    ],
+    [
+      "dimensions/pine-coast.json",
+      "89575b7928b79a3e39baea89ede2b0e9249df6d268253f375a582d576c2ba110",
+      21
+    ],
+    [
+      "images/coast.png",
+      "0f4636c78f65d3639ece5a064b5ae753e3408614a14fb18ab4d7540d2c248543",
+      4
+    ]
+  ]
+}

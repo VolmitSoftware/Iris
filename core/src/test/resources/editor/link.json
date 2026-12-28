@@ -1,0 +1,25 @@
+{
+  "link": "https://iris.volmitsoftware.com/#/pair/IRS1.eyJ2IjoxLCJkaXJlY3RVcmwiOiJodHRwOi8vMTI3LjAuMC4xOjk3OTgiLCJyZWxheVVybCI6IndzczovL2dsb3NzLXJlbGF5LTQzNzkzMDAwNzA3MS51cy1jZW50cmFsMS5ydW4uYXBwIiwiZmluZ2VycHJpbnQiOiJzaGEyNTY6NTY0NzVhYTc1NDYzNDc0YzAyODVkZjVkYmYyYmNhYjczZGE2NTEzNTg4MzllOWI3NzQ4MWIyZWFiMTA3NzA4YyIsInNlcnZlcktleSI6IkE2RUh2X1BPRUw0ZGNOMFk1MHZBbVdmazFqQ2JwUTFmSGR5R1pCSlZNYmciLCJ0b2tlbklkIjoidG9rX0FiM2RFZjZoSWo5a0xtMm4iLCJzZWNyZXQiOiJRRUZDUTBSRlJrZElTVXBMVEUxT1QxQlJVbE5VVlZaWFdGbGFXMXhkWGw4IiwiZXhwaXJlc0F0IjoiMjAyNi0xMi0yN1QxMDoxMzoxMloiLCJsYWJlbCI6ImxhcHRvcCIsInNlcnZlck5hbWUiOiJUd2luIFBlYWtzIiwic2NvcGVzIjpbInJlYWQiLCJtb25pdG9yIiwicHJlZ2VuIiwiYXBwbHkiXSwiZm9sZGVycyI6WyJwaW5lLWNvYXN0Il19?pack=pine-coast",
+  "pack": "pine-coast",
+  "code": {
+    "v": 1,
+    "directUrl": "http://127.0.0.1:9798",
+    "relayUrl": "wss://gloss-relay-437930007071.us-central1.run.app",
+    "fingerprint": "sha256:56475aa75463474c0285df5dbf2bcab73da651358839e9b77481b2eab107708c",
+    "serverKey": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
+    "tokenId": "tok_Ab3dEf6hIj9kLm2n",
+    "secret": "QEFCQ0RFRkdISUpLTE1OT1BRUlNUVVZXWFlaW1xdXl8",
+    "expiresAt": "2026-12-27T10:13:12Z",
+    "label": "laptop",
+    "serverName": "Twin Peaks",
+    "scopes": [
+      "read",
+      "monitor",
+      "pregen",
+      "apply"
+    ],
+    "folders": [
+      "pine-coast"
+    ]
+  }
+}

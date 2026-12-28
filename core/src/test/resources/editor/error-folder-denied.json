@@ -1,0 +1,9 @@
+{
+  "error": {
+    "code": "folder-denied",
+    "message": "This pairing does not reach overworld.",
+    "folders": [
+      "pine-coast"
+    ]
+  }
+}

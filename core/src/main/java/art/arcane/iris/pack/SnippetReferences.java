@@ -18,9 +18,19 @@ import com.google.gson.stream.JsonWriter;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 
 /** Reads settings written as a snippet reference from the pack's snippet files, without loading the pack. */
-record SnippetReferences(File pack) implements TypeAdapterFactory {
+final class SnippetReferences implements TypeAdapterFactory {
+    private final File pack;
+    // The validator builds one Gson per run. Share only the input trees, never the mutable recipes.
+    private final ConcurrentMap<String, JsonElement> snippets = new ConcurrentHashMap<>();
+
+    SnippetReferences(File pack) {
+        this.pack = pack;
+    }
+
     @Override
     public <T> TypeAdapter<T> create(Gson gson, TypeToken<T> type) {
         String listed = IrisData.snippetTypeListedBy(type);
@@ -88,10 +98,17 @@ record SnippetReferences(File pack) implements TypeAdapterFactory {
     }
 
     private JsonElement held(SnippetFolder folder, String reference) throws IOException {
+        String key = folder.keyOf(reference);
+        JsonElement cached = snippets.get(key);
+        if (cached != null) {
+            return cached;
+        }
         SnippetFolder.Lookup found = folder.find(pack, reference);
         if (!found.found()) {
             throw new JsonParseException("Missing " + found.key());
         }
-        return JsonParser.parseString(Files.readString(found.file().toPath()));
+        JsonElement parsed = JsonParser.parseString(Files.readString(found.file().toPath()));
+        JsonElement existing = snippets.putIfAbsent(key, parsed);
+        return existing == null ? parsed : existing;
     }
 }

@@ -26,6 +26,7 @@ import art.arcane.volmlib.util.hunk.Hunk;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.VarHandle;
 import java.util.Arrays;
+import java.util.function.ToIntFunction;
 
 public final class SectionBuffer implements Hunk<NativeBlockState>, NativeSectionVolume, ColumnExtent, ColumnRunHunk<NativeBlockState>,
         ColumnReadHunk<NativeBlockState> {
@@ -132,6 +133,71 @@ public final class SectionBuffer implements Hunk<NativeBlockState>, NativeSectio
         }
         int id = section[((y & 15) << 8) | (z << 4) | x] & 0xFFFF;
         return id == 0 ? null : state(id);
+    }
+
+    /**
+     * A reader local to one generation task. A palette id never changes its meaning, even
+     * when another worker adds more states. Classify each id once and read successive
+     * columns as bytes without materializing arrays of block references.
+     */
+    public static final class ColumnFlags {
+        private final Hunk<NativeBlockState> source;
+        private final SectionBuffer buffer;
+        private final ToIntFunction<NativeBlockState> classify;
+        private final NativeBlockState[] fallback;
+        private int[] codes = new int[INITIAL_PALETTE_CAPACITY];
+
+        public ColumnFlags(Hunk<NativeBlockState> source, ToIntFunction<NativeBlockState> classify) {
+            this.source = source;
+            this.classify = classify;
+            var raw = source instanceof ColumnExtentListeningHunk<?> listening ? listening.readSource() : source;
+            buffer = raw instanceof SectionBuffer sections ? sections : null;
+            fallback = buffer == null ? new NativeBlockState[Math.max(Long.SIZE, source.getHeight())] : null;
+        }
+
+        /** Reads an inclusive vertical range into the beginning of the array. */
+        public void read(int x, int z, int from, int to, byte[] flags) {
+            if (buffer == null) {
+                ColumnReadHunk.readColumn(source, x, z, from, to, fallback, 0);
+                NativeBlockState previous = null;
+                byte code = 0;
+                for (int row = 0; row <= to - from; row++) {
+                    if (previous != fallback[row]) {
+                        previous = fallback[row];
+                        code = previous == null ? 0 : (byte) classify.applyAsInt(previous);
+                    }
+                    flags[row] = code;
+                }
+                return;
+            }
+            int column = (z << 4) | x;
+            int y = from;
+            while (y <= to) {
+                int last = Math.min(to, y | 15);
+                short[] section = y < 0 || y >= buffer.height ? null : buffer.sections[y >> 4];
+                if (section == null) {
+                    Arrays.fill(flags, y - from, last - from + 1, (byte) code(0));
+                } else {
+                    for (int i = y; i <= last; i++) {
+                        int id = section[((i & 15) << 8) | column] & 0xffff;
+                        flags[i - from] = (byte) code(id);
+                    }
+                }
+                y = last + 1;
+            }
+        }
+
+        private int code(int id) {
+            if (id < codes.length && codes[id] != 0) {
+                return codes[id];
+            }
+            if (id >= codes.length) {
+                codes = Arrays.copyOf(codes, Math.max(id + 1, codes.length << 1));
+            }
+            NativeBlockState block = id == 0 ? buffer.air() : buffer.state(id);
+            // The ninth bit marks a cached entry even when its low byte is zero.
+            return codes[id] = 256 | (block == null ? 0 : classify.applyAsInt(block));
+        }
     }
 
     @Override

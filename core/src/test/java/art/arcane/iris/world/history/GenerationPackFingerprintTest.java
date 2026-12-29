@@ -36,6 +36,19 @@ public class GenerationPackFingerprintTest {
     }
 
     @Test
+    public void studioSnapshotKeepsItsOwnBytesWhenAnAuthorEditsThePack() throws Exception {
+        Path source = temporaryFolder.newFolder("studio-source").toPath();
+        Path target = source.resolveSibling("snapshot");
+        Path file = Files.createDirectories(source.resolve("dimensions")).resolve("main.json");
+        Files.writeString(file, "{\"name\": \"first\"}");
+        String expected = GenerationPackFingerprint.compute(source, GenerationPackFingerprint.CURRENT_VERSION);
+        GenerationPackRepository.copyStudioSnapshot(source, target);
+        Files.writeString(file, "{\"name\": \"second\"}");
+        assertEquals(expected, GenerationPackFingerprint.compute(target, GenerationPackFingerprint.CURRENT_VERSION));
+        assertThrows(IOException.class, () -> GenerationPackRepository.copyStudioSnapshot(source, target));
+    }
+
+    @Test
     public void ignoresFinderMetadataAtEveryDepth() throws Exception {
         Path source = temporaryFolder.newFolder("metadata-source").toPath();
         Files.createDirectories(source.resolve("objects/trees"));

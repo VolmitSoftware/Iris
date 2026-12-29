@@ -11,6 +11,24 @@ import static org.junit.Assert.assertTrue;
 
 public class FlowAccumulatorTest {
     @Test
+    public void stableDrainageOrderMatchesPackedLongSort() {
+        Random random = new Random(29186L);
+        for (int count : new int[]{0, 1, 13, 192 * 192}) {
+            float[] heights = new float[count];
+            long[] keys = new long[count];
+            for (int cell = 0; cell < count; cell++) {
+                heights[cell] = cell % 4 == 0 ? random.nextInt(-5, 5) : Float.intBitsToFloat(random.nextInt());
+                keys[cell] = ((long) ~CellHeap.sortable(heights[cell]) << 32) | cell;
+            }
+            Arrays.sort(keys);
+            int[] order = FlowAccumulator.descending(heights);
+            for (int i = 0; i < count; i++) {
+                assertEquals((int) keys[i], order[i]);
+            }
+        }
+    }
+
+    @Test
     public void outletTotalsEqualTotalWeight() {
         DemGrid grid = GridFixtures.random(7L, 40, 36);
         float[] filled = PriorityFlood.fill(grid, GridFixtures.edgeSeeds(grid), 1e-3f);

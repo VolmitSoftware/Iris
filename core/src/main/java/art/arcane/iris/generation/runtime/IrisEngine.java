@@ -18,6 +18,7 @@
 
 package art.arcane.iris.generation.runtime;
 
+import art.arcane.iris.generation.hydrology.grid.GridCompute;
 import art.arcane.iris.generation.land.LandRuntime;
 import art.arcane.iris.generation.subterrain.SubterrainCell;
 import art.arcane.iris.generation.subterrain.SubterrainPlanner;
@@ -68,6 +69,7 @@ import art.arcane.volmlib.util.noise.NativeBillow;
 import art.arcane.volmlib.util.matter.MatterStructurePOI;
 import art.arcane.volmlib.util.matter.Matter;
 import art.arcane.volmlib.util.mantle.runtime.MantleChunk;
+import art.arcane.iris.generation.mantle.MantleHydrologyComponent;
 import art.arcane.iris.generation.mantle.IrisStructureComponent;
 import art.arcane.iris.generation.mantle.ObjectContinuationBundle;
 import art.arcane.volmlib.util.scheduling.ChronoLatch;
@@ -170,6 +172,12 @@ public class IrisEngine implements Engine {
     @Getter(AccessLevel.NONE)
     @Setter(AccessLevel.NONE)
     private final Set<EngineBackgroundTasks.ClaimableTask> structureLookAheads = new HashSet<>();
+    @Getter(AccessLevel.NONE)
+    @Setter(AccessLevel.NONE)
+    private final List<ChunkArea> nearbyPlans = new ArrayList<>();
+    @Getter(AccessLevel.NONE)
+    @Setter(AccessLevel.NONE)
+    private int nearbyRevision = -1;
     @Getter(AccessLevel.NONE)
     @Setter(AccessLevel.NONE)
     final EngineMetricsReport metricsReport = new EngineMetricsReport(this);
@@ -388,6 +396,36 @@ public class IrisEngine implements Engine {
         }
     }
 
+    /** Exploration has no pregenerator to overlap the next structure queries with the current terrain. */
+    private void prepareNearby(int chunkX, int chunkZ) {
+        int processors = Runtime.getRuntime().availableProcessors();
+        if (processors <= 2 || isPreview() || isPregeneratorActiveForThisWorld() || closing.get()) {
+            return;
+        }
+        int revision = getCacheID();
+        synchronized (structureLookAheads) {
+            if (nearbyRevision != revision) {
+                nearbyRevision = revision;
+                nearbyPlans.clear();
+            }
+            for (ChunkArea area : nearbyPlans) {
+                if (area.contains(chunkX, chunkZ)) {
+                    return;
+                }
+            }
+            structureLookAheads.removeIf(task -> task.completion().isDone());
+            if (structureLookAheads.size() >= (processors < 8 ? 1 : 2) || closing.get()) {
+                return;
+            }
+            if (nearbyPlans.size() == 16) {
+                nearbyPlans.removeFirst();
+            }
+            ChunkArea area = ChunkArea.around(chunkX, chunkZ, 6);
+            nearbyPlans.add(area);
+            prepareStructures(area.grown(Math.min(12, processors)), () -> true);
+        }
+    }
+
     @Override
     public CompletableFuture<Void> prepareStructures(ChunkArea chunks, BooleanSupplier wanted) {
         synchronized (structureLookAheads) {
@@ -446,9 +484,38 @@ public class IrisEngine implements Engine {
             if (structures != null) {
                 structures.plan(around, found);
             }
+            // Both the desktop preview and the pregenerator announce a 32 by 32 chunk area.
+            if (chunks.maxX() - chunks.minX() == 31 && chunks.maxZ() - chunks.minZ() == 31
+                    && (isPreview() || platformHooks != null && isPregeneratorActiveForThisWorld())) {
+                prepareRegion(chunks, wanted, found);
+            }
             WorkAhead.findAll(this, unknown);
         } catch (GenerationSessionException closed) {
             // The chunks find out for themselves, or are not asked for any more.
+        }
+    }
+
+    private void prepareRegion(ChunkArea chunks, BooleanSupplier wanted, Consumer<Runnable> found) {
+        GridCompute.prepareRegion(chunks.minX(), chunks.minZ());
+        if (Runtime.getRuntime().availableProcessors() <= 2) {
+            return;
+        }
+        if (getMantle().getRegisteredComponents().get(ReservedFlag.RIVER_HYDROLOGY)
+                instanceof MantleHydrologyComponent water && water.isEnabled()) {
+            water.prepareLava(chunks, found);
+        }
+        // Each strip supplies 16 chunks. Cache eviction only discards speculative work.
+        IrisComplex complex = getComplex();
+        for (int z = chunks.minZ(); z <= chunks.maxZ(); z++) {
+            for (int x = chunks.minX(); x <= chunks.maxX(); x += 16) {
+                int first = x;
+                int row = z;
+                found.accept(() -> {
+                    for (int offset = 0; offset < 16 && wanted.getAsBoolean(); offset++) {
+                        complex.prepareColumns(first + offset, row);
+                    }
+                });
+            }
         }
     }
 
@@ -1731,6 +1798,7 @@ public class IrisEngine implements Engine {
                      openGenerationHistoryCoordinateScope(x, z);
              GenerationSessionLease lease = acquireGenerationLease("chunk_generate");
              IrisContext.Scope generationScope = IrisContext.open(this, lease.sessionId(), null)) {
+            prepareNearby(x >> 4, z >> 4);
             return work.generate(lease.sessionId());
         } catch (GenerationSessionException | GenerationStoppedException e) {
             throw e;

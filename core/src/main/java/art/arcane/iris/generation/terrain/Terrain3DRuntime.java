@@ -208,33 +208,34 @@ public final class Terrain3DRuntime {
         boundaries[0] = 0;
         boolean previousSolid = true;
         int firstGridY = Math.floorDiv(minimum, STEP) * STEP;
-        NodeSample lowerNW = northWest.sample(firstGridY);
-        NodeSample lowerNE = northEast.sample(firstGridY);
-        NodeSample lowerSW = southWest.sample(firstGridY);
-        NodeSample lowerSE = southEast.sample(firstGridY);
-        double lowerDisplacement = interpolate(lowerNW.displacement, lowerNE.displacement,
-                lowerSW.displacement, lowerSE.displacement, dx, dz);
-        double lowerCrack = interpolate(lowerNW.crackDistance, lowerNE.crackDistance,
-                lowerSW.crackDistance, lowerSE.crackDistance, dx, dz);
-        double lowerDepth = interpolate(lowerNW.crackDepth, lowerNE.crackDepth,
-                lowerSW.crackDepth, lowerSE.crackDepth, dx, dz);
-        for (int gridY = firstGridY; gridY <= maximum; gridY += STEP) {
-            NodeSample upperNW = northWest.sample(gridY + STEP);
-            NodeSample upperNE = northEast.sample(gridY + STEP);
-            NodeSample upperSW = southWest.sample(gridY + STEP);
-            NodeSample upperSE = southEast.sample(gridY + STEP);
-            double upperDisplacement = interpolate(upperNW.displacement, upperNE.displacement,
-                    upperSW.displacement, upperSE.displacement, dx, dz);
-            double upperCrack = interpolate(upperNW.crackDistance, upperNE.crackDistance,
-                    upperSW.crackDistance, upperSE.crackDistance, dx, dz);
-            double upperDepth = interpolate(upperNW.crackDepth, upperNE.crackDepth,
-                    upperSW.crackDepth, upperSE.crackDepth, dx, dz);
+        boolean cracks = crackDepth > 0D && crackWidth > 0D;
+        // The first plane seeds the band below the loop. Hydrology samples many columns
+        // directly on the lattice, where all four corners refer to the same anchor.
+        double lowerDisplacement = 0D;
+        double lowerCrack = 0D;
+        double lowerDepth = 0D;
+        for (int gridY = firstGridY - STEP; gridY <= maximum; gridY += STEP) {
+            int planeY = gridY + STEP;
+            NodeSample nw = northWest.sample(planeY);
+            double upperDisplacement = nw.displacement;
+            double upperCrack = nw.crackDistance;
+            double upperDepth = nw.crackDepth;
+            if (southEast != northWest) {
+                NodeSample ne = northEast == northWest ? nw : northEast.sample(planeY);
+                NodeSample sw = southWest == northWest ? nw : southWest.sample(planeY);
+                NodeSample se = southEast == southWest ? sw : southEast == northEast ? ne : southEast.sample(planeY);
+                upperDisplacement = interpolate(nw.displacement, ne.displacement, sw.displacement, se.displacement, dx, dz);
+                if (cracks) {
+                    upperCrack = interpolate(nw.crackDistance, ne.crackDistance, sw.crackDistance, se.crackDistance, dx, dz);
+                    upperDepth = interpolate(nw.crackDepth, ne.crackDepth, sw.crackDepth, se.crackDepth, dx, dz);
+                }
+            }
             int lastY = Math.min(maximum, gridY + STEP - 1);
             for (int y = Math.max(minimum, gridY); y <= lastY; y++) {
                 double dy = (y - gridY) / (double) STEP;
                 double displacement = lerp(lowerDisplacement, upperDisplacement, dy);
                 double fissure = 0D;
-                if (crackDepth > 0D && crackWidth > 0D) {
+                if (cracks) {
                     double distance = Math.abs(lerp(lowerCrack, upperCrack, dy));
                     double ridge = Math.max(0D, 1D - distance / crackWidth);
                     fissure = lerp(lowerDepth, upperDepth, dy) * ridge * ridge;

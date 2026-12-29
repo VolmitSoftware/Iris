@@ -91,9 +91,10 @@ final class RasterComposer {
                 terrain[cell] = natural[cell];
             }
         }
+        int[] masks = features.segments().chunkBanks(originX + 1, originZ + 1, CHUNK);
         for (int cell = 0; cell < CELLS; cell++) {
             if (!corner(cell)) {
-                column(cell);
+                column(cell, masks);
             }
         }
         settleWater();
@@ -105,14 +106,15 @@ final class RasterComposer {
         return pack();
     }
 
-    private void column(int cell) {
+    private void column(int cell, int[] masks) {
         int x = originX + cell % GRID;
         int z = originZ + cell / GRID;
         int ground = natural[cell];
         int lake = features.lakeAt(x, z, ground);
         int pondIndex = lake >= 0 ? -1 : features.pondAt(x, z);
         boolean shore = interior(cell) && lake < 0 && pondIndex < 0;
-        features.segments().nearest(x, z, shore ? ReachSegments.Scope.SHORE : ReachSegments.Scope.CHANNEL, cursor);
+        int row = shore && masks != null ? (cell / GRID - 1) * CHUNK + cell % GRID - 1 : 0;
+        features.segments().nearest(x, z, shore ? ReachSegments.Scope.SHORE : ReachSegments.Scope.CHANNEL, cursor, masks, row);
         contourBanks.keepWet(cursor);
         midstream[cell] = contourBanks.anyMidstream(cursor.waters);
         double variation = BedProfile.variation(settings.seed(), x, z);
@@ -578,6 +580,9 @@ final class RasterComposer {
         if (!steps && !land) {
             return;
         }
+        if (steps) {
+            features.segments().prepareChannels();
+        }
         WaterLevels levels = new WaterLevels((originX + 1) >> 4, (originZ + 1) >> 4, steps, this::sample);
         for (int flood = 0; flood < WaterLevels.FLOODS; flood++) {
             floodSlivers(levels);
@@ -668,6 +673,9 @@ final class RasterComposer {
         if (lake >= 0 || pond >= 0) {
             Pond water = lake >= 0 ? features.lake(lake) : features.pond(pond);
             column.standing(WaterHeads.standing(water.level(), settings.seaLevel()), water);
+            return;
+        }
+        if (features.segments().dry(x, z)) {
             return;
         }
         features.segments().nearest(x, z, ReachSegments.Scope.WATERS, cursor);

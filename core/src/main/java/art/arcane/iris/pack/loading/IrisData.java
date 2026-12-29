@@ -223,7 +223,7 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
         Path staging = java.nio.file.Files.createTempDirectory("iris-studio-");
         try {
             Path copy = staging.resolve(source.getFileName());
-            GenerationPackRepository.copyPackTree(source, copy);
+            GenerationPackRepository.copyStudioSnapshot(source, copy);
             String actual = GenerationPackFingerprint.compute(copy, GenerationPackFingerprint.CURRENT_VERSION);
             if (!actual.equals(fingerprint)) throw new IOException("Studio pack changed while capturing the snapshot.");
             IrisData data = openRuntime(copy.toFile());

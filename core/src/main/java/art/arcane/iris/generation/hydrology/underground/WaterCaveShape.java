@@ -114,7 +114,7 @@ public final class WaterCaveShape {
                 kept[count++] = segment;
             }
         }
-        return Arrays.copyOf(kept, count);
+        return count == kept.length ? passage.segments() : Arrays.copyOf(kept, count);
     }
 
     private static boolean crosses(float[] xs, float[] zs, int segment, float out, int minX, int minZ, int maxX, int maxZ) {
@@ -199,6 +199,30 @@ public final class WaterCaveShape {
         return low == Integer.MAX_VALUE ? null : new int[]{low, high};
     }
 
+    /** A column moves by at most warp on each horizontal axis. A farther segment can
+     * overtake the nearest only if that gap closes by at most twice the movement. */
+    private int[] contenders(Passage passage, int x, int z) {
+        int[] nearby = within(passage, x, z, x, z);
+        if (nearby.length < 6) {
+            return nearby;
+        }
+        float[] xs = passage.arm().xs();
+        float[] zs = passage.arm().zs();
+        double nearest = Double.POSITIVE_INFINITY;
+        for (int segment : nearby) {
+            nearest = Math.min(nearest, squared(xs, zs, segment, x, z));
+        }
+        double limit = Math.sqrt(nearest) + 2D * Math.sqrt(2D) * warp + 1E-6D;
+        int count = 0;
+        int[] kept = nearby == passage.segments() ? new int[nearby.length] : nearby;
+        for (int segment : nearby) {
+            if (squared(xs, zs, segment, x, z) <= limit * limit) {
+                kept[count++] = segment;
+            }
+        }
+        return count == nearby.length ? nearby : Arrays.copyOf(kept, count);
+    }
+
     /** Whether the block lies in a passage or in a hole of its roof. */
     public boolean inside(int x, int y, int z) {
         return column(x, z).inside(y);
@@ -225,7 +249,7 @@ public final class WaterCaveShape {
             this.x = x;
             this.z = z;
             for (int index = 0; index < close.length; index++) {
-                close[index] = within(passages.get(index), x, z, x, z);
+                close[index] = contenders(passages.get(index), x, z);
             }
             double noiseX = x / WARP_WAVE;
             double noiseZ = z / WARP_WAVE;
@@ -253,9 +277,18 @@ public final class WaterCaveShape {
 
         private boolean inPassage(Passage passage, int[] segments, int y, double px, double py, double pz) {
             WaterCave.Arm arm = passage.arm();
-            int segment = nearest(arm, segments, px, pz);
-            double squared = squared(arm.xs(), arm.zs(), segment, px, pz);
-            double share = share(arm.xs(), arm.zs(), segment, px, pz);
+            int segment = -1;
+            double squared = Double.POSITIVE_INFINITY;
+            double share = 0D;
+            for (int candidate : segments) {
+                double t = share(arm.xs(), arm.zs(), candidate, px, pz);
+                double distance = squared(arm.xs(), arm.zs(), candidate, px, pz, t);
+                if (distance < squared) {
+                    squared = distance;
+                    segment = candidate;
+                    share = t;
+                }
+            }
             double width = between(arm.halfWidth(), segment, share);
             double limit = width * reachFactor;
             if (squared > limit * limit) {
@@ -378,19 +411,6 @@ public final class WaterCaveShape {
         return y >= floor && y < floor + height;
     }
 
-    private static int nearest(WaterCave.Arm arm, int[] segments, double x, double z) {
-        int best = -1;
-        double bestSquared = Double.POSITIVE_INFINITY;
-        for (int segment : segments) {
-            double squared = squared(arm.xs(), arm.zs(), segment, x, z);
-            if (squared < bestSquared) {
-                bestSquared = squared;
-                best = segment;
-            }
-        }
-        return best;
-    }
-
     private static double between(float[] values, int segment, double share) {
         return values[segment] + share * (values[segment + 1] - values[segment]);
     }
@@ -457,7 +477,10 @@ public final class WaterCaveShape {
     }
 
     private static double squared(float[] xs, float[] zs, int segment, double x, double z) {
-        double share = share(xs, zs, segment, x, z);
+        return squared(xs, zs, segment, x, z, share(xs, zs, segment, x, z));
+    }
+
+    private static double squared(float[] xs, float[] zs, int segment, double x, double z, double share) {
         double ox = x - xs[segment] - share * (xs[segment + 1] - xs[segment]);
         double oz = z - zs[segment] - share * (zs[segment + 1] - zs[segment]);
         return ox * ox + oz * oz;

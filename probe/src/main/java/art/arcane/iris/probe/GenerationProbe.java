@@ -360,7 +360,7 @@ public final class GenerationProbe {
         Engine engine = null;
         Throwable executionFailure = null;
         try {
-            File pack = clonePack(configuration.packSource(), workRoot);
+            File pack = RealPackProbeSupport.clonePack(configuration.packSource(), workRoot);
             configureProbeRuntime(workRoot, options.historyRouter());
             validatePack(pack);
 
@@ -835,22 +835,6 @@ public final class GenerationProbe {
     private static void updateDigest(MessageDigest digest, String value) {
         digest.update(value.getBytes(StandardCharsets.UTF_8));
         digest.update((byte) 0);
-    }
-
-    private static File clonePack(File source, File workRoot) throws Exception {
-        File destination = new File(workRoot, "pack");
-        Process clone = new ProcessBuilder("cp", "-Rc", source.getAbsolutePath(), destination.getAbsolutePath())
-                .inheritIO()
-                .start();
-        if (clone.waitFor() != 0) {
-            Process copy = new ProcessBuilder("cp", "-R", source.getAbsolutePath(), destination.getAbsolutePath())
-                    .inheritIO()
-                    .start();
-            if (copy.waitFor() != 0) {
-                throw new IllegalStateException("Failed to copy pack to " + destination.getAbsolutePath());
-            }
-        }
-        return destination;
     }
 
     private static Throwable closeProbe(Engine engine, IrisData data, File workRoot) {

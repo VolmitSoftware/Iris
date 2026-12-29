@@ -64,6 +64,7 @@ final class TunnelShape extends LatticeShape {
      */
     private static final double LEAST_SLOPE_SHARE = 0.45D;
 
+    private final TunnelProgram program;
     private final Field3[] sheets = new Field3[SHEETS];
     private final Field3 warpX;
     private final Field3 warpY;
@@ -162,6 +163,7 @@ final class TunnelShape extends LatticeShape {
             this.presenceField = NOT_READ;
             this.gateFields = NO_FIELDS;
             this.fieldCount = nextField;
+            this.program = compile();
             return;
         }
         double presenceSpacing = spacing * DEFAULT_PRESENCE_SPACINGS;
@@ -174,6 +176,24 @@ final class TunnelShape extends LatticeShape {
         this.presenceField = nextField++;
         this.gateFields = new int[]{presenceField};
         this.fieldCount = nextField;
+        this.program = compile();
+    }
+
+    private TunnelProgram compile() {
+        if (verticalWarp.varies() || presenceWorkedOutAtPoints) {
+            return null;
+        }
+        Field3[] fields = {sheets[0], sheets[1], sheets[2], warpX, warpY, warpZ,
+                presence, widthField == NOT_READ ? null : width, height == null ? null : height.field()};
+        double[] settings = {warpBlocks, verticalWarp.min(), leastSteepness, presenceThreshold, presenceEdge,
+                narrowRadius, wideRadius, narrowestRadius, lowRadius, tallRadius, narrowestHeightRadius,
+                oval ? 1 : 0, height == null ? 0 : height.min(), height == null ? 0 : height.max()};
+        return TunnelProgram.compile(this, fields, settings);
+    }
+
+    @Override
+    protected TunnelProgram tunnelProgram() {
+        return program;
     }
 
     private static TunnelHeight heightKindOf(CaveValue height) {

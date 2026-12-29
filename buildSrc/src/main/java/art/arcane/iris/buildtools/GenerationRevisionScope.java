@@ -9,6 +9,8 @@ public final class GenerationRevisionScope {
             "core/agent/build.gradle",
             "core/agent/src/main/java",
             "core/src/main/java",
+            "core/src/main/java21",
+            "core/src/main/java25",
             "spi/src/main/java",
             "adapters/bukkit/plugin/src/main/java",
             "adapters/modded-common/src/main/java",

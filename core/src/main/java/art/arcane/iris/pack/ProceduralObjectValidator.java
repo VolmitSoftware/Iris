@@ -66,7 +66,6 @@ public final class ProceduralObjectValidator {
     }
 
     public static void validateRecipe(ProceduralObject recipe) {
-        RecipeLimits.check(recipe);
         new RecipeCheck(recipe).run();
         BuiltPartCheck.run(recipe);
     }

@@ -23,6 +23,7 @@ import art.arcane.iris.generation.concurrent.MultiBurst;
 import art.arcane.iris.generation.context.IrisContext;
 
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /** Lets other threads help with answers one is about to ask for one after the other. */
 public final class WorkAhead {
@@ -36,25 +37,38 @@ public final class WorkAhead {
     public static void find(Engine engine, List<Runnable> answers) {
         IrisComplex complex = engine.getComplex();
         if (answers.size() >= 2 && (complex == null || !complex.isPlatformMainThread())) {
-            findAll(engine, answers);
+            run(engine, answers, answers.size());
         }
     }
 
     /** Like {@link #find}, for a thread that does not ask for the answers itself and is not the server's. */
     static void findAll(Engine engine, List<Runnable> answers) {
+        // Limit speculative requests in flight. A waiting request can let the pool
+        // start a replacement worker, even if it is waiting for a neighbouring site.
+        int parallelism = Runtime.getRuntime().availableProcessors();
+        int tasks = Math.min(answers.size(), Math.min(128, 4 * parallelism));
+        run(engine, answers, tasks);
+    }
+
+    private static void run(Engine engine, List<Runnable> answers, int tasks) {
         IrisEngine scoped = engine instanceof IrisEngine iris && iris.hasGenerationRuntimeScope() ? iris : null;
         IrisEngine.GenerationRuntimeBinding runtime = scoped == null ? null : scoped.captureGenerationRuntimeBinding();
         IrisContext context = IrisContext.get();
         // The generation pool may be full of threads that wait for this very one.
-        BurstExecutor burst = MultiBurst.hydrology.burst(answers.size());
-        for (Runnable answer : answers) {
+        BurstExecutor burst = MultiBurst.hydrology.burst(tasks);
+        AtomicInteger next = tasks < answers.size() ? new AtomicInteger(tasks) : null;
+        for (int task = 0; task < tasks; task++) {
+            int first = task;
             burst.queue(GenerationMeter.carried(() -> {
-                try (IrisEngine.GenerationRuntimeScope runtimeScope = scoped == null ? null : scoped.openGenerationRuntimeScope(runtime);
-                     IrisContext.Scope contextScope = context == null ? null : IrisContext.open(context.getEngine(), context.getGenerationSessionId(), null)) {
-                    answer.run();
-                } catch (Throwable ignored) {
-                    // It fails again where it is asked for.
-                }
+                int index = first;
+                do {
+                    try (IrisEngine.GenerationRuntimeScope runtimeScope = scoped == null ? null : scoped.openGenerationRuntimeScope(runtime);
+                         IrisContext.Scope contextScope = context == null ? null : IrisContext.open(context.getEngine(), context.getGenerationSessionId(), null)) {
+                        answers.get(index).run();
+                    } catch (Throwable ignored) {
+                        // It fails again where it is asked for.
+                    }
+                } while (next != null && (index = next.getAndIncrement()) < answers.size());
             }));
         }
         burst.complete();

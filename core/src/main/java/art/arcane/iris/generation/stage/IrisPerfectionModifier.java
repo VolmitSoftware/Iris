@@ -19,7 +19,7 @@
 package art.arcane.iris.generation.stage;
 
 import art.arcane.iris.generation.chunk.ColumnExtent;
-import art.arcane.iris.generation.chunk.ColumnReadHunk;
+import art.arcane.iris.generation.chunk.SectionBuffer.ColumnFlags;
 import art.arcane.iris.generation.decoration.IrisSpeleothems;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.GenerationFailures;
@@ -109,11 +109,12 @@ public class IrisPerfectionModifier extends EngineAssignedModifier<NativeBlockSt
         StateFlags states = new StateFlags();
         NativeBlockState air = AIR.get();
         NativeBlockState water = WATER.get();
-        NativeBlockState[] column = new NativeBlockState[output.getHeight()];
+        ColumnFlags columns = new ColumnFlags(output, states::of);
+        byte[] column = new byte[output.getHeight()];
         for (int x = firstSlice; x < lastSlice; x++) {
             for (int z = 0; z < 16; z++) {
                 try {
-                    perfectColumn(output, x, z, surfaces, states, air, water, column);
+                    perfectColumn(output, x, z, surfaces, states, air, water, columns, column);
                 } catch (Throwable e) {
                     GenerationFailures.skipPlacement(e, "perfection", "column", originX + x, -1, originZ + z, "none");
                 }
@@ -123,31 +124,23 @@ public class IrisPerfectionModifier extends EngineAssignedModifier<NativeBlockSt
 
     private static void perfectColumn(Hunk<NativeBlockState> output, int x, int z, IntArrayList surfaces,
                                       StateFlags states, NativeBlockState air, NativeBlockState water,
-                                      NativeBlockState[] column) {
+                                      ColumnFlags columns, byte[] column) {
         do {
             surfaces.clear();
             int highest = Math.min(output.getHeight() - 1, ColumnExtent.highestStoredY(output, x, z));
-            ColumnReadHunk.readColumn(output, x, z, 0, Math.max(0, highest), column, 0);
-            int top = getHeight(column, highest, states);
+            columns.read(x, z, 0, Math.max(0, highest), column);
+            int top = Math.max(highest, 0);
+            while (top > 0 && (column[top] & SOLID) == 0) {
+                top--;
+            }
             boolean inside = true;
             surfaces.add(top);
-            NativeBlockState classified = null;
-            int classifiedFlags = 0;
             boolean columnRead = true;
             for (int y = top; y >= 0; y--) {
-                NativeBlockState block = columnRead ? column[y] : output.get(x, y, z);
-                int flags = 0;
-                if (block != null) {
-                    if (block != classified) {
-                        classified = block;
-                        classifiedFlags = states.of(block);
-                    }
-                    flags = classifiedFlags;
-                    if ((flags & SPIKE) != 0) {
-                        block = normalizeSpike(block, output, x, z, y, air, water);
-                        flags = block == null ? 0 : states.of(block);
-                        columnRead = false;
-                    }
+                int flags = columnRead ? column[y] : states.of(output.get(x, y, z));
+                if ((flags & SPIKE) != 0) {
+                    flags = states.of(normalizeSpike(output.get(x, y, z), output, x, z, y, air, water));
+                    columnRead = false;
                 }
                 boolean now = (flags & SOLID) != 0;
                 if (now != inside) {
@@ -275,26 +268,6 @@ public class IrisPerfectionModifier extends EngineAssignedModifier<NativeBlockSt
         burst.complete();
     }
 
-    private static int getHeight(NativeBlockState[] column, int highest, StateFlags states) {
-        NativeBlockState classified = null;
-        int classifiedFlags = 0;
-        for (int i = highest; i >= 0; i--) {
-            NativeBlockState state = column[i];
-            if (state == null) {
-                continue;
-            }
-            if (state != classified) {
-                classified = state;
-                classifiedFlags = states.of(state);
-            }
-            if ((classifiedFlags & SOLID) != 0) {
-                return i;
-            }
-        }
-
-        return 0;
-    }
-
     private static final class StateFlags {
         private static final int SLOTS = 64;
 
@@ -302,6 +275,9 @@ public class IrisPerfectionModifier extends EngineAssignedModifier<NativeBlockSt
         private final byte[] flags = new byte[SLOTS];
 
         private int of(NativeBlockState state) {
+            if (state == null) {
+                return 0;
+            }
             int slot = System.identityHashCode(state) & (SLOTS - 1);
             if (states[slot] == state) {
                 return flags[slot];

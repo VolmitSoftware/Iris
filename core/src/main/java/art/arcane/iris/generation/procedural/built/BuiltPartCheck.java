@@ -158,12 +158,16 @@ public final class BuiltPartCheck {
                 path + " has " + layer.depth() + " rows with those left out before them, " + PackLimits.MAX_DRAWING_SIZE + " is the most");
         for (int index = 0; index < layer.rows().size(); index++) {
             String row = layer.rows().get(index);
-            String at = path + ".rows[" + index + "]";
-            require(layer.right() + row.length() <= PackLimits.MAX_DRAWING_SIZE,
-                    at + " reaches " + (layer.right() + row.length()) + " blocks to the right, " + PackLimits.MAX_DRAWING_SIZE + " is the most");
+            if (layer.right() + row.length() > PackLimits.MAX_DRAWING_SIZE) {
+                throw new IllegalArgumentException(path + ".rows[" + index + "] reaches " + (layer.right() + row.length())
+                        + " blocks to the right, " + PackLimits.MAX_DRAWING_SIZE + " is the most");
+            }
             for (int column = 0; column < row.length(); column++) {
-                require(row.charAt(column) == ' ' || symbols.contains(row.charAt(column)),
-                        at + ": the legend has no " + row.charAt(column) + " (character " + (column + 1) + ")");
+                char symbol = row.charAt(column);
+                if (symbol != ' ' && !symbols.contains(symbol)) {
+                    throw new IllegalArgumentException(path + ".rows[" + index + "]: the legend has no "
+                            + symbol + " (character " + (column + 1) + ")");
+                }
             }
         }
     }

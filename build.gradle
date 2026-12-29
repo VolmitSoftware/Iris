@@ -337,7 +337,7 @@ Map<String, List<String>> moddedLoaderEntries = [
     neoforge: ['META-INF/neoforge.mods.toml', 'META-INF/accesstransformer.cfg',
                'art/arcane/iris/neoforge/IrisNeoForgeBootstrap.class']
 ]
-List<File> sharedSourceRoots = ['core/src/main/java', 'core/src/main/templates', 'spi/src/main/java']
+List<File> sharedSourceRoots = ['core/src/main/java', 'core/src/main/java21', 'core/src/main/java25', 'core/src/main/templates', 'spi/src/main/java']
     .collect { String path -> file(path) }
 String moddedWrapperScript = System.getProperty('os.name').toLowerCase().contains('windows') ? 'gradlew.bat' : 'gradlew'
 

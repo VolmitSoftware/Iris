@@ -53,7 +53,7 @@ public final class CngNoiseFactory implements NoiseFactory {
      * {@code fresh} builds the same generator again, unshared, for {@link #scaled}: scaling a generator changes it, and
      * the one in use is shared.
      */
-    private record CngSampler(CNG noise, Supplier<CNG> fresh, double extraScale) implements NoiseSampler {
+    record CngSampler(CNG noise, Supplier<CNG> fresh, double extraScale) implements NoiseSampler {
         @Override
         public double sample(double worldX, double worldZ) {
             return noise.noise(worldX, worldZ);

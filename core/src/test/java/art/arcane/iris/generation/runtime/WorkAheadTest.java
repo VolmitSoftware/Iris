@@ -27,6 +27,7 @@ import java.util.Set;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicIntegerArray;
 import java.util.concurrent.locks.LockSupport;
 import java.util.stream.IntStream;
 
@@ -46,6 +47,24 @@ public class WorkAheadTest {
             WorkAhead.find(mock(Engine.class), answers);
 
             assertEquals(count, found.size());
+        }
+    }
+
+    @Test
+    public void speculativeWorkersClaimEachAnswerOnceEvenAfterFailures() {
+        AtomicIntegerArray calls = new AtomicIntegerArray(8192);
+        List<Runnable> answers = new ArrayList<>();
+        IntStream.range(0, calls.length()).forEach(index -> answers.add(() -> {
+            calls.incrementAndGet(index);
+            if (index % 17 == 0) {
+                throw new IllegalStateException("answer " + index);
+            }
+        }));
+
+        WorkAhead.findAll(mock(Engine.class), answers);
+
+        for (int index = 0; index < calls.length(); index++) {
+            assertEquals(1, calls.get(index));
         }
     }
 

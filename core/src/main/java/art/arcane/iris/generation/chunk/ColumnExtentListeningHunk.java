@@ -29,6 +29,10 @@ public final class ColumnExtentListeningHunk<T> implements Hunk<T>, ColumnExtent
         this.listener = listener;
     }
 
+    Hunk<T> readSource() {
+        return source;
+    }
+
     @Override
     public void setRaw(int x, int y, int z, T t) {
         listener.onWrite(x, y, z, t);

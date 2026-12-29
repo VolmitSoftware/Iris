@@ -79,7 +79,8 @@ public final class PondChannelSettlement {
             if (!nearby.isEmpty()) {
                 levels[pond] = lower(nearby, water.mask(), bounds, levels[pond], brinks, seaLevel);
             }
-            if (water.damRaise() == 0) {
+            // A channel may already have lowered the pond to the floor used by PondSeats.
+            if (water.damRaise() == 0 && levels[pond] != seaLevel) {
                 levels[pond] = seated(seats, water, levels[pond], seats.near(water.mask(), levels[pond], index));
             }
         }

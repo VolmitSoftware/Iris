@@ -73,7 +73,14 @@ final class CaveNoise {
         NoiseSampler sampler = nextSampler(simplexStyle());
         double horizontal = SIMPLEX_ZERO_SPACING_BLOCKS / spacing;
         double vertical = SIMPLEX_ZERO_SPACING_BLOCKS / verticalSpacing;
-        return (x, y, z) -> sampler.signed(x * horizontal, y * vertical, z * horizontal);
+        return new Scaled(sampler, horizontal, vertical);
+    }
+
+    record Scaled(NoiseSampler sampler, double horizontal, double vertical) implements Field3 {
+        @Override
+        public double at(double x, double y, double z) {
+            return sampler.signed(x * horizontal, y * vertical, z * horizontal);
+        }
     }
 
     /** {@link #smooth} with a finer layer of {@code detailWeight} times its strength on top, where the lattice can carry one. */
@@ -121,7 +128,7 @@ final class CaveNoise {
             return LEVEL;
         }
         NoiseSampler sampler = nextSampler(style);
-        return sampler::signed;
+        return new Scaled(sampler, 1D, 1D);
     }
 
     /** {@link #inBlocks} for a field that only varies over X and Z. */

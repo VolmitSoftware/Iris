@@ -83,6 +83,27 @@ public class SectionBufferTest {
     }
 
     @Test
+    public void classificationTracksPaletteGrowthAndColumnChangesThroughListener() {
+        SectionBuffer buffer = new SectionBuffer(73);
+        Hunk<NativeBlockState> wrapped = new ColumnExtentListeningHunk<>(buffer, (x, y, z, block) -> {});
+        SectionBuffer.ColumnFlags reader = new SectionBuffer.ColumnFlags(wrapped, block -> block == air ? 0 : block.isSolid() ? 1 : 2);
+        byte[] actual = new byte[64];
+        byte[] expected = new byte[64];
+        for (int r = 0; r < 95; r++) {
+            NativeBlockState added = mock(NativeBlockState.class);
+            when(added.isSolid()).thenReturn((r & 1) == 0);
+            wrapped.setRaw(3, r % 73, 9, added);
+            int from = r % 12 - 1;
+            reader.read(3, 9, from, from + 63, actual);
+            for (int i = 0; i < expected.length; i++) {
+                NativeBlockState state = wrapped.getRaw(3, from + i, 9);
+                expected[i] = (byte) (state == air ? 0 : state.isSolid() ? 1 : 2);
+            }
+            assertArrayEquals(expected, actual);
+        }
+    }
+
+    @Test
     public void paletteKeepsEveryDistinctInstance() {
         SectionBuffer buffer = new SectionBuffer(32);
         NativeBlockState first = mock(NativeBlockState.class);

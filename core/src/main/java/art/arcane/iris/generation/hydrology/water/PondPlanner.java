@@ -7,10 +7,9 @@ import art.arcane.iris.generation.hydrology.grid.D8Router;
 import art.arcane.iris.generation.hydrology.grid.DemGrid;
 import art.arcane.iris.generation.hydrology.grid.HeightLattice;
 import art.arcane.iris.generation.hydrology.grid.HydrologySampleBuffer;
+import art.arcane.iris.generation.hydrology.grid.ShoreNoise;
 import art.arcane.iris.generation.hydrology.plan.HydrologySettings;
 import art.arcane.iris.generation.hydrology.plan.WindowKey;
-import art.arcane.volmlib.util.noise.NoiseGenerator;
-import art.arcane.volmlib.util.noise.NoiseType;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -28,8 +27,6 @@ public final class PondPlanner {
     /** A pond that sank to less than so many blocks of water is only a puddle. */
     private static final int LEAST_SUNK_AREA = 32;
     private static final int REFINE_SAMPLES = 64;
-    private static final double SHORE_WAVELENGTH = 16D;
-    private static final double SIMPLEX_FEATURE_SIZE = 100D;
     private static final long SALT_NATURAL = 0x504f4e444e4154L;
     private static final long SALT_SEEDED = 0x504f4e44534545L;
     private static final long SALT_CHAINED = 0x504f4e44434841L;
@@ -42,12 +39,12 @@ public final class PondPlanner {
 
     private final HydrologySettings settings;
     private final CupCarver carver;
-    private final NoiseGenerator shore;
+    private final ShoreNoise shore;
 
     public PondPlanner(HydrologySettings settings) {
         this.settings = Objects.requireNonNull(settings, "settings");
         this.carver = new CupCarver(settings);
-        this.shore = NoiseType.SIMPLEX.create(CellHash.mix(settings.seed(), SALT_SHORE, 0, 0));
+        this.shore = new ShoreNoise(CellHash.mix(settings.seed(), SALT_SHORE, 0, 0), settings.ponds().shore().roundness());
     }
 
     public CupSet subtractCups(DemGrid raw, WindowKey key, HydrologySampleBuffer samples, BitSet channelHint) {
@@ -509,17 +506,15 @@ public final class PondPlanner {
         List<CupSet.Cup> near = cups.within(originX, originZ, lastX, lastZ);
         float[] ground = samples.height();
         boolean[] ocean = samples.ocean();
-        float[] lift = new float[ground.length];
+        float[] lift = shore.survey(originX, originZ, width, depth, step);
         boolean[] inside = bound == null ? null : new boolean[ground.length];
-        boolean rounded = settings.ponds().shore().roundness() > 0f;
-        for (int node = 0; node < ground.length; node++) {
+        for (int node = 0; node < ground.length && (!near.isEmpty() || inside != null); node++) {
             int x = originX + (node % width) * step;
             int z = originZ + (node / width) * step;
             float natural = ground[node];
             for (CupSet.Cup cup : near) {
                 ground[node] = Math.min(ground[node], cup.floorAt(x, z, natural));
             }
-            lift[node] = rounded ? shoreLift(x, z) : 0f;
             if (inside != null) {
                 inside[node] = bound.bounds(x, z);
             }
@@ -536,13 +531,6 @@ public final class PondPlanner {
             }
         }
         return new Box(originX, originZ, width, depth, step, ground, lift, ocean, inside);
-    }
-
-    private float shoreLift(int x, int z) {
-        double scale = SIMPLEX_FEATURE_SIZE / SHORE_WAVELENGTH;
-        double signed = 0.7D * shore.noiseSigned(x * scale, z * scale)
-                + 0.3D * shore.noiseSigned(x * scale / 3D, z * scale / 3D);
-        return (float) (settings.ponds().shore().roundness() * 0.5D * (1D + Math.clamp(signed, -1D, 1D)));
     }
 
     private static int descend(Box box, int start) {
@@ -686,7 +674,7 @@ public final class PondPlanner {
         int z = box.z(from);
         for (int offset = 1; offset < step; offset++) {
             float between = ground[from] + (ground[to] - ground[from]) * offset / step;
-            if (between - shoreLift(x + AXIS_X[axis] * offset, z + AXIS_Z[axis] * offset) >= level) {
+            if (between - shore.at(x + AXIS_X[axis] * offset, z + AXIS_Z[axis] * offset) >= level) {
                 return true;
             }
         }

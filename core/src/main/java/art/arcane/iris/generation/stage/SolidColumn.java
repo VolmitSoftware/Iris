@@ -19,7 +19,7 @@
 package art.arcane.iris.generation.stage;
 
 import art.arcane.iris.generation.block.B;
-import art.arcane.iris.generation.chunk.ColumnReadHunk;
+import art.arcane.iris.generation.chunk.SectionBuffer.ColumnFlags;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.hunk.Hunk;
 
@@ -27,10 +27,8 @@ import art.arcane.volmlib.util.hunk.Hunk;
 final class SolidColumn {
     private static final int ROWS = Long.SIZE;
 
-    private final Hunk<NativeBlockState> output;
-    private final NativeBlockState[] states = new NativeBlockState[ROWS];
-    private NativeBlockState lastState;
-    private boolean lastIsSolid;
+    private final ColumnFlags columns;
+    private final byte[] flags = new byte[ROWS];
     private int x;
     private int z;
     private int top;
@@ -41,7 +39,7 @@ final class SolidColumn {
     private long solid;
 
     SolidColumn(Hunk<NativeBlockState> output) {
-        this.output = output;
+        columns = new ColumnFlags(output, state -> B.isSolid(state) ? 1 : 0);
     }
 
     /** @param passed takes the solid blocks that the search passes; null to leave them */
@@ -106,15 +104,10 @@ final class SolidColumn {
     private void read(int y) {
         from = y;
         to = Math.min(top, y + ROWS - 1);
-        ColumnReadHunk.readColumn(output, x, z, from, to, states, 0);
+        columns.read(x, z, from, to, flags);
         long read = 0L;
         for (int row = 0; row <= to - from; row++) {
-            NativeBlockState state = states[row];
-            if (state != lastState) {
-                lastState = state;
-                lastIsSolid = B.isSolid(state);
-            }
-            read |= (lastIsSolid ? 1L : 0L) << row;
+            read |= (long) flags[row] << row;
         }
         solid = read;
     }

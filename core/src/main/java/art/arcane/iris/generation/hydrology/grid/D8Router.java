@@ -13,10 +13,24 @@ public final class D8Router {
             throw new IllegalArgumentException("Filled surface has " + filled.length + " cells, grid has " + count);
         }
         int[] receivers = new int[count];
+        if (GridCompute.route(grid, filled, seed, receivers)) {
+            // Some devices flush subnormal floats. Recompute affected cells in Java.
+            for (int cell = 0; cell < count; cell++) {
+                if (receivers[cell] == GridCompute.RECHECK) {
+                    receivers[cell] = steepest(grid, filled, cell, true, seed);
+                }
+            }
+            return receivers;
+        }
+        routeOnCpu(grid, filled, seed, receivers);
+        return receivers;
+    }
+
+    static void routeOnCpu(DemGrid grid, float[] filled, long seed, int[] receivers) {
+        int count = receivers.length;
         for (int cell = 0; cell < count; cell++) {
             receivers[cell] = steepest(grid, filled, cell, true, seed);
         }
-        return receivers;
     }
 
     static int receiver(DemGrid grid, float[] filled, int cell) {

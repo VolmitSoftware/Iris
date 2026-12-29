@@ -62,6 +62,36 @@ final class MaskEdges {
         return best;
     }
 
+    /**
+     * Squared distances on a regular grid, capped one past the search radius squared.
+     * Each edge run only visits the strip of samples that can reach it.
+     */
+    int[] distances(int slot, int minX, int minZ, int width, int depth, int spacing, int radius) {
+        int[] distances = new int[Math.multiplyExact(width, depth)];
+        Arrays.fill(distances, radius * radius + 1);
+        for (int run = starts[slot]; run < starts[slot + 1]; run += 4) {
+            int left = squares[run] - minX;
+            int top = squares[run + 1] - minZ;
+            int right = squares[run + 2] - minX;
+            int bottom = squares[run + 3] - minZ;
+            int firstX = Math.max(0, Math.ceilDiv(left - radius, spacing));
+            int lastX = Math.min(width - 1, Math.floorDiv(right + radius, spacing));
+            int firstZ = Math.max(0, Math.ceilDiv(top - radius, spacing));
+            int lastZ = Math.min(depth - 1, Math.floorDiv(bottom + radius, spacing));
+            for (int row = firstZ; row <= lastZ; row++) {
+                int z = row * spacing;
+                int dz = Math.max(0, Math.max(top - z, z - bottom));
+                int index = row * width + firstX;
+                for (int col = firstX; col <= lastX; col++, index++) {
+                    int x = col * spacing;
+                    int dx = Math.max(0, Math.max(left - x, x - right));
+                    distances[index] = Math.min(distances[index], dx * dx + dz * dz);
+                }
+            }
+        }
+        return distances;
+    }
+
     private boolean edge(PondMask mask, int i, int j) {
         boolean set = set(mask, i, j);
         if (set == (kind == Kind.BANK)) {

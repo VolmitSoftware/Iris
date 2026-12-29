@@ -55,11 +55,14 @@ final class WaterLevels {
             ponds[cell] = column.pond;
             rock[cell] = column.rock;
         }
+        int[] work = new int[cells];
         for (int flood = 0; flood < FLOODS; flood++) {
-            floodSlivers();
+            if (!floodSlivers(work)) {
+                break;
+            }
         }
         if (steps) {
-            straighten();
+            straighten(work);
         }
     }
 
@@ -85,29 +88,28 @@ final class WaterLevels {
         return (z - originZ) * grid + x - originX;
     }
 
-    private void floodSlivers() {
-        int[] slivers = new int[levels.length];
-        int[] sources = new int[levels.length];
+    private boolean floodSlivers(int[] slivers) {
         int count = 0;
         for (int z = 1; z < grid - 1; z++) {
             for (int x = 1; x < grid - 1; x++) {
                 int cell = z * grid + x;
                 int side = levels[cell] == DRY ? floodingSide(cell) : 0;
                 if (side != 0) {
-                    slivers[count] = cell;
-                    sources[count++] = cell + side;
+                    slivers[count++] = cell;
                     floodedFrom[cell] = (byte) (Math.abs(side) == 1 ? side : 3 * Integer.signum(side));
                 }
             }
         }
         for (int index = 0; index < count; index++) {
             int sliver = slivers[index];
-            int source = sources[index];
+            int side = floodedFrom[sliver];
+            int source = sliver + (Math.abs(side) == 1 ? side : grid * Integer.signum(side));
             levels[sliver] = levels[source];
             roles[sliver] = roles[source];
             reaches[sliver] = reaches[source];
             ponds[sliver] = ponds[source];
         }
+        return count != 0;
     }
 
     /** The lowest water beside a dry column too narrow to stand between it, or 0. Rock of a fall only goes when it stands alone. */
@@ -138,8 +140,7 @@ final class WaterLevels {
         return reach != null && reach.tier().form().cleanShores();
     }
 
-    private void straighten() {
-        int[] corners = new int[levels.length];
+    private void straighten(int[] corners) {
         int count = 0;
         for (int z = 1; z < grid - 1; z++) {
             for (int x = 1; x < grid - 1; x++) {

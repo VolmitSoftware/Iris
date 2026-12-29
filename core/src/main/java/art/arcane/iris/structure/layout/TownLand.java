@@ -174,8 +174,12 @@ final class TownLand {
     }
 
     private int moved(int cell, int move) {
-        int cellX = cell / side + MOVES[move][0];
-        int cellZ = cell % side + MOVES[move][1];
+        return moved(cell / side, cell % side, move);
+    }
+
+    private int moved(int x, int z, int move) {
+        int cellX = x + MOVES[move][0];
+        int cellZ = z + MOVES[move][1];
         return cellX < 0 || cellZ < 0 || cellX >= side || cellZ >= side ? -1 : cellX * side + cellZ;
     }
 
@@ -336,9 +340,11 @@ final class TownLand {
             if (ends.test(cell)) {
                 return new Ways(costs, before, cell);
             }
+            int cellX = cell / side;
+            int cellZ = cell % side;
             for (int turn = 1 - TURN_COSTS.length; turn < TURN_COSTS.length; turn++) {
                 int move = Math.floorMod(at + turn, MOVES.length);
-                int next = moved(cell, move);
+                int next = moved(cellX, cellZ, move);
                 if (next < 0 || isWet(next) && (!bridges || offshore[next] > MAX_BRIDGE)) {
                     continue;
                 }

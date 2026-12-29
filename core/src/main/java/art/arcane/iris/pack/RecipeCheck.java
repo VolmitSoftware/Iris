@@ -42,17 +42,22 @@ final class RecipeCheck {
 
     /** Throws an {@link IllegalArgumentException} that says what is wrong first. */
     void run() {
+        RecipeLimits limits = RecipeLimits.check(recipe);
         materials();
         builtRoles();
         params();
         themes();
         require(!recipe.parts().isEmpty(), "parts is empty");
-        namesInValues(PLAIN.toJsonTree(recipe.materials()), "materials");
-        namesInValues(PLAIN.toJsonTree(recipe.themes()), "themes");
-        namesInValues(PLAIN.toJsonTree(recipe.parts()), "parts");
-        namesInValues(PLAIN.toJsonTree(recipe.sink()), "sink");
-        namesInValues(PLAIN.toJsonTree(recipe.wear()), "wear");
-        namesInValues(PLAIN.toJsonTree(recipe.decorations()), "decorations");
+        // Only an unknown name needs its full JSON path, including the position inside
+        // a range or curve. Valid recipes never need a second tree of all their settings.
+        if (!limits.namesKnown(params, themes)) {
+            namesInValues(PLAIN.toJsonTree(recipe.materials()), "materials");
+            namesInValues(PLAIN.toJsonTree(recipe.themes()), "themes");
+            namesInValues(PLAIN.toJsonTree(recipe.parts()), "parts");
+            namesInValues(PLAIN.toJsonTree(recipe.sink()), "sink");
+            namesInValues(PLAIN.toJsonTree(recipe.wear()), "wear");
+            namesInValues(PLAIN.toJsonTree(recipe.decorations()), "decorations");
+        }
         for (int index = 0; index < recipe.parts().size(); index++) {
             part(recipe.parts().get(index), "parts[" + index + "]", 0, false);
         }

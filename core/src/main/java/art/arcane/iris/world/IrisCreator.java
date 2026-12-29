@@ -44,6 +44,7 @@ import art.arcane.iris.pack.AtomicDirectoryPublisher;
 import art.arcane.iris.pack.PackValidationRegistry;
 import art.arcane.iris.world.runtime.WorldDeletionQueue;
 import art.arcane.iris.studio.StudioSVC;
+import art.arcane.iris.generation.runtime.StudioPackWatcher;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.platform.generation.PlatformChunkGenerator;
 import art.arcane.volmlib.util.exceptions.IrisException;
@@ -238,7 +239,7 @@ public class IrisCreator {
         boolean bukkitRegistered = false;
         PlatformChunkGenerator stagedGenerator = null;
         boolean studioEntryTransferred = false;
-        try {
+        try (var watcher = studio ? new StudioPackWatcher.Preparation(resolvedDimension.getLoader().getDataFolder()) : null) {
             reportProgress(creationReporter, 0.10D, "install_datapacks");
             DatapackInstallResult datapackResult = prepareDatapacks(resolvedDimension);
             if (!datapackResult.succeeded()) {
@@ -290,7 +291,7 @@ public class IrisCreator {
             if (publishedHistory != null) {
                 worldCreator.generationHistory(publishedHistory);
             }
-            WorldCreator wc = worldCreator.create();
+            WorldCreator wc = worldCreator.create(watcher);
             reportStudioTiming("prepare_studio_generator", generatorPrepareStart);
 
             PlatformChunkGenerator access = (PlatformChunkGenerator) wc.generator();

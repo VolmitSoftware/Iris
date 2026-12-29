@@ -39,6 +39,8 @@ public class GenerationStudioRecoveryTest extends GenerationHistorySupport {
             } else {
                 history.replaceRecords(3, 4, after);
             }
+            // Simulate the old process exiting, leaving its unfinished journal in place.
+            history.sync();
             for (int replay = 0; replay < 2; replay++) {
                 GenerationHistory recovered = GenerationHistory.open(world);
                 long expected = terrainSaved ? 2 : 1;
@@ -46,6 +48,7 @@ public class GenerationStudioRecoveryTest extends GenerationHistorySupport {
                 assertEquals(expected, recovered.semantics(3, 4).orElseThrow().activationId());
                 assertEquals(expected, recovered.savedBiomes().get(3, 4).orElseThrow().activationId());
                 assertEquals(!terrainSaved, recovered.transitionPlan(2).isHistoricalChunk(3, 4));
+                recovered.sync();
             }
         }
     }

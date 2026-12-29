@@ -21,6 +21,7 @@ package art.arcane.iris.world;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.world.history.GenerationHistory;
+import art.arcane.iris.generation.runtime.StudioPackWatcher;
 import art.arcane.iris.platform.generation.BukkitChunkGenerator;
 import art.arcane.iris.platform.bukkit.BukkitEnvironment;
 import org.bukkit.NamespacedKey;
@@ -85,6 +86,10 @@ public class IrisWorldCreator {
     }
 
     public WorldCreator create() {
+        return create(null);
+    }
+
+    WorldCreator create(StudioPackWatcher.Preparation watcher) {
         IrisDimension dim = dimension == null ? IrisData.loadAnyDimension(dimensionName, null) : dimension;
         NamespacedKey worldKey = IrisWorldStorage.keyFromName(name);
         World.Environment environment = findEnvironment();
@@ -114,7 +119,8 @@ public class IrisWorldCreator {
                 studio,
                 packRoot,
                 dimensionName,
-                history);
+                history,
+                watcher);
 
         return creator.environment(environment)
                 .generateStructures(true)

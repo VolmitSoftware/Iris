@@ -127,7 +127,7 @@ public final class GenerationPackRepository {
         Path stage = Files.createTempDirectory(epochDirectory, ".pack-");
         try {
             Files.delete(stage);
-            copyPackTree(source, stage);
+            copyPackTree(source, stage, unpublished);
             requireFingerprint(stage, packFingerprint, packFingerprintVersion);
             if (!unpublished) {
                 forceTree(stage, GenerationPackRepository::forceEntry);
@@ -275,11 +275,24 @@ public final class GenerationPackRepository {
     }
 
     public static void copyPackTree(Path source, Path target) throws IOException {
+        copyPackTree(source, target, false);
+    }
+
+    /** Studio uses a private, fingerprinted snapshot for lazy reads. The authoring files stay independent. */
+    public static void copyStudioSnapshot(Path source, Path target) throws IOException {
+        copyPackTree(source, target, true);
+    }
+
+    private static void copyPackTree(Path source, Path target, boolean studio) throws IOException {
         Executor executor = IrisPlatforms.isBound() ? MultiBurst.ioBurst : ForkJoinPool.commonPool();
-        copyPackTree(source, target, executor, Runtime.getRuntime().availableProcessors());
+        copyPackTree(source, target, executor, Runtime.getRuntime().availableProcessors(), studio);
     }
 
     static void copyPackTree(Path source, Path target, Executor executor, int workers) throws IOException {
+        copyPackTree(source, target, executor, workers, false);
+    }
+
+    private static void copyPackTree(Path source, Path target, Executor executor, int workers, boolean studio) throws IOException {
         Objects.requireNonNull(executor, "executor");
         if (workers < 1) {
             throw new IllegalArgumentException("Pack copy needs a worker.");
@@ -340,9 +353,19 @@ public final class GenerationPackRepository {
                 throw new IOException("Unable to copy pack entry: " + file, failure);
             }
         });
-        copyFiles(sourceFiles, executor, workers, sourceFile ->
-                Files.copy(sourceFile, copyDestination(normalizedSource, normalizedTarget, sourceFile),
-                        StandardCopyOption.COPY_ATTRIBUTES));
+        copyFiles(sourceFiles, executor, workers, sourceFile -> {
+            Path destination = copyDestination(normalizedSource, normalizedTarget, sourceFile);
+            if (studio && File.separatorChar == '\\') {
+                // Copying the NTFS attributes of thousands of small files dominates a Studio
+                // open. Only the contents are used here. The watcher observes the originals.
+                try (var input = Files.newInputStream(sourceFile, LinkOption.NOFOLLOW_LINKS);
+                     var output = Files.newOutputStream(destination, StandardOpenOption.CREATE_NEW)) {
+                    input.transferTo(output);
+                }
+            } else {
+                Files.copy(sourceFile, destination, StandardCopyOption.COPY_ATTRIBUTES);
+            }
+        });
     }
 
     private static void copyFiles(

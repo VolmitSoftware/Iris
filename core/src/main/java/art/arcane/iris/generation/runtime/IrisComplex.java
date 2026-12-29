@@ -52,6 +52,7 @@ import art.arcane.iris.generation.decoration.HydrologyVegetation;
 import art.arcane.iris.generation.hydrology.cave.HydrologyCaveCell;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyMaterials;
 import art.arcane.iris.generation.hydrology.engine.HydrologyRuntime;
+import art.arcane.iris.generation.hydrology.grid.GridCompute;
 import art.arcane.iris.generation.hydrology.plan.HydrologySettings;
 import art.arcane.iris.generation.hydrology.raster.BankPaint;
 import art.arcane.iris.generation.hydrology.raster.ChunkWaterRaster;
@@ -253,6 +254,8 @@ public class IrisComplex implements DataProvider {
     private final transient ProceduralStream<Double> irisHeightStream;
     @Setter(AccessLevel.NONE)
     private final transient HydrologyRuntime hydrologyRuntime;
+    @Getter(AccessLevel.NONE)
+    private final transient GridCompute.Lease compute;
     @Getter(AccessLevel.NONE)
     @Setter(AccessLevel.NONE)
     private final transient boolean heightBatch;
@@ -535,6 +538,7 @@ public class IrisComplex implements DataProvider {
         ProceduralStream<Double> effectiveSlope = transformer == null ? null : transformedHeightStream.slope(3);
         transformedSlopeStream = transformer == null ? null : ProceduralStream.ofDouble((x, z) ->
                 isNaturalTerrainContext() ? slopeStream.getDouble(x, z) : effectiveSlope.getDouble(x, z));
+        compute = hydrologyRuntime.enabled() || engine.getDimension().isCarvingEnabled() ? GridCompute.acquire() : null;
     }
 
     /** Forgets everything that was read from land chunks, which are made anew. */
@@ -1088,6 +1092,14 @@ public class IrisComplex implements DataProvider {
                     values[index] = resolveHydrologyTerrainHeight(originX + (index & 15), originZ + (index >> 4));
                 }
             }
+        }
+    }
+
+    /** Prepares the same cache entries generation consumes, without acquiring a mantle writer. */
+    void prepareColumns(int chunkX, int chunkZ) {
+        if (!isHistoricalChunk(chunkX, chunkZ) && bakeCache.memoAllowed()) {
+            bakeCache.complete(BakePlane.BASE_HEIGHT, chunkX, chunkZ);
+            waterRaster(chunkX, chunkZ);
         }
     }
 
@@ -2348,13 +2360,19 @@ public class IrisComplex implements DataProvider {
     }
 
     public void close() {
-        if (landmarkTerrain != null) {
-            landmarkTerrain.close();
+        try {
+            if (landmarkTerrain != null) {
+                landmarkTerrain.close();
+            }
+            if (terrainTransform != null) {
+                terrainTransform.close();
+            }
+            hydrologyRuntime.close();
+        } finally {
+            if (compute != null) {
+                compute.close();
+            }
         }
-        if (terrainTransform != null) {
-            terrainTransform.close();
-        }
-        hydrologyRuntime.close();
         if (land != null) {
             land.close();
             landRegions.close();

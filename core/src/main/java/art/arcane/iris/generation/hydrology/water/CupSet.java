@@ -90,12 +90,20 @@ public final class CupSet {
 
         /** @param ground the natural ground there, whose contours the shore follows */
         float floorAt(int px, int pz, float ground) {
-            double distance = Math.hypot(px - x, pz - z);
             double swing = swing();
-            if (swing == 0D || distance == 0D) {
+            if (swing == 0D || px == x && pz == z) {
                 return drainageFloorAt(px, pz);
             }
-            double angle = Math.atan2(pz - z, px - x);
+            // Inset is non-negative and the ground correction can only shrink the rim.
+            // Leave a margin for rounding at the extremum of the three waves.
+            double dx = px - x;
+            double dz = pz - z;
+            double limit = reach() + 1e-6D;
+            if (dx * dx + dz * dz > limit * limit) {
+                return Float.POSITIVE_INFINITY;
+            }
+            double distance = Math.hypot(dx, dz);
+            double angle = Math.atan2(dz, dx);
             double inset = 0.5D + 0.22D * Math.cos(2D * angle + phase(0)) + 0.17D * Math.sin(3D * angle + phase(16)) + 0.11D * Math.cos(5D * angle + phase(32));
             double edge = radius * (1D + swing * (BAYS - inset)) - (ground > rim ? FOLLOW * (ground - rim) : LIP * (rim - ground));
             return distance < edge ? bowl(distance, edge) : Float.POSITIVE_INFINITY;

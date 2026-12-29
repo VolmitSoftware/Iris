@@ -18,6 +18,8 @@
 
 package art.arcane.iris.generation.cave.field;
 
+import art.arcane.iris.generation.hydrology.grid.GridCompute;
+
 import java.util.Arrays;
 
 /**
@@ -83,19 +85,59 @@ abstract class LatticeShape {
      */
     protected abstract void carveCell(Pass pass, long blocks, CaveLimits limits, CarveSink sink);
 
+    protected TunnelProgram tunnelProgram() {
+        return null;
+    }
+
     final void carve(ChunkLattice lattice, CaveLimits limits, CarveSink sink) {
+        carve(lattice, limits, sink, tunnelProgram());
+    }
+
+    final void carveOnCpu(ChunkLattice lattice, CaveLimits limits, CarveSink sink) {
+        carve(lattice, limits, sink, null);
+    }
+
+    private void carve(ChunkLattice lattice, CaveLimits limits, CarveSink sink, TunnelProgram program) {
         Pass pass = PASS.get();
         pass.begin(lattice, this);
         prepare(pass);
         int firstY = limits.lowestY() - readsBelow();
+        // Only chunk-aligned passes can use masks from a tile anchored to the world lattice.
+        int x = lattice.originX();
+        int z = lattice.originZ();
+        boolean tiled = program != null && ((x | z) & 15) == 0 && GridCompute.hasTunnels();
+        TunnelProgram.Masks masks = null;
+        int tileX = x >> 2;
+        int tileZ = z >> 2;
         for (int cellY = 0; cellY < lattice.cellsY(); cellY++) {
             int bottomY = lattice.baseY() + (cellY * ChunkLattice.CELL_BLOCKS);
             if (bottomY > limits.highestY() || bottomY + ChunkLattice.CELL_BLOCKS <= firstY) {
                 continue;
             }
+            int tileY = (bottomY & (TunnelProgram.BLOCKS - 1)) / ChunkLattice.CELL_BLOCKS;
+            if (tiled && (cellY == 0 || tileY == 0)) {
+                masks = GridCompute.tunnels(program, x, bottomY, z);
+            }
+            long layers = LatticeCell.layers(firstY - bottomY, limits.highestY() - bottomY);
             for (int cellX = 0; cellX < ChunkLattice.CELLS_PER_CHUNK_AXIS; cellX++) {
                 for (int cellZ = 0; cellZ < ChunkLattice.CELLS_PER_CHUNK_AXIS; cellZ++) {
                     if (limits.cellIsClosed(cellX, cellZ, bottomY)) {
+                        continue;
+                    }
+                    // A taper, biome boundary or nearby water changes the radius per block.
+                    // Only unrestricted cells can take the complete device decision.
+                    int index = masks == null ? 0 : masks.index(tileX + cellX, tileY, tileZ + cellZ);
+                    if (masks != null && !masks.possible(index)) {
+                        // Same gate and maximum radii as blocksWithin, independent of local limits.
+                        continue;
+                    }
+                    if (masks != null && masks.exact() && limits.cellIsFree(cellX, cellZ, bottomY)) {
+                        long mask = masks.mask(index) & layers;
+                        for (; mask != 0; mask &= mask - 1) {
+                            int bit = Long.numberOfTrailingZeros(mask);
+                            sink.carve(cellX * 4 + LatticeCell.stepXOf(bit), bottomY + LatticeCell.layerOf(bit),
+                                    cellZ * 4 + LatticeCell.stepZOf(bit));
+                        }
                         continue;
                     }
                     pass.load(this, Stage.GATE, cellX, cellY, cellZ);
@@ -103,7 +145,7 @@ abstract class LatticeShape {
                         continue;
                     }
                     pass.load(this, Stage.BODY, cellX, cellY, cellZ);
-                    long blocks = blocksWithin(pass) & LatticeCell.layers(firstY - bottomY, limits.highestY() - bottomY);
+                    long blocks = blocksWithin(pass) & layers;
                     if (blocks != 0L) {
                         pass.load(this, Stage.DETAIL, cellX, cellY, cellZ);
                         pass.enter(cellX, bottomY, cellZ);

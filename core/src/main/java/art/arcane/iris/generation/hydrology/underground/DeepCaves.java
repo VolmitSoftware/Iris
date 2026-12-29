@@ -51,9 +51,14 @@ final class DeepCaves {
     static DeepCaves read(DeepCarving carving, int chunkX, int chunkZ, int chunks, int height) {
         int span = chunks * CHUNK;
         byte[] marks = new byte[span * span * height];
+        byte[][] prepared = new byte[chunks * chunks][];
+        carving.prepare(chunkX, chunkZ, chunks, height, prepared);
         for (int offsetZ = 0; offsetZ < chunks; offsetZ++) {
             for (int offsetX = 0; offsetX < chunks; offsetX++) {
-                byte[] chunk = carving.chunk(chunkX + offsetX, chunkZ + offsetZ, height);
+                byte[] chunk = prepared[offsetZ * chunks + offsetX];
+                if (chunk == null) {
+                    chunk = carving.chunk(chunkX + offsetX, chunkZ + offsetZ, height);
+                }
                 for (int y = 0; y < height; y++) {
                     for (int z = 0; z < CHUNK; z++) {
                         System.arraycopy(chunk, (y * CHUNK + z) * CHUNK, marks,
@@ -68,8 +73,20 @@ final class DeepCaves {
     }
 
     private void closeEdges() {
-        for (int index = 0; index < marks.length; index++) {
-            if (marks[index] == AIR && !roomy(x(index), z(index))) {
+        for (int row = 0; row < marks.length; row += span) {
+            int z = row / span % span;
+            if (z < MARGIN || z >= span - MARGIN) {
+                close(row, row + span);
+            } else {
+                close(row, row + MARGIN);
+                close(row + span - MARGIN, row + span);
+            }
+        }
+    }
+
+    private void close(int first, int end) {
+        for (int index = first; index < end; index++) {
+            if (marks[index] == AIR) {
                 marks[index] = FOREIGN;
             }
         }

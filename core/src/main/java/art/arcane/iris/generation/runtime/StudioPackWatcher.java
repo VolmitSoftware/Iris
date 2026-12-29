@@ -12,6 +12,8 @@ import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
 import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
 /** Studio watches the authoring tree, even when the live engine reads an immutable snapshot. */
@@ -37,6 +39,35 @@ public final class StudioPackWatcher extends ReactiveFolder {
                 new KList<>(EDITOR_FOLDERS), new KList<>());
         this.root = folder.toPath();
         this.reload = reload;
+    }
+
+    /** Scan the authoring folder while the world takes its snapshot. Polling starts only after the generator takes ownership. */
+    public static final class Preparation implements AutoCloseable {
+        private final CompletableFuture<StudioPackWatcher> opening;
+        private volatile Runnable reload;
+        private boolean closed;
+
+        public Preparation(File source) {
+            opening = CompletableFuture.supplyAsync(() -> new StudioPackWatcher(source, () -> reload.run()),
+                    task -> Thread.ofPlatform().daemon().name("Iris Studio pack scan").start(task));
+        }
+
+        public StudioPackWatcher take(Runnable callback) {
+            if (closed || reload != null) {
+                throw new IllegalStateException("Studio pack watcher is no longer available.");
+            }
+            StudioPackWatcher watcher = opening.join();
+            reload = Objects.requireNonNull(callback);
+            return watcher;
+        }
+
+        @Override
+        public void close() {
+            if (!closed && reload == null) {
+                opening.thenAccept(StudioPackWatcher::clear);
+            }
+            closed = true;
+        }
     }
 
     @Override

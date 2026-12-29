@@ -161,6 +161,17 @@ public class BukkitChunkGenerator extends ChunkGenerator implements PlatformChun
             String dimensionKey,
             @Nullable GenerationHistory generationHistory
     ) {
+        this(world, studio, dataLocation, dimensionKey, generationHistory, null);
+    }
+
+    public BukkitChunkGenerator(
+            IrisWorld world,
+            boolean studio,
+            File dataLocation,
+            String dimensionKey,
+            @Nullable GenerationHistory generationHistory,
+            @Nullable StudioPackWatcher.Preparation watcher
+    ) {
         setup = new AtomicBoolean(false);
         dummyBiomeProvider = new DummyBiomeProvider();
         populators = new KList<>();
@@ -171,12 +182,20 @@ public class BukkitChunkGenerator extends ChunkGenerator implements PlatformChun
         this.dataLocation = dataLocation;
         this.dimensionKey = dimensionKey;
         this.generationHistory = generationHistory;
-        this.folder = studio ? new StudioPackWatcher(dataLocation, this::hotloadFromWatcher) : null;
+        this.folder = !studio ? null : watcher == null ? new StudioPackWatcher(dataLocation, this::hotloadFromWatcher)
+                : watcher.take(this::hotloadFromWatcher);
         this.initializationFailure = null;
         this.validatedDimension = null;
         this.validatedWorldContract = null;
         this.closing = false;
-        Bukkit.getServer().getPluginManager().registerEvents(this, BukkitPlatform.plugin());
+        try {
+            Bukkit.getServer().getPluginManager().registerEvents(this, BukkitPlatform.plugin());
+        } catch (RuntimeException | Error failure) {
+            if (folder != null) {
+                folder.clear();
+            }
+            throw failure;
+        }
     }
 
     @EventHandler(priority = EventPriority.LOWEST)

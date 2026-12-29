@@ -79,7 +79,6 @@ final class LayoutSiteIndex {
     private final CaveForecast caves;
     private final StructureChoice choice;
     private final List<LayoutGrid> grids;
-    private final int reachChunks;
     private final Cache<SiteKey, Planned> plans = Caffeine.newBuilder().maximumWeight(Long.MAX_VALUE)
             .weigher((SiteKey key, Planned plan) -> (int) Math.min(Integer.MAX_VALUE, plan.bytes())).build();
     private final SharedAnswers<SiteKey, Planned> planned = new SharedAnswers<>(plans, Planned::isFinal);
@@ -100,17 +99,14 @@ final class LayoutSiteIndex {
         this.caves = new CaveForecast(engine);
         this.choice = new StructureChoice(engine);
         Map<StructurePlacementScope.GridKey, LayoutGrid> found = new LinkedHashMap<>();
-        int reach = 0;
         for (IrisStructurePlacement placement : IrisStructureLocator.placements(engine)) {
             int radius = layoutRadius(placement);
             if (radius > 0) {
                 found.merge(StructurePlacementScope.GridKey.of(placement), new LayoutGrid(placement, radius),
                         (known, other) -> known.radius() < other.radius() ? new LayoutGrid(known.placement(), other.radius()) : known);
-                reach = Math.max(reach, radius);
             }
         }
         this.grids = List.copyOf(found.values());
-        this.reachChunks = reach;
         MemoryBudget.get().register(retained);
     }
 
@@ -175,8 +171,15 @@ final class LayoutSiteIndex {
      * this one. Asked before anything else is planned for one of the later spots.
      */
     boolean mayTurnTo(IrisStructurePlacement placement, int chunkX, int chunkZ) {
-        return isFirstSpot(placement, chunkX, chunkZ)
-                || IrisStructureLocator.standsBeforeRivers(engine, placement, chunkX, chunkZ) && !standsEarlier(placement, chunkX, chunkZ);
+        int[] first = StructurePlacementGrid.firstSpot(placement, chunkX, chunkZ, engine.getSeedManager().getMantle());
+        if (first[0] == chunkX && first[1] == chunkZ) {
+            return true;
+        }
+        // A confirmed earlier choice rules out this alternative without checking the natural ground.
+        Cell known = cells.getIfPresent(new CellKey(StructurePlacementGrid.placementIdentity(placement), first[0], first[1]));
+        return (known == null || !known.standsBefore(chunkX, chunkZ))
+                && IrisStructureLocator.standsBeforeRivers(engine, placement, chunkX, chunkZ)
+                && !standsEarlier(placement, chunkX, chunkZ);
     }
 
     /** Whether a search may expect one of the starts to stand, told from an outline of the water and without looking at its neighbours. */
@@ -545,15 +548,17 @@ final class LayoutSiteIndex {
 
     private boolean anyStartNear(LayoutBounds bounds, int leastRadius, StartTest test) {
         long seed = engine.getSeedManager().getMantle();
-        int minX = Math.floorDiv(bounds.minX(), CHUNK) - reachChunks - 1;
-        int maxX = Math.floorDiv(bounds.maxX(), CHUNK) + reachChunks + 1;
-        int minZ = Math.floorDiv(bounds.minZ(), CHUNK) - reachChunks - 1;
-        int maxZ = Math.floorDiv(bounds.maxZ(), CHUNK) + reachChunks + 1;
         boolean[] found = new boolean[1];
         for (LayoutGrid grid : grids) {
             if (grid.radius() < leastRadius) {
                 continue;
             }
+            // drawOrigin stays within the start chunk. Each grid already knows the largest
+            // LayoutSite.radius of all its placements, including variants on other land.
+            int minX = Math.floorDiv(bounds.minX(), CHUNK) - grid.radius();
+            int maxX = Math.floorDiv(bounds.maxX(), CHUNK) + grid.radius();
+            int minZ = Math.floorDiv(bounds.minZ(), CHUNK) - grid.radius();
+            int maxZ = Math.floorDiv(bounds.maxZ(), CHUNK) + grid.radius();
             StructurePlacementGrid.forEachStart(grid.placement(), minX, minZ, maxX, maxZ, seed, (x, z) -> {
                 for (IrisStructurePlacement placement : found[0] ? List.<IrisStructurePlacement>of() : startingAt(grid.placement(), x, z)) {
                     found[0] = found[0] || test.passes(placement, x, z);
@@ -681,6 +686,24 @@ final class LayoutSiteIndex {
         private volatile int standing = -1;
         /** The placements that may count at the first one, null until they are asked for. */
         private volatile List<IrisStructurePlacement> possible;
+
+        /** Called only for alternatives to the first spot. */
+        private boolean standsBefore(int chunkX, int chunkZ) {
+            int winner = standing;
+            if (winner <= 0) {
+                return winner == 0;
+            }
+            List<int[]> ordered = spots;
+            if (ordered != null) {
+                for (int i = winner + 1; i < ordered.size(); i++) {
+                    int[] spot = ordered.get(i);
+                    if (spot[0] == chunkX && spot[1] == chunkZ) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
     }
 
     /** What a search asks about, whichever placement answers. */

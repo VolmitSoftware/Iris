@@ -4,6 +4,7 @@ import art.arcane.iris.generation.cache.ConcurrentClockCache;
 import art.arcane.iris.generation.hydrology.grid.CellHash;
 import art.arcane.iris.generation.hydrology.plan.HydrologySettings;
 
+import java.util.function.Consumer;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ConcurrentHashMap;
@@ -62,6 +63,27 @@ public final class LavaCaves {
         long key = (long) cellX << 32 | cellZ & 0xffffffffL;
         LavaCave cave = known.get(key);
         return cave == null ? plan(key, site) : cave;
+    }
+
+    /** Each intersecting site has one owner, even where several of its search squares overlap the region. */
+    public void prepare(int minX, int minZ, int maxX, int maxZ, Consumer<Runnable> pending) {
+        for (int z = Math.floorDiv(minZ, spacing); z <= Math.floorDiv(maxZ, spacing); z++) {
+            for (int x = Math.floorDiv(minX, spacing); x <= Math.floorDiv(maxX, spacing); x++) {
+                long key = (long) x << 32 | z & 0xffffffffL;
+                if (known.get(key) != null || planning.containsKey(key)) {
+                    continue;
+                }
+                Site site = site(x, z);
+                for (int i = 0; i < site.windows.length; i += 2) {
+                    int left = site.windows[i];
+                    int top = site.windows[i + 1];
+                    if (left <= maxX && left + site.chunks > minX && top <= maxZ && top + site.chunks > minZ) {
+                        pending.accept(() -> plan(key, site));
+                        break;
+                    }
+                }
+            }
+        }
     }
 
     private Site site(int cellX, int cellZ) {

@@ -8,6 +8,7 @@ import art.arcane.iris.generation.hydrology.underground.DeepCarving;
 import art.arcane.iris.generation.land.LandPlan;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.IrisComplex;
+import art.arcane.iris.generation.runtime.WorkAhead;
 import art.arcane.iris.generation.stream.ProvisionalSampling;
 import art.arcane.iris.generation.subterrain.SubterrainPlan;
 import art.arcane.iris.generation.subterrain.SubterrainPlanner;
@@ -15,6 +16,7 @@ import art.arcane.volmlib.nativelib.terrain.structure.NativeStructureVolume;
 import art.arcane.volmlib.util.mantle.runtime.MantleChunk;
 import art.arcane.volmlib.util.matter.Matter;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
@@ -46,6 +48,18 @@ final class DeepCaveCarving implements DeepCarving {
         this.copy = new CarvedCopy(engine);
         this.minimumY = engine.getWorld().minHeight();
         this.caveLavaHeight = engine.getDimension().getCaveLavaHeight();
+    }
+
+    @Override
+    public void prepare(int chunkX, int chunkZ, int side, int height, byte[][] chunks) {
+        // Each CarvedCopy owns its chunk, writer and terrain context. Leave lake selection,
+        // the order of the three search windows and the merge on the planning thread.
+        List<Runnable> reads = new ArrayList<>(chunks.length);
+        for (int i = 0; i < chunks.length; i++) {
+            int index = i;
+            reads.add(() -> chunks[index] = chunk(chunkX + index % side, chunkZ + index / side, height));
+        }
+        WorkAhead.find(engine, reads);
     }
 
     @Override

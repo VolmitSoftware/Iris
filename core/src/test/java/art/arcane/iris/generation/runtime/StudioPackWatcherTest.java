@@ -13,9 +13,31 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertThrows;
 
 public class StudioPackWatcherTest {
     @Rule public final TemporaryFolder temporary = new TemporaryFolder();
+
+    @Test
+    public void preparedWatcherHasOneOwnerAndRetainsEditsBeforeTheFirstPoll() throws Exception {
+        Path pack = temporary.newFolder("opening").toPath();
+        Path file = Files.writeString(pack.resolve("biome.json"), "plains");
+        AtomicInteger reloads = new AtomicInteger();
+        StudioPackWatcher watcher;
+        try (var preparation = new StudioPackWatcher.Preparation(pack.toFile())) {
+            watcher = preparation.take(reloads::incrementAndGet);
+            assertThrows(IllegalStateException.class, () -> preparation.take(reloads::incrementAndGet));
+            Files.writeString(file, "desert");
+        }
+        try {
+            await(watcher, reloads, 1);
+        } finally {
+            watcher.clear();
+        }
+        var abandoned = new StudioPackWatcher.Preparation(pack.toFile());
+        abandoned.close();
+        assertThrows(IllegalStateException.class, () -> abandoned.take(reloads::incrementAndGet));
+    }
 
     @Test
     public void timestampPreservingWriteAndEditorRenameAreDetectedAndBatched() throws Exception {

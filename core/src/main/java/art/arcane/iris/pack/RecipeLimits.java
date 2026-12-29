@@ -19,11 +19,14 @@
 package art.arcane.iris.pack;
 
 import art.arcane.iris.generation.procedural.built.BuiltPart;
+import art.arcane.iris.generation.procedural.part.ProceduralCondition;
 import art.arcane.iris.generation.procedural.part.ProceduralObject;
 import art.arcane.iris.generation.procedural.part.ProceduralValue;
 import art.arcane.volmlib.util.documentation.Description;
 
 import java.lang.reflect.Field;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -31,29 +34,65 @@ import java.util.Set;
 final class RecipeLimits {
     private static final Set<String> PACKAGES = Set.of(ProceduralObject.class.getPackageName(), BuiltPart.class.getPackageName());
 
+    private static final ClassValue<Field[]> SETTINGS = new ClassValue<>() {
+        @Override
+        protected Field[] computeValue(Class<?> type) {
+            Field[] fields = Arrays.stream(type.getDeclaredFields())
+                    .filter(field -> field.isAnnotationPresent(Description.class))
+                    .filter(field -> field.getType() != String.class && field.getType() != boolean.class
+                            && field.getType() != Boolean.class && !field.getType().isEnum())
+                    .toArray(Field[]::new);
+            for (Field field : fields) {
+                field.setAccessible(true);
+            }
+            return fields;
+        }
+    };
+
+    private final Set<String> params = new HashSet<>();
+    private final Set<String> themes = new HashSet<>();
+
     private RecipeLimits() {
     }
 
-    /** Throws an {@link IllegalArgumentException} that says where the number is and what it must be. */
-    static void check(ProceduralObject recipe) {
-        settings(recipe, "");
+    /** Collect names on the same walk that checks numeric limits. */
+    static RecipeLimits check(ProceduralObject recipe) {
+        RecipeLimits limits = new RecipeLimits();
+        limits.settings(recipe, "");
+        return limits;
     }
 
-    private static void settings(Object holder, String path) {
-        for (Field field : holder.getClass().getDeclaredFields()) {
-            if (field.isAnnotationPresent(Description.class)) {
-                value(read(holder, field), field, path.isEmpty() ? field.getName() : path + "." + field.getName());
+    boolean namesKnown(Set<String> declaredParams, Set<String> declaredThemes) {
+        return declaredParams.containsAll(params) && declaredThemes.containsAll(themes);
+    }
+
+    private void settings(Object holder, String path) {
+        if (holder instanceof ProceduralCondition when) {
+            if (!when.param().isBlank()) {
+                params.add(when.param());
+            }
+            if (!when.theme().isBlank()) {
+                themes.add(when.theme());
+            }
+        }
+        for (Field field : SETTINGS.get(holder.getClass())) {
+            Object setting = read(holder, field);
+            if (setting != null && !(setting instanceof List<?> list && list.isEmpty())) {
+                value(setting, field, path.isEmpty() ? field.getName() : path + "." + field.getName());
             }
         }
     }
 
-    private static void value(Object value, Field field, String path) {
+    private void value(Object value, Field field, String path) {
         switch (value) {
             case null -> {
             }
             case ProceduralValue rolled -> {
-                if (rolled.params().isEmpty()) {
+                Set<String> names = rolled.params();
+                if (names.isEmpty()) {
                     require(path, NumberLimits.problem(field, rolled.lowest(), rolled.highest()));
+                } else {
+                    params.addAll(names);
                 }
             }
             case Number number -> require(path, NumberLimits.problem(field, number.doubleValue(), number.doubleValue()));
@@ -72,7 +111,6 @@ final class RecipeLimits {
 
     private static Object read(Object holder, Field field) {
         try {
-            field.setAccessible(true);
             return field.get(holder);
         } catch (IllegalAccessException impossible) {
             throw new IllegalStateException(impossible);

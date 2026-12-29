@@ -10,6 +10,8 @@ public final class NoiseLayer {
     private int x;
     private int z;
     private double value;
+    private double u;
+    private double v;
     private int cellX;
     private int cellZ;
     private double northWest;
@@ -26,16 +28,23 @@ public final class NoiseLayer {
         if (this.x == x && this.z == z && this.scale == scale) {
             return value;
         }
-        int ix = Math.floorDiv(x, scale);
-        int iz = Math.floorDiv(z, scale);
+        boolean sameX = this.x == x && this.scale == scale;
+        boolean sameZ = this.z == z && this.scale == scale;
+        int ix = sameX ? cellX : Math.floorDiv(x, scale);
+        int iz = sameZ ? cellZ : Math.floorDiv(z, scale);
         if (this.scale != scale || cellX != ix || cellZ != iz) {
             enter(ix, iz);
+        }
+        if (!sameX) {
+            u = ValueNoise.fade((x - ix * scale) / (double) scale);
+        }
+        if (!sameZ) {
+            v = ValueNoise.fade((z - iz * scale) / (double) scale);
         }
         this.scale = scale;
         this.x = x;
         this.z = z;
-        value = ValueNoise.blend(northWest, northEast, southWest, southEast,
-                ValueNoise.fade(Math.floorMod(x, scale) / (double) scale), ValueNoise.fade(Math.floorMod(z, scale) / (double) scale));
+        value = ValueNoise.blend(northWest, northEast, southWest, southEast, u, v);
         return value;
     }
 

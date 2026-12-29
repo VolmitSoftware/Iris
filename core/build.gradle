@@ -462,6 +462,8 @@ sourceSets {
     main {
         java {
             srcDir(generateTemplates.map { it.outputs })
+            // The stable foreign function API is available on the Java 25 targets only.
+            srcDir("src/main/java${providers.gradleProperty('irisRuntimeJava').getOrElse(rootProject.irisModTarget.java.toString())}")
         }
     }
     externalProviderTest {

@@ -82,19 +82,39 @@ final class PondSeats {
                 new SmoothGround(natural::height, minX, minZ, Math.max(maxX - minX, maxZ - minZ) + 1));
         MaskEdges edges = new MaskEdges(MaskEdges.Kind.WATER);
         edges.collect(mask, minX, minZ, maxX, maxZ);
+        int[] distances = edges.distances(0, minX, minZ, (maxX - minX) / SPACING + 1, (maxZ - minZ) / SPACING + 1, SPACING, REACH);
+        int remaining = 0;
+        for (int squared : distances) {
+            if (squared > 0 && squared <= REACH * REACH) {
+                remaining++;
+            }
+        }
+        int water = WaterHeads.standing(level, settings.seaLevel());
+        int[] masks = segments.bankMasks(minX, minZ, (maxX - minX) / SPACING + 1, SPACING, distances, REACH * REACH, remaining);
+        int row = 0;
+        int atFloor = 0;
+        IntArrayList held = new IntArrayList(remaining);
         ReachCursor cursor = new ReachCursor(brinks);
-        IntArrayList held = new IntArrayList();
+        int sample = 0;
         for (int z = minZ; z <= maxZ; z += SPACING) {
             for (int x = minX; x <= maxX; x += SPACING) {
-                double away = edges.distance(0, x, z);
-                if (away == 0D || away > REACH) {
+                int squared = distances[sample++];
+                if (squared == 0 || squared > REACH * REACH) {
                     continue;
                 }
-                segments.nearest(x, z, ReachSegments.Scope.SHORE, cursor);
+                remaining--;
+                segments.nearest(x, z, ReachSegments.Scope.SHORE, cursor, masks, row++);
                 banks.keepWet(cursor);
                 if (cursor.channel.reach == null) {
-                    int fall = (int) Math.round(Math.max(0D, away - BANK) / FALL_LENGTH);
-                    held.add((int) Math.round(ground(banks, cursor, natural.height(x, z))) + fall);
+                    int fall = (int) Math.round(Math.max(0D, Math.sqrt(squared) - BANK) / FALL_LENGTH);
+                    int ground = (int) Math.round(ground(banks, cursor, natural.height(x, z))) + fall;
+                    held.add(ground);
+                    // Even if every sample left contributes, this percentile already lands
+                    // on or below sea level and will be clamped to that same floor.
+                    if (ground <= settings.seaLevel() && ground < water
+                            && ++atFloor > (int) ((held.size() + remaining) * OUTLET)) {
+                        return settings.seaLevel();
+                    }
                 }
             }
         }
@@ -103,7 +123,7 @@ final class PondSeats {
         }
         held.sort(null);
         int lowest = held.getInt((int) (held.size() * OUTLET));
-        return lowest < WaterHeads.standing(level, settings.seaLevel()) ? Math.max(settings.seaLevel(), lowest) : level;
+        return lowest < water ? Math.max(settings.seaLevel(), lowest) : level;
     }
 
     private double ground(ContourBanks banks, ReachCursor cursor, double exact) {

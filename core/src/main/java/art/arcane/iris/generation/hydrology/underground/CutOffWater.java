@@ -1,6 +1,7 @@
 package art.arcane.iris.generation.hydrology.underground;
 
-import java.util.ArrayDeque;
+import it.unimi.dsi.fastutil.ints.IntArrayFIFOQueue;
+
 import java.util.Arrays;
 import java.util.BitSet;
 
@@ -56,11 +57,11 @@ final class CutOffWater {
         if (!wet.get(start)) {
             return null;
         }
-        ArrayDeque<Integer> frontier = new ArrayDeque<>();
-        frontier.add(start);
+        IntArrayFIFOQueue frontier = new IntArrayFIFOQueue();
+        frontier.enqueue(start);
         wet.clear(start);
         while (!frontier.isEmpty()) {
-            int cell = frontier.poll();
+            int cell = frontier.dequeueInt();
             int x = cell % width;
             int rest = cell / width;
             int z = rest % depth;
@@ -98,10 +99,10 @@ final class CutOffWater {
         return plugs;
     }
 
-    private static void flood(BitSet wet, ArrayDeque<Integer> frontier, int cell) {
+    private static void flood(BitSet wet, IntArrayFIFOQueue frontier, int cell) {
         if (wet.get(cell)) {
             wet.clear(cell);
-            frontier.add(cell);
+            frontier.enqueue(cell);
         }
     }
 }

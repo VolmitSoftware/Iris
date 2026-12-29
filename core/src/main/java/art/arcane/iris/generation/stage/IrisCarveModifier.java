@@ -155,6 +155,7 @@ public class IrisCarveModifier extends EngineAssignedModifier<NativeBlockState> 
             int caveLavaHeight = getEngine().getDimension().getCaveLavaHeight();
             SubterrainPlanner subterrainPlanner = resolverState.complex.getSubterrainPlanner();
             boolean subterrain = subterrainPlanner != null && !subterrainPlanner.isEmpty();
+            SubterrainPlanner.ChunkSampler sampler = subterrain ? subterrainPlanner.chunkSampler(x, z) : null;
             CarveResolutionContext resolutionContext = new CarveResolutionContext(
                     output,
                     context,
@@ -169,7 +170,7 @@ public class IrisCarveModifier extends EngineAssignedModifier<NativeBlockState> 
                     chunkBlockZ,
                     getEngine().getWorld().minHeight(),
                     resolverState.complex,
-                    subterrainPlanner == null ? null : subterrainPlanner.chunkSampler(x, z),
+                    sampler == null || sampler.isEmpty() ? null : sampler,
                     subterrain ? caveCeilings(resolverState.complex, x, z) : null
             );
             CarveResolver carveResolver = new CarveResolver(resolutionContext);
@@ -356,7 +357,7 @@ public class IrisCarveModifier extends EngineAssignedModifier<NativeBlockState> 
     }
 
     static boolean shouldPreserveExistingFluid(MatterCavern cavern, NativeBlockState current) {
-        return B.isFluid(current) && !hasExplicitCarveIntent(cavern);
+        return !hasExplicitCarveIntent(cavern) && B.isFluid(current);
     }
 
     static boolean usesDefaultLava(int caveLavaHeight, int y) {
@@ -453,6 +454,9 @@ public class IrisCarveModifier extends EngineAssignedModifier<NativeBlockState> 
 
     private final class CarveResolver {
         private final CarveResolutionContext context;
+        // The snapshot visits adjacent cells in one thread. Most of a row is the same
+        // immutable rock state, already known to be neither air nor fluid.
+        private NativeBlockState lastRock;
 
         private CarveResolver(CarveResolutionContext context) {
             this.context = context;
@@ -536,7 +540,8 @@ public class IrisCarveModifier extends EngineAssignedModifier<NativeBlockState> 
             if (NamedCaveFluid.requiresSupport(cavern)) {
                 cavern = NamedCaveFluid.resolve(cavern, context.chunkBlockX() + localX, y, context.chunkBlockZ() + localZ, this::poolTerrain);
             }
-            if (cavern == null || shouldPreserveExistingFluid(cavern, current)) {
+            boolean knownRock = current != null && current == lastRock;
+            if (cavern == null || !knownRock && shouldPreserveExistingFluid(cavern, current)) {
                 return;
             }
 
@@ -546,8 +551,11 @@ public class IrisCarveModifier extends EngineAssignedModifier<NativeBlockState> 
             }
 
             boolean explicitCarveIntent = hasExplicitCarveIntent(cavern);
-            if (shouldSkipEmptyCarve(current, explicitCarveIntent)) {
-                return;
+            if (!knownRock && !explicitCarveIntent) {
+                if (shouldSkipEmptyCarve(current, false)) {
+                    return;
+                }
+                lastRock = current;
             }
 
             NativeBlockState fluid = null;

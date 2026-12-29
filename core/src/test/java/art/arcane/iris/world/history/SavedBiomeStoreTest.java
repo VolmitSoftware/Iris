@@ -153,6 +153,7 @@ public class SavedBiomeStoreTest {
         SavedBiomeChunk replacement = chunk(1, 0, 4L);
         assertTrue(store.claimAndPersist(replacement));
         assertEquals(0, store.discardUnstoredClaims(inventory, Set.of(3L)));
+        store.sync();
         SavedBiomeStore loaded = SavedBiomeStore.open(root);
         assertEquals(Optional.of(replacement), loaded.get(1, 0));
         assertEquals(Optional.of(stored), loaded.get(0, 0));

@@ -33,6 +33,7 @@ import art.arcane.volmlib.util.matter.slices.UpdateMatter;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
@@ -128,6 +129,19 @@ public final class MantleHydrologyComponent extends IrisMantleComponent {
             }
         }
         return known.caves();
+    }
+
+    /** Plan from transient carved copies. No writer for a live chunk is acquired here. */
+    public void prepareLava(ChunkArea area, Consumer<Runnable> pending) {
+        Engine engine = getEngineMantle().getEngine();
+        IrisComplex complex = engine.getComplex();
+        HydrologyRuntime runtime = complex.getHydrologyRuntime();
+        if (runtime.enabled() && caveWaterActive()) {
+            LavaCaves caves = lavaCaves(engine, complex, runtime.settings());
+            if (caves != null) {
+                caves.prepare(area.minX(), area.minZ(), area.maxX(), area.maxZ(), pending);
+            }
+        }
     }
 
     @Override

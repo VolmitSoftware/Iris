@@ -14,6 +14,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assume.assumeTrue;
 
 public class TransientWorldCleanupSupportTest {
     private static final String BASE_NAME = "iris-123e4567-e89b-12d3-a456-426614174000";
@@ -67,8 +68,10 @@ public class TransientWorldCleanupSupportTest {
         File unreadable = new File(level, "dimensions/minecraft/locked");
         assertTrue(unreadable.mkdirs());
         assertTrue(new File(level, "dimensions/minecraft/" + BASE_NAME).mkdirs());
-        assertTrue(unreadable.setReadable(false));
+        assertTrue(new File(unreadable, BASE_NAME + "_nether").mkdir());
+        assumeTrue("This filesystem cannot revoke directory reads", unreadable.setReadable(false));
         try {
+            assumeTrue("The test account can still list this directory", unreadable.list() == null);
             assertEquals(new LinkedHashSet<>(List.of(BASE_NAME)), TransientWorldCleanupSupport.collectTransientStudioWorldNames(level));
         } finally {
             unreadable.setReadable(true);

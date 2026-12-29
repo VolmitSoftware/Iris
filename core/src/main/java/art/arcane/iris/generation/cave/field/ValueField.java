@@ -70,6 +70,10 @@ final class ValueField {
         return Math.max(0D, Math.min(1D, MIDDLE_SHARE + signedNoise));
     }
 
+    Field3 field() {
+        return noise;
+    }
+
     boolean varies() {
         return noise != null;
     }

@@ -83,6 +83,28 @@ public class LavaCavesTest {
     }
 
     @Test
+    public void negativeRegionLookAheadMatchesOrdinaryPlanningAndReusesSites() {
+        LavaCaves planned = new LavaCaves(config(), new Rooms(), CaveBlocks.NONE, 77L, BOTTOM);
+        List<Runnable> pending = new ArrayList<>();
+        planned.prepare(-9, -9, 8, 8, pending::add);
+        assertEquals(4, pending.size());
+        Collections.reverse(pending);
+        pending.forEach(Runnable::run);
+        pending.clear();
+        planned.prepare(-9, -9, 8, 8, pending::add);
+        assertTrue(pending.isEmpty());
+        List<int[]> order = new ArrayList<>();
+        RecordedCells cells = new RecordedCells();
+        for (int z = -9; z < 9; z++) {
+            for (int x = -9; x < 9; x++) {
+                order.add(new int[]{x, z});
+                planned.at(x, z).write(x, z, cells.writer);
+            }
+        }
+        assertEquals(written(new Rooms(), order).cells, cells.cells);
+    }
+
+    @Test
     public void theOrderOfTheChunksDoesNotMatter() {
         List<int[]> shuffled = chunks();
         Collections.shuffle(shuffled, new Random(3L));

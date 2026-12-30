@@ -33,13 +33,9 @@ final class TunnelTiles implements AutoCloseable {
     private final SequencedSet<Tile> attempted = new LinkedHashSet<>();
     private final ExecutorService worker;
     private final GridCompute owner;
-    private final boolean exact;
     private boolean closed;
     private int retainedBytes;
     private int forecastBytes;
-    // Only the single device worker accesses these transfer buffers.
-    // OpenCL can supply full room masks even on a device limited to tunnel bounds.
-    private final Masks[] buffers = new Masks[4];
     private long computed;
     private long hits;
     private long regionBands;
@@ -49,13 +45,12 @@ final class TunnelTiles implements AutoCloseable {
     private long roomTiles;
     private long roomHits;
 
-    TunnelTiles(GridCompute owner, boolean exact) {
-        this(owner, exact, new ThreadPoolExecutor(1, 1, 0, TimeUnit.MILLISECONDS,
-                new ArrayBlockingQueue<>(MAX_PENDING), Thread.ofPlatform().daemon().name("Iris tunnel tiles").factory()));
+    TunnelTiles(GridCompute owner, int streams) {
+        this(owner, new ThreadPoolExecutor(streams, streams, 0, TimeUnit.MILLISECONDS,
+                new ArrayBlockingQueue<>(MAX_PENDING), Thread.ofPlatform().daemon().name("Iris tunnel tiles ", 0).factory()));
     }
 
-    TunnelTiles(GridCompute owner, boolean exact, ExecutorService worker) {
-        this.exact = exact;
+    TunnelTiles(GridCompute owner, ExecutorService worker) {
         this.owner = owner;
         this.worker = worker;
     }
@@ -158,17 +153,9 @@ final class TunnelTiles implements AutoCloseable {
     }
 
     private void produce(Tile tile, TunnelProgram program, boolean forecast) {
-        boolean full = exact || program.room();
-        int slot = (tile.region ? 2 : 0) + (full ? 1 : 0);
-        Masks result = buffers[slot];
-        if (result == null) {
-            buffers[slot] = result = new Masks(tile.region, full);
-        }
-        if (!owner.computeTunnels(program, tile.x, tile.y, tile.z, result)) {
-            return;
-        }
+        Masks cached = owner.computeTunnels(program, tile.x, tile.y, tile.z, tile.region);
+        if (cached == null) return;
         // Check the representation that the carver will actually read, including packing.
-        Masks cached = result.compact();
         if (!program.verify(tile.x, tile.y, tile.z, cached)) {
             LOG.log(System.Logger.Level.WARNING, "GPU tunnel mask failed its precision check. Using CPU for tunnels.");
             close();

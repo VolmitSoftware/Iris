@@ -12,7 +12,7 @@ import java.nio.file.StandardCopyOption;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 
-/** Serialized JNI operations use a shared pair of buffers. Each world owns its own generators. */
+/** Concurrent JNI operations lease separate buffers. Each world owns its own generators. */
 public final class AppleMetal {
     private static final int LEVELS = 97;
     private static final System.Logger LOG = System.getLogger(AppleMetal.class.getName());
@@ -26,7 +26,7 @@ public final class AppleMetal {
     private static synchronized native void scan(short[] palette, short[][] sections, int height, int[] result);
     private static synchronized native void volume(int words, float[] data, int[] result);
     private static synchronized native void openRivers(String source);
-    private static final ReentrantReadWriteLock RIVER_GATE = new ReentrantReadWriteLock();
+    private static final ReentrantReadWriteLock TRANSFER_GATE = new ReentrantReadWriteLock();
     private static final AtomicInteger RIVER_SLOTS = new AtomicInteger(0xff);
     private static native void survey(int slot, boolean halo, int width, int offset, float[] data, int[] result);
     private static synchronized native void openBiomes(String source);
@@ -34,9 +34,11 @@ public final class AppleMetal {
     private static boolean biomesReady;
     private static synchronized native void close();
     // Large region dispatches must not serialize foreground surface and terrain queries.
-    private static final Object TUNNEL_QUEUE = new Object();
+    // Each stream has its own input, result and lattice buffers.
+    private static final int TUNNEL_STREAMS = Runtime.getRuntime().availableProcessors() >= 8 ? 2 : 1;
+    private static final AtomicInteger TUNNEL_SLOTS = new AtomicInteger((1 << TUNNEL_STREAMS) - 1);
     private static native void openTunnels(String source);
-    private static native void carve(int cells, int[] axes, long[] words);
+    private static native long[] carveBand(int slot, int cells, int[] axes, long[] words, int[] offsets, long[] retry);
     private static boolean tunnelsReady;
     private static boolean riversReady;
     private static String deviceName;
@@ -81,7 +83,7 @@ public final class AppleMetal {
             public boolean supportsRivers() { return rivers && RIVER_SLOTS.get() != 0; }
 
             public boolean rivers(boolean halo, int width, int offset, float[] data, int[] result) {
-                if (!rivers || !RIVER_GATE.readLock().tryLock()) return false;
+                if (!rivers || !TRANSFER_GATE.readLock().tryLock()) return false;
                 try {
                     if (closed) return false;
                     int free = RIVER_SLOTS.getAndUpdate(bits -> bits & (bits - 1));
@@ -94,12 +96,12 @@ public final class AppleMetal {
                         RIVER_SLOTS.getAndUpdate(bits -> bits | (1 << slot));
                     }
                 } finally {
-                    RIVER_GATE.readLock().unlock();
+                    TRANSFER_GATE.readLock().unlock();
                 }
             }
 
             public boolean biomeCorners(long seed, int[] cells, int count, byte[] choices) {
-                if (!biomes || !RIVER_GATE.readLock().tryLock()) return false;
+                if (!biomes || !TRANSFER_GATE.readLock().tryLock()) return false;
                 try {
                     if (closed) return false;
                     int free = RIVER_SLOTS.getAndUpdate(bits -> bits & (bits - 1));
@@ -112,21 +114,47 @@ public final class AppleMetal {
                         RIVER_SLOTS.getAndUpdate(bits -> bits | (1 << slot));
                     }
                 } finally {
-                    RIVER_GATE.readLock().unlock();
+                    TRANSFER_GATE.readLock().unlock();
                 }
             }
 
+            public int tunnelStreams() { return TUNNEL_STREAMS; }
             public boolean supportsTunnels() { return tunnels; }
             public boolean exactTunnels() { return tunnels; }
 
             public boolean tunnels(TunnelProgram program, int x, int y, int z, TunnelProgram.Masks result) {
-                if (!tunnels || !result.exact()) return false;
-                int[] input = MetalTunnels.inputs(program, x, y, z, result.side());
-                if (input == null) return false;
-                synchronized (TUNNEL_QUEUE) {
-                    if (closed) return false;
-                    carve(result.side(), input, result.words());
-                    return true;
+                return result.exact() && band(program, x, y, z, result.side(), result) != null;
+            }
+
+            public TunnelProgram.Masks compactTunnels(TunnelProgram program, int x, int y, int z, boolean region) {
+                return band(program, x, y, z, region ? TunnelProgram.REGION_CELLS : TunnelProgram.CELLS, null);
+            }
+
+            private TunnelProgram.Masks band(TunnelProgram program, int x, int y, int z, int side, TunnelProgram.Masks result) {
+                if (!tunnels) return null;
+                int[] input = MetalTunnels.inputs(program, x, y, z, side);
+                if (input == null) return null;
+                if (!TRANSFER_GATE.readLock().tryLock()) return null;
+                try {
+                    if (closed) return null;
+                    int free = TUNNEL_SLOTS.getAndUpdate(bits -> bits & (bits - 1));
+                    if (free == 0) return null;
+                    int slot = Integer.numberOfTrailingZeros(free);
+                    try {
+                        if (result != null) {
+                            carveBand(slot, side, input, result.words(), null, null);
+                            return result;
+                        }
+                        int groups = side * side * TunnelProgram.CELLS / Long.SIZE;
+                        int[] offsets = new int[groups];
+                        long[] retry = new long[groups];
+                        long[] words = carveBand(slot, side, input, null, offsets, retry);
+                        return TunnelProgram.Masks.packed(side, words, offsets, retry);
+                    } finally {
+                        TUNNEL_SLOTS.getAndUpdate(bits -> bits | (1 << slot));
+                    }
+                } finally {
+                    TRANSFER_GATE.readLock().unlock();
                 }
             }
 
@@ -184,18 +212,16 @@ public final class AppleMetal {
         }
     }
 
-    private static boolean prepareTunnels() {
-        synchronized (TUNNEL_QUEUE) {
-            if (tunnelsReady) return true;
-            try (var common = resource("end.metal"); var caves = resource("tunnels.metal")) {
-                openTunnels(new String(common.readAllBytes(), StandardCharsets.UTF_8) + "\n"
-                        + new String(caves.readAllBytes(), StandardCharsets.UTF_8));
-                tunnelsReady = true;
-                return true;
-            } catch (IOException | RuntimeException | LinkageError failure) {
-                LOG.log(System.Logger.Level.WARNING, "Metal tunnel kernels unavailable (" + failure + ")");
-                return false;
-            }
+    private static synchronized boolean prepareTunnels() {
+        if (tunnelsReady) return true;
+        try (var common = resource("end.metal"); var caves = resource("tunnels.metal")) {
+            openTunnels(new String(common.readAllBytes(), StandardCharsets.UTF_8) + "\n"
+                    + new String(caves.readAllBytes(), StandardCharsets.UTF_8));
+            tunnelsReady = true;
+            return true;
+        } catch (IOException | RuntimeException | LinkageError failure) {
+            LOG.log(System.Logger.Level.WARNING, "Metal tunnel kernels unavailable (" + failure + ")");
+            return false;
         }
     }
 
@@ -229,16 +255,14 @@ public final class AppleMetal {
 
     private static synchronized void releaseDevice() {
         if (--users == 0) {
-            synchronized (TUNNEL_QUEUE) {
-                tunnelsReady = false;
-                riversReady = false;
-                biomesReady = false;
-                RIVER_GATE.writeLock().lock();
-                try {
-                    close();
-                } finally {
-                    RIVER_GATE.writeLock().unlock();
-                }
+            tunnelsReady = false;
+            riversReady = false;
+            biomesReady = false;
+            TRANSFER_GATE.writeLock().lock();
+            try {
+                close();
+            } finally {
+                TRANSFER_GATE.writeLock().unlock();
             }
         }
     }

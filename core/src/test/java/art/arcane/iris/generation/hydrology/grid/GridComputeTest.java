@@ -11,6 +11,7 @@ import java.util.Random;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assume.assumeTrue;
@@ -215,10 +216,78 @@ public class GridComputeTest {
                 int x = -1024, y = 128, z = 29000192;
                 assertTrue(device.tunnels(program, x, y, z, masks));
                 var cached = masks.compact();
+                var devicePacked = device.compactTunnels(program, x, y, z, region);
+                assertNotNull(devicePacked);
+                assertEquals(cached.bytes(), devicePacked.bytes());
                 int last = masks.side() * 4 - 16;
                 for (int offset : new int[]{0, 16, last - 16, last}) {
                     assertTrue(program.matches(x + offset, y, z + last - offset, masks));
                     assertTrue(program.matches(x + offset, y, z + last - offset, cached));
+                    assertTrue(program.matches(x + offset, y, z + last - offset, devicePacked));
+                }
+            }
+        }
+    }
+
+    @Test
+    public void simultaneousCaveBandsRetainTheirOwnCoordinatesAndBuffers() throws Exception {
+        try (GridCompute.Device device = OpenClGrid.open()) {
+            assumeNotNull(device);
+            checkCaveBands(device);
+        }
+    }
+
+    @Test
+    public void metalSimultaneousCaveBandsUseDifferentBuffers() throws Exception {
+        assumeTrue(System.getProperty("os.name", "").startsWith("Mac") && "aarch64".equals(System.getProperty("os.arch")));
+        try (var device = AppleMetal.openTerrain()) {
+            org.junit.Assert.assertNotNull(device);
+            checkCaveBands(device);
+        }
+    }
+
+    private static void checkCaveBands(GridCompute.TerrainDevice device) throws Exception {
+        assumeTrue(device.tunnelStreams() >= 2);
+        TunnelProgram program = TunnelProgramTest.sampleProgram();
+        try (var workers = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            for (int pass = 0; pass < 8; ++pass) {
+                int x = (pass - 3) * 512;
+                boolean secondRegion = (pass & 1) != 0;
+                var barrier = new java.util.concurrent.CyclicBarrier(2);
+                var a = workers.submit(() -> {
+                    barrier.await(10, java.util.concurrent.TimeUnit.SECONDS);
+                    return device.compactTunnels(program, x, 128, -512, true);
+                });
+                var b = workers.submit(() -> {
+                    barrier.await(10, java.util.concurrent.TimeUnit.SECONDS);
+                    return device.compactTunnels(program, -x, 0, 512, secondRegion);
+                });
+                checkSurfaces(device);
+                var left = a.get(30, java.util.concurrent.TimeUnit.SECONDS);
+                var right = b.get(30, java.util.concurrent.TimeUnit.SECONDS);
+                assertNotNull(left);
+                assertNotNull(right);
+                assertTrue(program.matches(x + 496, 128, -16, left));
+                assertTrue(program.matches(-x, 0, 512, right));
+            }
+        }
+    }
+
+    @Test
+    public void caveDownloadsCanOverlapBlockSurfaceChecks() throws Exception {
+        try (GridCompute.Device device = OpenClGrid.open()) {
+            assumeNotNull(device);
+            assumeTrue(device.supportsTunnels());
+            TunnelProgram program = TunnelProgramTest.sampleProgram();
+            var masks = new TunnelProgram.Masks(true, device.exactTunnels());
+            try (var worker = java.util.concurrent.Executors.newSingleThreadExecutor()) {
+                for (int x = -1024; x <= 1024; x += 512) {
+                    int origin = x;
+                    var completed = worker.submit(() -> device.tunnels(program, origin, 128, -512, masks));
+                    checkSurfaces(device);
+                    assertTrue(completed.get(30, java.util.concurrent.TimeUnit.SECONDS));
+                    assertTrue(program.matches(origin, 128, -512, masks));
+                    assertTrue(program.matches(origin + 496, 128, -16, masks));
                 }
             }
         }

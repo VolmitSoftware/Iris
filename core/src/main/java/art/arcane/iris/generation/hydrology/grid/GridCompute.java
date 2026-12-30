@@ -23,6 +23,8 @@ public final class GridCompute {
     private static volatile GridCompute current;
     private static int users;
     private final ReentrantLock queue = new ReentrantLock();
+    // The tunnel thread owns its own command queue. Only shutdown needs to wait for both.
+    private final Object tunnelQueue = new Object();
     private final Latency drainageLatency = new Latency();
     private final Latency shoreLatency = new Latency();
     private final Latency bankLatency = new Latency();
@@ -126,7 +128,7 @@ public final class GridCompute {
                         bankTiles = new BankTiles((runs, data) -> projectRiversOn(false, 256, runs, data, 256 * runs));
                     }
                     if (candidate.supportsTunnels()) {
-                        metalTiles = new TunnelTiles(this, true);
+                        metalTiles = new TunnelTiles(this, candidate.tunnelStreams());
                     }
                     candidate = null;
                 }
@@ -167,7 +169,7 @@ public final class GridCompute {
                     banks = bankSurvey;
                     channels = channelSurvey;
                     if (metalTiles == null && candidate.supportsTunnels()) {
-                        tiles = new TunnelTiles(this, candidate.exactTunnels());
+                        tiles = new TunnelTiles(this, candidate.tunnelStreams());
                     }
                     device = candidate;
                     candidate = null;
@@ -691,31 +693,38 @@ public final class GridCompute {
         return metalTiles != null;
     }
 
-    boolean computeTunnels(TunnelProgram program, int x, int y, int z, TunnelProgram.Masks result) {
+    TunnelProgram.Masks computeTunnels(TunnelProgram program, int x, int y, int z, boolean region) {
         TerrainDevice target = metal;
         if (target != null && metalTiles != null && current == this) {
             try {
                 // The asynchronous carver owns its own Metal command queue and buffers.
-                return target.tunnels(program, x, y, z, result);
+                return target.compactTunnels(program, x, y, z, region);
             } catch (RuntimeException | LinkageError error) {
                 TunnelTiles worker = metalTiles;
                 metalTiles = null;
                 if (worker != null) worker.close();
                 LOG.log(System.Logger.Level.WARNING, "Iris using CPU tunnels (" + error + ")");
-                return false;
+                return null;
             }
         }
-        queue.lock();
+        Device gpu = device;
+        if (gpu == null) {
+            return null;
+        }
         try {
-            if (device == null || current != this) {
-                return false;
+            synchronized (tunnelQueue) {
+                return current == this && device == gpu
+                        ? gpu.compactTunnels(program, x, y, z, region) : null;
             }
-            return (program.room() || device.exactTunnels()) == result.exact() && device.tunnels(program, x, y, z, result);
         } catch (RuntimeException | LinkageError e) {
-            disable(e);
-            return false;
-        } finally {
-            queue.unlock();
+            // Outside the tunnel monitor, because shutdown takes the grid lock first.
+            queue.lock();
+            try {
+                if (device == gpu) disable(e);
+            } finally {
+                queue.unlock();
+            }
+            return null;
         }
     }
 
@@ -787,7 +796,9 @@ public final class GridCompute {
         banks = false;
         channels = false;
         if (previous != null) {
-            previous.close();
+            synchronized (tunnelQueue) {
+                previous.close();
+            }
             if (COUNTERS && densitySamples.sum() > 0) {
                 LOG.log(System.Logger.Level.INFO, "Iris OpenCL cave noise samples " + densitySamples.sum());
             }
@@ -857,12 +868,19 @@ public final class GridCompute {
             throw new UnsupportedOperationException();
         }
 
+        default int tunnelStreams() { return 1; }
+
         default boolean supportsTunnels() {
             return false;
         }
 
         default boolean exactTunnels() {
             return false;
+        }
+
+        /** Return cache-owned masks. The worker can release its queue as soon as the call returns. */
+        default TunnelProgram.Masks compactTunnels(TunnelProgram program, int x, int y, int z, boolean region) {
+            throw new UnsupportedOperationException();
         }
 
         default boolean tunnels(TunnelProgram program, int x, int y, int z, TunnelProgram.Masks result) {

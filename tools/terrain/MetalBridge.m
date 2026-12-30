@@ -13,8 +13,9 @@ static id<MTLBuffer> inputs, outputs;
 static id<MTLCommandQueue> riverQueue;
 static id<MTLBuffer> riverInputs[RIVER_SLOTS], riverResults[RIVER_SLOTS];
 static id<MTLCommandQueue> tunnelQueue;
-static id<MTLComputePipelineState> tunnelFields, tunnelCells;
-static id<MTLBuffer> tunnelInputs, tunnelLattice, tunnelResults;
+static id<MTLComputePipelineState> tunnelFields, tunnelCells, tunnelPacket;
+#define TUNNEL_SLOTS 2
+static id<MTLBuffer> tunnelInputs[TUNNEL_SLOTS], tunnelLattice[TUNNEL_SLOTS], tunnelResults[TUNNEL_SLOTS];
 
 static void fail(JNIEnv *env, NSString *msg) {
     if (!(*env)->ExceptionCheck(env)) {
@@ -274,6 +275,11 @@ JNIEXPORT void JNICALL BRIDGE(openTunnels)(JNIEnv *env,jclass clazz,jstring sour
             if (!tunnelFields) return;
             tunnelCells=pipeline(env,lib,@"irisTunnelCells");
             if (!tunnelCells) return;
+            tunnelPacket=pipeline(env,lib,@"irisTunnelPacket");
+            if (!tunnelPacket) return;
+            if (tunnelPacket.threadExecutionWidth!=32 || tunnelPacket.maxTotalThreadsPerThreadgroup<64) {
+                fail(env,@"Unsupported Metal tunnel group size");return;
+            }
             tunnelQueue=[gpu newCommandQueue];
             if (!tunnelQueue) fail(env,@"Cannot create the Metal tunnel queue");
         } @catch (NSException *e) {fail(env,e.reason);}
@@ -283,60 +289,85 @@ JNIEXPORT void JNICALL BRIDGE(openTunnels)(JNIEnv *env,jclass clazz,jstring sour
 // Encode both passes into a single command. Only the axis transforms and
 // resulting masks cross JNI. The shared lattice stays on the GPU.
 static BOOL tunnelPass(id<MTLCommandBuffer> command,id<MTLComputePipelineState> state,
-                       uint32_t side,NSUInteger count) {
+                       jint slot,uint32_t side,NSUInteger count) {
     id<MTLComputeCommandEncoder> encoder=[command computeCommandEncoder];
     if (!encoder) return NO;
     [encoder setComputePipelineState:state];
-    [encoder setBuffer:tunnelInputs offset:0 atIndex:0];
-    [encoder setBuffer:tunnelLattice offset:0 atIndex:1];
-    [encoder setBuffer:tunnelResults offset:0 atIndex:2];
+    [encoder setBuffer:tunnelInputs[slot] offset:0 atIndex:0];
+    [encoder setBuffer:tunnelLattice[slot] offset:0 atIndex:1];
+    [encoder setBuffer:tunnelResults[slot] offset:0 atIndex:2];
     [encoder setBytes:&side length:sizeof(side) atIndex:3];
-    NSUInteger threads=state==biomes ? 64 : MIN(state.maxTotalThreadsPerThreadgroup,state.threadExecutionWidth*4);
+    NSUInteger threads=state==tunnelPacket ? 64 : MIN(state.maxTotalThreadsPerThreadgroup,state.threadExecutionWidth*4);
     [encoder dispatchThreads:MTLSizeMake(count,1,1) threadsPerThreadgroup:MTLSizeMake(threads,1,1)];
     [encoder endEncoding];
     return YES;
 }
 
-JNIEXPORT void JNICALL BRIDGE(carve)(JNIEnv *env,jclass clazz,jint side,jintArray input,jlongArray words) {
+JNIEXPORT jlongArray JNICALL BRIDGE(carveBand)(JNIEnv *env,jclass clazz,jint slot,jint side,jintArray input,
+                                           jlongArray words,jintArray offsets,jlongArray retry) {
     @autoreleasepool {
         @try {
-            if (!tunnelQueue || !input || !words || (side!=32 && side!=128)) {
-                fail(env,@"Invalid Metal tunnel request");return;
+            if (slot<0 || slot>=TUNNEL_SLOTS || !tunnelQueue || !input || (side!=32 && side!=128)) {
+                fail(env,@"Invalid Metal tunnel request");return NULL;
             }
             int n=16+9*(4+2*(2*(side+1)+33)), count=side*side*32, points=(side+1)*(side+1)*33;
-            if ((*env)->GetArrayLength(env,input)!=n || (*env)->GetArrayLength(env,words)!=count+count/8) {
-                fail(env,@"Invalid Metal tunnel buffer sizes");return;
+            BOOL pack=words==NULL;
+            int groups=count/64;
+            if ((*env)->GetArrayLength(env,input)!=n ||
+                (pack ? !offsets || !retry || (*env)->GetArrayLength(env,offsets)!=groups ||
+                        (*env)->GetArrayLength(env,retry)!=groups : (*env)->GetArrayLength(env,words)!=count+count/8)) {
+                fail(env,@"Invalid Metal tunnel buffer sizes");return NULL;
             }
             NSUInteger params=n*sizeof(jint), grid=points*8*sizeof(float), masks=count*9;
-            if (tunnelInputs.length<params)
-                tunnelInputs=[gpu newBufferWithLength:params options:MTLResourceStorageModeShared];
-            if (tunnelLattice.length<grid)
-                tunnelLattice=[gpu newBufferWithLength:grid options:MTLResourceStorageModePrivate];
-            if (tunnelResults.length<masks)
-                tunnelResults=[gpu newBufferWithLength:masks options:MTLResourceStorageModeShared];
-            if (!tunnelInputs || !tunnelLattice || !tunnelResults) {
-                fail(env,@"Metal tunnel allocation failed");return;
+            if (tunnelInputs[slot].length<params)
+                tunnelInputs[slot]=[gpu newBufferWithLength:params options:MTLResourceStorageModeShared];
+            if (tunnelLattice[slot].length<grid)
+                tunnelLattice[slot]=[gpu newBufferWithLength:grid options:MTLResourceStorageModePrivate];
+            if (tunnelResults[slot].length<masks)
+                tunnelResults[slot]=[gpu newBufferWithLength:masks options:MTLResourceStorageModeShared];
+            if (!tunnelInputs[slot] || !tunnelLattice[slot] || !tunnelResults[slot]) {
+                fail(env,@"Metal tunnel allocation failed");return NULL;
             }
-            (*env)->GetIntArrayRegion(env,input,0,n,tunnelInputs.contents);
-            if ((*env)->ExceptionCheck(env)) return;
+            (*env)->GetIntArrayRegion(env,input,0,n,tunnelInputs[slot].contents);
+            if ((*env)->ExceptionCheck(env)) return NULL;
+            // The largest packet has 8+28*groups bytes of indices plus 8 bytes per cell.
+            // Even a fully carved band fits the original nine-byte-per-cell result buffer.
+            if (pack) *(uint32_t *)tunnelResults[slot].contents=0;
             id<MTLCommandBuffer> command=[tunnelQueue commandBuffer];
-            if (!tunnelPass(command,tunnelFields,side,points) || !tunnelPass(command,tunnelCells,side,count)) {
-                fail(env,@"Cannot encode Metal tunnel passes");return;
+            if (!tunnelPass(command,tunnelFields,slot,side,points) ||
+                !tunnelPass(command,pack ? tunnelPacket : tunnelCells,slot,side,count)) {
+                fail(env,@"Cannot encode Metal tunnel passes");return NULL;
             }
             [command commit];
             [command waitUntilCompleted];
             if (command.status!=MTLCommandBufferStatusCompleted) {
-                fail(env,command.error.localizedDescription ?: @"Metal tunnel dispatch failed");return;
+                fail(env,command.error.localizedDescription ?: @"Metal tunnel dispatch failed");return NULL;
             }
-            (*env)->SetLongArrayRegion(env,words,0,count+count/8,tunnelResults.contents);
-        } @catch (NSException *e) {fail(env,e.reason);}
+            if (!pack) {
+                (*env)->SetLongArrayRegion(env,words,0,count+count/8,tunnelResults[slot].contents);
+                return words;
+            }
+            const jint *header=tunnelResults[slot].contents;
+            int used=header[0];
+            if (used<0 || used>count) {fail(env,@"Invalid Metal mask count");return NULL;}
+            const jlong *deferred=(const jlong *)(header+2+groups);
+            (*env)->SetIntArrayRegion(env,offsets,0,groups,header+2);
+            if ((*env)->ExceptionCheck(env)) return NULL;
+            (*env)->SetLongArrayRegion(env,retry,0,groups,deferred);
+            if ((*env)->ExceptionCheck(env)) return NULL;
+            words=(*env)->NewLongArray(env,2*groups+used);
+            if (words) (*env)->SetLongArrayRegion(env,words,0,2*groups+used,deferred+groups);
+            return words;
+        } @catch (NSException *e) {fail(env,e.reason);return NULL;}
     }
 }
 
 JNIEXPORT void JNICALL BRIDGE(close)(JNIEnv *env,jclass clazz) {
     @autoreleasepool {
-        tunnelInputs=nil; tunnelLattice=nil; tunnelResults=nil;
-        tunnelFields=nil; tunnelCells=nil; tunnelQueue=nil;
+        for (int i=0;i<TUNNEL_SLOTS;i++) {
+            tunnelInputs[i]=nil; tunnelLattice[i]=nil; tunnelResults[i]=nil;
+        }
+        tunnelFields=nil; tunnelCells=nil; tunnelPacket=nil; tunnelQueue=nil;
         for (int i=0;i<RIVER_SLOTS;i++) {riverInputs[i]=nil;riverResults[i]=nil;}
         banks=nil; channels=nil; biomes=nil; riverQueue=nil;
         inputs=nil; outputs=nil; noise=nil; masks=nil; surfaces=nil; volume=nil; queue=nil; gpu=nil;

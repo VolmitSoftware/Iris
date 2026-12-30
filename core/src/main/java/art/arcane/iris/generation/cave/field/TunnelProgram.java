@@ -43,6 +43,33 @@ public final class TunnelProgram {
             this.offsets = offsets;
         }
 
+        /** Adopt device storage after validating every lookup range, gate and deferral. */
+        public static Masks packed(int side, long[] words, int[] starts, long[] retry) {
+            int groups = side * side * CELLS / Long.SIZE;
+            if ((side != CELLS && side != REGION_CELLS) || starts.length != groups || words.length < groups * 2
+                    || retry != null && retry.length != groups) {
+                throw new IllegalArgumentException("Incorrect tunnel packet dimensions");
+            }
+            int used = 2 * groups;
+            long deferred = 0;
+            for (int i = 0; i < groups; ++i) {
+                long occupied = words[i + groups];
+                long later = retry == null ? 0 : retry[i];
+                int count = Long.bitCount(occupied);
+                if (((occupied | later) & ~words[i]) != 0 || (later & occupied) != 0
+                        || starts[i] < 2 * groups || starts[i] > words.length - count) {
+                    throw new IllegalArgumentException("Invalid tunnel group " + i);
+                }
+                used += count;
+                deferred |= later;
+            }
+            if (used != words.length) throw new IllegalArgumentException("Incorrect packed tunnel length");
+            for (int i = 2 * groups; i < used; i++) {
+                if (words[i] == 0L) throw new IllegalArgumentException("Empty tunnel mask " + i);
+            }
+            return new Masks(side, words, starts, deferred == 0 ? null : retry);
+        }
+
         public boolean exact() {
             return flags > 0 || offsets != null;
         }
@@ -116,6 +143,19 @@ public final class TunnelProgram {
 
         int index(int cellX, int cellY, int cellZ) {
             return (cellY * side + (cellX & (side - 1))) * side + (cellZ & (side - 1));
+        }
+
+        /** The first cell with blocks the device decided to carve, or -1. */
+        private int firstCarved() {
+            int cells = side * side * CELLS;
+            for (int index = 0; index < cells; index++) {
+                if (offsets != null && (index & 63) == 0 && words[offsets.length + (index >>> 6)] == 0L) {
+                    index += 63;
+                } else if (mask(index) != 0L && decided(index)) {
+                    return index;
+                }
+            }
+            return -1;
         }
 
         boolean possible(int index) {
@@ -211,15 +251,24 @@ public final class TunnelProgram {
         return identity;
     }
 
+    /**
+     * Check one chunk of a tile until a tile of this size has passed. An exact tile passes only with
+     * a chunk that has carved cells, because a chunk without any cannot show a packing fault.
+     */
     public synchronized boolean verify(int x, int y, int z, Masks masks) {
         int flag = masks.exact() ? masks.side() : masks.side() << 1;
         if ((verifiedSizes & flag) != 0) {
             return true;
         }
-        if (!matches(x, y, z, masks)) {
+        int carved = masks.exact() ? masks.firstCarved() : -1;
+        int cellX = carved < 0 ? 0 : carved / masks.side() & (masks.side() - 1);
+        int cellZ = carved < 0 ? 0 : carved & (masks.side() - 1);
+        if (!matches(x + (cellX >> 2 << 4), y, z + (cellZ >> 2 << 4), masks)) {
             return false;
         }
-        verifiedSizes |= flag;
+        if (carved >= 0 || !masks.exact()) {
+            verifiedSizes |= flag;
+        }
         return true;
     }
 

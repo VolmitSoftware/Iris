@@ -147,8 +147,10 @@ final class OpenClGrid implements GridCompute.Device {
     private MemorySegment channels;
     private MemorySegment surfaces;
     private boolean exact;
-    private MemorySegment tunnelFields;
-    private MemorySegment tunnelBlocks;
+    private TunnelQueue tunnels;
+    // Only the tunnel thread uses these transfer buffers. A device limited to tunnel
+    // bounds can still supply full masks for rooms.
+    private final TunnelProgram.Masks[] masks = new TunnelProgram.Masks[4];
     private MemorySegment parameters;
     private MemorySegment input;
     private MemorySegment output;
@@ -226,15 +228,7 @@ final class OpenClGrid implements GridCompute.Device {
         staging = arena.allocate(resultBytes, 64);
         argument = function("clSetKernelArg", JAVA_INT, ADDRESS, JAVA_INT, JAVA_LONG, ADDRESS);
         if (java.nio.ByteOrder.nativeOrder() == java.nio.ByteOrder.LITTLE_ENDIAN) {
-            tunnelFields = create("Kernel", createKernel, program, arena.allocateFrom("tunnelFields"), error);
-            tunnelBlocks = create("Kernel", createKernel, program, arena.allocateFrom("tunnelBlocks"), error);
-            MemorySegment fields = create("MemObject", buffer, context, 1L,
-                    (doubles ? 6L * Double.BYTES : 4L * Float.BYTES) * points(TunnelProgram.REGION_CELLS), NULL, error);
-            for (MemorySegment target : new MemorySegment[]{tunnelFields, tunnelBlocks}) {
-                check(argument, target, 0, ADDRESS.byteSize(), arena.allocateFrom(ADDRESS, input));
-                check(argument, target, 1, ADDRESS.byteSize(), arena.allocateFrom(ADDRESS, fields));
-            }
-            check(argument, tunnelBlocks, 2, ADDRESS.byteSize(), arena.allocateFrom(ADDRESS, output));
+            tunnels = new TunnelQueue(device, program, buffer, createKernel, error, resultBytes);
         }
         // A failed dispatch can leave an asynchronous upload in flight. Drain the
         // queue before releasing its buffers or the host memory in the arena.
@@ -282,7 +276,11 @@ final class OpenClGrid implements GridCompute.Device {
             riverQueues.add(first);
             densityReady = !noise.equals(NULL);
             biomesReady = !upscale.equals(NULL);
-            for (int i = 1; i < 4; i++) riverQueues.add(new RiverQueue(device, program, noise, upscale, error));
+            // Density, biome and channel batches share these queues. A worker uses the CPU when all are busy.
+            int lanes = Math.clamp(Runtime.getRuntime().availableProcessors() / 4, 4, 8);
+            for (int i = 1; i < lanes; i++) {
+                riverQueues.add(new RiverQueue(device, program, noise, upscale, error));
+            }
             System.getLogger(OpenClGrid.class.getName()).log(System.Logger.Level.INFO, "Iris verified OpenCL river banks and channels");
         } catch (java.io.IOException | RuntimeException | LinkageError e) {
             System.getLogger(OpenClGrid.class.getName()).log(System.Logger.Level.WARNING, "OpenCL river kernels unavailable (" + e + ")");
@@ -553,7 +551,7 @@ final class OpenClGrid implements GridCompute.Device {
 
     @Override
     public boolean supportsTunnels() {
-        return tunnelBlocks != null;
+        return tunnels != null;
     }
 
     private static int points(int side) {
@@ -563,6 +561,16 @@ final class OpenClGrid implements GridCompute.Device {
     @Override
     public boolean exactTunnels() {
         return exact;
+    }
+
+    @Override
+    public TunnelProgram.Masks compactTunnels(TunnelProgram program, int x, int y, int z, boolean region) {
+        boolean full = exact || program.room();
+        int slot = (region ? 2 : 0) + (full ? 1 : 0);
+        if (masks[slot] == null) {
+            masks[slot] = new TunnelProgram.Masks(region, full);
+        }
+        return tunnels(program, x, y, z, masks[slot]) ? masks[slot].compact() : null;
     }
 
     @Override
@@ -581,14 +589,55 @@ final class OpenClGrid implements GridCompute.Device {
             }
             config = MemorySegment.ofArray(axes);
         }
-        upload.copyFrom(config);
-        check(write, queue, input, 0, 0L, config.byteSize(), upload, 0, NULL, NULL);
-        int side = result.side();
-        gridArgument(tunnelFields, 2, x, y, z, side + 1);
-        enqueue(tunnelFields, points(side));
-        enqueue(tunnelBlocks, side * side * TunnelProgram.CELLS);
-        download(MemorySegment.ofArray(result.words()));
+        tunnels.run(config, x, y, z, result);
         return true;
+    }
+
+    /** The in-order queue for cave masks. It shares no kernel, buffer or host memory with the terrain queue. */
+    private final class TunnelQueue {
+        private final MemorySegment commands, source, target, fields, blocks;
+        private final MemorySegment send = arena.allocate(BYTES, 64);
+        private final MemorySegment receive;
+        private final MemorySegment dimensions = arena.allocate(JAVA_LONG);
+        private final MemorySegment grid = arena.allocate(16, 16);
+
+        TunnelQueue(MemorySegment device, MemorySegment program, MethodHandle buffer, MethodHandle factory,
+                    MemorySegment error, long resultBytes) {
+            commands = create("CommandQueue", function("clCreateCommandQueue", ADDRESS, ADDRESS, ADDRESS, JAVA_LONG, ADDRESS),
+                    context, device, 0L, error);
+            source = create("MemObject", buffer, context, 4L, BYTES, NULL, error);
+            target = create("MemObject", buffer, context, 2L, resultBytes, NULL, error);
+            receive = arena.allocate(resultBytes, 64);
+            fields = create("Kernel", factory, program, arena.allocateFrom("tunnelFields"), error);
+            blocks = create("Kernel", factory, program, arena.allocateFrom("tunnelBlocks"), error);
+            MemorySegment pointsBuffer = create("MemObject", buffer, context, 1L,
+                    (exact ? 6L * Double.BYTES : 4L * Float.BYTES) * points(TunnelProgram.REGION_CELLS), NULL, error);
+            for (MemorySegment operation : new MemorySegment[]{fields, blocks}) {
+                check(argument, operation, 0, ADDRESS.byteSize(), arena.allocateFrom(ADDRESS, source));
+                check(argument, operation, 1, ADDRESS.byteSize(), arena.allocateFrom(ADDRESS, pointsBuffer));
+            }
+            check(argument, blocks, 2, ADDRESS.byteSize(), arena.allocateFrom(ADDRESS, target));
+            MethodHandle finish = function("clFinish", JAVA_INT, ADDRESS);
+            releases.push(() -> call(finish, commands));
+        }
+
+        void run(MemorySegment config, int x, int y, int z, TunnelProgram.Masks result) {
+            send.copyFrom(config);
+            check(write, commands, source, 0, 0L, config.byteSize(), send, 0, NULL, NULL);
+            int side = result.side();
+            grid.set(JAVA_INT, 0, x);
+            grid.set(JAVA_INT, 4, y);
+            grid.set(JAVA_INT, 8, z);
+            grid.set(JAVA_INT, 12, side + 1);
+            check(argument, fields, 2, 16L, grid);
+            dimensions.set(JAVA_LONG, 0, points(side));
+            check(dispatch, commands, fields, 1, NULL, dimensions, NULL, 0, NULL, NULL);
+            dimensions.set(JAVA_LONG, 0, (long) side * side * TunnelProgram.CELLS);
+            check(dispatch, commands, blocks, 1, NULL, dimensions, NULL, 0, NULL, NULL);
+            MemorySegment out = MemorySegment.ofArray(result.words());
+            check(read, commands, target, 1, 0L, out.byteSize(), receive, 0, NULL, NULL);
+            out.copyFrom(receive.asSlice(0, out.byteSize()));
+        }
     }
 
     @Override

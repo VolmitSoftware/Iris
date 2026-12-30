@@ -123,6 +123,38 @@ public class TunnelProgramTest {
     }
 
     @Test
+    public void packetAcceptsOutOfOrderGroupsAndRejectsImpossibleMasks() {
+        int side = TunnelProgram.CELLS;
+        int groups = side * side * side / 64;
+        int[] offsets = new int[groups];
+        java.util.Arrays.fill(offsets, 2 * groups);
+        offsets[0]++;
+        long[] retry = new long[groups];
+        long[] words = new long[2 * groups + 2];
+        words[0] = words[groups] = Long.MIN_VALUE;
+        words[1] = 3;
+        words[1 + groups] = 1;
+        retry[1] = 2;
+        words[2 * groups] = 17;
+        words[2 * groups + 1] = 42;
+        var result = TunnelProgram.Masks.packed(side, words, offsets, retry);
+        assertEquals(42L, result.mask(63));
+        assertEquals(17L, result.mask(64));
+        assertFalse(result.decided(65));
+        retry[1] = 1;
+        assertThrows(IllegalArgumentException.class, () -> TunnelProgram.Masks.packed(side, words, offsets, retry));
+        retry[1] = 4;
+        assertThrows(IllegalArgumentException.class, () -> TunnelProgram.Masks.packed(side, words, offsets, retry));
+        words[2 * groups] = 0;
+        assertThrows(IllegalArgumentException.class, () -> TunnelProgram.Masks.packed(side, words, offsets, null));
+        words[2 * groups] = 17;
+        offsets[0] = words.length;
+        assertThrows(IllegalArgumentException.class, () -> TunnelProgram.Masks.packed(side, words, offsets, null));
+        offsets[0] = 0;
+        assertThrows(IllegalArgumentException.class, () -> TunnelProgram.Masks.packed(side, words, offsets, null));
+    }
+
+    @Test
     public void metalTunnelDecisionsMatchScalarAcrossTilesAndRegions() {
         try (var device = AppleMetal.openTerrain()) {
             org.junit.Assume.assumeNotNull(device);
@@ -210,8 +242,14 @@ public class TunnelProgramTest {
     }
 
     public static void checkRoomBands(GridCompute.TerrainDevice device) {
+        // Exercise both a sparse first transfer and a dense packet requiring a continuation.
+        checkRoomBands(device, 0.01);
+        checkRoomBands(device, 0.33);
+    }
+
+    private static void checkRoomBands(GridCompute.TerrainDevice device, double coverage) {
         CaveCavern settings = new CaveCavern();
-        settings.setCoverage(CaveValue.of(0.33));
+        settings.setCoverage(CaveValue.of(coverage));
         settings.setHeight(CaveValue.of(32));
         var shape = new CavernShape(new CaveNoise(CngNoiseFactory.standalone(), 9917L), settings, new PillarStands.Heights() {
             public int lowest(double x, double z) { return 0; }
@@ -230,12 +268,18 @@ public class TunnelProgramTest {
         var raw = new TunnelProgram.Masks(region, true);
         assertTrue(device.tunnels(program, x, y, z, raw));
         var packed = raw.compact();
+        var accelerated = device.compactTunnels(program, x, y, z, region);
+        assertNotNull(accelerated);
+        assertEquals(packed.bytes(), accelerated.bytes());
         int count = raw.side() * raw.side() * TunnelProgram.CELLS;
         int deferred = 0, carved = 0, decided = 0;
         for (int i = 0; i < count; i++) {
             assertEquals(raw.possible(i), packed.possible(i));
             assertEquals(raw.decided(i), packed.decided(i));
             assertEquals(raw.mask(i), packed.mask(i));
+            assertEquals(raw.possible(i), accelerated.possible(i));
+            assertEquals(raw.decided(i), accelerated.decided(i));
+            assertEquals(raw.mask(i), accelerated.mask(i));
             if (!packed.decided(i)) deferred++;
             else if (packed.possible(i)) {
                 decided++;
@@ -259,6 +303,22 @@ public class TunnelProgramTest {
         TunnelProgram program = sampleProgram();
         var masks = new TunnelProgram.Masks(false, true);
         masks.words()[0] = -1L;
+        assertFalse(program.verify(-128, 0, 128, masks));
+    }
+
+    @Test
+    public void aTileWithoutCarvedCellsLeavesTheCheckToTheNextTile() {
+        TunnelProgram program = sampleProgram();
+        var masks = new TunnelProgram.Masks(false, true);
+        int gates = TunnelProgram.CELLS * TunnelProgram.CELLS * TunnelProgram.CELLS;
+        // Every cell is left to the CPU, so nothing on this tile can disagree with it.
+        java.util.Arrays.fill(masks.words(), gates, masks.words().length, 0x0303030303030303L);
+        assertTrue(program.verify(-128, 0, 128, masks.compact()));
+        int last = masks.index(-1, 0, -1);
+        masks.words()[last] = 1L;
+        masks.words()[gates + (last >>> 3)] = 0x0103030303030303L;
+        assertTrue(program.matches(-128, 0, 128, masks));
+        assertFalse(program.verify(-128, 0, 128, masks.compact()));
         assertFalse(program.verify(-128, 0, 128, masks));
     }
 }

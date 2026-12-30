@@ -56,12 +56,12 @@ public class TunnelTilesTest {
             return null;
         }).when(worker).execute(any(Runnable.class));
         doAnswer(call -> {
-            TunnelProgram.Masks result = call.getArgument(4);
+            var result = new TunnelProgram.Masks(call.getArgument(4), false);
             // A conservative device can leave every cell open for the CPU.
             Arrays.fill(result.words(), 0x0101010101010101L);
-            return true;
-        }).when(compute).computeTunnels(same(program), anyInt(), anyInt(), anyInt(), any());
-        try (TunnelTiles tiles = new TunnelTiles(compute, false, worker)) {
+            return result.compact();
+        }).when(compute).computeTunnels(same(program), anyInt(), anyInt(), anyInt(), anyBoolean());
+        try (TunnelTiles tiles = new TunnelTiles(compute, worker)) {
             assertNull(tiles.lookup(world, program, -16, 130, 0));
             queue.remove().run();
             tiles.prepareRegion(world, -32, 0);
@@ -80,7 +80,7 @@ public class TunnelTilesTest {
             queue.remove().run();
             assertEquals(TunnelProgram.REGION_CELLS, tiles.lookup(world, program, 496, 255, 496).side());
             assertTrue(queue.isEmpty());
-            verify(compute, times(1)).computeTunnels(same(program), eq(0), eq(128), eq(0), any());
+            verify(compute, times(1)).computeTunnels(same(program), eq(0), eq(128), eq(0), eq(true));
             tiles.forgetRegions(world);
             assertFalse(tiles.hasRegions());
             assertNull(tiles.lookup(world, program, 496, 255, 496));

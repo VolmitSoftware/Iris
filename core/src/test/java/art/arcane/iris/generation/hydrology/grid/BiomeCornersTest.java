@@ -11,6 +11,48 @@ import static org.junit.Assert.*;
 
 public class BiomeCornersTest {
     @Test
+    public void simultaneousTransfersKeepTheirOwnSeedAndCells() throws Exception {
+        try (GridCompute.Device device = OpenClGrid.open()) {
+            Assume.assumeNotNull(device);
+            Assume.assumeTrue(BiomeCorners.verify(device));
+            // Calls that race a full queue fall back to Java. Every accepted result must
+            // belong to the caller, including after a queue has been used by another thread.
+            try (var pool = java.util.concurrent.Executors.newFixedThreadPool(12)) {
+                var start = new java.util.concurrent.CountDownLatch(1);
+                var calls = new java.util.ArrayList<java.util.concurrent.Future<Integer>>();
+                for (int task = 0; task < 24; task++) {
+                    long seed = 23L - 17L * task;
+                    calls.add(pool.submit(() -> {
+                        SplittableRandom random = new SplittableRandom(seed);
+                        int[] cells = new int[3 * 512];
+                        byte[] choices = new byte[64 * 512 + 1];
+                        int accepted = 0;
+                        start.await();
+                        for (int round = 0; round < 8; round++) {
+                            for (int j = 0; j < cells.length; j++) cells[j] = random.nextInt(-20000, 20000);
+                            int count = 512 - round;
+                            choices[count * 64] = -1;
+                            if (!device.biomeCorners(seed, cells, count, choices)) continue;
+                            assertEquals(-1, choices[count * 64]);
+                            for (int j = 0; j < count * 64; j += 31) {
+                                int at = j / 64 * 3;
+                                assertEquals(BiomeCorners.corner(seed, cells[at], cells[at + 1], cells[at + 2], j & 63),
+                                        choices[j]);
+                            }
+                            accepted++;
+                        }
+                        return accepted;
+                    }));
+                }
+                start.countDown();
+                int accepted = 0;
+                for (var call : calls) accepted += call.get(60, java.util.concurrent.TimeUnit.SECONDS);
+                assertTrue(accepted > 0);
+            }
+        }
+    }
+
+    @Test
     public void metalCoversMixedCellsAndPreservesUnusedSuffix() {
         Assume.assumeTrue(System.getProperty("os.name").startsWith("Mac") && "aarch64".equals(System.getProperty("os.arch")));
         try (var device = AppleMetal.openTerrain()) {

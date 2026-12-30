@@ -100,7 +100,32 @@ public class SectionBufferTest {
                 expected[i] = (byte) (state == air ? 0 : state.isSolid() ? 1 : 2);
             }
             assertArrayEquals(expected, actual);
+            long mask = 0;
+            for (int i = 0; i < expected.length; i++) {
+                mask |= (expected[i] & 1L) << i;
+            }
+            assertEquals(mask, reader.readMask(3, 9, from, from + 63));
         }
+    }
+
+    @Test
+    public void packedFlagsHandleAirGapsPartialSectionsAndTheSignBit() {
+        SectionBuffer buffer = new SectionBuffer(73);
+        NativeBlockState stone = mock(NativeBlockState.class);
+        buffer.fillColumnRun(3, 7, 10, 15, stone);
+        buffer.fillColumnRun(3, 7, 48, 72, stone);
+        SectionBuffer.ColumnFlags reader = new SectionBuffer.ColumnFlags(buffer, block -> block == air ? 3 : 2);
+        for (int from = -5; from < 80; from++) {
+            long expected = 0;
+            for (int row = 0; row < 64; row++) {
+                if (buffer.getRaw(3, from + row, 7) == air) {
+                    expected |= 1L << row;
+                }
+                assertEquals(expected, reader.readMask(3, 7, from, from + row));
+            }
+        }
+        buffer.setRaw(3, 72, 7, air);
+        assertEquals(Long.MIN_VALUE, reader.readMask(3, 7, 9, 72) & (-1L << 39));
     }
 
     @Test

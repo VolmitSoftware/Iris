@@ -23,6 +23,30 @@ import static org.junit.Assert.assertTrue;
 
 public class Terrain3DRuntimeTest {
     @Test
+    public void packedProjectionKeepsInclusiveSpansAtEveryWordBoundary() {
+        java.util.Random random = new java.util.Random(11472);
+        for (int lo = 1; lo <= 8; lo++) {
+            for (int length : new int[]{1, 2, 3, 31, 32, 33, 63, 64, 65, 384, 386}) {
+                int hi = lo + length - 1;
+                int start = lo & ~3;
+                int words = (hi - start + 32) / 32;
+                int[] masks = new int[4 * words];
+                for (int i = words; i < words * 2; i++) masks[i] = random.nextInt();
+                Terrain3DColumn result = Terrain3DRuntime.unpack(123.75, lo, hi, masks, words, words);
+                assertEquals(123.75, result.baseHeight(), 0);
+                assertEquals(lo, result.minY());
+                for (int y = 0; y <= hi + 2; y++) {
+                    int bit = y - start;
+                    boolean expected = y < lo || y <= hi && (masks[words + bit / 32] & (1 << (bit & 31))) != 0;
+                    assertEquals(expected, result.isSolid(y));
+                }
+                masks[3 * words] = 1;
+                assertEquals(null, Terrain3DRuntime.unpack(123.75, lo, hi, masks, words, words));
+            }
+        }
+    }
+
+    @Test
     public void heightQueriesPreserveCompleteDensityColumnsAndFractionalFallback() {
         Terrain3DRuntime.NoiseSource noise = (x, y, z) -> StrictMath.sin(y * StrictMath.PI / 16D)
                 * StrictMath.cos(x * 0.08D) * StrictMath.cos(z * 0.06D);

@@ -9,6 +9,7 @@ import art.arcane.iris.generation.hydrology.water.PondMask;
 import art.arcane.iris.generation.hydrology.water.Reach;
 import art.arcane.iris.generation.hydrology.water.ReachStyle;
 
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -19,6 +20,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicReferenceArray;
 
 /**
  * Leads rivers on where they leave their window and the next one does not plan the stretch that follows: along the course their own window
@@ -33,6 +35,9 @@ public final class SeamRivers {
     /** A stretch stays inside a square of this size, and what enters one may lower it to its end. */
     private static final float STRETCH = 256f;
     private static final float SPACING = 2f;
+
+    // Adjacent chunks ask about the same immutable pairs. A collision only costs a fresh search.
+    private static final AtomicReferenceArray<Contact> CONTACTS = new AtomicReferenceArray<>(512);
 
     private final Map<WindowKey, IndexedWindow> windows = new HashMap<>();
     private final Map<Long, Reach> reaches = new LinkedHashMap<>();
@@ -215,15 +220,49 @@ public final class SeamRivers {
         }
         candidates.removeIf(candidate -> feeds(candidate, course));
         candidates.sort(Comparator.comparingLong(Reach::id));
-        for (int point = 0; point < next.xs().length; point++) {
-            for (Reach candidate : candidates) {
-                Meeting meeting = meeting(next, point, candidate);
-                if (meeting != null) {
-                    return meeting;
+        // Only an earlier point can beat a previous candidate. The first id wins equal points.
+        Meeting first = null;
+        int before = next.xs().length;
+        for (Reach candidate : candidates) {
+            Meeting meeting = firstMeeting(next, candidate, before);
+            if (meeting != null) {
+                first = meeting;
+                before = meeting.point();
+                if (before == 0) {
+                    break;
                 }
             }
         }
+        return first;
+    }
+
+    private static Meeting firstMeeting(Reach river, Reach other, int before) {
+        int slot = (31 * System.identityHashCode(river) + System.identityHashCode(other)) & (CONTACTS.length() - 1);
+        Contact contact = CONTACTS.get(slot);
+        int start = 0;
+        if (contact != null && contact.from.get() == river && contact.to.get() == other) {
+            if (contact.point >= before) {
+                return null;
+            }
+            if (contact.found) {
+                return new Meeting(other, contact.point, contact.level, contact.head);
+            }
+            start = contact.point;
+        }
+        for (int point = start; point < before; point++) {
+            Meeting meeting = meeting(river, point, other);
+            if (meeting != null) {
+                CONTACTS.set(slot, new Contact(new WeakReference<>(river), new WeakReference<>(other), point, true, meeting.level(), meeting.head()));
+                return meeting;
+            }
+        }
+        // A different set of windows may require searching the rest of this river later.
+        CONTACTS.set(slot, new Contact(new WeakReference<>(river), new WeakReference<>(other), before, false, 0, false));
         return null;
+    }
+
+    // A window's reaches must be collectible when it is evicted. Replanned rivers can reuse ids.
+    private record Contact(WeakReference<Reach> from, WeakReference<Reach> to, int point, boolean found, int level, boolean head) {
     }
 
     private boolean feeds(Reach river, Set<Long> course) {

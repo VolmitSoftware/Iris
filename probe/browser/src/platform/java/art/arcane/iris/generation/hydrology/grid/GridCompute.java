@@ -25,6 +25,23 @@ public final class GridCompute {
     private GridCompute() {
     }
 
+    public static String projectionApi() { return "CPU"; }
+
+    public static boolean canProject() {
+        return false;
+    }
+
+    public static int[] project(double[] data, int length, int columns, int words) {
+        return null;
+    }
+
+    static boolean canSampleDensity() { return false; }
+
+    static boolean sampleDensity(long[] graph, double[] x, double[] y, double[] z, int count, double[] out) {
+        return false;
+    }
+
+
     public static boolean hasTunnels() {
         return false;
     }

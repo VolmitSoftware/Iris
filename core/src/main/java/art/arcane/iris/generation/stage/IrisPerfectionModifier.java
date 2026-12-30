@@ -19,6 +19,8 @@
 package art.arcane.iris.generation.stage;
 
 import art.arcane.iris.generation.chunk.ColumnExtent;
+import art.arcane.iris.generation.chunk.SectionBuffer;
+import art.arcane.iris.generation.hydrology.grid.GridCompute;
 import art.arcane.iris.generation.chunk.SectionBuffer.ColumnFlags;
 import art.arcane.iris.generation.decoration.IrisSpeleothems;
 import art.arcane.iris.generation.runtime.Engine;
@@ -41,6 +43,8 @@ import it.unimi.dsi.fastutil.ints.IntArrayList;
 public class IrisPerfectionModifier extends EngineAssignedModifier<NativeBlockState> {
     private static final int SOLID = 1;
     private static final int SPIKE = 2;
+    private static final int DECORANT = 4;
+    private static final int RESCAN = 1 << 16;
     private static final int SLICE_TASKS = 4;
     private static final List<String> SIDES = List.of("north", "east", "south", "west");
     private static final BoundBlockState AIR = BoundBlockState.of("AIR");
@@ -92,19 +96,71 @@ public class IrisPerfectionModifier extends EngineAssignedModifier<NativeBlockSt
         if (getDimension().isHideOresForHiddenOre()) {
             hideOres(output, multicore);
         }
+        int[] masks = surfaceMasks(ColumnFlags.sections(output));
         int tasks = multicore ? SLICE_TASKS : 1;
         int slicesPerTask = 16 / tasks;
         BurstExecutor burst = burst().burst(multicore);
         for (int task = 0; task < tasks; task++) {
             int firstSlice = task * slicesPerTask;
-            burst.queue(() -> perfectSlices(output, firstSlice, firstSlice + slicesPerTask, x, z));
+            burst.queue(() -> perfectSlices(output, firstSlice, firstSlice + slicesPerTask, x, z, masks));
         }
         burst.complete();
 
         getEngine().getMetrics().getPerfection().put(p.getMilliseconds());
     }
 
-    private void perfectSlices(Hunk<NativeBlockState> output, int firstSlice, int lastSlice, int originX, int originZ) {
+    // The palette is stable until the workers start. A spike can change its neighbours vertically,
+    // so those columns always take the original path. All mutations still go through the listener.
+    static int[] surfaceMasks(SectionBuffer buffer) {
+        if (buffer == null) return null;
+        int count = buffer.sectionCount();
+        while (count > 0 && buffer.section(count - 1) == null) count--;
+        if (count == 0) return new int[0];
+        int height = Math.min(count * 16, buffer.getHeight());
+        NativeBlockState[] palette = buffer.palette();
+        short[] codes = new short[palette.length];
+        boolean any = false;
+        for (int id = 1; id < codes.length; id++) {
+            NativeBlockState state = palette[id];
+            int code = (state.isAir() || state.isFluid() ? 0 : SOLID)
+                    | (IrisSpeleothems.isSpike(state) ? SPIKE : 0) | (B.isDecorant(state) ? DECORANT : 0);
+            codes[id] = (short) code;
+            any |= (code & (SPIKE | DECORANT)) != 0;
+        }
+        if (!any) return new int[0];
+        short[][] sections = new short[count][];
+        for (int index = 0; index < count; index++) sections[index] = buffer.section(index);
+        int[] result = GridCompute.surfaces(codes, sections, height);
+        return result != null ? result : scanSurfaces(codes, sections, height);
+    }
+
+    static int[] scanSurfaces(short[] codes, short[][] sections, int height) {
+        int[] result = new int[sections.length * 256];
+        for (int s = 0; s < sections.length; s++) {
+            short[] blocks = sections[s];
+            if (blocks == null) continue;
+            int limit = Math.min(16, height - s * 16) * 256;
+            for (int i = 0; i < limit; i++) {
+                int code = codes[blocks[i] & 0xffff];
+                if ((code & (SPIKE | DECORANT)) == 0) continue;
+                int cell = s * 256 + (i & 255);
+                if ((code & SPIKE) != 0 || (s == 0 && i < 256)) {
+                    result[cell] |= RESCAN;
+                } else if ((code & SOLID) != 0) {
+                    int above = 0;
+                    if (i + 256 < limit) above = blocks[i + 256] & 0xffff;
+                    else if (s + 1 < sections.length && sections[s + 1] != null) {
+                        above = sections[s + 1][i & 255] & 0xffff;
+                    }
+                    if ((codes[above] & SOLID) == 0) result[cell] |= 1 << (i >> 8);
+                }
+            }
+        }
+        return result;
+    }
+
+    private void perfectSlices(Hunk<NativeBlockState> output, int firstSlice, int lastSlice, int originX, int originZ,
+                               int[] masks) {
         IntArrayList surfaces = new IntArrayList();
         StateFlags states = new StateFlags();
         NativeBlockState air = AIR.get();
@@ -114,6 +170,23 @@ public class IrisPerfectionModifier extends EngineAssignedModifier<NativeBlockSt
         for (int x = firstSlice; x < lastSlice; x++) {
             for (int z = 0; z < 16; z++) {
                 try {
+                    if (masks != null) {
+                        surfaces.clear();
+                        boolean rescan = false;
+                        for (int i = masks.length - 256 + (z << 4) + x; i >= 0; i -= 256) {
+                            int bits = masks[i];
+                            if ((bits & RESCAN) != 0) {
+                                rescan = true;
+                                break;
+                            }
+                            while (bits != 0) {
+                                int top = 31 - Integer.numberOfLeadingZeros(bits);
+                                surfaces.add((i >>> 8) * 16 + top);
+                                bits ^= 1 << top;
+                            }
+                        }
+                        if (!rescan && (surfaces.isEmpty() || !removeUnsupportedDecorants(output, x, z, surfaces, air))) continue;
+                    }
                     perfectColumn(output, x, z, surfaces, states, air, water, columns, column);
                 } catch (Throwable e) {
                     GenerationFailures.skipPlacement(e, "perfection", "column", originX + x, -1, originZ + z, "none");

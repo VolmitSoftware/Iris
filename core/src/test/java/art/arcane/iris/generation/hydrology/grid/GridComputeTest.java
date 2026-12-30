@@ -1,6 +1,7 @@
 package art.arcane.iris.generation.hydrology.grid;
 
 import art.arcane.iris.generation.cave.field.TunnelProgram;
+import art.arcane.iris.generation.terrain.AppleMetal;
 import art.arcane.iris.generation.cave.field.TunnelProgramTest;
 import org.junit.Test;
 
@@ -16,6 +17,132 @@ import static org.junit.Assume.assumeTrue;
 import static org.junit.Assume.assumeNotNull;
 
 public class GridComputeTest {
+    @Test
+    public void invalidRiverOffsetsAndCoordinatesStayOnTheCpu() {
+        float[] banks = {0, 0, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0, 16};
+        assertEquals(1, GridCompute.riverPairs(false, 1, 1, banks, 1));
+        banks[3] = 2;
+        assertEquals(0, GridCompute.riverPairs(false, 1, 1, banks, 1));
+        banks[3] = 1;
+        banks[4] = Float.NaN;
+        assertEquals(0, GridCompute.riverPairs(false, 1, 1, banks, 1));
+        float[] halo = {2, 3, 0, 0, 0, 1, 0, 1, 0, 1, 0, 0};
+        assertEquals(16, GridCompute.riverPairs(true, 1, 3, halo, 16));
+        assertEquals(0, GridCompute.riverPairs(true, 1, 3, halo, 32));
+        assertEquals(0, GridCompute.riverPairs(true, 1, 4, halo, 16));
+        halo[2] = -1;
+        assertEquals(0, GridCompute.riverPairs(true, 1, 3, halo, 16));
+        halo[2] = 0.5f;
+        assertEquals(0, GridCompute.riverPairs(true, 1, 3, halo, 16));
+        halo[2] = 0;
+        halo[3] = 1025;
+        assertEquals(0, GridCompute.riverPairs(true, 1, 3, halo, 16));
+    }
+
+    @Test
+    public void blockSurfacesRespectPartialSectionsAndSpikes() {
+        try (GridCompute.Device device = OpenClGrid.open()) {
+            assumeNotNull(device);
+            checkSurfaces(device);
+        }
+    }
+
+    @Test
+    public void metalSurfacesAndTerrainMatchJava() throws Exception {
+        assumeTrue(System.getProperty("os.name", "").startsWith("Mac")
+                && "aarch64".equals(System.getProperty("os.arch"))
+                && Runtime.version().feature() >= 25 && GridCompute.enabled());
+        try (GridCompute.TerrainDevice device = AppleMetal.openTerrain()) {
+            org.junit.Assert.assertNotNull("Metal failed to initialize", device);
+            checkSurfaces(device);
+            checkProjection(device);
+        }
+    }
+
+    private static void checkSurfaces(GridCompute.TerrainDevice device) {
+        assertTrue(GridCompute.verifySurfaces(device));
+        Random random = new Random(496325);
+        short[] palette = {0, 1, 3, 5, 4, 1, 1, 1};
+        for (int height : new int[]{128, 183, 384, 768, 1025}) {
+            short[][] sections = new short[(height + 15) / 16][];
+            for (int s = 0; s < sections.length; s++) {
+                if (s % 5 == 2) continue;
+                sections[s] = new short[4096];
+                for (int i = 0; i < 4096; i++) sections[s][i] = (short) random.nextInt(palette.length);
+            }
+            int[] expected = new int[sections.length * 256];
+            for (int column = 0; column < 256; column++) {
+                int above = 0;
+                for (int y = height - 1; y >= 0; y--) {
+                    short[] blocks = sections[y >> 4];
+                    int state = blocks == null ? 0 : palette[blocks[(y & 15) * 256 + column]];
+                    int result = (y >> 4) * 256 + column;
+                    if (state == 3 || y == 0 && (state & 4) != 0) expected[result] |= 65536;
+                    else if (state == 5 && (above & 1) == 0) expected[result] |= 1 << (y & 15);
+                    above = state;
+                }
+            }
+            int[] actual = new int[expected.length];
+            device.surfaces(palette, sections, height, actual);
+            assertArrayEquals(expected, actual);
+        }
+    }
+
+    @Test
+    public void terrainProjectionAcceptsDifferentHeightsAndWeightsAndDefersTies() throws Exception {
+        try (GridCompute.Device device = OpenClGrid.open()) {
+            assumeNotNull(device);
+            assumeTrue(device.supportsTerrain());
+            checkProjection(device);
+        }
+    }
+
+    private static void checkProjection(GridCompute.TerrainDevice device) throws Exception {
+        int count = 256;
+        int words = 13;
+        int levels = 99;
+        double[] data = new double[10 * count + 4 * levels * 3];
+        for (int i = 0; i < count; i++) {
+            int row = i * 10;
+            data[row] = 1 + i % 4;
+            data[row + 1] = 385;
+            data[row + 2] = 192 + (i == 0 ? -0.5 : 0.125);
+            data[row + 3] = i % 2 == 0 ? 0 : 4;
+            data[row + 4] = i % 4 * 0.25;
+            data[row + 5] = (i / 4) % 4 * 0.25;
+            for (int corner = 0; corner < 4; corner++) {
+                data[row + 6 + corner] = 10 * count + 3 * (levels * corner + (int)data[row] / 4);
+            }
+        }
+        for (int corner = 0; corner < 4; corner++) {
+            for (int y = 0; y < levels; y++) {
+                int offset = 10 * count + 3 * (levels * corner + y);
+                data[offset] = 8 * corner + y - 48;
+                data[offset + 1] = 2;
+                data[offset + 2] = 32;
+            }
+        }
+        int[] actual = new int[2 * words * count];
+        long deadline = System.nanoTime() + 30_000_000_000L;
+        while (!device.project(data, data.length, words, actual)) {
+            assertTrue("OpenCL volume kernel did not become ready", System.nanoTime() < deadline);
+            Thread.sleep(10);
+        }
+        assertEquals(1, actual[words * count + 6]);
+        for (int i = 1; i < count; i++) {
+            int row = i * 10;
+            int lo = (int)data[row];
+            for (int y = lo; y <= 385; y++) {
+                int relative = y - (lo & ~3);
+                int word = words * i + relative / 32;
+                double shift = 8 * data[row + 4] + 16 * data[row + 5] + y * 0.25 - 48;
+                assertEquals(0, actual[words * count + word]);
+                assertEquals(192.625 - y + shift - (i % 2 == 0 ? 0 : 8) >= 0,
+                        (actual[word] & (1 << (relative & 31))) != 0);
+            }
+        }
+    }
+
     @Test
     public void repeatedSlowTransfersBackOffUntilTheNextTrial() {
         GridCompute.Latency latency = new GridCompute.Latency();
@@ -69,6 +196,15 @@ public class GridComputeTest {
     }
 
     @Test
+    public void openClCavernsMatchJavaAcrossWholeBands() {
+        try (GridCompute.Device device = OpenClGrid.open()) {
+            assumeNotNull(device);
+            assumeTrue(device.supportsTunnels());
+            TunnelProgramTest.checkRoomBands(device);
+        }
+    }
+
+    @Test
     public void tunnelBatchesMatchScalarAtInteriorAndEdges() {
         try (GridCompute.Device device = OpenClGrid.open()) {
             assumeNotNull(device);
@@ -78,9 +214,11 @@ public class GridComputeTest {
                 var masks = new TunnelProgram.Masks(region, device.exactTunnels());
                 int x = -1024, y = 128, z = 29000192;
                 assertTrue(device.tunnels(program, x, y, z, masks));
+                var cached = masks.compact();
                 int last = masks.side() * 4 - 16;
                 for (int offset : new int[]{0, 16, last - 16, last}) {
                     assertTrue(program.matches(x + offset, y, z + last - offset, masks));
+                    assertTrue(program.matches(x + offset, y, z + last - offset, cached));
                 }
             }
         }

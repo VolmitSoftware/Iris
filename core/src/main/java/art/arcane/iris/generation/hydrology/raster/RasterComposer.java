@@ -82,6 +82,7 @@ final class RasterComposer {
 
     ChunkWaterRaster compose(NaturalHeights naturalHeight) {
         this.naturalHeight = naturalHeight;
+        var banks = features.segments().beginBanks(originX + 1, originZ + 1);
         this.contourBanks = new ContourBanks(settings, brinks, contour, new SmoothGround(naturalHeight, originX - SAMPLED_HALO, originZ - SAMPLED_HALO,
                 GRID + 2 * SAMPLED_HALO));
         for (int cell = 0; cell < CELLS; cell++) {
@@ -91,7 +92,8 @@ final class RasterComposer {
                 terrain[cell] = natural[cell];
             }
         }
-        int[] masks = features.segments().chunkBanks(originX + 1, originZ + 1, CHUNK);
+        int[] masks = banks == null ? features.segments().chunkBanks(originX + 1, originZ + 1, CHUNK)
+                : features.segments().finishBanks(banks);
         for (int cell = 0; cell < CELLS; cell++) {
             if (!corner(cell)) {
                 column(cell, masks);

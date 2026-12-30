@@ -2,6 +2,7 @@ package art.arcane.iris.generation.hydrology.raster;
 
 import art.arcane.iris.generation.hydrology.config.IrisBankStyle;
 import art.arcane.iris.generation.hydrology.config.IrisHydrologyMaterials;
+import art.arcane.iris.generation.hydrology.grid.GridCompute;
 import art.arcane.iris.generation.hydrology.water.HydrologyTier;
 import art.arcane.iris.generation.hydrology.water.Reach;
 import art.arcane.iris.generation.hydrology.water.ReachStyle;
@@ -23,6 +24,27 @@ public class ReachSegmentsTest {
     private static final HydrologyTier TIER = new HydrologyTier("test", 0f, 1f, 4f, 1f, 0.4f, 1, true, 6, 2, 4, IrisBankStyle.SMOOTH,
             new HydrologyTier.Estuary(48, 2.5f), new HydrologyTier.Delta(0, 35f, 64), new IrisHydrologyMaterials(), "water", List.of());
     private static final int SEGMENTS_PER_STRETCH = 32;
+
+    @Test
+    public void anEmptyIndexCanBeQueriedAndThenPopulated() {
+        ReachSegments segments = new ReachSegments(0, true);
+        segments.coverChannels(-16, -16, 15, 15);
+        ReachCursor cursor = new ReachCursor();
+        for (ReachSegments.Scope scope : ReachSegments.Scope.values()) {
+            segments.nearest(-1, -1, scope, cursor);
+            assertTrue(cursor.waters.isEmpty());
+        }
+        segments.prepareChannels();
+        assertTrue(segments.dry(-1, -1));
+
+        Reach river = reach(1, TIER, new float[]{-4, -2, 0}, new float[]{-1, -1, -1}, new float[]{1, 2, 3});
+        segments.addAll(river);
+        segments.nearest(-1, -1, ReachSegments.Scope.WATERS, cursor);
+        assertSame(river, cursor.channel.reach);
+        assertEquals(1, cursor.channel.segment);
+        assertEquals(0.5D, cursor.channel.t, 0D);
+        assertEquals(2.5D, cursor.channel.halfWidth(), 0D);
+    }
 
     @Test
     public void coveredChannelLookupsMatchTheFullScan() {
@@ -165,6 +187,91 @@ public class ReachSegmentsTest {
         }
         assertTrue("valley stretches seen " + stretches, stretches > 10_000);
         assertTrue("wet columns " + wet, wet > 200);
+    }
+
+    @Test
+    public void gpuRetainsEveryCompetingShoreAndOverlappingWater() throws InterruptedException {
+        org.junit.Assume.assumeTrue(Runtime.version().feature() >= 25 && GridCompute.enabled());
+        try (GridCompute.Lease ignored = GridCompute.acquire()) {
+            long deadline = System.nanoTime() + 15_000_000_000L;
+            while (!GridCompute.canProjectRivers(1_000_000) && System.nanoTime() < deadline) {
+                Thread.sleep(20);
+            }
+            if (System.getProperty("os.name", "").startsWith("Mac") && "aarch64".equals(System.getProperty("os.arch"))) {
+                assertTrue("GPU river self-check", GridCompute.canProjectRivers(1_000_000));
+            } else {
+                org.junit.Assume.assumeTrue(GridCompute.canProjectRivers(1_000_000));
+            }
+            for (int origin : new int[]{-29_900_003, -513, 0, 511, 29_900_003}) {
+                checkDevice(origin, -origin + 13);
+            }
+        }
+    }
+
+    private static void checkDevice(int originX, int originZ) {
+        ReachSegments cpu = new ReachSegments(128, true);
+        ReachSegments device = new ReachSegments(128, true);
+        // At the world border float rounding collapses consecutive points. Overlapping
+        // reaches exercise the extra result words and the overflow fallback.
+        for (int id = 0; id < 10; id++) {
+            float[] xs = new float[97], zs = new float[97], widths = new float[97];
+            for (int i = 0; i < xs.length; i++) {
+                xs[i] = (float) ((double) originX + i - 40);
+                zs[i] = (float) (originZ + id * 1.3 + 3 * Math.sin(i * 0.2 + id));
+                widths[i] = (float) (5 + Math.cos(i * 0.16 + id));
+            }
+            Reach reach = reach(100 - id, id % 3 == 0 ? TIER : contourTier(id % 2 == 0), xs, zs, widths);
+            cpu.addAll(reach);
+            device.addAll(reach);
+        }
+        int x0 = originX - 36, z0 = originZ - 36;
+        cpu.coverChannels(x0, z0, x0 + 87, z0 + 87);
+        device.coverChannels(x0, z0, x0 + 87, z0 + 87);
+        ReachCursor expected = new ReachCursor();
+        ReachCursor found = new ReachCursor();
+        int[] masks = device.chunkBanks(originX, originZ, 16);
+        org.junit.Assert.assertNotNull(masks);
+        for (int i = 0; i < 256; i++) {
+            int x = originX + (i & 15), z = originZ + (i >> 4);
+            cpu.nearest(x, z, ReachSegments.Scope.SHORE, expected);
+            device.nearest(x, z, ReachSegments.Scope.SHORE, found, masks, i);
+            assertSameChoice("bank", expected.bank, found.bank);
+            assertSameChoice("edge", expected.edge, found.edge);
+            compareWaters(expected.waters, found.waters);
+            compareWaters(expected.contourBanks, found.contourBanks);
+            compareWaters(expected.valleyStretches, found.valleyStretches);
+        }
+        if (GridCompute.bankTiles() != null) {
+            var request = device.beginBanks(originX, originZ);
+            org.junit.Assert.assertNotNull(request);
+            // Allow the worker and the driver to start before testing the nonblocking result.
+            long deadline = System.nanoTime() + 5_000_000_000L;
+            while (!request.ready() && System.nanoTime() < deadline) {
+                java.util.concurrent.locks.LockSupport.parkNanos(100_000);
+            }
+            int[] batched = device.finishBanks(request);
+            org.junit.Assert.assertArrayEquals(masks, batched);
+        }
+        assertTrue("channel dispatch", device.prepareChannels());
+        int columns = 0;
+        for (int z = z0; z < z0 + 88; z++) {
+            for (int x = x0; x < x0 + 88; x++) {
+                cpu.nearest(x, z, ReachSegments.Scope.WATERS, expected);
+                if (device.dry(x, z)) assertTrue(expected.waters.isEmpty());
+                device.nearest(x, z, ReachSegments.Scope.WATERS, found);
+                compareWaters(expected.waters, found.waters);
+                assertSameChoice("channel", expected.channel, found.channel);
+                if (found.waters.size() > 3) columns++;
+            }
+        }
+        assertTrue("overlapping channels", columns > 100);
+    }
+
+    private static void compareWaters(ReachCursor.Waters expected, ReachCursor.Waters found) {
+        assertEquals(expected.size(), found.size());
+        for (int i = 0; i < expected.size(); i++) {
+            assertSameChoice("water " + i, expected.get(i), found.get(i));
+        }
     }
 
     private static ReachCursor.Choice held(ReachCursor.Waters waters, Reach reach) {

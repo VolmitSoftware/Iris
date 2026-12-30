@@ -5,6 +5,7 @@ import art.arcane.volmlib.nativelib.terrain.NativeBiomeSourcePolicy;
 import java.util.function.IntUnaryOperator;
 
 import art.arcane.iris.spi.IrisLogging;
+import art.arcane.iris.generation.hydrology.grid.GridCompute;
 import art.arcane.iris.generation.runtime.DimensionStackContext;
 import art.arcane.iris.generation.runtime.DimensionStackLayout;
 import art.arcane.iris.generation.runtime.DimensionTerrainContext;
@@ -76,6 +77,11 @@ public final class BukkitBiomePolicy<H, V> implements NativeBiomeSourcePolicy<H>
             irisEngine.addGenerationRuntimeRetirementListener(this::evictRuntimeCaches);
         }
         runtimeBiomeState();
+    }
+
+    @Override
+    public boolean selectBiomeCorners(long seed, int[] cells, int count, byte[] choices) {
+        return GridCompute.biomeCorners(seed, cells, count, choices);
     }
 
     private static <H, V> List<H> getAllBiomes(

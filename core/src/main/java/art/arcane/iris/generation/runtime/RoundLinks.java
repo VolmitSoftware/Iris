@@ -120,6 +120,27 @@ final class RoundLinks {
             return points == null ? 0 : points[(int) (row & MASK) << SHIFT | (int) column & MASK];
         }
 
+        /** The one range in the part of this block that intersects the sample rectangle, or null for a mix. */
+        GeneratorBounds uniform(long firstRow, long lastRow, long firstColumn, long lastColumn) {
+            if (points == null) {
+                return kinds[0];
+            }
+            int top = (int) Math.max(0L, firstRow - (row << SHIFT));
+            int bottom = (int) Math.min(MASK, lastRow - (row << SHIFT));
+            int left = (int) Math.max(0L, firstColumn - (column << SHIFT));
+            int right = (int) Math.min(MASK, lastColumn - (column << SHIFT));
+            int kind = points[(top << SHIFT) + left];
+            for (int line = top; line <= bottom; line++) {
+                int end = (line << SHIFT) + right;
+                for (int point = (line << SHIFT) + left; point <= end; point++) {
+                    if (points[point] != kind) {
+                        return null;
+                    }
+                }
+            }
+            return kinds[kind];
+        }
+
         private long bytes() {
             return SHELL_BYTES + HeapBytes.array(kinds.length, HeapBytes.REFERENCE) + (points == null ? 0L : HeapBytes.array(POINTS, 1L));
         }

@@ -29,6 +29,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 
 /** A world owns the compiled shapes. Each vertical band resolves its own local order, including at chunk borders. */
 final class NamedCaveCarving {
@@ -84,6 +85,21 @@ final class NamedCaveCarving {
     }
 
     void carve(int x, int z, Terrain terrain, CaveCellSink sink, IrisDimensionCarvingResolver.State state, HeightBand limit) {
+        select(x, z, terrain, state, limit, sink, null);
+    }
+
+    /** Submit the selected shapes before the CPU works through the noise profiles.
+     * Keep writes local to this chunk and replay the same ranks and pillar restoration afterwards. */
+    Consumer<CaveCellSink> prepare(int x, int z, Terrain terrain, IrisDimensionCarvingResolver.State state, HeightBand limit) {
+        List<Consumer<CaveCellSink>> passes = new ArrayList<>();
+        select(x, z, terrain, state, limit, null, passes);
+        return sink -> {
+            for (var pass : passes) pass.accept(sink);
+        };
+    }
+
+    private void select(int x, int z, Terrain terrain, IrisDimensionCarvingResolver.State state, HeightBand limit,
+                        CaveCellSink sink, List<Consumer<CaveCellSink>> passes) {
         boolean[] sealed = new boolean[256];
         for (int c = 0; c < 256; c++) {
             sealed[c] = SurfaceFluidBoundaryPlan.startY(terrain.wet[c]) != SurfaceFluidBoundaryPlan.NO_BOUNDARY;
@@ -152,12 +168,15 @@ final class NamedCaveCarving {
                     mask.roof = roof;
                     StandingPillars standing = shape.keepsPillars
                             ? pillars.computeIfAbsent(mask.cave.getLoadKey(), k -> new StandingPillars(height)) : null;
-                    shape.carve(x, z, mask, terrain, band, sealed, sink, standing, false);
-                    if (terrain.upper != null) shape.carve(x, z, mask, terrain, band, sealed, sink, standing, true);
+                    shape.carve(x, z, mask, terrain, band, sealed, sink, standing, false, passes);
+                    if (terrain.upper != null) shape.carve(x, z, mask, terrain, band, sealed, sink, standing, true, passes);
                 }
             }
         }
-        pillars.values().forEach(standing -> standing.restore(sink));
+        for (var standing : pillars.values()) {
+            if (passes == null) standing.restore(sink);
+            else passes.add(standing::restore);
+        }
     }
 
     /** Keys of the caves that every column lists. Those have no edge in this chunk to taper towards. */
@@ -265,6 +284,11 @@ final class NamedCaveCarving {
 
         void carve(int x, int z, Mask mask, Terrain terrain, HeightBand band, boolean[] sealed,
                    CaveCellSink sink, StandingPillars pillars, boolean upper) {
+            carve(x, z, mask, terrain, band, sealed, sink, pillars, upper, null);
+        }
+
+        void carve(int x, int z, Mask mask, Terrain terrain, HeightBand band, boolean[] sealed,
+                   CaveCellSink sink, StandingPillars pillars, boolean upper, List<Consumer<CaveCellSink>> passes) {
             int[] surface = terrain.surface;
             boolean[] closed = sealed;
             if (upper) {
@@ -275,8 +299,19 @@ final class NamedCaveCarving {
             }
             CaveCarver.ChunkColumns columns = new CaveCarver.ChunkColumns(surface, mask.weights, closed, upper ? null : terrain.caps,
                     mask.floor, mask.roof, terrain.corridor);
+            if (passes == null) {
+                carver.carve(x, z, columns, band, placement(x, z, mask, terrain, surface, sink, pillars, upper));
+                return;
+            }
+            var plan = carver.prepare(x, z, columns, band, true);
+            if (plan == CaveCarver.Plan.EMPTY) return;
             int[] ground = surface;
-            carver.carve(x, z, columns, band, new CarveSink() {
+            passes.add(target -> plan.carve(placement(x, z, mask, terrain, ground, target, pillars, upper)));
+        }
+
+        private CarveSink placement(int x, int z, Mask mask, Terrain terrain, int[] ground,
+                                    CaveCellSink sink, StandingPillars pillars, boolean upper) {
+            return new CarveSink() {
                 @Override
                 public void carve(int dx, int y, int dz) {
                     open(dx, y, dz, room);
@@ -310,7 +345,7 @@ final class NamedCaveCarving {
                     }
                     return y > ground[c] - mask.cover[c] || terrain.cutsOff(c, y) || SurfaceFluidBoundaryPlan.protects(terrain.wet, c, y);
                 }
-            });
+            };
         }
     }
 }

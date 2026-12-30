@@ -62,6 +62,28 @@ public class SeamRiversTest {
     }
 
     @Test
+    public void repeatedSearchesPreservePointOrderAndResumePastAnEarlierCrossing() {
+        Reach river = line(1L, 2L, 400, 100, 500, 100, 4f, 60);
+        Reach onward = line(2L, 0L, 500, 100, 700, 100, 4f, 58);
+        IndexedWindow west = window(WEST, List.of(river), List.of(), List.of(onward), List.of());
+        Reach near = line(9L, 0L, 600, 20, 600, 300, 8f, 55);
+        Reach far = line(10L, 0L, 660, 20, 660, 300, 8f, 54);
+        IndexedWindow both = window(EAST, List.of(far, near));
+        Reach first = join(west, both).get(1).index().reach(2L);
+        assertEquals(592f, first.xs()[first.xs().length - 1], 0f);
+
+        Reach later = join(west, window(EAST, List.of(far))).get(1).index().reach(2L);
+        assertEquals(652f, later.xs()[later.xs().length - 1], 0f);
+        assertEquals(first, join(west, both).get(1).index().reach(2L));
+
+        Reach replanned = line(9L, 0L, 680, 20, 680, 300, 8f, 56);
+        assertEquals(later, join(west, window(EAST, List.of(replanned, far))).get(1).index().reach(2L));
+        Reach tied = line(8L, 0L, 600, 20, 600, 300, 8f, 57);
+        Reach choice = join(west, window(EAST, List.of(near, tied))).get(1).index().reach(2L);
+        assertEquals(57, choice.grade()[choice.grade().length - 1]);
+    }
+
+    @Test
     public void riverRunsIntoTheHeadOfAWiderRiverItOnlyTouches() {
         Reach river = line(1L, 2L, 400, 100, 500, 100, 4f, 60);
         Reach onward = line(2L, 0L, 500, 100, 700, 100, 4f, 58);

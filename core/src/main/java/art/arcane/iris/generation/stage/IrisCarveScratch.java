@@ -239,6 +239,10 @@ final class CarveColumnMask {
         }
     }
 
+    long rows(int index) {
+        return index > maxWord ? 0L : words[index];
+    }
+
     private static int topWord(CarveColumnMask mask) {
         return mask == null ? -1 : mask.maxWord;
     }

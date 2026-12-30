@@ -19,6 +19,7 @@
 package art.arcane.iris.generation.cave.field;
 
 import art.arcane.iris.generation.hydrology.grid.GridCompute;
+import art.arcane.iris.generation.runtime.GenerationCounter;
 
 import java.util.Arrays;
 
@@ -85,19 +86,49 @@ abstract class LatticeShape {
      */
     protected abstract void carveCell(Pass pass, long blocks, CaveLimits limits, CarveSink sink);
 
+    protected boolean emitFreeCell(Pass pass, long blocks, CarveSink sink) {
+        for (; blocks != 0; blocks &= blocks - 1) {
+            int bit = Long.numberOfTrailingZeros(blocks);
+            int column = pass.columnOf(bit);
+            sink.carve(column >> 4, pass.heightOf(bit), column & 15);
+        }
+        return true;
+    }
+
     protected TunnelProgram tunnelProgram() {
         return null;
     }
 
     final void carve(ChunkLattice lattice, CaveLimits limits, CarveSink sink) {
-        carve(lattice, limits, sink, tunnelProgram());
+        carve(lattice, limits, sink, tunnelProgram(), null);
     }
 
     final void carveOnCpu(ChunkLattice lattice, CaveLimits limits, CarveSink sink) {
-        carve(lattice, limits, sink, null);
+        carve(lattice, limits, sink, null, null);
     }
 
-    private void carve(ChunkLattice lattice, CaveLimits limits, CarveSink sink, TunnelProgram program) {
+    /** Submit all the bands this shape can reach before the density pass starts.
+     * Already available masks are immutable and stay usable even if the cache evicts them. */
+    final TunnelProgram.Masks[] prepareBands(ChunkLattice lattice, CaveLimits limits) {
+        TunnelProgram program = tunnelProgram();
+        int x = lattice.originX(), z = lattice.originZ();
+        if (program == null || ((x | z) & 15) != 0 || !GridCompute.hasTunnels()) return null;
+        int first = Math.floorDiv(limits.lowestY() - readsBelow(), TunnelProgram.BLOCKS);
+        int last = Math.floorDiv(limits.highestY(), TunnelProgram.BLOCKS);
+        var bands = new TunnelProgram.Masks[last - first + 1];
+        if (GenerationCounter.ENABLED) GenerationCounter.GPU_CAVE_BANDS_PLANNED.add(bands.length);
+        for (int i = 0; i < bands.length; i++) {
+            bands[i] = GridCompute.tunnels(program, x, (first + i) * TunnelProgram.BLOCKS, z);
+            if (GenerationCounter.ENABLED && bands[i] != null) GenerationCounter.GPU_CAVE_BANDS_READY.increment();
+        }
+        return bands;
+    }
+
+    final void carvePrepared(ChunkLattice lattice, CaveLimits limits, CarveSink sink, TunnelProgram.Masks[] bands) {
+        carve(lattice, limits, sink, tunnelProgram(), bands);
+    }
+
+    private void carve(ChunkLattice lattice, CaveLimits limits, CarveSink sink, TunnelProgram program, TunnelProgram.Masks[] bands) {
         Pass pass = PASS.get();
         pass.begin(lattice, this);
         prepare(pass);
@@ -107,16 +138,26 @@ abstract class LatticeShape {
         int z = lattice.originZ();
         boolean tiled = program != null && ((x | z) & 15) == 0 && GridCompute.hasTunnels();
         TunnelProgram.Masks masks = null;
+        int band = 0;
         int tileX = x >> 2;
         int tileZ = z >> 2;
-        for (int cellY = 0; cellY < lattice.cellsY(); cellY++) {
+        // Another shape can extend the shared lattice below this pass. Fetch the first
+        // active band even if that puts us partway through a tile.
+        int firstCell = Math.max(0, Math.floorDiv(firstY - lattice.baseY(), ChunkLattice.CELL_BLOCKS));
+        for (int cellY = firstCell; cellY < lattice.cellsY(); cellY++) {
             int bottomY = lattice.baseY() + (cellY * ChunkLattice.CELL_BLOCKS);
-            if (bottomY > limits.highestY() || bottomY + ChunkLattice.CELL_BLOCKS <= firstY) {
-                continue;
+            if (bottomY > limits.highestY()) {
+                break;
             }
             int tileY = (bottomY & (TunnelProgram.BLOCKS - 1)) / ChunkLattice.CELL_BLOCKS;
-            if (tiled && (cellY == 0 || tileY == 0)) {
-                masks = GridCompute.tunnels(program, x, bottomY, z);
+            if (tiled && (cellY == firstCell || tileY == 0)) {
+                masks = bands == null ? null : bands[band++];
+                if (masks == null) {
+                    masks = GridCompute.tunnels(program, x, bottomY, z);
+                    if (GenerationCounter.ENABLED && bands != null && masks != null) {
+                        GenerationCounter.GPU_CAVE_BANDS_OVERLAPPED.increment();
+                    }
+                }
             }
             long layers = LatticeCell.layers(firstY - bottomY, limits.highestY() - bottomY);
             for (int cellX = 0; cellX < ChunkLattice.CELLS_PER_CHUNK_AXIS; cellX++) {
@@ -124,28 +165,35 @@ abstract class LatticeShape {
                     if (limits.cellIsClosed(cellX, cellZ, bottomY)) {
                         continue;
                     }
-                    // A taper, biome boundary or nearby water changes the radius per block.
-                    // Only unrestricted cells can take the complete device decision.
+                    // Depth, water and biome limits can only shrink a tunnel. The
+                    // full-width mask bounds the possible cuts even at a boundary.
                     int index = masks == null ? 0 : masks.index(tileX + cellX, tileY, tileZ + cellZ);
                     if (masks != null && !masks.possible(index)) {
+                        if (GenerationCounter.ENABLED) GenerationCounter.GPU_TUNNEL_REJECTIONS.increment();
                         // Same gate and maximum radii as blocksWithin, independent of local limits.
                         continue;
                     }
-                    if (masks != null && masks.exact() && limits.cellIsFree(cellX, cellZ, bottomY)) {
-                        long mask = masks.mask(index) & layers;
-                        for (; mask != 0; mask &= mask - 1) {
-                            int bit = Long.numberOfTrailingZeros(mask);
-                            sink.carve(cellX * 4 + LatticeCell.stepXOf(bit), bottomY + LatticeCell.layerOf(bit),
-                                    cellZ * 4 + LatticeCell.stepZOf(bit));
+                    long candidates = layers;
+                    if (masks != null && masks.decided(index)) {
+                        candidates &= masks.mask(index);
+                        if (candidates != 0 && limits.cellIsFree(cellX, cellZ, bottomY)) {
+                            pass.enter(cellX, bottomY, cellZ);
+                            if (emitFreeCell(pass, candidates, sink)) candidates = 0;
                         }
-                        continue;
+                        if (candidates == 0) {
+                            if (GenerationCounter.ENABLED) {
+                                GenerationCounter.GPU_TUNNEL_MASKS.increment();
+                                GenerationCounter.GPU_TUNNEL_BLOCKS.add(Long.bitCount(layers & masks.mask(index)));
+                            }
+                            continue;
+                        }
                     }
                     pass.load(this, Stage.GATE, cellX, cellY, cellZ);
                     if (!gateAllows(pass)) {
                         continue;
                     }
                     pass.load(this, Stage.BODY, cellX, cellY, cellZ);
-                    long blocks = blocksWithin(pass) & layers;
+                    long blocks = blocksWithin(pass) & candidates;
                     if (blocks != 0L) {
                         pass.load(this, Stage.DETAIL, cellX, cellY, cellZ);
                         pass.enter(cellX, bottomY, cellZ);

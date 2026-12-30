@@ -2,6 +2,7 @@ package art.arcane.iris.world.pregen;
 
 import art.arcane.iris.generation.hydrology.engine.HydrologyPregeneration;
 import art.arcane.iris.generation.hydrology.engine.HydrologyRuntime;
+import art.arcane.iris.generation.hydrology.grid.GridCompute;
 import art.arcane.iris.generation.mantle.ChunkArea;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.IrisComplex;
@@ -22,6 +23,7 @@ public final class PregenHydrology implements AutoCloseable {
 
     private final Supplier<Engine> engine;
     private final Map<Long, CompletableFuture<Void>> preparing = new HashMap<>();
+    private IrisComplex complex;
     private HydrologyRuntime owner;
     private HydrologyPregeneration epoch;
     private int[] bounds;
@@ -36,12 +38,23 @@ public final class PregenHydrology implements AutoCloseable {
             return;
         }
         Engine current = engine.get();
-        HydrologyRuntime runtime = runtime(current);
+        IrisComplex active = current == null ? null : current.getComplex();
+        HydrologyRuntime runtime = active == null ? null : active.getHydrologyRuntime();
         if (runtime != owner) {
             withdraw();
             owner = runtime;
             epoch = runtime == null ? null : runtime.openPregeneration();
             applyBounds();
+        }
+        if (complex != active) {
+            GridCompute.forgetRegions(complex);
+            complex = active;
+        }
+        // Give the device the traversal order while the CPU is still planning the rivers.
+        if (complex != null && GridCompute.hasTunnels()) {
+            for (long[] region : regions) {
+                GridCompute.prepareRegion(complex, Math.toIntExact(region[0] * REGION_CHUNKS), Math.toIntExact(region[1] * REGION_CHUNKS));
+            }
         }
         List<CompletableFuture<Void>> rivers = epoch == null ? List.of() : epoch.prepare(regions);
         preparing.values().removeIf(CompletableFuture::isDone);
@@ -91,6 +104,8 @@ public final class PregenHydrology implements AutoCloseable {
 
     private void withdraw() {
         preparing.clear();
+        GridCompute.forgetRegions(complex);
+        complex = null;
         if (epoch != null) {
             epoch.close();
             epoch = null;

@@ -56,6 +56,7 @@ import art.arcane.iris.generation.hydrology.cave.HydrologyCaveCell;
 import art.arcane.iris.generation.hydrology.cave.HydrologyCaveStorage;
 import art.arcane.iris.generation.hydrology.raster.ChunkWaterRaster;
 import art.arcane.iris.generation.chunk.ColumnExtent;
+import art.arcane.iris.generation.chunk.ColumnExtentListeningHunk;
 import art.arcane.iris.generation.context.ChunkContext;
 import art.arcane.iris.generation.context.IrisContext;
 import art.arcane.iris.generation.block.B;
@@ -125,6 +126,7 @@ public class IrisCarveModifier extends EngineAssignedModifier<NativeBlockState> 
         DimensionStackContext stackContext = getEngine().getDimensionStackContext();
         DimensionStackLayout[] stackLayouts = stackContext == null ? null : new DimensionStackLayout[256];
         Terrain3DColumn[] terrainColumns = resolverState.complex.hasTerrain3D() ? new Terrain3DColumn[256] : null;
+        boolean hasOpenings = false;
         int chunkBlockX = PowerOfTwoCoordinates.chunkToBlock(x);
         int chunkBlockZ = PowerOfTwoCoordinates.chunkToBlock(z);
         for (int columnIndex = 0; columnIndex < 256; columnIndex++) {
@@ -132,7 +134,9 @@ public class IrisCarveModifier extends EngineAssignedModifier<NativeBlockState> 
             int localZ = columnIndex & 15;
             surfaceHeights[columnIndex] = context.getRoundedHeight(localX, localZ);
             if (terrainColumns != null) {
-                terrainColumns[columnIndex] = resolverState.complex.terrainColumn(chunkBlockX + localX, chunkBlockZ + localZ);
+                Terrain3DColumn column = resolverState.complex.terrainColumn(chunkBlockX + localX, chunkBlockZ + localZ);
+                terrainColumns[columnIndex] = column;
+                hasOpenings |= column != null && column.shaped();
             }
             if (protectUpper) {
                 int worldX = localX + chunkBlockX;
@@ -174,7 +178,14 @@ public class IrisCarveModifier extends EngineAssignedModifier<NativeBlockState> 
                     subterrain ? caveCeilings(resolverState.complex, x, z) : null
             );
             CarveResolver carveResolver = new CarveResolver(resolutionContext);
-            terrain.forEachCell(carveResolver::apply);
+            // Most chunks have a continuous ground column and no competing layer.
+            // Make that decision once, while keeping pool support and write listeners.
+            if (!hasOpenings && upperSurfaceHeights == null && stackLayouts == null
+                    && resolutionContext.subterrainSampler() == null && !terrain.hasHydrology()) {
+                terrain.forEachCell(carveResolver::applyCavern);
+            } else {
+                terrain.forEachCell(carveResolver::apply);
+            }
             if (scratch.customCaveBiomePresent) {
                 addInternalWallsFromMantle(terrain, walls, columnMasks);
             } else {
@@ -530,18 +541,33 @@ public class IrisCarveModifier extends EngineAssignedModifier<NativeBlockState> 
             if (owner == CarveOwnership.Owner.NATURAL_OPENING) {
                 return;
             }
-            NativeBlockState current = context.output().getRaw(localX, y, localZ);
             if (hydrology != null && hydrology.block() != null) {
+                NativeBlockState current = context.output().getRaw(localX, y, localZ);
                 context.output().setRaw(localX, y, localZ, resolveHydrologyState(hydrology, current, null, AIR));
                 return;
             }
 
-            MatterCavern cavern = composeCavern(baseline, hydrology);
+            writeCavern(localX, y, localZ, columnIndex, composeCavern(baseline, hydrology), hydrology);
+        }
+
+        private void applyCavern(int x, int y, int z, MatterCavern cavern, HydrologyCaveCell ignored) {
+            if (y > 0 && y < context.worldHeightSpan()) {
+                writeCavern(x, y, z, PowerOfTwoCoordinates.packLocal16(x, z), cavern, null);
+            }
+        }
+
+        private void writeCavern(int localX, int y, int localZ, int columnIndex, MatterCavern cavern,
+                                 HydrologyCaveCell hydrology) {
+            if (cavern == null) return;
             if (NamedCaveFluid.requiresSupport(cavern)) {
                 cavern = NamedCaveFluid.resolve(cavern, context.chunkBlockX() + localX, y, context.chunkBlockZ() + localZ, this::poolTerrain);
             }
+            // Explicit dry air, water and lava overwrite the previous block unconditionally.
+            boolean explicitCarveIntent = hasExplicitCarveIntent(cavern);
+            NativeBlockState current = explicitCarveIntent && hydrology == null
+                    ? null : context.output().getRaw(localX, y, localZ);
             boolean knownRock = current != null && current == lastRock;
-            if (cavern == null || !knownRock && shouldPreserveExistingFluid(cavern, current)) {
+            if (!knownRock && shouldPreserveExistingFluid(cavern, current)) {
                 return;
             }
 
@@ -550,7 +576,6 @@ public class IrisCarveModifier extends EngineAssignedModifier<NativeBlockState> 
                 context.scratch().customCaveBiomePresent = true;
             }
 
-            boolean explicitCarveIntent = hasExplicitCarveIntent(cavern);
             if (!knownRock && !explicitCarveIntent) {
                 if (shouldSkipEmptyCarve(current, false)) {
                     return;
@@ -1138,7 +1163,9 @@ public class IrisCarveModifier extends EngineAssignedModifier<NativeBlockState> 
         int depth = output.getDepth();
         int height = output.getHeight();
         ColumnExtent extent = output instanceof ColumnExtent columnExtent ? columnExtent : null;
-        SolidColumn column = new SolidColumn(output);
+        CaveSolids solids = CaveSolids.capture(output);
+        Hunk<NativeBlockState> placement = solids == null ? output : new ColumnExtentListeningHunk<>(output, solids);
+        SolidColumn column = new SolidColumn(output, solids);
         for (int localX = 0; localX < width; localX++) {
             for (int localZ = 0; localZ < depth; localZ++) {
                 int worldX = blockX + localX;
@@ -1157,7 +1184,7 @@ public class IrisCarveModifier extends EngineAssignedModifier<NativeBlockState> 
                     SubterrainCell floorCell = zone.isValid(resolver.height)
                             ? resolver.cells.cell(worldX, floor, worldZ) : null;
                     if (floorCell != null && (floorCell.occupied()
-                            || !isNaturalTerrainOpening(resolver.complex, worldX, floor, worldZ, context))) {
+                            || !isNaturalTerrainOpening(resolver, worldX, floor, worldZ, context))) {
                         if (caveFloorMarkers && markerRoll(worldX, zone.floor, worldZ, 0xC2B2AE3D27D4EB4FL)) {
                             mantle.set(worldX, zone.floor, worldZ, MarkerMatter.CAVE_FLOOR);
                         }
@@ -1165,7 +1192,7 @@ public class IrisCarveModifier extends EngineAssignedModifier<NativeBlockState> 
                                 worldX, worldZ, resolver, caveBiomes, customBiomes);
                         IrisBiome ceilingBiome = resolveCaveBoundaryBiome(terrain, localX, roof - 1, localZ,
                                 worldX, worldZ, resolver, caveBiomes, customBiomes);
-                        decorateZone(output, zone, localX, localZ, worldX, worldZ,
+                        decorateZone(placement, zone, localX, localZ, worldX, worldZ,
                                 floorBiome, ceilingBiome, floorCell);
                         if (walls != null) {
                             walls.addColumn(localX, localZ, zone.getFloor(), zone.getCeiling());
@@ -1193,13 +1220,22 @@ public class IrisCarveModifier extends EngineAssignedModifier<NativeBlockState> 
         for (CaveWalls.Column column : walls.columns()) {
             int worldX = blockX + column.x();
             int worldZ = blockZ + column.z();
-            for (int y = column.ceiling(); y >= column.floor(); y--) {
-                if (walls.sides(column.x(), y, column.z()) == 0) {
-                    continue;
-                }
-                IrisBiome biome = resolveCaveBoundaryBiome(terrain, column.x(), y, column.z(), worldX, worldZ, resolver, caveBiomes, customBiomes);
-                if (biome != null) {
-                    decorant.getWallDecorator().decorate(output, walls, biome, column.x(), y, column.z(), worldX, worldZ, column.floor(), column.ceiling());
+            // Keep the original top-down order so a hanging stack can occupy lower candidates.
+            int first = column.floor() >> 6;
+            int last = column.ceiling() >> 6;
+            for (int word = last; word >= first; word--) {
+                long rows = walls.candidates(column.x(), column.z(), word);
+                if (word == last) rows &= -1L >>> (63 - (column.ceiling() & 63));
+                if (word == first) rows &= -1L << (column.floor() & 63);
+                while (rows != 0L) {
+                    int bit = 63 - Long.numberOfLeadingZeros(rows);
+                    rows ^= 1L << bit;
+                    int y = (word << 6) + bit;
+                    if (!walls.allows(column.x(), y, column.z())) continue;
+                    IrisBiome biome = resolveCaveBoundaryBiome(terrain, column.x(), y, column.z(), worldX, worldZ, resolver, caveBiomes, customBiomes);
+                    if (biome != null) {
+                        decorant.getWallDecorator().decorate(output, walls, biome, column.x(), y, column.z(), worldX, worldZ, column.floor(), column.ceiling());
+                    }
                 }
             }
         }
@@ -1306,7 +1342,7 @@ public class IrisCarveModifier extends EngineAssignedModifier<NativeBlockState> 
         if (featureBiome != null) {
             return featureBiome;
         }
-        if (isNaturalTerrainOpening(resolverState.complex, worldX, y, worldZ)) {
+        if (isNaturalTerrainOpening(resolverState, worldX, y, worldZ)) {
             return resolverState.complex.getTrueBiomeStream().get(worldX, worldZ);
         }
         if (cavern != null && !cavern.getCustomBiome().isEmpty()) {
@@ -1315,9 +1351,10 @@ public class IrisCarveModifier extends EngineAssignedModifier<NativeBlockState> 
         return resolveCaveBiome(caveBiomeCache, worldX, y, worldZ, resolverState);
     }
 
-    private boolean isNaturalTerrainOpening(IrisComplex complex, int x, int y, int z) {
+    private boolean isNaturalTerrainOpening(CaveInputs inputs, int x, int y, int z) {
+        IrisComplex complex = inputs.complex;
         if (complex.getTerrainTransform() == null) {
-            return complex.isTerrain3DOpening(x, y, z);
+            return inputs.opening(x, y, z);
         }
         if (!complex.hasTerrain3D()) {
             return false;
@@ -1331,13 +1368,13 @@ public class IrisCarveModifier extends EngineAssignedModifier<NativeBlockState> 
         return complex.hydrologyOwnsTerrain(x, z) ? null : complex.naturalTerrainColumn(x, z);
     }
 
-    private boolean isNaturalTerrainOpening(IrisComplex complex, int x, int y, int z, ChunkContext context) {
+    private boolean isNaturalTerrainOpening(CaveInputs inputs, int x, int y, int z, ChunkContext context) {
         ChunkContext.TransitionTerrainColumn transition = context == null ? null
                 : context.getTransitionTerrain(x & 15, z & 15);
         if (transition == null) {
-            return isNaturalTerrainOpening(complex, x, y, z);
+            return isNaturalTerrainOpening(inputs, x, y, z);
         }
-        Terrain3DColumn natural = naturalOpeningColumn(complex, x, z);
+        Terrain3DColumn natural = naturalOpeningColumn(inputs.complex, x, z);
         return natural != null && IrisDecorantActuator.isTransitionTerrainOpening(natural, transition, y)
                 && !getEngine().isAdditionalTerrainOwned(x, y, z);
     }
@@ -1483,6 +1520,11 @@ public class IrisCarveModifier extends EngineAssignedModifier<NativeBlockState> 
         private final int chunkX;
         private final int chunkZ;
 
+        private boolean sampled;
+        private int sampledX;
+        private int sampledZ;
+        private Terrain3DColumn terrain;
+
         CaveInputs(Engine engine) {
             this(engine, false, 0, 0);
         }
@@ -1534,6 +1576,19 @@ public class IrisCarveModifier extends EngineAssignedModifier<NativeBlockState> 
 
         boolean captures(int x, int z) {
             return snapshot != null && (!chunkLimited || (x >> 4) == chunkX && (z >> 4) == chunkZ);
+        }
+
+        // A floor, its roof and the walls between them use the same immutable terrain.
+        // Keep ownership checks per block and history routing outside the captured area.
+        boolean opening(int x, int y, int z) {
+            if (!captures(x, z)) return complex.isTerrain3DOpening(x, y, z);
+            if (!sampled || x != sampledX || z != sampledZ) {
+                terrain = complex.terrainColumn(x, z);
+                sampledX = x;
+                sampledZ = z;
+                sampled = true;
+            }
+            return complex.isTerrain3DOpening(terrain, x, y, z);
         }
 
         IrisBiome resolve(int x, int y, int z) {

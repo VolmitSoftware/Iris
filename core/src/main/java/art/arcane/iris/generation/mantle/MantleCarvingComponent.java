@@ -38,6 +38,7 @@ import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.generation.block.B;
 import art.arcane.iris.generation.context.ChunkContext;
 import art.arcane.iris.generation.hydrology.underground.WaterCaveCorridor;
+import art.arcane.iris.generation.hydrology.grid.GridCompute;
 import art.arcane.volmlib.util.stream.ProceduralStream;
 import art.arcane.iris.generation.stream.BakedDoubleStream;
 import art.arcane.iris.generation.stream.BakedStream;
@@ -55,6 +56,7 @@ import java.util.Arrays;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 @ComponentFlag(ReservedFlag.CARVED)
 public class MantleCarvingComponent extends IrisMantleComponent {
@@ -201,6 +203,12 @@ public class MantleCarvingComponent extends IrisMantleComponent {
                 blendScratch.caveCeilingField, blendScratch.caveCeilings) ? blendScratch.caveCeilings : null;
         int[] valleyCeilings = CaveCeilingMask.valleyCeilings(x, z, complex.getHydrologyRuntime()::raster);
         WaterCaveCorridor corridor = WaterCaveCorridor.of(complex.getHydrologyRuntime().waterCaves(x, z, WaterCaveCorridor.REACH), x, z);
+        // Density profiles and orphan removal run on the caller while the GPU fills
+        // the actual cave bands. Only the shape calculations can run out of order.
+        UpperDimensionContext upperCtx = getEngineMantle().getEngine().getUpperContext();
+        boolean ahead = !weightedProfiles.isEmpty() && GridCompute.hasTunnels();
+        Consumer<CaveCellSink> prepared = ahead ? namedPass(x, z, blendScratch, caveCeilings, valleyCeilings,
+                resolverState, upperCtx, corridor, band, true) : null;
         CaveFluidSupportPlan fluidSupportPlan = new CaveFluidSupportPlan();
         int[] bandCaps = null;
         for (WeightedProfile weightedProfile : weightedProfiles) {
@@ -220,7 +228,6 @@ public class MantleCarvingComponent extends IrisMantleComponent {
                     fluidSupportPlan, corridor, band);
         }
 
-        UpperDimensionContext upperCtx = getEngineMantle().getEngine().getUpperContext();
         if (upperCtx != null && getDimension().isUpperDimensionCarving()) {
             carveUpperTerrain(upperCtx, weightedProfiles, writer, x, z, fluidSupportPlan, corridor, band);
         }
@@ -238,16 +245,23 @@ public class MantleCarvingComponent extends IrisMantleComponent {
                     corridor
             );
         }
-        carveNamed(writer, x, z, blendScratch, caveCeilings, valleyCeilings, resolverState, upperCtx, corridor, band);
+        if (!ahead) {
+            prepared = namedPass(x, z, blendScratch, caveCeilings, valleyCeilings, resolverState, upperCtx, corridor, band, false);
+        }
+        if (prepared != null) {
+            CaveCellBuffer cells = new CaveCellBuffer(writer.acquireChunk(x, z), getEngineMantle().getEngine().getHeight());
+            prepared.accept(cells);
+            cells.flush();
+        }
         rasterizeSubterrain(writer, x, z, complex, caveCeilings);
     }
 
-    private void carveNamed(MantleWriter writer, int cx, int cz, BlendScratch scratch, int[] caps, int[] valleyCeilings,
+    private Consumer<CaveCellSink> namedPass(int cx, int cz, BlendScratch scratch, int[] caps, int[] valleyCeilings,
                             IrisDimensionCarvingResolver.State state, UpperDimensionContext upper, WaterCaveCorridor corridor,
-                            HeightBand band) {
+                            HeightBand band, boolean ahead) {
         Engine engine = getEngineMantle().getEngine();
         var loader = engine.getData() == null ? null : engine.getData().getCaveLoader();
-        if (loader == null || loader.getPossibleKeys().length == 0) return;
+        if (loader == null || loader.getPossibleKeys().length == 0) return null;
         NamedCaveCarving carving = namedCaves;
         if (carving == null) {
             synchronized (profileCarverLock) {
@@ -264,9 +278,9 @@ public class MantleCarvingComponent extends IrisMantleComponent {
         var terrain = new NamedCaveCarving.Terrain(scratch.chunkSurfaceHeights, scratch.surfaceFluidBoundaries, caps,
                 valleyCeilings, ceiling, BLEND_RADIUS, scratch.fieldRegions, scratch.fieldSurfaceBiomes, scratch.fieldCaveBiomes, corridor,
                 scratch.landRoom);
-        CaveCellBuffer cells = new CaveCellBuffer(writer.acquireChunk(cx, cz), engine.getHeight());
-        carving.carve(x, z, terrain, cells, state, band);
-        cells.flush();
+        NamedCaveCarving selected = carving;
+        if (ahead) return selected.prepare(x, z, terrain, state, band);
+        return cells -> selected.carve(x, z, terrain, cells, state, band);
     }
 
     private void rasterizeSubterrain(MantleWriter writer, int chunkX, int chunkZ, IrisComplex complex, int[] caveCeilings) {

@@ -10,7 +10,8 @@ import java.lang.foreign.MemorySegment;
 import java.lang.foreign.SymbolLookup;
 import java.lang.invoke.MethodHandle;
 import java.nio.file.Path;
-import java.util.ArrayDeque;
+import java.util.concurrent.ConcurrentLinkedDeque;
+import java.util.concurrent.locks.ReentrantReadWriteLock;
 import java.util.Locale;
 
 import static java.lang.foreign.MemorySegment.NULL;
@@ -20,7 +21,7 @@ import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
-/** OpenCL 1.2 through the system driver. All buffers belong to one in-order queue. */
+/** OpenCL 1.2 through the system driver. Each buffer belongs to one in-order queue. */
 final class OpenClGrid implements GridCompute.Device {
     private static final int DEVICE_NAME = 0x102b;
     private static final int DOUBLE_FP_CONFIG = 0x1032;
@@ -129,15 +130,22 @@ final class OpenClGrid implements GridCompute.Device {
             """;
 
     private final Arena arena = Arena.ofShared();
-    private final ArrayDeque<Runnable> releases = new ArrayDeque<>();
+    private final ConcurrentLinkedDeque<Runnable> releases = new ConcurrentLinkedDeque<>();
     private final Linker linker = Linker.nativeLinker();
     private SymbolLookup library;
     private String name;
+    private MemorySegment context;
     private MemorySegment queue;
+    private MemorySegment terrainScratch;
+    private final java.util.Map<String, java.util.concurrent.CompletableFuture<MemorySegment>> terrainKernels =
+            new java.util.HashMap<>();
+    private final java.util.concurrent.ExecutorService compiler = java.util.concurrent.Executors.newSingleThreadExecutor(
+            Thread.ofPlatform().daemon().name("Iris terrain compiler").factory());
     private MemorySegment kernel;
     private MemorySegment shoreline;
     private MemorySegment banks;
     private MemorySegment channels;
+    private MemorySegment surfaces;
     private boolean exact;
     private MemorySegment tunnelFields;
     private MemorySegment tunnelBlocks;
@@ -189,7 +197,7 @@ final class OpenClGrid implements GridCompute.Device {
             return false;
         }
         MemorySegment error = arena.allocate(JAVA_INT);
-        MemorySegment context = create("Context", function("clCreateContext", ADDRESS,
+        context = create("Context", function("clCreateContext", ADDRESS,
                 ADDRESS, JAVA_INT, ADDRESS, ADDRESS, ADDRESS, ADDRESS), NULL, 1, arena.allocateFrom(ADDRESS, device), NULL, NULL, error);
         queue = create("CommandQueue", function("clCreateCommandQueue", ADDRESS, ADDRESS, ADDRESS, JAVA_LONG, ADDRESS),
                 context, device, 0L, error);
@@ -199,7 +207,7 @@ final class OpenClGrid implements GridCompute.Device {
         MethodHandle query = function("clGetDeviceInfo", JAVA_INT, ADDRESS, JAVA_INT, JAVA_LONG, ADDRESS, ADDRESS);
         boolean doubles = (int) call(query, device, DOUBLE_FP_CONFIG, fp.byteSize(), fp, NULL) == 0 && fp.get(JAVA_LONG, 0) != 0;
         exact = doubles;
-        MemorySegment source = arena.allocateFrom(DRAINAGE + BankKernel.SOURCE + (doubles ? SHORELINE + ChannelKernel.SOURCE + TunnelKernels.SOURCE : TunnelBounds.SOURCE));
+        MemorySegment source = arena.allocateFrom(DRAINAGE + BankKernel.SOURCE + SurfaceKernel.SOURCE + (doubles ? SHORELINE + ChannelKernel.SOURCE + TunnelKernels.SOURCE : TunnelBounds.SOURCE));
         MemorySegment program = create("Program", function("clCreateProgramWithSource", ADDRESS,
                 ADDRESS, JAVA_INT, ADDRESS, ADDRESS, ADDRESS), context, 1, arena.allocateFrom(ADDRESS, source), NULL, error);
         check(function("clBuildProgram", JAVA_INT, ADDRESS, JAVA_INT, ADDRESS, ADDRESS, ADDRESS, ADDRESS),
@@ -207,11 +215,12 @@ final class OpenClGrid implements GridCompute.Device {
         MethodHandle createKernel = function("clCreateKernel", ADDRESS, ADDRESS, ADDRESS, ADDRESS);
         kernel = create("Kernel", createKernel, program, arena.allocateFrom("drainage"), error);
         banks = create("Kernel", createKernel, program, arena.allocateFrom("riverBanks"), error);
+        surfaces = create("Kernel", createKernel, program, arena.allocateFrom("surfaces"), error);
         channels = doubles ? create("Kernel", createKernel, program, arena.allocateFrom("channels"), error) : NULL;
         shoreline = doubles ? create("Kernel", createKernel, program, arena.allocateFrom("shoreline"), error) : NULL;
         MethodHandle buffer = function("clCreateBuffer", ADDRESS, ADDRESS, JAVA_LONG, JAVA_LONG, ADDRESS, ADDRESS);
         input = create("MemObject", buffer, context, 4L, BYTES, NULL, error);
-        long resultBytes = doubles ? Math.max(BYTES, (long) TunnelProgram.Masks.wordsFor(TunnelProgram.REGION_CELLS) * Long.BYTES) : BYTES;
+        long resultBytes = Math.max(BYTES, (long) TunnelProgram.Masks.wordsFor(TunnelProgram.REGION_CELLS) * Long.BYTES);
         output = create("MemObject", buffer, context, 2L, resultBytes, NULL, error);
         upload = arena.allocate(BYTES, 64);
         staging = arena.allocate(resultBytes, 64);
@@ -233,7 +242,7 @@ final class OpenClGrid implements GridCompute.Device {
         releases.push(() -> call(finish, queue));
         size = arena.allocate(JAVA_LONG);
         parameters = arena.allocate(32, 32);
-        for (MemorySegment target : new MemorySegment[]{kernel, banks}) {
+        for (MemorySegment target : new MemorySegment[]{kernel, banks, surfaces}) {
             check(argument, target, 0, ADDRESS.byteSize(), arena.allocateFrom(ADDRESS, input));
             check(argument, target, 1, ADDRESS.byteSize(), arena.allocateFrom(ADDRESS, output));
         }
@@ -246,7 +255,188 @@ final class OpenClGrid implements GridCompute.Device {
         read = transfer("clEnqueueReadBuffer");
         dispatch = function("clEnqueueNDRangeKernel", JAVA_INT, ADDRESS, ADDRESS, JAVA_INT,
                 ADDRESS, ADDRESS, ADDRESS, JAVA_INT, ADDRESS, ADDRESS);
+        if (!os.startsWith("mac")) prepareRivers(device);
         return true;
+    }
+
+    // A synchronous, large tunnel download must not exclude every hydrology
+    // worker. Each survey has its own in-order queue and immutable buffer bindings.
+    private boolean densityReady;
+    private boolean biomesReady;
+    private final ConcurrentLinkedDeque<RiverQueue> riverQueues = new ConcurrentLinkedDeque<>();
+    private final ReentrantReadWriteLock riverLock = new ReentrantReadWriteLock();
+
+    private void prepareRivers(MemorySegment device) {
+        try (var stream = OpenClGrid.class.getResourceAsStream("/iris/terrain/rivers.cl")) {
+            if (stream == null) return;
+            MemorySegment error = arena.allocate(JAVA_INT);
+            MemorySegment source = arena.allocateFrom(new String(stream.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
+            MemorySegment program = create("Program", function("clCreateProgramWithSource", ADDRESS,
+                    ADDRESS, JAVA_INT, ADDRESS, ADDRESS, ADDRESS), context, 1, arena.allocateFrom(ADDRESS, source), NULL, error);
+            check(function("clBuildProgram", JAVA_INT, ADDRESS, JAVA_INT, ADDRESS, ADDRESS, ADDRESS, ADDRESS),
+                    program, 0, NULL, NULL, NULL, NULL);
+            MemorySegment noise = exact ? densityProgram(error) : NULL;
+            MemorySegment upscale = biomeProgram(error);
+            RiverQueue first = new RiverQueue(device, program, noise, upscale, error);
+            if (!GridCompute.verifyRivers(first)) throw new IllegalStateException("OpenCL river projection mismatch");
+            riverQueues.add(first);
+            densityReady = !noise.equals(NULL);
+            biomesReady = !upscale.equals(NULL);
+            for (int i = 1; i < 4; i++) riverQueues.add(new RiverQueue(device, program, noise, upscale, error));
+            System.getLogger(OpenClGrid.class.getName()).log(System.Logger.Level.INFO, "Iris verified OpenCL river banks and channels");
+        } catch (java.io.IOException | RuntimeException | LinkageError e) {
+            System.getLogger(OpenClGrid.class.getName()).log(System.Logger.Level.WARNING, "OpenCL river kernels unavailable (" + e + ")");
+        }
+    }
+
+    private MemorySegment biomeProgram(MemorySegment error) {
+        try (var stream = OpenClGrid.class.getResourceAsStream("/iris/terrain/biomes.cl")) {
+            if (stream == null) return NULL;
+            MemorySegment source = arena.allocateFrom(new String(stream.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
+            MemorySegment program = create("Program", function("clCreateProgramWithSource", ADDRESS,
+                    ADDRESS, JAVA_INT, ADDRESS, ADDRESS, ADDRESS), context, 1, arena.allocateFrom(ADDRESS, source), NULL, error);
+            check(function("clBuildProgram", JAVA_INT, ADDRESS, JAVA_INT, ADDRESS, ADDRESS, ADDRESS, ADDRESS),
+                    program, 0, NULL, NULL, NULL, NULL);
+            return program;
+        } catch (java.io.IOException | RuntimeException | LinkageError e) {
+            System.getLogger(OpenClGrid.class.getName()).log(System.Logger.Level.WARNING, "OpenCL biome selection unavailable (" + e + ")");
+            return NULL;
+        }
+    }
+
+    @Override
+    public boolean biomeCorners(long seed, int[] cells, int count, byte[] choices) {
+        if (!biomesReady || !riverLock.readLock().tryLock()) return false;
+        try {
+            RiverQueue slot = riverQueues.poll();
+            if (slot == null) return false;
+            slot.biomes(seed, cells, count, choices);
+            riverQueues.offer(slot);
+            return true;
+        } finally {
+            riverLock.readLock().unlock();
+        }
+    }
+
+    private MemorySegment densityProgram(MemorySegment error) {
+        try (var stream = OpenClGrid.class.getResourceAsStream("/iris/terrain/density.cl")) {
+            if (stream == null) return NULL;
+            MemorySegment source = arena.allocateFrom("#pragma OPENCL FP_CONTRACT OFF\n" + SHORELINE + TunnelKernels.SIMPLEX
+                    + new String(stream.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
+            MemorySegment program = create("Program", function("clCreateProgramWithSource", ADDRESS,
+                    ADDRESS, JAVA_INT, ADDRESS, ADDRESS, ADDRESS), context, 1, arena.allocateFrom(ADDRESS, source), NULL, error);
+            check(function("clBuildProgram", JAVA_INT, ADDRESS, JAVA_INT, ADDRESS, ADDRESS, ADDRESS, ADDRESS),
+                    program, 0, NULL, NULL, NULL, NULL);
+            return program;
+        } catch (java.io.IOException | RuntimeException | LinkageError e) {
+            System.getLogger(OpenClGrid.class.getName()).log(System.Logger.Level.WARNING, "OpenCL cave noise unavailable (" + e + ")");
+            return NULL;
+        }
+    }
+
+    @Override
+    public boolean supportsDensity() {
+        return densityReady && !riverQueues.isEmpty();
+    }
+
+    @Override
+    public boolean density(long[] graph, double[] x, double[] y, double[] z, int count, double[] result) {
+        if (!densityReady || !riverLock.readLock().tryLock()) return false;
+        try {
+            RiverQueue slot = riverQueues.poll();
+            if (slot == null) return false;
+            slot.density(graph, x, y, z, count, result);
+            riverQueues.offer(slot);
+            return true;
+        } finally {
+            riverLock.readLock().unlock();
+        }
+    }
+
+    @Override
+    public boolean supportsRivers() {
+        return !riverQueues.isEmpty();
+    }
+
+    @Override
+    public boolean rivers(boolean halo, int width, int offset, float[] data, int[] result) {
+        if (!riverLock.readLock().tryLock()) return false;
+        try {
+            RiverQueue slot = riverQueues.poll();
+            if (slot == null) return false;
+            // A failed transfer may still own its buffers. Retire that slot.
+            slot.rivers(halo, width, offset, data, result);
+            riverQueues.offer(slot);
+            return true;
+        } finally {
+            riverLock.readLock().unlock();
+        }
+    }
+
+    private final class RiverQueue implements GridCompute.RiverProjector {
+        private final MemorySegment commands, source, target, bank, channel, density, biome;
+        private final MemorySegment cellSize = arena.allocateFrom(JAVA_LONG, 64L);
+        private final MemorySegment send = arena.allocate(BYTES, 64);
+        private final MemorySegment receive = arena.allocate(BYTES, 64);
+        private final MemorySegment dimensions = arena.allocate(8, 8);
+
+        RiverQueue(MemorySegment device, MemorySegment program, MemorySegment noise, MemorySegment upscale, MemorySegment error) {
+            commands = create("CommandQueue", function("clCreateCommandQueue", ADDRESS, ADDRESS, ADDRESS, JAVA_LONG, ADDRESS),
+                    context, device, 0L, error);
+            MethodHandle buffer = function("clCreateBuffer", ADDRESS, ADDRESS, JAVA_LONG, JAVA_LONG, ADDRESS, ADDRESS);
+            source = create("MemObject", buffer, context, 4L, BYTES, NULL, error);
+            target = create("MemObject", buffer, context, 2L, BYTES, NULL, error);
+            MethodHandle factory = function("clCreateKernel", ADDRESS, ADDRESS, ADDRESS, ADDRESS);
+            bank = create("Kernel", factory, program, arena.allocateFrom("irisBanks"), error);
+            channel = create("Kernel", factory, program, arena.allocateFrom("irisChannels"), error);
+            density = noise.equals(NULL) ? NULL : create("Kernel", factory, noise, arena.allocateFrom("irisDensity"), error);
+            biome = upscale.equals(NULL) ? NULL : create("Kernel", factory, upscale, arena.allocateFrom("irisBiomes"), error);
+            for (MemorySegment operation : new MemorySegment[]{bank, channel, density, biome}) {
+                if (operation.equals(NULL)) continue;
+                check(argument, operation, 0, ADDRESS.byteSize(), arena.allocateFrom(ADDRESS, source));
+                check(argument, operation, 1, ADDRESS.byteSize(), arena.allocateFrom(ADDRESS, target));
+            }
+            MethodHandle finish = function("clFinish", JAVA_INT, ADDRESS);
+            releases.push(() -> call(finish, commands));
+        }
+
+        void biomes(long seed, int[] cells, int count, byte[] choices) {
+            int bytes = count * 64;
+            MemorySegment.copy(cells, 0, send, JAVA_INT, 0, count * 3);
+            execute(biome, (int) seed, (int) (seed >>> 32), count * 12L, bytes, bytes);
+            MemorySegment.copy(receive, java.lang.foreign.ValueLayout.JAVA_BYTE, 0, choices, 0, bytes);
+        }
+
+        void density(long[] graph, double[] x, double[] y, double[] z, int count, double[] out) {
+            int header = graph.length * Long.BYTES;
+            int bytes = count * Double.BYTES;
+            send.copyFrom(MemorySegment.ofArray(graph));
+            MemorySegment.copy(x, 0, send, JAVA_DOUBLE, header, count);
+            MemorySegment.copy(y, 0, send, JAVA_DOUBLE, header + bytes, count);
+            MemorySegment.copy(z, 0, send, JAVA_DOUBLE, header + 2L * bytes, count);
+            execute(density, graph.length / 8, count, header + 3L * bytes, count, bytes);
+            MemorySegment.copy(receive, JAVA_DOUBLE, 0, out, 0, count);
+        }
+
+        @Override
+        public boolean rivers(boolean halo, int width, int offset, float[] data, int[] result) {
+            send.copyFrom(MemorySegment.ofArray(data));
+            long bytes = (long) result.length * Integer.BYTES;
+            execute(halo ? channel : bank, width, offset, (long) data.length * Float.BYTES,
+                    halo ? result.length / GridCompute.CHANNEL_WORDS : result.length, bytes);
+            MemorySegment.ofArray(result).copyFrom(receive.asSlice(0, bytes));
+            return true;
+        }
+
+        private void execute(MemorySegment kernel, int width, int offset, long uploadBytes, int items, long bytes) {
+            dimensions.set(JAVA_INT, 0, width);
+            dimensions.set(JAVA_INT, 4, offset);
+            check(argument, kernel, 2, 8L, dimensions);
+            check(write, commands, source, 0, 0L, uploadBytes, send, 0, NULL, NULL);
+            dimensions.set(JAVA_LONG, 0, items);
+            check(dispatch, commands, kernel, 1, NULL, dimensions, kernel == biome ? cellSize : NULL, 0, NULL, NULL);
+            check(read, commands, target, 1, 0L, bytes, receive, 0, NULL, NULL);
+        }
     }
 
     /** Prefer a discrete device when both it and an integrated GPU are installed. */
@@ -330,6 +520,26 @@ final class OpenClGrid implements GridCompute.Device {
     }
 
     @Override
+    public void surfaces(short[] palette, short[][] sections, int height, int[] masks) {
+        MemorySegment codes = MemorySegment.ofArray(palette);
+        long bytes = codes.byteSize() + (long) sections.length * 8192;
+        if (bytes > BYTES || masks.length != sections.length * 256) {
+            throw new IllegalArgumentException("Invalid surface batch");
+        }
+        upload.copyFrom(codes);
+        long at = codes.byteSize();
+        for (short[] section : sections) {
+            MemorySegment range = upload.asSlice(at, 8192);
+            if (section == null) range.fill((byte) 0);
+            else range.copyFrom(MemorySegment.ofArray(section));
+            at += 8192;
+        }
+        check(write, queue, input, 0, 0L, bytes, upload, 0, NULL, NULL);
+        gridArgument(surfaces, 2, palette.length, height, 0, 0);
+        run(surfaces, MemorySegment.ofArray(masks));
+    }
+
+    @Override
     public boolean channels(int[] data, int x, int z, int width, int offset, int[] result) {
         if (channels.equals(NULL)) {
             return false;
@@ -357,7 +567,7 @@ final class OpenClGrid implements GridCompute.Device {
 
     @Override
     public boolean tunnels(TunnelProgram program, int x, int y, int z, TunnelProgram.Masks result) {
-        if (exact != result.exact()) {
+        if ((exact || program.room()) != result.exact()) {
             throw new IllegalArgumentException("Tunnel kernel and mask format differ");
         }
         var p = program.parameters();
@@ -378,6 +588,84 @@ final class OpenClGrid implements GridCompute.Device {
         enqueue(tunnelFields, points(side));
         enqueue(tunnelBlocks, side * side * TunnelProgram.CELLS);
         download(MemorySegment.ofArray(result.words()));
+        return true;
+    }
+
+    @Override
+    public boolean supportsTerrain() {
+        return exact;
+    }
+
+    // Driver compilation can take seconds on a cold cache. Continue with compiled CPU expressions
+    // until the kernels are ready. Native handles can be registered by both the compiler and the queue.
+    private MemorySegment ready(String key) {
+        return terrainKernels.computeIfAbsent(key, k ->
+                java.util.concurrent.CompletableFuture.supplyAsync(() -> compileTerrain(k), compiler)).getNow(null);
+    }
+
+    private synchronized MemorySegment compileTerrain(String key) {
+        if (!arena.scope().isAlive()) throw new IllegalStateException("Closed OpenCL queue");
+        boolean columns = key.equals("columns");
+        boolean volume = key.equals("volume");
+        String text;
+        try (var stream = OpenClGrid.class.getResourceAsStream("/iris/terrain/" + key + ".cl")) {
+            if (stream == null) throw new IllegalStateException("Missing terrain kernel " + key);
+            text = new String(stream.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+        try (Arena tmp = Arena.ofConfined()) {
+            MemorySegment error = tmp.allocate(JAVA_INT);
+            MemorySegment source = tmp.allocateFrom(columns || volume ? text :
+                    "#pragma OPENCL FP_CONTRACT OFF\n" + SHORELINE + TunnelKernels.SIMPLEX + text);
+            MemorySegment program = create("Program", function("clCreateProgramWithSource", ADDRESS,
+                    ADDRESS, JAVA_INT, ADDRESS, ADDRESS, ADDRESS), context, 1, tmp.allocateFrom(ADDRESS, source), NULL, error);
+            check(function("clBuildProgram", JAVA_INT, ADDRESS, JAVA_INT, ADDRESS, ADDRESS, ADDRESS, ADDRESS),
+                    program, 0, NULL, NULL, NULL, NULL);
+            MemorySegment target = create("Kernel", function("clCreateKernel", ADDRESS, ADDRESS, ADDRESS, ADDRESS),
+                    program, tmp.allocateFrom(volume ? "volume" : columns ? "occupancy" : "terrain"), error);
+            check(argument, target, 0, ADDRESS.byteSize(), tmp.allocateFrom(ADDRESS, columns ? terrainScratch : input));
+            check(argument, target, 1, ADDRESS.byteSize(), tmp.allocateFrom(ADDRESS, columns || volume ? output : terrainScratch));
+            return target;
+        }
+    }
+
+    @Override
+    public boolean project(double[] data, int length, int words, int[] result) {
+        if (!exact) return false;
+        MemorySegment projection = ready("volume");
+        if (projection == null) return false;
+        long bytes = (long) length * Double.BYTES;
+        upload.copyFrom(MemorySegment.ofArray(data).asSlice(0, bytes));
+        check(write, queue, input, 0, 0L, bytes, upload, 0, NULL, NULL);
+        gridArgument(projection, 2, words, length, result.length / 2, 0);
+        enqueue(projection, result.length / 2);
+        download(MemorySegment.ofArray(result));
+        return true;
+    }
+
+    @Override
+    public boolean terrain(String key, double[] params, int x, int z, int side, long[] result) {
+        if (!exact || side != 32 || result.length != side * side * 13 || params.length != 32
+                || !key.startsWith("end/") || key.equals("end/volume") || key.equals("end/columns") || key.indexOf('/', 4) >= 0 || key.contains("..") || key.contains("\\")) {
+            return false;
+        }
+        int width = side / 4 + 1;
+        if (terrainScratch == null) {
+            terrainScratch = create("MemObject", function("clCreateBuffer", ADDRESS, ADDRESS, JAVA_LONG, JAVA_LONG, ADDRESS, ADDRESS),
+                    context, 1L, (long) width * width * 97 * Double.BYTES, NULL, arena.allocate(JAVA_INT));
+        }
+        MemorySegment columns = ready("columns");
+        MemorySegment anchors = ready(key.substring(4));
+        if (anchors == null || columns == null) return false;
+        MemorySegment config = MemorySegment.ofArray(params);
+        upload.copyFrom(config);
+        check(write, queue, input, 0, 0L, config.byteSize(), upload, 0, NULL, NULL);
+        gridArgument(anchors, 2, x, z, width, 97);
+        enqueue(anchors, 97 * width * width);
+        gridArgument(columns, 2, x, z, side, 0);
+        enqueue(columns, result.length);
+        download(MemorySegment.ofArray(result));
         return true;
     }
 
@@ -442,10 +730,15 @@ final class OpenClGrid implements GridCompute.Device {
     }
 
     @Override
-    public void close() {
-        while (!releases.isEmpty()) {
-            releases.pop().run();
+    public synchronized void close() {
+        compiler.shutdownNow();
+        riverLock.writeLock().lock();
+        try {
+            riverQueues.clear();
+            while (!releases.isEmpty()) releases.pop().run();
+            arena.close();
+        } finally {
+            riverLock.writeLock().unlock();
         }
-        arena.close();
     }
 }

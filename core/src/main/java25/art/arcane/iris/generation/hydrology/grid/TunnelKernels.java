@@ -15,7 +15,7 @@ final class TunnelKernels {
             };
             """;
 
-    static final String SOURCE = GRADIENTS + """
+    static final String SIMPLEX = GRADIENTS + """
             double sampleCorner(ulong seed, ulong3 h, double3 d) {
                 ulong hash = seed ^ h.x ^ h.y ^ h.z;
                 hash = hash * hash * hash * 60493UL;
@@ -25,11 +25,7 @@ final class TunnelKernels {
                 return (t*t) * (d.x*g.x + d.y*g.y + d.z*g.z);
             }
 
-            double leaf(__global const double *params, int index, double3 point) {
-                __global const double *s = params + 16 + 8 * index;
-                double3 w = point * (double3)(s[1], s[2], s[1]) * s[3];
-                double3 v = (w + (double3)(s[4], 0.0, s[5])) * s[6];
-                ulong seed = as_ulong(s[7]);
+            double simplex3(ulong seed, double3 v) {
                 const double f = 0x1.5555555555555p-2, g = 0x1.5555555555555p-3;
                 double t = (v.x + v.y + v.z) * f;
                 long3 ijk = convert_long3(floor(v + t));
@@ -48,12 +44,29 @@ final class TunnelKernels {
                 return 32.0 * (n0 + n1 + n2 + n3 + 0.0);
             }
 
+            double leaf(__global const double *params, int index, double3 point) {
+                __global const double *s = params + 16 + 8 * index;
+                double3 w = point * (double3)(s[1], s[2], s[1]) * s[3];
+                double3 v = (w + (double3)(s[4], 0.0, s[5])) * s[6];
+                ulong seed = as_ulong(s[7]);
+                return simplex3(seed, v);
+            }
+
+            """;
+
+    static final String SOURCE = SIMPLEX + """
             // Six planes of shared lattice values, including the positive face of every tile.
             #define HAS(i) (p[16+8*(i)] != 0.0)
             __kernel void tunnelFields(__global const double *p, __global double *out, int4 origin) {
                 int i = get_global_id(0);
                 int SIDE = origin.w, POINTS = get_global_size(0);
                 double3 pos = convert_double3(origin.xyz + (int3)((i/SIDE)%SIDE, i/(SIDE*SIDE), i%SIDE) * 4);
+                if (p[14] != 0.0) {
+                    double room = leaf(p,0,pos);
+                    if (HAS(1)) room = (room + leaf(p,1,pos)*p[1]) / (1.0+p[1]);
+                    out[i] = room;
+                    return;
+                }
                 double3 w = pos;
                 if (p[0] != 0.0) {
                     w.x += leaf(p,3,pos)*p[0];
@@ -116,6 +129,20 @@ final class TunnelKernels {
                 __global uchar *possible = (__global uchar *)(out+get_global_size(0));
                 possible[i] = 0;
                 __global const double *ptr = fields + base;
+                if (p[14] != 0.0) {
+                    double8 room = corners(ptr,SIDE);
+                    ulong mask = 0UL;
+                    if (lowest(room) > p[2]) mask = ~0UL;
+                    else if (-lowest(-room) > p[2]) {
+                        for (int bit=0; bit<64; ++bit) {
+                            double value = atBlock(room, ((bit>>2)&3)*0.25, (bit>>4)*0.25, (bit&3)*0.25);
+                            if (value > p[2]) mask |= 1UL << bit;
+                        }
+                    }
+                    possible[i] = mask != 0;
+                    out[i] = mask;
+                    return;
+                }
                 double8 cover = corners(ptr + 3*POINTS,SIDE);
                 out[i] = 0UL;
                 if (HAS(6) && -lowest(-cover) <= p[3]) return;

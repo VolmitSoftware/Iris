@@ -414,15 +414,17 @@ public class IrisEngine implements Engine {
                 }
             }
             structureLookAheads.removeIf(task -> task.completion().isDone());
-            if (structureLookAheads.size() >= (processors < 8 ? 1 : 2) || closing.get()) {
+            if (structureLookAheads.size() >= Math.clamp(processors / 3, 1, 6) || closing.get()) {
                 return;
             }
             if (nearbyPlans.size() == 16) {
                 nearbyPlans.removeFirst();
             }
-            ChunkArea area = ChunkArea.around(chunkX, chunkZ, 6);
+            // Adjacent requests share the same footprint, even west or north of zero.
+            // On larger machines include an eight-chunk margin for approaching sites.
+            ChunkArea area = new ChunkArea(chunkX & ~15, chunkZ & ~15, chunkX | 15, chunkZ | 15);
             nearbyPlans.add(area);
-            prepareStructures(area.grown(Math.min(12, processors)), () -> true);
+            prepareStructures(area.grown(Math.min(8, processors)), () -> true);
         }
     }
 
@@ -478,6 +480,13 @@ public class IrisEngine implements Engine {
                     answer.run();
                 }
             });
+            // Deep carving can fan out into several windows. Begin before the
+            // outer structure search so neighbouring chunks share one answer.
+            if (Runtime.getRuntime().availableProcessors() > 2
+                    && getMantle().getRegisteredComponents().get(ReservedFlag.RIVER_HYDROLOGY)
+                    instanceof MantleHydrologyComponent water && water.isEnabled()) {
+                water.prepareLava(chunks, found);
+            }
             if (nativeStructureVolumeQueriesEnabled.get()) {
                 NativeStructureVolumeIndex.plan(this, around, wanted, found);
             }
@@ -499,10 +508,6 @@ public class IrisEngine implements Engine {
         GridCompute.prepareRegion(chunks.minX(), chunks.minZ());
         if (Runtime.getRuntime().availableProcessors() <= 2) {
             return;
-        }
-        if (getMantle().getRegisteredComponents().get(ReservedFlag.RIVER_HYDROLOGY)
-                instanceof MantleHydrologyComponent water && water.isEnabled()) {
-            water.prepareLava(chunks, found);
         }
         // Each strip supplies 16 chunks. Cache eviction only discards speculative work.
         IrisComplex complex = getComplex();

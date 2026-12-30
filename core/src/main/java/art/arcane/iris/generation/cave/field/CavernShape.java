@@ -62,6 +62,7 @@ final class CavernShape extends LatticeShape {
     private static final double THRESHOLD_WORKED_OUT_AT_POINTS = 0D;
 
     private final Field3 rooms;
+    private final TunnelProgram program;
     private final FieldStats roomStats;
     private final ValueField coverage;
     private final double threshold;
@@ -98,6 +99,7 @@ final class CavernShape extends LatticeShape {
         this.roomStats = FieldStats.measure(rooms, size.middle() * FEATURE_BLOCKS_PER_ROOM_BLOCK);
         this.threshold = coverage.varies() ? THRESHOLD_WORKED_OUT_AT_POINTS : roomStats.valueAboveShare(coverage.min());
         this.mostOpen = Math.max(0D, roomStats.highest() - threshold);
+        this.program = coverage.varies() ? null : TunnelProgram.room(this, rooms, threshold);
         this.stepHeight = Math.max(0, cavern.terraces());
         this.stepOffset = stepHeight == 0 ? 0 : (int) Math.floorMod(noise.seedOf("cavern.terraces"), (long) stepHeight);
         int nextField = ROOMS + 1;
@@ -142,6 +144,36 @@ final class CavernShape extends LatticeShape {
         this.pillarFootField = thresholdsAtPoints ? nextField++ : NOT_READ;
         this.detailFields = IntStream.of(pillarField, pillarMiddleField, pillarFootField).filter(field -> field != NOT_READ).toArray();
         this.fieldCount = nextField;
+    }
+
+    @Override
+    protected TunnelProgram tunnelProgram() {
+        return program;
+    }
+
+    // Compare the room before local limits, terrace continuity or pillars change the result.
+    boolean matchesRoom(int x, int y, int z, TunnelProgram.Masks masks) {
+        ChunkLattice lattice = ChunkLattice.covering(x, z, y, y + TunnelProgram.BLOCKS - 1);
+        double[] values = new double[lattice.pointCount()];
+        for (int dy = 0; dy <= lattice.cellsY(); dy++) {
+            for (int dx = 0; dx <= 4; dx++) {
+                for (int dz = 0; dz <= 4; dz++) {
+                    values[lattice.pointIndex(dx, dy, dz)] = rooms.at(x + 4 * dx, y + 4 * dy, z + 4 * dz);
+                }
+            }
+        }
+        LatticeCell cell = new LatticeCell();
+        for (int dy = 0; dy < lattice.cellsY(); dy++) {
+            for (int dx = 0; dx < 4; dx++) {
+                for (int dz = 0; dz < 4; dz++) {
+                    int index = masks.index((x >> 2) + dx, dy, (z >> 2) + dz);
+                    if (!masks.decided(index)) continue;
+                    cell.load(values, lattice, dx, dy, dz);
+                    if (roomBlocks(cell) != masks.mask(index)) return false;
+                }
+            }
+        }
+        return true;
     }
 
     private static Field3 roomField(CaveNoise noise, CaveCavern cavern, ValueField size, ValueField height, ValueField roughness) {
@@ -268,7 +300,11 @@ final class CavernShape extends LatticeShape {
     /** The limits only ever close a room further, so a block at or under the threshold is rock whatever they say. */
     @Override
     protected long blocksWithin(Pass pass) {
-        double[] room = pass.cell(ROOMS).atBlocks();
+        return roomBlocks(pass.cell(ROOMS));
+    }
+
+    private long roomBlocks(LatticeCell cell) {
+        double[] room = cell.atBlocks();
         long blocks = 0L;
         for (int block = 0; block < LatticeCell.BLOCKS; block++) {
             blocks |= (room[block] > threshold ? 1L : 0L) << block;
@@ -318,15 +354,33 @@ final class CavernShape extends LatticeShape {
             if (open <= 0D || openness <= 0D || y < limits.lowestY()) {
                 continue;
             }
-            int localX = column >> 4;
-            int localZ = column & 15;
-            switch (leftByPillars(pass, block, column, y, open, mostOpenHere)) {
-                case OPEN -> sink.carve(localX, y, localZ);
-                case OPEN_BY_PILLAR -> sink.carveByPillar(localX, y, localZ);
-                case PILLAR -> sink.stand(localX, y, localZ, true);
-                case PILLAR_FOOT -> sink.stand(localX, y, localZ, false);
-            }
+            emitCut(leftByPillars(pass, block, column, y, open, mostOpenHere), sink, column, y);
         }
+    }
+
+    private static void emitCut(Cut cut, CarveSink sink, int column, int y) {
+        int localX = column >> 4;
+        int localZ = column & 15;
+        switch (cut) {
+            case OPEN -> sink.carve(localX, y, localZ);
+            case OPEN_BY_PILLAR -> sink.carveByPillar(localX, y, localZ);
+            case PILLAR -> sink.stand(localX, y, localZ, true);
+            case PILLAR_FOOT -> sink.stand(localX, y, localZ, false);
+        }
+    }
+
+    @Override
+    protected boolean emitFreeCell(Pass pass, long blocks, CarveSink sink) {
+        // Terraces track open columns across layers. Noise pillars also need the
+        // exact opening strength. Only independent silhouettes can use the mask directly.
+        if (stepHeight != 0 || pillars != null) return false;
+        for (long left = blocks; left != 0; left &= left - 1) {
+            int block = Long.numberOfTrailingZeros(left);
+            int column = pass.columnOf(block);
+            int y = pass.heightOf(block);
+            emitCut(stands == null ? Cut.OPEN : pass.pillars().cutAt(column, y), sink, column, y);
+        }
+        return true;
     }
 
     private Cut leftByPillars(Pass pass, int block, int column, int y, double open, double mostOpenHere) {

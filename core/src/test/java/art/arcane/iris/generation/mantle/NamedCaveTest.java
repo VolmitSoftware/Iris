@@ -120,6 +120,10 @@ public class NamedCaveTest {
             Arrays.fill(cells, null);
             carving.carve(x, 0, terrain, new Cells(cells),
                     new IrisDimensionCarvingResolver.State(), HeightBand.UNLIMITED);
+            var prepared = carving.prepare(x, 0, terrain, new IrisDimensionCarvingResolver.State(), HeightBand.UNLIMITED);
+            MatterCavern[] replayed = new MatterCavern[cells.length];
+            prepared.accept(new Cells(replayed));
+            assertArrayEquals(cells, replayed);
             for (int index = 0; index < cells.length; index++) {
                 if (cells[index] == null) continue;
                 int y = index / 256;

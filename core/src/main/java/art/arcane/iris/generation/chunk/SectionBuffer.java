@@ -141,17 +141,22 @@ public final class SectionBuffer implements Hunk<NativeBlockState>, NativeSectio
      * columns as bytes without materializing arrays of block references.
      */
     public static final class ColumnFlags {
+        public static SectionBuffer sections(Hunk<NativeBlockState> source) {
+            var raw = source instanceof ColumnExtentListeningHunk<?> listening ? listening.readSource() : source;
+            return raw instanceof SectionBuffer sections ? sections : null;
+        }
+
         private final Hunk<NativeBlockState> source;
         private final SectionBuffer buffer;
         private final ToIntFunction<NativeBlockState> classify;
         private final NativeBlockState[] fallback;
         private int[] codes = new int[INITIAL_PALETTE_CAPACITY];
+        private byte[] fallbackFlags;
 
         public ColumnFlags(Hunk<NativeBlockState> source, ToIntFunction<NativeBlockState> classify) {
             this.source = source;
             this.classify = classify;
-            var raw = source instanceof ColumnExtentListeningHunk<?> listening ? listening.readSource() : source;
-            buffer = raw instanceof SectionBuffer sections ? sections : null;
+            buffer = sections(source);
             fallback = buffer == null ? new NativeBlockState[Math.max(Long.SIZE, source.getHeight())] : null;
         }
 
@@ -185,6 +190,49 @@ public final class SectionBuffer implements Hunk<NativeBlockState>, NativeSectio
                 }
                 y = last + 1;
             }
+        }
+
+        /** Packs the low bit of each classification into a word, starting with the lowest row. */
+        public long readMask(int x, int z, int from, int to) {
+            if (to < from || (long) to - from >= Long.SIZE) {
+                throw new IllegalArgumentException("Expected one to 64 column rows");
+            }
+            long mask = 0L;
+            if (buffer == null) {
+                if (fallbackFlags == null) {
+                    fallbackFlags = new byte[Long.SIZE];
+                }
+                read(x, z, from, to, fallbackFlags);
+                for (int row = 0; row <= to - from; row++) {
+                    mask |= (fallbackFlags[row] & 1L) << row;
+                }
+                return mask;
+            }
+            int column = (z << 4) | x;
+            int previous = -1;
+            long bit = 0L;
+            int count = to - from + 1;
+            for (int row = 0; row < count; ) {
+                int y = from + row;
+                int end = Math.min(count, row + 16 - (y & 15));
+                short[] section = y < 0 || y >= buffer.height ? null : buffer.sections[y >> 4];
+                if (section == null) {
+                    if ((code(0) & 1) != 0) {
+                        mask |= ((1L << (end - row)) - 1) << row;
+                    }
+                    row = end;
+                } else {
+                    for (int index = ((y & 15) << 8) | column; row < end; row++, index += 256) {
+                        int id = section[index] & 0xffff;
+                        if (id != previous) {
+                            previous = id;
+                            bit = code(id) & 1;
+                        }
+                        mask |= bit << row;
+                    }
+                }
+            }
+            return mask;
         }
 
         private int code(int id) {

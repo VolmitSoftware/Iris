@@ -1,6 +1,7 @@
 package art.arcane.iris.generation.hydrology.underground;
 
 import art.arcane.iris.generation.cache.ConcurrentClockCache;
+import art.arcane.iris.generation.concurrent.GenerationWait;
 import art.arcane.iris.generation.hydrology.grid.CellHash;
 import art.arcane.iris.generation.hydrology.plan.HydrologySettings;
 
@@ -62,7 +63,7 @@ public final class LavaCaves {
         }
         long key = (long) cellX << 32 | cellZ & 0xffffffffL;
         LavaCave cave = known.get(key);
-        return cave == null ? plan(key, site) : cave;
+        return cave == null ? plan(key, site, true) : cave;
     }
 
     /** Each intersecting site has one owner, even where several of its search squares overlap the region. */
@@ -78,7 +79,7 @@ public final class LavaCaves {
                     int left = site.windows[i];
                     int top = site.windows[i + 1];
                     if (left <= maxX && left + site.chunks > minX && top <= maxZ && top + site.chunks > minZ) {
-                        pending.accept(() -> plan(key, site));
+                        pending.accept(() -> plan(key, site, false));
                         break;
                     }
                 }
@@ -113,11 +114,15 @@ public final class LavaCaves {
     }
 
     /** One thread plans, the others that need the place wait for it. Planning never asks for another place. */
-    private LavaCave plan(long key, Site site) {
+    private LavaCave plan(long key, Site site, boolean required) {
         CompletableFuture<LavaCave> claim = new CompletableFuture<>();
         CompletableFuture<LavaCave> running = planning.putIfAbsent(key, claim);
         if (running != null) {
+            if (!required) {
+                return LavaCave.DRY;
+            }
             try {
+                GenerationWait.beforeJoin(running);
                 return running.join();
             } catch (CompletionException failure) {
                 throw new IllegalStateException("The lava caves at chunk " + site.windows()[0] + "," + site.windows()[1] + " could not be planned.", failure.getCause());

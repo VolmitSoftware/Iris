@@ -28,7 +28,7 @@ final class SolidColumn {
     private static final int ROWS = Long.SIZE;
 
     private final ColumnFlags columns;
-    private final byte[] flags = new byte[ROWS];
+    private final CaveSolids masks;
     private int x;
     private int z;
     private int top;
@@ -39,7 +39,12 @@ final class SolidColumn {
     private long solid;
 
     SolidColumn(Hunk<NativeBlockState> output) {
-        columns = new ColumnFlags(output, state -> B.isSolid(state) ? 1 : 0);
+        this(output, null);
+    }
+
+    SolidColumn(Hunk<NativeBlockState> output, CaveSolids masks) {
+        this.masks = masks;
+        columns = masks != null ? null : new ColumnFlags(output, state -> B.isSolid(state) ? 1 : 0);
     }
 
     /** @param passed takes the solid blocks that the search passes; null to leave them */
@@ -104,11 +109,6 @@ final class SolidColumn {
     private void read(int y) {
         from = y;
         to = Math.min(top, y + ROWS - 1);
-        columns.read(x, z, from, to, flags);
-        long read = 0L;
-        for (int row = 0; row <= to - from; row++) {
-            read |= (long) flags[row] << row;
-        }
-        solid = read;
+        solid = masks == null ? columns.readMask(x, z, from, to) : masks.read(x, z, from, to);
     }
 }

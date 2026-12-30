@@ -8,7 +8,7 @@ import art.arcane.volmlib.util.noise.SimplexNoise;
 import java.util.Arrays;
 
 /**
- * A fixed set of three sheets, three coordinate warps and optional presence, width and height fields.
+ * A tunnel with three sheets and optional warps, or a cavern with a fixed threshold and up to two fields.
  * Only plain single-octave simplex leaves have an equivalent device program. The identity of the
  * program scopes cached masks to the particular shape, pack, seed and engine that built it.
  */
@@ -21,67 +21,83 @@ public final class TunnelProgram {
     public static final class Masks {
         private final int side;
         private final long[] words;
+        /** Offset of the device's gate bytes, or -1 after packing into bit sets. */
         private final int flags;
         private final int[] offsets;
+        // A gate of 3 reserves the decision for Java if rounding could change a block.
+        private final long[] deferred;
 
         public Masks(boolean region, boolean exact) {
             side = region ? REGION_CELLS : CELLS;
             offsets = null;
+            deferred = null;
             flags = exact ? side * side * CELLS : 0;
             words = new long[flags + side * side * CELLS / Long.BYTES];
         }
 
-        private Masks(int side, long[] words, int[] offsets) {
+        private Masks(int side, long[] words, int[] offsets, long[] deferred) {
+            this.deferred = deferred;
             this.side = side;
             this.words = words;
-            this.flags = 0;
+            this.flags = -1;
             this.offsets = offsets;
         }
 
         public boolean exact() {
-            return flags != 0 || offsets != null;
+            return flags > 0 || offsets != null;
         }
 
         public int bytes() {
-            return words.length * Long.BYTES + (offsets == null ? 0 : offsets.length * Integer.BYTES);
+            return words.length * Long.BYTES + (offsets == null ? 0 : offsets.length * Integer.BYTES)
+                    + (deferred == null ? 0 : deferred.length * Long.BYTES);
         }
 
         /**
-         * Most cells are entirely rock. Keep one byte per cell, zero for a closed gate,
-         * one for an open gate with no carved blocks, otherwise an index relative to
-         * the start of this group of 128 cells. Only non-empty masks need eight bytes.
+         * Both kernels write a gate byte per cell. Cache those gates as bits. For exact
+         * results a second bit set identifies nonempty carve masks, which follow in cell
+         * order. The start of each group of 64 cells keeps mask lookup to one bit count.
          */
         public Masks compact() {
-            if (flags == 0) {
+            if (flags < 0) {
                 return this;
             }
+            int groups = side * side * CELLS / Long.SIZE;
+            int[] starts = exact() ? new int[groups] : null;
             int count = 0;
             for (int i = 0; i < flags; i++) {
                 if (words[i] != 0L) {
                     count++;
                 }
             }
-            int[] starts = new int[flags >>> 7];
-            int next = flags >>> 3;
+            int next = starts == null ? groups : 2 * groups;
             long[] packed = new long[next + count];
-            for (int group = 0; group < starts.length; group++) {
-                int start = next;
-                starts[group] = start;
-                for (int i = group << 7; i < (group + 1) << 7; i += 8) {
-                    long codes = words[flags + (i >>> 3)];
-                    if (codes != 0) {
-                        for (int offset = 0; offset < 8; offset++) {
-                            long mask = words[i + offset];
-                            if (mask != 0L) {
-                                codes += (long) (next - start + 1) << (offset * 8);
-                                packed[next++] = mask;
-                            }
+            long[] retry = null;
+            for (int group = 0; group < groups; group++) {
+                long gates = 0;
+                for (int word = 0; word < 8; word++) {
+                    long bytes = words[flags + group * 8 + word];
+                    gates |= Long.compress(bytes, 0x0101010101010101L) << (word * 8);
+                    if ((bytes & 0x0202020202020202L) != 0) {
+                        if (retry == null) retry = new long[groups];
+                        retry[group] |= Long.compress(bytes, 0x0202020202020202L) << (word * 8);
+                    }
+                }
+                packed[group] = gates;
+                if (starts != null) {
+                    starts[group] = next;
+                    long occupied = 0;
+                    for (long remaining = gates; remaining != 0; remaining &= remaining - 1) {
+                        int cell = Long.numberOfTrailingZeros(remaining);
+                        long mask = words[group * Long.SIZE + cell];
+                        if (mask != 0L) {
+                            occupied |= 1L << cell;
+                            packed[next++] = mask;
                         }
                     }
-                    packed[i >>> 3] = codes;
+                    packed[groups + group] = occupied;
                 }
             }
-            return new Masks(side, packed, starts);
+            return new Masks(side, packed, starts, retry);
         }
 
         public static int wordsFor(int side) {
@@ -102,34 +118,63 @@ public final class TunnelProgram {
             return (cellY * side + (cellX & (side - 1))) * side + (cellZ & (side - 1));
         }
 
-        private int code(int index) {
-            return (int) (words[flags + (index >>> 3)] >>> ((index & 7) * 8)) & 255;
+        boolean possible(int index) {
+            if (flags < 0) {
+                return (words[index >>> 6] & (1L << (index & 63))) != 0;
+            }
+            return ((words[flags + (index >>> 3)] >>> ((index & 7) * 8)) & 255) != 0;
         }
 
-        boolean possible(int index) {
-            return code(index) != 0;
+        boolean decided(int index) {
+            if (flags < 0) {
+                return offsets != null && (deferred == null || (deferred[index >>> 6] & (1L << (index & 63))) == 0);
+            }
+            return flags > 0 && (words[flags + (index >>> 3)] & (2L << ((index & 7) * 8))) == 0;
         }
 
         long mask(int index) {
             if (offsets == null) {
-                return words[index];
+                return flags > 0 ? words[index] : 0L;
             }
-            int code = code(index);
-            return code <= 1 ? 0L : words[offsets[index >>> 7] + code - 2];
+            int group = index >>> 6;
+            long occupied = words[offsets.length + group];
+            long bit = 1L << (index & 63);
+            return (occupied & bit) == 0L ? 0L : words[offsets[group] + Long.bitCount(occupied & (bit - 1L))];
         }
     }
 
     private final Object identity = new Object();
     private int verifiedSizes;
-    private final TunnelShape reference;
+    private final LatticeShape reference;
     private final double[] parameters;
 
-    private TunnelProgram(TunnelShape reference, double[] parameters) {
+    private TunnelProgram(LatticeShape reference, double[] parameters) {
         this.reference = reference;
         this.parameters = parameters;
     }
 
-    static TunnelProgram compile(TunnelShape shape, Field3[] fields, double[] settings) {
+    static TunnelProgram room(CavernShape shape, Field3 field, double threshold) {
+        if (!Double.isFinite(threshold) || Math.abs(threshold) > 2) return null;
+        Field3[] fields = new Field3[9];
+        double[] settings = new double[16];
+        settings[2] = threshold;
+        settings[14] = 1; // OpenCL selects the room field instead of three intersecting tunnel sheets.
+        if (field instanceof CaveNoise.Detailed layers) {
+            if (!(layers.weight() >= 0 && layers.weight() <= 1)) return null;
+            fields[0] = layers.base();
+            fields[1] = layers.detail();
+            settings[1] = layers.weight();
+        } else {
+            fields[0] = field;
+        }
+        return compile(shape, fields, settings);
+    }
+
+    public boolean room() {
+        return reference instanceof CavernShape;
+    }
+
+    static TunnelProgram compile(LatticeShape shape, Field3[] fields, double[] settings) {
         // Eight words per field. Keep both input scales separate from the generator scale
         // and frequency, since combining them changes rounding near lattice boundaries.
         double[] parameters = Arrays.copyOf(settings, 16 + 8 * fields.length);
@@ -184,6 +229,9 @@ public final class TunnelProgram {
 
     /** Compare a full chunk of the first tile against the scalar carver before publishing any masks. */
     public boolean matches(int x, int y, int z, Masks masks) {
+        if (reference instanceof CavernShape room) {
+            return room.matchesRoom(x, y, z, masks);
+        }
         double[] weights = new double[256];
         Arrays.fill(weights, 1D);
         CaveLimits.Columns columns = CaveLimits.Columns.of(weights);
@@ -200,7 +248,7 @@ public final class TunnelProgram {
         });
         for (int i = 0; i < expected.length; i++) {
             int index = masks.index((x >> 2) + ((i >> 2) & 3), i >> 4, (z >> 2) + (i & 3));
-            if ((masks.exact() && expected[i] != masks.mask(index)) || (expected[i] != 0 && !masks.possible(index))) {
+            if ((masks.decided(index) && expected[i] != masks.mask(index)) || (expected[i] != 0 && !masks.possible(index))) {
                 return false;
             }
         }

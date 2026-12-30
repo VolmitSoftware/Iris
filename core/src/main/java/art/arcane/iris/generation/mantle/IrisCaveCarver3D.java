@@ -27,6 +27,7 @@ import art.arcane.iris.pack.value.IrisRange;
 import art.arcane.iris.generation.noise.IrisGeneratorStyle;
 import art.arcane.iris.generation.noise.IrisStyledRange;
 import art.arcane.iris.generation.noise.NoiseRuntime;
+import art.arcane.iris.generation.hydrology.grid.DensityProgram;
 import art.arcane.volmlib.util.noise.CNG;
 import art.arcane.iris.generation.cave.field.CaveWallRelief;
 import art.arcane.iris.generation.cave.field.HeightBand;
@@ -77,6 +78,9 @@ public class IrisCaveCarver3D {
     private final EngineMetrics metrics;
     private final NoiseRuntime runtime;
     private final IrisCaveProfile profile;
+    private final DensityProgram baseBatch;
+    private final DensityProgram detailBatch;
+    private final DensityProgram warpBatch;
     private final NoiseProgram baseDensity;
     private final NoiseProgram detailDensity;
     private final NoiseProgram warpDensity;
@@ -149,6 +153,9 @@ public class IrisCaveCarver3D {
         this.baseDensity = NoiseProgram.compileSigned3D(profile.getBaseDensityStyle().create(baseRng.nextParallelRNG(934_447), runtime));
         this.detailDensity = NoiseProgram.compileSigned3D(profile.getDetailDensityStyle().create(baseRng.nextParallelRNG(612_991), runtime));
         this.warpDensity = NoiseProgram.compileSigned3D(profile.getWarpStyle().create(baseRng.nextParallelRNG(770_713), runtime));
+        baseBatch = DensityProgram.compile(baseDensity);
+        detailBatch = DensityProgram.compile(detailDensity);
+        warpBatch = DensityProgram.compile(warpDensity);
         this.surfaceBreakDensity = profile.getSurfaceBreakStyle().create(baseRng.nextParallelRNG(341_219), runtime);
         this.thresholdRng = baseRng.nextParallelRNG(489_112);
         this.baseWeight = profile.getBaseWeight();
@@ -1207,11 +1214,13 @@ public class IrisCaveCarver3D {
         NoiseScratch noise = batch.noise;
         double[] density = batch.density;
         double[] values = batch.values;
-        baseDensity.fillPoints3D(noise, xs, ys, zs, count, values);
+        if (baseBatch != null) baseBatch.fill(noise, xs, ys, zs, count, values);
+        else baseDensity.fillPoints3D(noise, xs, ys, zs, count, values);
         for (int index = 0; index < count; index++) {
             density[index] = values[index] * baseWeight;
         }
-        detailDensity.fillPoints3D(noise, xs, ys, zs, count, values);
+        if (detailBatch != null) detailBatch.fill(noise, xs, ys, zs, count, values);
+        else detailDensity.fillPoints3D(noise, xs, ys, zs, count, values);
         for (int index = 0; index < count; index++) {
             density[index] += values[index] * detailWeight;
         }
@@ -1283,6 +1292,7 @@ public class IrisCaveCarver3D {
         double[] warpB = batch.warpB;
         int snapCount = 0;
         int pending = 0;
+        boolean together = warpBatch != null && warpBatch.available(batch.cornerStart[CaveDensityLattice.CORNERS]);
         for (int corner = 0; corner < CaveDensityLattice.CORNERS; corner++) {
             int first = snapCount;
             snapStart[corner] = first;
@@ -1294,6 +1304,19 @@ public class IrisCaveCarver3D {
             }
             int x = x0 + (corner / 3) * ADAPTIVE_DEEP_SAMPLE_STEP;
             int z = z0 + (corner % 3) * ADAPTIVE_DEEP_SAMPLE_STEP;
+            if (together) {
+                // Evaluate both warp fields in one graph dispatch. The two
+                // coordinates of each pair always share the same snapped y.
+                for (int i = first; i < snapCount; i++) {
+                    batch.pointX[2 * i] = x;
+                    batch.pointY[2 * i] = snapY[i];
+                    batch.pointZ[2 * i] = z;
+                    batch.pointX[2 * i + 1] = x + WARP_B_OFFSET_X;
+                    batch.pointY[2 * i + 1] = snapY[i] - WARP_B_OFFSET_Y;
+                    batch.pointZ[2 * i + 1] = z + WARP_B_OFFSET_Z;
+                }
+                continue;
+            }
             int runStart = first;
             for (int snapIndex = first + 1; snapIndex <= snapCount; snapIndex++) {
                 if (snapIndex == snapCount || snapY[snapIndex] != snapY[snapIndex - 1] + warpResolution) {
@@ -1303,7 +1326,15 @@ public class IrisCaveCarver3D {
             }
         }
         snapStart[CaveDensityLattice.CORNERS] = snapCount;
-        evaluateLatticeWarpPoints(batch, pending);
+        if (together) {
+            warpBatch.fill(batch.noise, batch.pointX, batch.pointY, batch.pointZ, snapCount * 2, batch.values);
+            for (int i = 0; i < snapCount; i++) {
+                warpA[i] = batch.values[2 * i];
+                warpB[i] = batch.values[2 * i + 1];
+            }
+        } else {
+            evaluateLatticeWarpPoints(batch, pending);
+        }
         if (GenerationCounter.ENABLED) {
             GenerationCounter.CAVE_WARP_SAMPLES.add(snapCount);
         }

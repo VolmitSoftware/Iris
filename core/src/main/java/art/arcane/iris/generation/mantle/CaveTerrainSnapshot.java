@@ -127,6 +127,19 @@ public final class CaveTerrainSnapshot {
                 continue;
             }
             int baseY = section << 4;
+            if (sectionHydrology == null && sectionCaverns.ids != null) {
+                // Zero is the absence marker. Avoid two palette lookups on empty rock.
+                byte[] ids = sectionCaverns.ids;
+                Object[] values = sectionCaverns.values;
+                for (int position = 0; position < SECTION_VOLUME; position++) {
+                    int id = ids[position] & 255;
+                    if (id != 0) {
+                        consumer.accept(position & 15, baseY + ((position >> 4) & 15), position >> 8,
+                                (MatterCavern) values[id], null);
+                    }
+                }
+                continue;
+            }
             for (int position = 0; position < SECTION_VOLUME; position++) {
                 MatterCavern cavern = sectionCaverns == null ? null : sectionCaverns.get(position);
                 HydrologyCaveCell cell = sectionHydrology == null ? null : sectionHydrology.get(position);

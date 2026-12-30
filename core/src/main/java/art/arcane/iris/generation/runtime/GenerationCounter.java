@@ -6,7 +6,13 @@ public enum GenerationCounter {
     CORNER_STARCASTS("corner_starcasts"),
     CAVE_LATTICE_READS("cave_lattice_reads"),
     CAVE_LATTICE_SAMPLES("cave_lattice_samples"),
-    CAVE_WARP_SAMPLES("cave_warp_samples");
+    CAVE_WARP_SAMPLES("cave_warp_samples"),
+    GPU_CAVE_BANDS_PLANNED("gpu_cave_bands_planned"),
+    GPU_CAVE_BANDS_READY("gpu_cave_bands_ready"),
+    GPU_CAVE_BANDS_OVERLAPPED("gpu_cave_bands_overlapped"),
+    GPU_TUNNEL_REJECTIONS("gpu_tunnel_rejections"),
+    GPU_TUNNEL_MASKS("gpu_tunnel_masks"),
+    GPU_TUNNEL_BLOCKS("gpu_tunnel_blocks");
 
     public static final boolean ENABLED = Boolean.getBoolean("iris.generation.counters");
 

@@ -1,5 +1,6 @@
 package art.arcane.iris.generation.hydrology.raster;
 
+import art.arcane.iris.generation.hydrology.grid.BankTiles;
 import art.arcane.iris.generation.hydrology.grid.GridCompute;
 import art.arcane.iris.generation.hydrology.water.Reach;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
@@ -17,22 +18,25 @@ final class ReachSegments {
     /** Far above the rounding of a measured distance. */
     private static final double ROUNDING = 1E-6D;
 
+    private final int initial;
     private Reach[] reaches;
     private int[] segments;
     private float[] startX;
     private float[] startZ;
-    private float[] endX;
-    private float[] endZ;
     private float[] minX;
     private float[] minZ;
     private float[] maxX;
     private float[] maxZ;
+    /** Segment deltas and squared lengths, kept in double precision for projection parity. */
+    private double[] deltaX;
+    private double[] deltaZ;
+    private double[] lengthSquared;
     private float[] startWidth;
-    private float[] endWidth;
+    private float[] widthDelta;
     /** The larger of the two half-widths. */
     private float[] widths;
     private float[] startWet;
-    private float[] endWet;
+    private float[] wetDelta;
     private float[] radius;
     /** The square of a distance at which a segment covers a column with water wherever its nearest point lies. */
     private double[] surelyWet;
@@ -44,13 +48,13 @@ final class ReachSegments {
     private int reachCount;
     private int stretchCount;
     private int size;
-    private int[] runEnds = new int[8];
-    private float[] runBoxes = new float[32];
-    private float[] runRadius = new float[8];
-    private float[] runWidths = new float[8];
-    private int[] runBands = new int[8];
+    private int[] runEnds;
+    private float[] runBoxes;
+    private float[] runRadius;
+    private float[] runWidths;
+    private int[] runBands;
     /** Runs of one group compete for the same entry of the cursor: a stretch of a valley, else the whole reach. */
-    private int[] runGroups = new int[8];
+    private int[] runGroups;
     private int runs;
     /** The segment of each group that was nearest to the last column. */
     private int[] groupNearest;
@@ -65,6 +69,10 @@ final class ReachSegments {
     private int[] coverStarts;
     private int[] coverEntries;
     private int[] channelChoices;
+    private int channelWords = 1;
+    // A projected mask accounts for every kind of contender. Older devices
+    // may supply only coarse distance bounds, which still need scanBanks.
+    private int[] projected;
     private final boolean spreading;
     private boolean contoured;
 
@@ -75,22 +83,33 @@ final class ReachSegments {
     /** Segments whose water may spread past the half-width: with {@code spreading} a contour tier offers water up to its widest spread. */
     ReachSegments(int capacity, boolean spreading) {
         this.spreading = spreading;
-        int initial = Math.max(1, capacity);
+        this.initial = Math.max(1, capacity);
+    }
+
+    // A dry chunk or a pond without adjacent rivers needs none of the segment tables.
+    private void allocate() {
+        runEnds = new int[8];
+        runBoxes = new float[32];
+        runRadius = new float[8];
+        runWidths = new float[8];
+        runBands = new int[8];
+        runGroups = new int[8];
         reaches = new Reach[initial];
         segments = new int[initial];
         startX = new float[initial];
         startZ = new float[initial];
-        endX = new float[initial];
-        endZ = new float[initial];
         minX = new float[initial];
         minZ = new float[initial];
         maxX = new float[initial];
         maxZ = new float[initial];
+        deltaX = new double[initial];
+        deltaZ = new double[initial];
+        lengthSquared = new double[initial];
         startWidth = new float[initial];
-        endWidth = new float[initial];
+        widthDelta = new float[initial];
         widths = new float[initial];
         startWet = new float[initial];
-        endWet = new float[initial];
+        wetDelta = new float[initial];
         radius = new float[initial];
         surelyWet = new double[initial];
         bands = new int[initial];
@@ -147,8 +166,24 @@ final class ReachSegments {
         sealed = false;
     }
 
+    BankTiles.Request beginBanks(int x, int z) {
+        if (!contoured || size < 96 || size > 2048) return null;
+        BankTiles tiles = GridCompute.bankTiles();
+        if (tiles == null) return null;
+        if (!sealed) seal();
+        float[] data = new float[9 * size];
+        packSegments(data, 0, x, z, false);
+        return tiles.submit(runEnds, runs, data);
+    }
+
+    int[] finishBanks(BankTiles.Request request) {
+        projected = request.finish();
+        return projected;
+    }
+
     int[] chunkBanks(int x, int z, int side) {
-        return size < MIN_TILE_SEGMENTS ? null : bankMasks(x, z, side, 1, null, 0, side * side);
+        if (size < MIN_TILE_SEGMENTS && !GridCompute.canProjectRivers((long) side * side * size)) return null;
+        return bankMasks(x, z, side, 1, null, 0, side * side);
     }
 
     /**
@@ -157,13 +192,14 @@ final class ReachSegments {
      * All exact projections, tie breaks, shoreline ownership and blending stay on the CPU.
      */
     int[] bankMasks(int x, int z, int width, int spacing, int[] distances, int radiusSquared, int samples) {
-        if (!contoured || !GridCompute.canSurveyBanks((long) samples * size)) {
+        boolean projection = contoured && GridCompute.canProjectRivers((long) samples * size);
+        if (!contoured || !projection && !GridCompute.canSurveyBanks((long) samples * size)) {
             return null;
         }
         if (!sealed) {
             seal();
         }
-        long words = 2L * samples + 8L * runs + 9L * size;
+        long words = 2L * samples + (projection ? 2L : 8L) * runs + 9L * size;
         if (!GridCompute.fitsSurvey(words, (long) samples * runs)) {
             return null;
         }
@@ -180,6 +216,10 @@ final class ReachSegments {
         for (int run = 0; run < runs; run++) {
             data[at++] = first;
             data[at++] = runEnds[run];
+            if (projection) {
+                first = runEnds[run];
+                continue;
+            }
             data[at++] = runRadius[run];
             data[at++] = runBands[run];
             for (int side = 0; side < 4; side++) {
@@ -187,15 +227,24 @@ final class ReachSegments {
             }
             first = runEnds[run];
         }
+        if (projection) {
+            packSegments(data, at, x, z, false);
+            projected = GridCompute.projectRivers(false, samples, runs, data, samples * runs);
+            return projected;
+        }
         for (int i = 0; i < size; i++) {
+            // Read the original endpoints for the device. Adding a rounded delta can lose a bit.
+            Reach reach = reaches[i];
+            int end = segments[i] + 1;
+            float endWidth = reach.halfWidth()[end];
             // Subtract in double first so an odd origin far from the world centre stays exact.
             data[at++] = (float) ((double) startX[i] - x);
             data[at++] = (float) ((double) startZ[i] - z);
-            data[at++] = (float) ((double) endX[i] - x);
-            data[at++] = (float) ((double) endZ[i] - z);
-            data[at++] = Math.min(startWet[i], endWet[i]);
+            data[at++] = (float) ((double) reach.xs()[end] - x);
+            data[at++] = (float) ((double) reach.zs()[end] - z);
+            data[at++] = Math.min(startWet[i], wetReach(reach, endWidth));
             data[at++] = radius[i];
-            data[at++] = Math.min(startWidth[i], endWidth[i]);
+            data[at++] = Math.min(startWidth[i], endWidth);
             data[at++] = widths[i];
             data[at++] = bands[i];
         }
@@ -237,7 +286,19 @@ final class ReachSegments {
                 }
             }
         } else if (contoured && scope == Scope.SHORE) {
-            scanBanks(x, z, cursor, masks, row * runs);
+            if (masks != null && masks == projected) {
+                // All competing categories are reduced per stretch on the GPU.
+                int first = 0;
+                for (int run = 0; run < runs; run++) {
+                    int candidates = masks[row * runs + run];
+                    for (; candidates != 0; candidates &= candidates - 1) {
+                        evaluate(first + Integer.numberOfTrailingZeros(candidates), x, z, false, cursor);
+                    }
+                    first = runEnds[run];
+                }
+            } else {
+                scanBanks(x, z, cursor, masks, row * runs);
+            }
         } else {
             int first = 0;
             for (int run = 0; run < runs; run++) {
@@ -257,34 +318,67 @@ final class ReachSegments {
         cursor.resolveChannel();
     }
 
-    /** The full 88 by 88 halo is needed only where water can change levels. */
-    void prepareChannels() {
+    private void packSegments(float[] data, int at, int x, int z, boolean halo) {
+        for (int i = 0; i < size; i++) {
+            data[at++] = (float) ((double) startX[i] - x);
+            data[at++] = (float) ((double) startZ[i] - z);
+            data[at++] = (float) deltaX[i];
+            data[at++] = (float) deltaZ[i];
+            data[at++] = startWet[i];
+            data[at++] = wetDelta[i];
+            data[at++] = startWidth[i];
+            data[at++] = widthDelta[i];
+            data[at++] = halo ? reachNumbers[i] : bands[i];
+        }
+    }
+
+    /** Returns whether a device surveyed the halo. Only changing water levels need all 88 by 88 columns. */
+    boolean prepareChannels() {
         if (!sealed) {
             seal();
         }
-        if (coverEntries == null || size > 1023 || !GridCompute.canSurveyChannels(coverEntries.length)) {
-            return;
+        if (coverEntries == null || size > 1023) return false;
+        if (GridCompute.canProjectChannels(16L * coverEntries.length)) {
+            int offset = coverStarts.length + coverEntries.length;
+            int count = 16 * coverWidth * coverDepth;
+            if (GridCompute.fitsSurvey(offset + 9L * size, count)) {
+                float[] data = new float[offset + 9 * size];
+                for (int i = 0; i < coverStarts.length; i++) data[i] = coverStarts.length + coverStarts[i];
+                int at = coverStarts.length;
+                for (int entry : coverEntries) data[at++] = entry;
+                packSegments(data, at, coverX, coverZ, true);
+                channelChoices = GridCompute.projectRivers(true, coverWidth, offset, data, count);
+                if (channelChoices != null) {
+                    channelWords = GridCompute.CHANNEL_WORDS;
+                    return true;
+                }
+            }
+        }
+        if (!GridCompute.canSurveyChannels(coverEntries.length)) {
+            return false;
         }
         int[] data = new int[8 * size];
         for (int i = 0; i < size; i++) {
             int at = 8 * i;
             data[at] = Float.floatToRawIntBits(startX[i]);
             data[at + 1] = Float.floatToRawIntBits(startZ[i]);
-            data[at + 2] = Float.floatToRawIntBits(endX[i]);
-            data[at + 3] = Float.floatToRawIntBits(endZ[i]);
+            data[at + 2] = Float.floatToRawIntBits(reaches[i].xs()[segments[i] + 1]);
+            data[at + 3] = Float.floatToRawIntBits(reaches[i].zs()[segments[i] + 1]);
             data[at + 4] = Float.floatToRawIntBits(startWet[i]);
-            data[at + 5] = Float.floatToRawIntBits(endWet[i] - startWet[i]);
+            data[at + 5] = Float.floatToRawIntBits(wetDelta[i]);
             data[at + 6] = reachNumbers[i];
             data[at + 7] = segments[i];
         }
+        channelWords = 1;
         channelChoices = GridCompute.surveyChannels(coverX, coverZ, coverWidth, coverDepth, coverStarts, coverEntries, data);
+        return channelChoices != null;
     }
 
     /** Only the water halo can skip the cursor entirely for dry cells. */
     boolean dry(int x, int z) {
         int cell = coveredCell(x, z);
         return cell >= 0 && (coverStarts[cell] == coverStarts[cell + 1]
-                || channelChoices != null && channelChoices[(z - coverZ) * (coverWidth << COVER_SHIFT) + x - coverX] == 0);
+                || channelChoices != null && channelChoices[channelWords * ((z - coverZ) * (coverWidth << COVER_SHIFT) + x - coverX)] == 0);
     }
 
     /** Zero means dry. A negative word requests a full scalar search. */
@@ -292,21 +386,22 @@ final class ReachSegments {
         if (x != (int) x || z != (int) z) {
             return false;
         }
-        int choices = channelChoices[((int) z - coverZ) * (coverWidth << COVER_SHIFT) + (int) x - coverX];
-        if (choices < 0) {
-            return false;
-        }
-        for (; choices != 0; choices >>>= 10) {
-            int index = (choices & 1023) - 1;
-            if (index < 0 || index >= size) {
-                return false;
+        int start = channelWords * (((int) z - coverZ) * (coverWidth << COVER_SHIFT) + (int) x - coverX);
+        for (int word = 0; word < channelWords; word++) {
+            int choices = channelChoices[start + word];
+            if (choices < 0) return false;
+            if (choices == 0) break;
+            for (; choices != 0; choices >>>= 10) {
+                int index = (choices & 1023) - 1;
+                if (index < 0 || index >= size) return false;
+                double t = along(index, x, z);
+                double distance = distance(index, t, x, z);
+                if (distance <= wet(index, t)) {
+                    cursor.waters.offer(reachNumbers[index], reaches[index], segments[index], index, t, distance, x, z);
+                } else if (channelWords == 1) {
+                    return false;
+                }
             }
-            double t = along(index, x, z);
-            double distance = distance(index, t, x, z);
-            if (distance > wet(index, t)) {
-                return false;
-            }
-            cursor.waters.offer(reachNumbers[index], reaches[index], segments[index], index, t, distance, x, z);
         }
         return true;
     }
@@ -372,9 +467,9 @@ final class ReachSegments {
     private double along(int index, double x, double z) {
         double ax = startX[index];
         double az = startZ[index];
-        double dx = endX[index] - ax;
-        double dz = endZ[index] - az;
-        double length = dx * dx + dz * dz;
+        double dx = deltaX[index];
+        double dz = deltaZ[index];
+        double length = lengthSquared[index];
         return length == 0D ? 0D : Math.clamp(((x - ax) * dx + (z - az) * dz) / length, 0D, 1D);
     }
 
@@ -385,13 +480,13 @@ final class ReachSegments {
     private double squaredDistance(int index, double t, double x, double z) {
         double ax = startX[index];
         double az = startZ[index];
-        double offsetX = x - (ax + t * (endX[index] - ax));
-        double offsetZ = z - (az + t * (endZ[index] - az));
+        double offsetX = x - (ax + t * deltaX[index]);
+        double offsetZ = z - (az + t * deltaZ[index]);
         return offsetX * offsetX + offsetZ * offsetZ;
     }
 
     private double wet(int index, double t) {
-        return startWet[index] + t * (endWet[index] - startWet[index]);
+        return startWet[index] + t * wetDelta[index];
     }
 
     /**
@@ -496,12 +591,12 @@ final class ReachSegments {
             }
             double ax = startX[index];
             double az = startZ[index];
-            double dx = endX[index] - ax;
-            double dz = endZ[index] - az;
-            double length = dx * dx + dz * dz;
+            double dx = deltaX[index];
+            double dz = deltaZ[index];
+            double length = lengthSquared[index];
             double t = length == 0D ? 0D : Math.clamp(((x - ax) * dx + (z - az) * dz) / length, 0D, 1D);
             double distance = Math.hypot(x - (ax + t * dx), z - (az + t * dz));
-            double edge = distance - (startWidth[index] + t * (endWidth[index] - startWidth[index]));
+            double edge = distance - (startWidth[index] + t * widthDelta[index]);
             if (edge < best && edge <= reach) {
                 best = edge;
                 out.reset();
@@ -569,7 +664,7 @@ final class ReachSegments {
     }
 
     private void offer(int index, double x, double z, double t, double distance, boolean unbounded, ReachCursor cursor) {
-        double width = startWidth[index] + t * (endWidth[index] - startWidth[index]);
+        double width = startWidth[index] + t * widthDelta[index];
         Reach reach = reaches[index];
         int segment = segments[index];
         if (unbounded) {
@@ -590,6 +685,7 @@ final class ReachSegments {
     }
 
     private void seal() {
+        projected = null;
         channelChoices = null;
         runs = 0;
         int groups = 0;
@@ -619,6 +715,9 @@ final class ReachSegments {
 
     /** Numbers the reaches and their stretches, so a cursor finds what it holds for them without a search. */
     private void number() {
+        if (size == 0) {
+            return;
+        }
         Object2IntOpenHashMap<Part> numbers = new Object2IntOpenHashMap<>();
         reachCount = 0;
         stretchCount = 0;
@@ -641,6 +740,11 @@ final class ReachSegments {
     private void cover() {
         int cells = coverWidth * coverDepth;
         int[] starts = new int[cells + 1];
+        if (size == 0) {
+            coverStarts = starts;
+            coverEntries = new int[0];
+            return;
+        }
         int[] range = new int[4];
         for (int index = 0; index < size; index++) {
             if (coverRange(index, range)) {
@@ -728,26 +832,33 @@ final class ReachSegments {
     }
 
     private void add(Reach reach, int segment) {
-        if (size == reaches.length) {
+        if (size == 0) {
+            allocate();
+        } else if (size == reaches.length) {
             grow();
         }
         reaches[size] = reach;
         segments[size] = segment;
         startX[size] = reach.xs()[segment];
         startZ[size] = reach.zs()[segment];
-        endX[size] = reach.xs()[segment + 1];
-        endZ[size] = reach.zs()[segment + 1];
-        minX[size] = Math.min(startX[size], endX[size]);
-        minZ[size] = Math.min(startZ[size], endZ[size]);
-        maxX[size] = Math.max(startX[size], endX[size]);
-        maxZ[size] = Math.max(startZ[size], endZ[size]);
+        float endX = reach.xs()[segment + 1];
+        float endZ = reach.zs()[segment + 1];
+        minX[size] = Math.min(startX[size], endX);
+        minZ[size] = Math.min(startZ[size], endZ);
+        maxX[size] = Math.max(startX[size], endX);
+        maxZ[size] = Math.max(startZ[size], endZ);
+        deltaX[size] = (double) endX - startX[size];
+        deltaZ[size] = (double) endZ - startZ[size];
+        lengthSquared[size] = deltaX[size] * deltaX[size] + deltaZ[size] * deltaZ[size];
         startWidth[size] = reach.halfWidth()[segment];
-        endWidth[size] = reach.halfWidth()[segment + 1];
-        widths[size] = Math.max(startWidth[size], endWidth[size]);
+        float endWidth = reach.halfWidth()[segment + 1];
+        widthDelta[size] = endWidth - startWidth[size];
+        widths[size] = Math.max(startWidth[size], endWidth);
         startWet[size] = wetReach(reach, startWidth[size]);
-        endWet[size] = wetReach(reach, endWidth[size]);
-        radius[size] = Math.max(startWet[size], endWet[size]);
-        double narrow = Math.max(0D, Math.min(startWet[size], endWet[size]) - ROUNDING);
+        float endWet = wetReach(reach, endWidth);
+        wetDelta[size] = endWet - startWet[size];
+        radius[size] = Math.max(startWet[size], endWet);
+        double narrow = Math.max(0D, Math.min(startWet[size], endWet) - ROUNDING);
         surelyWet[size] = narrow * narrow;
         bands[size] = reach.tier().bankReach(widths[size]);
         contours[size] = reach.tier().form().contoured();
@@ -763,17 +874,18 @@ final class ReachSegments {
         segments = Arrays.copyOf(segments, capacity);
         startX = Arrays.copyOf(startX, capacity);
         startZ = Arrays.copyOf(startZ, capacity);
-        endX = Arrays.copyOf(endX, capacity);
-        endZ = Arrays.copyOf(endZ, capacity);
         minX = Arrays.copyOf(minX, capacity);
         minZ = Arrays.copyOf(minZ, capacity);
         maxX = Arrays.copyOf(maxX, capacity);
         maxZ = Arrays.copyOf(maxZ, capacity);
+        deltaX = Arrays.copyOf(deltaX, capacity);
+        deltaZ = Arrays.copyOf(deltaZ, capacity);
+        lengthSquared = Arrays.copyOf(lengthSquared, capacity);
         startWidth = Arrays.copyOf(startWidth, capacity);
-        endWidth = Arrays.copyOf(endWidth, capacity);
+        widthDelta = Arrays.copyOf(widthDelta, capacity);
         widths = Arrays.copyOf(widths, capacity);
         startWet = Arrays.copyOf(startWet, capacity);
-        endWet = Arrays.copyOf(endWet, capacity);
+        wetDelta = Arrays.copyOf(wetDelta, capacity);
         radius = Arrays.copyOf(radius, capacity);
         surelyWet = Arrays.copyOf(surelyWet, capacity);
         bands = Arrays.copyOf(bands, capacity);

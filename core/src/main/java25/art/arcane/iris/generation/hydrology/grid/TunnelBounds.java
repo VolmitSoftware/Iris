@@ -5,7 +5,8 @@ package art.arcane.iris.generation.hydrology.grid;
  * unwarped coordinates of three axes, not a volume of noise. Keep 30 fractional bits through
  * skew and floor, since reducing the far noise offsets to float can move an entire cell.
  * Only the small displacements from the simplex corners use float. No positive decision is
- * used as a carve mask. All survivors go through the scalar carver, including uncertain cells.
+ * used as a tunnel mask. Unwarped rooms also have a lower bound. Both bounds must agree
+ * for every block of a room cell before its mask can replace the scalar calculation.
  */
 final class TunnelBounds {
     private static final int FIELDS = 7;
@@ -23,7 +24,10 @@ final class TunnelBounds {
         data[2] = bits(p[11] == 0 ? p[6] : p[9]);
         data[3] = bits(p[2]); // minimum squared slope
         data[4] = p[0] == 0 ? 0 : 1;
-        if (!(p[6] >= 0 && p[6] <= 1024 && Math.abs(p[9]) <= 1024 && p[2] >= 0 && p[2] <= 1
+        if (p[14] != 0) {
+            data[5] = p[24] == 0 ? 1 : 2;
+            data[6] = bits(p[1]); // Weight of the optional detail field.
+        } else if (!(p[6] >= 0 && p[6] <= 1024 && Math.abs(p[9]) <= 1024 && p[2] >= 0 && p[2] <= 1
                 && Math.abs(p[0]) <= 256 && Math.abs(p[1]) <= 16)) {
             return null;
         }
@@ -109,6 +113,15 @@ final class TunnelBounds {
                 int i = get_global_id(0), side = origin.w;
                 int3 pos = (int3)((i/side)%side,i/(side*side),i%side);
                 float3 w = 0.0f;
+                if (p[5]) {
+                    float room = boundLeaf(p,0,pos,side,w);
+                    if (p[5] == 2) {
+                        float detail = boundLeaf(p,1,pos,side,w);
+                        room = isfinite(detail) ? (room + detail*PARAM(6))/(1.0f+PARAM(6)) : INFINITY;
+                    }
+                    out[i] = (float4)(room,0.0f,0.0f,0.0f);
+                    return;
+                }
                 if (p[4]) {
                     w = (float3)(boundLeaf(p,3,pos,side,0.0f),boundLeaf(p,4,pos,side,0.0f),boundLeaf(p,5,pos,side,0.0f));
                 }
@@ -125,6 +138,37 @@ final class TunnelBounds {
                 int cells = get_global_size(0) == 32768 ? 32 : 128;
                 int side = cells+1, layer = side*side;
                 int at = (i/(cells*cells))*layer + ((i/cells)%cells)*side + i%cells;
+                if (p[5]) {
+                    __global ulong *masks = (__global ulong *)out;
+                    __global uchar *gate = out + get_global_size(0)*8;
+                    masks[i] = 0UL;
+                    gate[i] = 3;
+                    float v[8], low = INFINITY, high = -INFINITY;
+                    for (int k=0; k<8; ++k) {
+                        float value = points[at + (k&1) + ((k>>1)&1)*side + (k>>2)*layer].x;
+                        if (!isfinite(value)) return;
+                        v[k] = value;
+                        low = fmin(low,value);
+                        high = fmax(high,value);
+                    }
+                    // Convex blends do not amplify the direct leaf error. Include
+                    // rounding in the detail weight, threshold and interpolation.
+                    float epsilon = 0.00025f, threshold = PARAM(3);
+                    if (high < threshold-epsilon) { gate[i]=0; return; }
+                    if (low > threshold+epsilon) { masks[i]=~0UL; gate[i]=1; return; }
+                    ulong mask = 0UL;
+                    for (int bit=0; bit<64; ++bit) {
+                        float z=(bit&3)*0.25f, x=((bit>>2)&3)*0.25f, y=(bit>>4)*0.25f;
+                        float a=mix(mix(v[0],v[1],z),mix(v[2],v[3],z),x);
+                        float b=mix(mix(v[4],v[5],z),mix(v[6],v[7],z),x);
+                        float d=mix(a,b,y)-threshold;
+                        if (fabs(d) <= epsilon) return;
+                        if (d > 0.0f) mask |= 1UL << bit;
+                    }
+                    gate[i] = mask != 0;
+                    masks[i] = mask;
+                    return;
+                }
                 float3 low = INFINITY, high = -INFINITY, dx = 0.0f, dy = 0.0f, dz = 0.0f;
                 float coverage = -INFINITY;
                 for (int k=0; k<8; k++) {

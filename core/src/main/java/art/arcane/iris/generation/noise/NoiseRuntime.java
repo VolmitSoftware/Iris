@@ -63,6 +63,14 @@ public abstract class NoiseRuntime {
     /** The seed that seeded styles roll from; 0 without a world. */
     protected abstract long worldSeed();
 
+    /** Match the resolved graph, including any edits made by the pack loader. */
+    public final boolean matchesExpressions(java.util.Map<String, IrisExpression> expected) {
+        for (var entry : expected.entrySet()) {
+            if (!entry.getValue().equals(loadExpression(entry.getKey()))) return false;
+        }
+        return true;
+    }
+
     /** Null when the pack has no such expression. */
     protected abstract IrisExpression loadExpression(String key);
 

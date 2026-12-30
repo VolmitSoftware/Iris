@@ -5,6 +5,7 @@ import art.arcane.iris.generation.noise.IrisGenerator;
 import art.arcane.iris.generation.noise.IrisInterpolator;
 import art.arcane.volmlib.util.interpolation.InterpolationMethod;
 import art.arcane.volmlib.util.interpolation.NoiseBounds;
+import art.arcane.volmlib.util.interpolation.RoundSamples;
 import org.junit.Test;
 
 import java.lang.ref.WeakReference;
@@ -65,6 +66,48 @@ public class BoundsBlendTest {
         });
 
         assertTrue(linked.sameAs(blend.result()));
+    }
+
+    @Test
+    public void onlyTheIntersectionWithTheRoundGridNeedsToBeUniform() {
+        Terrain terrain = new Terrain(InterpolationMethod.ROUND, 13D);
+        GeneratorBounds one = terrain.compiled.links(0, terrain.first);
+        GeneratorBounds two = terrain.compiled.links(0, terrain.both);
+        RoundLinks.Block mixed = new RoundLinks.Block(0, -1, 1, (row, column) -> row >= -3 && column >= 12 ? two : one);
+
+        assertSame(two, mixed.uniform(-3, 7, 12, 21));
+        assertSame(one, mixed.uniform(-12, -4, 5, 21));
+        assertSame(one, mixed.uniform(-8, -1, 8, 11));
+        assertNull(mixed.uniform(-4, -1, 12, 15));
+        assertNull(mixed.uniform(-3, -1, 11, 15));
+    }
+
+    @Test
+    public void griddedRoundBlendsMatchPointOrderExactlyAtMixedBlockEdges() {
+        double scale = 13D;
+        Terrain terrain = new Terrain(InterpolationMethod.ROUND, scale);
+        BoundsBlend.Links source = new BoundsBlend.Links() {
+            @Override
+            public GeneratorBounds at(int group, double x, double z) {
+                return terrain.compiled.links(group, x < 0 || z > 32 ? terrain.first : terrain.both);
+            }
+
+            @Override
+            public RoundLinks.Block block(int group, long row, long column) {
+                return new RoundLinks.Block(group, row, column, (r, c) -> at(group, RoundSamples.x(r, c, scale), RoundSamples.z(r, c, scale)));
+            }
+        };
+        BoundsBlend points = new BoundsBlend();
+        BoundsBlend blocks = new BoundsBlend();
+        for (int x = -120; x <= 120; x += 5) {
+            for (int z = -90; z <= 90; z += 7) {
+                points.begin();
+                blocks.begin();
+                points.add(terrain.compiled, 0, x, z, source::at);
+                blocks.add(terrain.compiled, 0, x, z, source);
+                assertTrue(x + "," + z, points.result().sameAs(blocks.result()));
+            }
+        }
     }
 
     @Test

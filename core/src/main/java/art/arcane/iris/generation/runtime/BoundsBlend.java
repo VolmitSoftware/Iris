@@ -33,7 +33,7 @@ final class BoundsBlend {
     private long firstRow;
     private long firstColumn;
     private int blockColumns;
-    private int blockCount;
+    private GeneratorBounds uniform;
     private Links links;
     private int group;
     private int[] generators = new int[16];
@@ -84,8 +84,8 @@ final class BoundsBlend {
         double centerZ = Math.round(z);
         double scale = terrain.interpolator(group).getHorizontalScale();
         boolean gridded = round.span(centerX, centerZ, scale) && blocks(group, source);
-        if (gridded && blockCount == 1 && blocks[0].kinds() == 1) {
-            append(blocks[0].links(0));
+        if (gridded && uniform != null) {
+            append(uniform);
             return;
         }
         if (gridded) {
@@ -129,23 +129,27 @@ final class BoundsBlend {
         long lastRow = RoundLinks.blockOf(round.lastRow());
         long lastColumn = RoundLinks.blockOf(round.lastColumn());
         blockColumns = (int) (lastColumn - firstColumn) + 1;
-        blockCount = 0;
+        int blockCount = 0;
         int kinds = 0;
-        boolean same = true;
+        uniform = null;
         for (long row = firstRow; row <= lastRow; row++) {
             for (long column = firstColumn; column <= lastColumn; column++) {
                 RoundLinks.Block block = source.block(group, row, column);
                 if (block == null) {
                     return false;
                 }
-                same &= block.kinds() == 1 && (blockCount == 0 || block.links(0) == blocks[0].links(0));
+                // The circle can touch only a corner of a mixed block. A uniform enclosing
+                // rectangle proves that weighing the points would give this exact range.
+                if (blockCount == 0 || uniform != null) {
+                    GeneratorBounds range = block.uniform(round.firstRow(), round.lastRow(), round.firstColumn(), round.lastColumn());
+                    uniform = blockCount == 0 || uniform == range ? range : null;
+                }
                 blocks[blockCount] = block;
                 kindsFrom[blockCount++] = kinds;
                 kinds += block.kinds();
             }
         }
-        if (same) {
-            blockCount = 1;
+        if (uniform != null) {
             return true;
         }
         if (kindMet.length < kinds) {

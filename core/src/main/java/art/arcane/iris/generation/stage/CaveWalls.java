@@ -57,6 +57,21 @@ final class CaveWalls implements IrisWallDecorator.Walls {
         return columns;
     }
 
+    /**
+     * Interior walls come from the frozen solid rows of the four adjacent columns.
+     * Borders still need the neighbour's mantle face and the usual passage check.
+     */
+    long candidates(int x, int z, int word) {
+        if (x == 0 || z == 0 || x == 15 || z == 15) return -1L;
+        int column = PowerOfTwoCoordinates.packLocal16(x, z);
+        return solid[column - 1].rows(word) | solid[column + 1].rows(word)
+                | solid[column - 16].rows(word) | solid[column + 16].rows(word);
+    }
+
+    boolean allows(int x, int y, int z) {
+        return x == 0 || z == 0 || x == 15 || z == 15 ? sides(x, y, z) != 0 : !isPassage(x, y, z);
+    }
+
     @Override
     public int sides(int x, int y, int z) {
         int sides = 0;

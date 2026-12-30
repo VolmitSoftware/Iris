@@ -76,6 +76,7 @@ import art.arcane.iris.generation.noise.IrisGenerator;
 import art.arcane.iris.generation.noise.IrisGeneratorStyle;
 import art.arcane.iris.generation.terrain.ContinentGenerator;
 import art.arcane.iris.generation.terrain.IrisDimension;
+import art.arcane.iris.generation.terrain.IrisDimensionModeType;
 import art.arcane.iris.generation.context.IrisContext;
 import art.arcane.iris.generation.context.ChunkContext;
 import art.arcane.iris.generation.context.ChunkedDataCache;
@@ -538,7 +539,10 @@ public class IrisComplex implements DataProvider {
         ProceduralStream<Double> effectiveSlope = transformer == null ? null : transformedHeightStream.slope(3);
         transformedSlopeStream = transformer == null ? null : ProceduralStream.ofDouble((x, z) ->
                 isNaturalTerrainContext() ? slopeStream.getDouble(x, z) : effectiveSlope.getDouble(x, z));
-        compute = hydrologyRuntime.enabled() || engine.getDimension().isCarvingEnabled() ? GridCompute.acquire() : null;
+        IrisDimension dimension = engine.getDimension();
+        boolean surfaces = dimension.getMode() != null && dimension.getMode().getType() == IrisDimensionModeType.OVERWORLD;
+        compute = hydrologyRuntime.enabled() || dimension.isCarvingEnabled() || terrain3DEnabled || surfaces
+                ? GridCompute.acquire() : null;
     }
 
     /** Forgets everything that was read from land chunks, which are made anew. */
@@ -794,7 +798,11 @@ public class IrisComplex implements DataProvider {
     }
 
     public boolean isTerrain3DOpening(int x, int y, int z) {
-        Terrain3DColumn column = terrainColumn(x, z);
+        return isTerrain3DOpening(terrainColumn(x, z), x, y, z);
+    }
+
+    /** Reuse the sampled column when inspecting several heights in the same generation pass. */
+    public boolean isTerrain3DOpening(Terrain3DColumn column, int x, int y, int z) {
         return column != null && y >= column.minY() && y < column.topY() && !column.isSolid(y)
                 && (terrainEngine == null || !terrainEngine.isAdditionalTerrainOwned(x, y, z));
     }
@@ -1029,6 +1037,7 @@ public class IrisComplex implements DataProvider {
             }
         }
         terrain3D.prepare(xs, zs, 0, count);
+        terrain3D.projectChunk(originX, originZ, xs, zs, count);
     }
 
     private IrisBiome proceduralBaseBiome(double x, double z) {

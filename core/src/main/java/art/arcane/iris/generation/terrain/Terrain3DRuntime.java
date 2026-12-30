@@ -1,6 +1,7 @@
 package art.arcane.iris.generation.terrain;
 
 import art.arcane.iris.generation.runtime.ThreadSlots;
+import art.arcane.iris.generation.hydrology.grid.GridCompute;
 import art.arcane.iris.generation.cache.ConcurrentClockCache;
 import art.arcane.iris.generation.cache.HeapBytes;
 import art.arcane.iris.generation.memory.CacheMeter;
@@ -20,6 +21,7 @@ import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicReferenceArray;
+import java.util.concurrent.atomic.LongAdder;
 import java.util.function.ToLongFunction;
 
 public final class Terrain3DRuntime {
@@ -28,7 +30,7 @@ public final class Terrain3DRuntime {
     private static final long CRACK_SALT = 0x7839A16DC4052EFBL;
     private static final NodeSample EMPTY_SAMPLE = new NodeSample(0D, 0D, 0D);
     private static final CompiledProfile DISABLED = new CompiledProfile(null, 0, 0, 0, 0,
-            0, 0, 0, 0, 0, 0, 0, null, null);
+            0, 0, 0, 0, 0, 0, 0, null, null, null);
 
     private final Sources sources;
     private final Options options;
@@ -40,6 +42,9 @@ public final class Terrain3DRuntime {
     private volatile Map<IrisTerrain3D, CompiledProfile> profiles = new IdentityHashMap<>();
     private final ThreadSlots<ColumnMemo> localColumn = new ThreadSlots<>(ColumnMemo::new);
     private volatile Object cacheGeneration = new Object();
+    private volatile boolean projectionVerified;
+    private volatile boolean projectionDisabled;
+    private final LongAdder projectedColumns = new LongAdder();
 
     public Terrain3DRuntime(Sources sources, Options options) {
         this(sources, options, (style, seed) -> {
@@ -141,9 +146,18 @@ public final class Terrain3DRuntime {
     }
 
     public void clear() {
+        if (Boolean.getBoolean("iris.generation.counters") && projectedColumns.sum() != 0) {
+            System.getLogger(Terrain3DRuntime.class.getName()).log(System.Logger.Level.INFO,
+                    "Iris terrain columns projected " + projectedColumns.sumThenReset());
+        }
+        projectionVerified = false;
+        projectionDisabled = false;
         columns.clear();
         anchors.clear();
         synchronized (profileLock) {
+            for (CompiledProfile profile : profiles.values()) {
+                if (profile.field != null) profile.field.close();
+            }
             profiles = new IdentityHashMap<>();
         }
         cacheGeneration = new Object();
@@ -183,32 +197,32 @@ public final class Terrain3DRuntime {
         Anchor southWest = z == gridZ ? northWest : anchor(gridX, gridZ + STEP);
         Anchor southEast = x == gridX ? southWest
                 : z == gridZ ? northEast : anchor(gridX + STEP, gridZ + STEP);
+        EndTerrain field = northWest.profile.field;
+        Terrain3DColumn projected = null;
+        if (field != null && baseHeight == 256 && northWest.height == 256 && northEast.height == 256
+                && southWest.height == 256 && southEast.height == 256 && northWest.profile == northEast.profile
+                && northWest.profile == southWest.profile && northWest.profile == southEast.profile
+                && northWest.strength == 1 && northEast.strength == 1 && southWest.strength == 1 && southEast.strength == 1) {
+            projected = field.column(x, z);
+            if (projected != null && field.verified()) {
+                field.accepted();
+                return projected;
+            }
+        }
         double dx = (x - gridX) / (double) STEP;
         double dz = (z - gridZ) / (double) STEP;
-        double amplitude = interpolate(northWest.amplitude(), northEast.amplitude(),
-                southWest.amplitude(), southEast.amplitude(), dx, dz);
-        double crackDepth = interpolate(northWest.crackDepth(), northEast.crackDepth(),
-                southWest.crackDepth(), southEast.crackDepth(), dx, dz);
-        if (amplitude + crackDepth <= 0D) {
-            return Terrain3DColumn.unshaped(baseHeight, options.height());
-        }
-        double densityHeight = baseHeight + interpolate(northWest.heightOffset(baseHeight),
-                northEast.heightOffset(baseHeight), southWest.heightOffset(baseHeight),
-                southEast.heightOffset(baseHeight), dx, dz);
-        double crackWidth = interpolate(northWest.profile.crackWidth, northEast.profile.crackWidth,
-                southWest.profile.crackWidth, southEast.profile.crackWidth, dx, dz);
-        int minimum = Math.max(Math.max(1, (int) Math.floor(options.fluidHeight()) + 1),
-                (int) Math.floor(densityHeight - amplitude - crackDepth));
-        int maximum = Math.min(options.height() - 1, (int) Math.ceil(densityHeight + amplitude));
-        if (minimum > maximum) {
-            return Terrain3DColumn.unshaped(baseHeight, options.height());
-        }
+        Band band = band(baseHeight, northWest, northEast, southWest, southEast, dx, dz);
+        if (band == null) return Terrain3DColumn.unshaped(baseHeight, options.height());
+        int minimum = band.minimum;
+        int maximum = band.maximum;
+        double densityHeight = band.densityHeight;
+        double crackWidth = band.width;
         int[] boundaries = new int[16];
         int count = 1;
         boundaries[0] = 0;
         boolean previousSolid = true;
         int firstGridY = Math.floorDiv(minimum, STEP) * STEP;
-        boolean cracks = crackDepth > 0D && crackWidth > 0D;
+        boolean cracks = crackWidth > 0D;
         // The first plane seeds the band below the loop. Hydrology samples many columns
         // directly on the lattice, where all four corners refer to the same anchor.
         double lowerDisplacement = 0D;
@@ -259,7 +273,183 @@ public final class Terrain3DRuntime {
             }
             boundaries[count++] = maximum;
         }
-        return new Terrain3DColumn(baseHeight, minimum, true, Arrays.copyOf(boundaries, count));
+        Terrain3DColumn column = new Terrain3DColumn(baseHeight, minimum, true, Arrays.copyOf(boundaries, count));
+        // Check the first eligible mask against the full CPU span list before trusting this profile.
+        if (projected != null) {
+            if (projected.equals(column)) {
+                field.accepted();
+                return projected;
+            }
+            field.disable("device span check failed");
+        }
+        return column;
+    }
+
+    private record Band(double base, double densityHeight, double width, int minimum, int maximum) {}
+
+    private Band band(double baseHeight, Anchor northWest, Anchor northEast, Anchor southWest, Anchor southEast,
+                      double dx, double dz) {
+        double amplitude = interpolate(northWest.amplitude(), northEast.amplitude(),
+                southWest.amplitude(), southEast.amplitude(), dx, dz);
+        double crackDepth = interpolate(northWest.crackDepth(), northEast.crackDepth(),
+                southWest.crackDepth(), southEast.crackDepth(), dx, dz);
+        if (amplitude + crackDepth <= 0D) {
+            return null;
+        }
+        double densityHeight = baseHeight + interpolate(northWest.heightOffset(baseHeight),
+                northEast.heightOffset(baseHeight), southWest.heightOffset(baseHeight),
+                southEast.heightOffset(baseHeight), dx, dz);
+        double crackWidth = interpolate(northWest.profile.crackWidth, northEast.profile.crackWidth,
+                southWest.profile.crackWidth, southEast.profile.crackWidth, dx, dz);
+        int minimum = Math.max(Math.max(1, (int) Math.floor(options.fluidHeight()) + 1),
+                (int) Math.floor(densityHeight - amplitude - crackDepth));
+        int maximum = Math.min(options.height() - 1, (int) Math.ceil(densityHeight + amplitude));
+        if (minimum > maximum) {
+            return null;
+        }
+        return new Band(baseHeight, densityHeight, crackDepth > 0D ? crackWidth : 0D, minimum, maximum);
+    }
+
+    /**
+     * Project the already requested part of one chunk. Arbitrary styles and expressions stay
+     * in Anchor.sample. Share each sampled corner vertically and between adjacent columns.
+     */
+    public void projectChunk(int originX, int originZ, int[] xs, int[] zs, int count) {
+        if (count < 64 || count > 256 || projectionDisabled || !GridCompute.canProject()
+                || (originX & 15) != 0 || (originZ & 15) != 0) return;
+        Object generation = cacheGeneration;
+        Anchor[] lattice = new Anchor[25];
+        int active = 0;
+        for (int i = 0; i < lattice.length; i++) {
+            Anchor a = anchors.get(originX + i % 5 * STEP, originZ + i / 5 * STEP);
+            if (a == null) continue;
+            if (a.profile.field != null) return;
+            lattice[i] = a;
+            if (a.strength > 0D) active++;
+        }
+        if (active < 4) return;
+        Band[] bands = new Band[count];
+        int[] ids = new int[count];
+        int[] corners = new int[count * 4];
+        int[] bottom = new int[25];
+        int[] top = new int[25];
+        Arrays.fill(bottom, Integer.MAX_VALUE);
+        int size = 0, cells = 0, words = 0;
+        for (int i = 0; i < count; i++) {
+            int x = xs[i] - originX, z = zs[i] - originZ;
+            if ((x | z) < 0 || (x | z) >= 16) return;
+            if (columns.get(xs[i], zs[i]) != null) continue;
+            int a = (z >> 2) * 5 + (x >> 2);
+            int b = (x & 3) == 0 ? a : a + 1;
+            int c = (z & 3) == 0 ? a : a + 5;
+            int d = c + b - a;
+            if (lattice[a] == null || lattice[b] == null || lattice[c] == null || lattice[d] == null) continue;
+            if (lattice[a].strength + lattice[b].strength + lattice[c].strength + lattice[d].strength == 0D) continue;
+            Band band = band(baseHeight(xs[i], zs[i]), lattice[a], lattice[b], lattice[c], lattice[d],
+                    (x & 3) * 0.25, (z & 3) * 0.25);
+            if (band == null) continue;
+            int lo = band.minimum / STEP, hi = band.maximum / STEP + 1;
+            corners[4 * size] = a;
+            corners[4 * size + 1] = b;
+            corners[4 * size + 2] = c;
+            corners[4 * size + 3] = d;
+            for (int j = 0; j < 4; j++) {
+                int p = corners[4 * size + j];
+                bottom[p] = Math.min(bottom[p], lo);
+                top[p] = Math.max(top[p], hi);
+            }
+            words = Math.max(words, (hi - lo + 7) / 8);
+            cells += band.maximum - band.minimum + 1;
+            ids[size] = i;
+            bands[size++] = band;
+        }
+        if (cells < 4096 || !GridCompute.canProject()) return;
+        int length = size * 10;
+        for (int i = 0; i < 25; i++) {
+            if (bottom[i] <= top[i]) length += 3 * (top[i] - bottom[i] + 1);
+        }
+        // Headers hold the vertical bounds, height, width, two blend fractions and four
+        // addresses. The remainder holds only the required levels of each shared anchor.
+        double[] data = new double[length];
+        int pos = size * 10;
+        int[] offsets = new int[25];
+        for (int i = 0; i < 25; i++) {
+            if (bottom[i] > top[i]) continue;
+            offsets[i] = pos - 3 * bottom[i];
+            for (int level = bottom[i]; level <= top[i]; level++) {
+                NodeSample node = lattice[i].sample(level * STEP);
+                data[pos++] = node.displacement;
+                data[pos++] = node.crackDistance;
+                data[pos++] = node.crackDepth;
+            }
+        }
+        for (int i = 0; i < size; i++) {
+            Band band = bands[i];
+            pos = i * 10;
+            data[pos++] = band.minimum;
+            data[pos++] = band.maximum;
+            data[pos++] = band.densityHeight;
+            data[pos++] = band.width;
+            data[pos++] = (xs[ids[i]] & 3) * 0.25;
+            data[pos++] = (zs[ids[i]] & 3) * 0.25;
+            for (int j = 0; j < 4; j++) {
+                data[pos++] = offsets[corners[4 * i + j]] + (band.minimum / STEP) * 3;
+            }
+        }
+        int[] masks = GridCompute.project(data, length, size, words);
+        if (masks == null) return;
+        boolean verify = !projectionVerified;
+        int accepted = 0;
+        Terrain3DColumn[] results = new Terrain3DColumn[size];
+        for (int i = 0; i < size; i++) {
+            Band band = bands[i];
+            Terrain3DColumn column = unpack(band.base, band.minimum, band.maximum, masks, i * words, words);
+            if (column == null) continue;
+            if (verify && !column.equals(createColumn(xs[ids[i]], zs[ids[i]]))) {
+                projectionDisabled = true;
+                System.getLogger(Terrain3DRuntime.class.getName()).log(System.Logger.Level.WARNING,
+                        "Iris using CPU for terrain interpolation after a column mismatch");
+                return;
+            }
+            results[i] = column;
+            accepted++;
+        }
+        if (accepted == 0 || projectionDisabled || generation != cacheGeneration) return;
+        if (verify) {
+            projectionVerified = true;
+            System.getLogger(Terrain3DRuntime.class.getName()).log(System.Logger.Level.INFO,
+                    "Iris using " + GridCompute.projectionApi() + " for volumetric terrain interpolation");
+        }
+        projectedColumns.add(accepted);
+        for (int i = 0; i < size; i++) {
+            if (results[i] != null) {
+                columns.putIfAbsent(xs[ids[i]], zs[ids[i]], new Terrain3DFragmentFilter.DensityColumn(results[i]));
+            }
+        }
+    }
+
+    // The second half of the output flags ambiguous comparisons and invalid sample ranges.
+    static Terrain3DColumn unpack(double base, int lo, int hi, int[] masks, int offset, int words) {
+        int[] edges = new int[16];
+        int n = 1, prior = 1, start = lo & -STEP;
+        for (int i = 0; i < words && start <= hi; i++, start += 32) {
+            if (masks[masks.length / 2 + offset + i] != 0) return null;
+            int bits = masks[offset + i];
+            if (i == 0) bits |= (1 << (lo - start)) - 1;
+            if (hi - start < 31) bits &= -1 >>> (31 - (hi - start));
+            int transitions = bits ^ ((bits << 1) | prior);
+            for (; transitions != 0; transitions &= transitions - 1) {
+                int bit = Integer.numberOfTrailingZeros(transitions);
+                if (n == edges.length) edges = Arrays.copyOf(edges, 2 * n);
+                edges[n++] = start + bit - 1 + ((bits >>> bit) & 1);
+            }
+            prior = bits >>> 31;
+        }
+        if (prior != 0) {
+            if (n == edges.length) edges = Arrays.copyOf(edges, n + 1);
+            edges[n++] = hi;
+        }
+        return new Terrain3DColumn(base, lo, true, Arrays.copyOf(edges, n));
     }
 
     private Anchor anchor(int x, int z) {
@@ -343,12 +533,13 @@ public final class Terrain3DRuntime {
         if (cached != null) {
             return cached;
         }
-        CompiledProfile compiled = compile(config);
         synchronized (profileLock) {
             CompiledProfile existing = profiles.get(config);
             if (existing != null) {
                 return existing;
             }
+            // Compile once. Losing a race here would leave the unused profile holding a GPU lease.
+            CompiledProfile compiled = compile(config);
             Map<IrisTerrain3D, CompiledProfile> updated = new IdentityHashMap<>(profiles);
             updated.put(config, compiled);
             profiles = updated;
@@ -378,7 +569,8 @@ public final class Terrain3DRuntime {
                 Objects.requireNonNull(config.getCrackStyle(), "terrain3D.crackStyle"), seed ^ CRACK_SALT);
         return new CompiledProfile(config, amplitude, crackDepth, crackWidth, crackScale,
                 64D / horizontalScale, 64D / verticalScale, 64D / crackScale,
-                minimumSlope, slopeFade, fluidClearance, fluidFade, density, cracks);
+                minimumSlope, slopeFade, fluidClearance, fluidFade, density, cracks,
+                EndTerrain.bind(config, options, density, cracks));
     }
 
     private double baseHeight(int x, int z) {
@@ -522,6 +714,14 @@ public final class Terrain3DRuntime {
             }
             double fade = strength * smooth((y - options.fluidHeight() - profile.fluidClearance)
                     / profile.fluidFade);
+            if (profile.field != null && fade != 0D) {
+                double d = profile.field.sample(x, y, z);
+                if (Double.isFinite(d)) {
+                    NodeSample computed = new NodeSample(profile.amplitude * fade * EndTerrain.density(y, d),
+                            profile.crackScale * 0.5D * EndTerrain.cracks(y, d), profile.crackDepth * fade);
+                    return samples.compareAndSet(index, null, computed) ? computed : samples.get(index);
+                }
+            }
             double displacement = profile.density == null || fade == 0D ? 0D
                     : profile.amplitude * fade * signed(profile.density,
                     x * profile.horizontalFrequency, y * profile.verticalFrequency, z * profile.horizontalFrequency);
@@ -541,7 +741,7 @@ public final class Terrain3DRuntime {
                                    double crackWidth, double crackScale, double horizontalFrequency,
                                    double verticalFrequency, double crackFrequency,
                                    double minimumSlope, double slopeFade, double fluidClearance,
-                                   double fluidFade, NoiseSource density, NoiseSource cracks) {
+                                   double fluidFade, NoiseSource density, NoiseSource cracks, EndTerrain field) {
     }
 
     /**

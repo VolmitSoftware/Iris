@@ -113,21 +113,36 @@ public final class CaveCarver {
 
     /** {@link #carve} within {@code band}, with the caps and seals of {@code columns}. */
     public void carve(int originX, int originZ, ChunkColumns columns, HeightBand band, CarveSink sink) {
-        if (shapes.isEmpty()) {
-            return;
-        }
+        prepare(originX, originZ, columns, band, false).carve(sink);
+    }
+
+    @FunctionalInterface
+    public interface Plan {
+        Plan EMPTY = sink -> {};
+        void carve(CarveSink sink);
+    }
+
+    /** Capture only the selected caves and their actual height ranges. No block writes occur here. */
+    public Plan prepare(int originX, int originZ, ChunkColumns columns, HeightBand band, boolean ahead) {
+        if (shapes.isEmpty()) return Plan.EMPTY;
         CaveLimits limits = limitsOf(originX, originZ, columns, band);
-        if (limits.carvesNothing()) {
-            return;
-        }
+        if (limits.carvesNothing()) return Plan.EMPTY;
         int readsBelow = 0;
         for (LatticeShape shape : shapes) {
             readsBelow = Math.max(readsBelow, shape.readsBelow());
         }
         ChunkLattice lattice = ChunkLattice.covering(originX, originZ, limits.lowestY() - readsBelow, limits.highestY());
-        for (LatticeShape shape : shapes) {
-            shape.carve(lattice, limits, sink);
+        TunnelProgram.Masks[][] prepared = ahead ? new TunnelProgram.Masks[shapes.size()][] : null;
+        if (ahead) {
+            for (int i = 0; i < shapes.size(); i++) {
+                prepared[i] = shapes.get(i).prepareBands(lattice, limits);
+            }
         }
+        return sink -> {
+            for (int i = 0; i < shapes.size(); i++) {
+                shapes.get(i).carvePrepared(lattice, limits, sink, prepared == null ? null : prepared[i]);
+            }
+        };
     }
 
     private CaveLimits limitsOf(int originX, int originZ, ChunkColumns chunk, HeightBand band) {

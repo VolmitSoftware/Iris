@@ -92,8 +92,14 @@ final class CaveNoise {
             return base;
         }
         Field3 detail = smooth(detailSpacing, detailVerticalSpacing);
-        double normalization = 1D / (1D + detailWeight);
-        return (x, y, z) -> (base.at(x, y, z) + (detail.at(x, y, z) * detailWeight)) * normalization;
+        return new Detailed(base, detail, detailWeight, 1D / (1D + detailWeight));
+    }
+
+    record Detailed(Field3 base, Field3 detail, double weight, double normalization) implements Field3 {
+        @Override
+        public double at(double x, double y, double z) {
+            return (base.at(x, y, z) + (detail.at(x, y, z) * weight)) * normalization;
+        }
     }
 
     /** {@link #detailed} with a detail weight that may vary from place to place. */

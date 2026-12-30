@@ -212,7 +212,7 @@ public class CommandDeveloper implements DirectorExecutor {
     public void packBenchmark(
             @Param(description = "The pack to bench", descriptionKey = "iris.director.commanddeveloper.param.pack_bench", aliases = {"pack"}, defaultValue = "overworld")
             IrisDimension dimension,
-            @Param(description = "Radius in regions", descriptionKey = "iris.director.commanddeveloper.param.radius_regions", defaultValue = "2048")
+            @Param(description = "The radius of the pregen in blocks", descriptionKey = "iris.director.commandpregen.param.radius_pregen_blocks", defaultValue = "2048")
             int radius
     ) {
         new IrisPackBenchmarking(dimension, radius);

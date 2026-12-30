@@ -50,6 +50,10 @@ import java.util.SplittableRandom;
 @Description("A structure generated from rules. Set exactly one of town, compound, site, dungeon or assembly.")
 @Data
 public class IrisStructureLayout {
+    @ArrayType(type = IrisLayoutField.class)
+    @Description("Values from shared maps, given to every recipe of the site before it calculates its own params.")
+    private KList<IrisLayoutField> environment = new KList<>();
+
     @ArrayType(type = ProceduralTheme.class)
     @Description("Themes, one of which is drawn for the whole site and given to every procedural object in it. Empty leaves each object its own.")
     private KList<ProceduralTheme> themes = new KList<>();

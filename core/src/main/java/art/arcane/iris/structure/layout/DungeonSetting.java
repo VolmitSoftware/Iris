@@ -62,7 +62,7 @@ final class DungeonSetting {
         this.height = corridors.highest();
         this.cover = Math.clamp(layout.getCover(), PackLimits.MIN_DUNGEON_COVER, PackLimits.MAX_DUNGEON_COVER);
         RNG sizes = random(context.seed() + SIZE_SALT);
-        this.count = roll(layout.getCount(), sizes, 0, PackLimits.MIN_DUNGEON_ROOMS, PackLimits.MAX_DUNGEON_ROOMS);
+        this.count = Math.max(layout.getRoute().size(), roll(layout.getCount(), sizes, 0, PackLimits.MIN_DUNGEON_ROOMS, PackLimits.MAX_DUNGEON_ROOMS));
         this.levels = Math.min(count, roll(layout.getLevels(), sizes, 0, PackLimits.MIN_DUNGEON_LEVELS, PackLimits.MAX_DUNGEON_LEVELS));
         this.depth = roll(layout.getDepth(), sizes, 0, PackLimits.MIN_DUNGEON_DEPTH, PackLimits.MAX_DUNGEON_DEPTH);
         this.chambers = layout.getChambers().isEmpty() && layout.getRooms().isEmpty() ? List.of(new IrisDungeonRoom()) : layout.getChambers();
@@ -70,6 +70,9 @@ final class DungeonSetting {
         int highest = height;
         for (IrisDungeonRoom chamber : chambers) {
             highest = Math.max(highest, highest(chamber));
+        }
+        for (IrisDungeonStage stage : layout.getRoute()) {
+            if (stage != null && stage.getChamber() != null) highest = Math.max(highest, highest(stage.getChamber()));
         }
         this.tallest = Math.max(Math.max(highest, highest(layout.getRooms())), highestLevel(layout.getPassages()));
         this.endHeight = Math.max(tallest, layout.getEnd().isEmpty() ? highest(layout.getEndChamber()) : highest(layout.getEnd()));

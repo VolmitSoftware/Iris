@@ -492,7 +492,7 @@ final class StudioDart {
             if (tree.getIdentifier().contentEquals("length") && typeOf(tree.getExpression()).getKind() == TypeKind.ARRAY) {
                 return text(tree.getExpression()) + ".length";
             }
-            if (element.getKind() != ElementKind.FIELD) {
+            if (element.getKind() != ElementKind.FIELD && element.getKind() != ElementKind.ENUM_CONSTANT) {
                 throw refused(tree);
             }
             return element.getModifiers().contains(Modifier.STATIC) ? owned(element, "") : text(tree.getExpression()) + '.' + name(element);

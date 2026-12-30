@@ -85,7 +85,7 @@ public class SchemaBuilderIdentityTest {
     @ClassRule
     public static final PlatformLeakGuard PLATFORM_GUARD = PlatformLeakGuard.clean();
 
-    private static final String EXPECTED_SCHEMA_DIGEST = "afe93b8c62deb6c2cfa7d04ebe2cc06771c0204a445005c66a507438e2fb719b";
+    private static final String EXPECTED_SCHEMA_DIGEST = "f7036089f1b433f4a2652dec31d9d40bb68dddf3cabb803ba8d6877e122691c4";
 
     private static final List<Class<?>> SCHEMA_ROOTS = List.of(
             IrisDimension.class,
@@ -137,15 +137,21 @@ public class SchemaBuilderIdentityTest {
     }
 
     @Test
-    public void proceduralObjectsOfferAnOrderedListOfNoiseWarps() {
+    public void proceduralObjectsOfferAnOrderedListOfMaskedModifiers() {
         JSONObject schema = new SchemaBuilder(ProceduralObject.class, schemaData()).construct();
         JSONObject warps = schema.getJSONObject("properties").getJSONObject("warps");
         assertEquals("array", warps.getString("type"));
         String reference = warps.getJSONObject("items").getString("$ref");
         JSONObject properties = schema.getJSONObject("definitions")
                 .getJSONObject(reference.substring("#/definitions/".length())).getJSONObject("properties");
-        for (String field : List.of("enabled", "noise", "x", "y", "z", "fade")) {
+        for (String field : List.of("enabled", "noise", "x", "y", "z", "fade", "mode", "mask", "when", "amount", "span", "pivotX", "pivotY", "pivotZ", "salt")) {
             assertTrue(field, properties.has(field));
+        }
+        String mask = properties.getJSONObject("mask").getString("$ref");
+        JSONObject selection = schema.getJSONObject("definitions")
+                .getJSONObject(mask.substring("#/definitions/".length())).getJSONObject("properties");
+        for (String field : List.of("on", "region", "bottom", "top", "threshold", "stencil", "overhead", "invert")) {
+            assertTrue(field, selection.has(field));
         }
     }
 

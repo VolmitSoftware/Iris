@@ -1548,6 +1548,8 @@ copy-path = "Lokaal pad kopiëren"
 copy-path-description = "Kopieer het pad van het lokale rapport."
 
 [iris.editor]
+watch = "Volgen in Iris Studio"
+watch_hover = "Volg deze voorbewerking van de wereld via een gekoppelde Studio-verbinding."
 link_ready = "Link klaar. Open hem binnen {minutes} minuten"
 link_console = "Link klaar. Open hem binnen {minutes} minuten: {url}"
 link_details = "Rechten {scopes}; {packs}; verloopt na {lifetime} zonder gebruik; token {token}"

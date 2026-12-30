@@ -45,7 +45,9 @@ public enum BlockForm {
     @Description("A button.")
     BUTTON("_button", null, "minecraft:stone_button"),
     @Description("A pressure plate.")
-    PRESSURE_PLATE("_pressure_plate", null, "minecraft:stone_pressure_plate");
+    PRESSURE_PLATE("_pressure_plate", null, "minecraft:stone_pressure_plate"),
+    @Description("A carpet, or a slab for what has none.")
+    CARPET("_carpet", SLAB, null);
 
     private final String ending;
     private final BlockForm instead;

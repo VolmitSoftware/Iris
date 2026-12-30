@@ -1551,6 +1551,8 @@ copy-path = "ローカルパスをコピー"
 copy-path-description = "ローカルのレポートのパスをコピーします。"
 
 [iris.editor]
+watch = "Iris Studio で確認"
+watch_hover = "サーバーとペアリングした Studio で事前生成の進捗を確認します。"
 link_ready = "リンクの準備ができました。{minutes} 分以内に開いてください"
 link_console = "リンクの準備ができました。{minutes} 分以内に開いてください: {url}"
 link_details = "スコープ {scopes}; {packs}; 未使用のまま {lifetime} で失効; トークン {token}"

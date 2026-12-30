@@ -76,6 +76,10 @@ final class EditorMonitor {
         return shown;
     }
 
+    private static double finite(double value) {
+        return Double.isFinite(value) ? value : 0;
+    }
+
     static JsonElement pregen() {
         PregeneratorJob running = PregeneratorJob.getInstance();
         if (running == null) {
@@ -87,10 +91,15 @@ final class EditorMonitor {
         progress.addProperty("total", job.totalChunks());
         progress.addProperty("pending", job.chunksInFlight());
         progress.addProperty("rate", Double.isFinite(job.chunksPerSecond()) ? job.chunksPerSecond() : 0);
+        progress.addProperty("overallRate", finite(job.overallChunksPerSecond()));
+        progress.addProperty("rate30", finite(job.thirtySecondChunksPerSecond()));
+        progress.addProperty("rate60", finite(job.sixtySecondChunksPerSecond()));
+        progress.addProperty("elapsed", job.elapsed());
         progress.addProperty("eta", job.eta());
         progress.addProperty("paused", job.paused());
         progress.addProperty("failed", job.failed());
         progress.addProperty("stopping", running.stopping());
+        progress.addProperty("watch", running.watch().toString());
         progress.addProperty("job", running.id());
         progress.addProperty("world", job.worldName());
         return progress;

@@ -30,7 +30,7 @@ import art.arcane.iris.pack.schema.annotation.UnsetValue;
 public final class PartCluster {
     static final double DEFAULT_RADIUS = 2;
 
-    @Description("How many copies to place. SURFACE places fewer when there is no room for more.")
+    @Description("How many copies to place. BAYS fits the count from spacing instead. SURFACE places fewer when there is no room for more.")
     private ProceduralValue count = ProceduralValue.constant(5);
 
     @Description("How far sideways from the center copies are placed, in blocks. Unset, 2, or for SURFACE as far as the role reaches.")
@@ -42,7 +42,7 @@ public final class PartCluster {
 
     @MinNumber(PackLimits.MIN_PROCEDURAL_FACING)
     @MaxNumber(PackLimits.MAX_PROCEDURAL_FACING)
-    @Description("The compass direction in degrees a LINE runs, the first copy of a RING or GOLDEN layout sits, or the rows of a GRID look. Unset, any direction.")
+    @Description("The compass direction in degrees a LINE runs, the first copy of a RING or GOLDEN layout sits, or the front of a GRID or BAYS row looks. Unset, any direction.")
     @Unset(UnsetValue.RANDOM)
     private ProceduralValue facing;
 
@@ -54,9 +54,16 @@ public final class PartCluster {
 
     @MinNumber(0)
     @MaxNumber(PackLimits.MAX_PROCEDURAL_REACH)
-    @Description("Blocks between the copies of a GRID, or the least between any two for SURFACE. Unset, a GRID fills the radius.")
+    @Description("Minimum bay width for BAYS (one block if unset), blocks between the copies of a GRID, or the least between any two for SURFACE. Unset, a GRID fills the radius.")
     @Unset(UnsetValue.FITTED)
     private ProceduralValue spacing;
+
+    @MinNumber(0)
+    @MaxNumber(PackLimits.MAX_PROCEDURAL_REACH)
+    @Description("Blocks to reserve at each end of a BAYS row for posts or corner trim.")
+    private ProceduralValue margin = ProceduralValue.constant(0);
+
+    public ProceduralValue margin() { return margin == null ? ProceduralValue.constant(0) : margin; }
 
     @LocalReference("materials[].role")
     @Description("The role SURFACE covers. Unset, everything placed so far.")

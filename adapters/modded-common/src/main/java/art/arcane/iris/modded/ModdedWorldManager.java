@@ -24,8 +24,10 @@ import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeSpawnQueries;
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeWorldMaintenance;
 
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeEntityRuntime;
+import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeSpawnedEntity;
 
 import art.arcane.volmlib.nativelib.minecraft26_2.modded.NativeBlockProperties;
+import art.arcane.iris.modded.look.EntityLook;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.world.pregen.PregeneratorJob;
 import art.arcane.iris.generation.runtime.IrisComplex;
@@ -757,7 +759,11 @@ public final class ModdedWorldManager implements EngineWorldManager {
                     || !ModdedEntitySpawner.isAreaClearForSpawn(entityRuntime(level), irisEntity, worldX, worldY, worldZ))) {
                 continue;
             }
-            if (ModdedEntitySpawner.spawn(engine, irisEntity, entityRuntime(level), worldX, worldY, worldZ, entityRng) != null) {
+            NativeSpawnedEntity entity = ModdedEntitySpawner.spawn(engine, irisEntity, entityRuntime(level), worldX, worldY, worldZ, entityRng);
+            if (entity != null) {
+                if (!entity.living()) {
+                    EntityLook.layOn(entity, spot.getY());
+                }
                 spawned++;
             }
         }

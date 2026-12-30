@@ -32,5 +32,7 @@ public enum ClusterLayout {
     @Description("In rows and columns.")
     GRID,
     @Description("Over the open faces of a role earlier parts placed, each copy growing straight out of its face, such as fungi on a log.")
-    SURFACE
+    SURFACE,
+    @Description("Divide twice the radius into equal bays after leaving a margin at each end. One copy faces forward in the center of each bay.")
+    BAYS
 }

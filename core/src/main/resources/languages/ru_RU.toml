@@ -1553,6 +1553,8 @@ copy-path = "Скопировать локальный путь"
 copy-path-description = "Скопировать путь к локальному отчёту."
 
 [iris.editor]
+watch = "Следить в Iris Studio"
+watch_hover = "Следите за предварительной генерацией в Studio, связанной с сервером."
 link_ready = "Ссылка готова. Откройте её в течение {minutes} мин."
 link_console = "Ссылка готова. Откройте её в течение {minutes} мин.: {url}"
 link_details = "Права {scopes}; {packs}; истекает после {lifetime} без использования; токен {token}"

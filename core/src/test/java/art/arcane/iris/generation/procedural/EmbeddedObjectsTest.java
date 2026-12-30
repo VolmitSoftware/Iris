@@ -311,4 +311,22 @@ public class EmbeddedObjectsTest {
         recipes.put("f", "{\"materials\":[{\"role\":\"rock\"}],\"parts\":[{\"stem\":{}}]}");
         assertTrue(EmbeddedObjects.nestingProblem("a", definition("a"), name -> definition(name)).contains("more than 4 deep"));
     }
+
+    @Test
+    public void linkedInstancesKeepTheirOwnInputsAndLeaveThePoolAlone() {
+        recipes.put("pier", """
+                {"variants":1,"params":[{"name":"size","value":1}],
+                 "materials":[{"role":"wall","block":"minecraft:stone"}],
+                 "parts":[{"box":{"width":1,"depth":1,"height":{"param":"size"}}}]}
+                """);
+        var drawn = BakedBlocks.of(host("""
+                {"object":{"place":["procedural/pier#0"],"inputs":[{"name":"size","value":4}]}},
+                {"offset":{"x":3},"object":{"place":["procedural/pier#0"],"inputs":[{"name":"size","value":2}]}},
+                {"offset":{"x":6},"object":{"place":["procedural/pier#0"]}}
+                """));
+        assertEquals(7, drawn.size());
+        assertTrue(drawn.containsKey("0,3,0"));
+        assertTrue(drawn.containsKey("3,1,0"));
+        org.junit.Assert.assertFalse(drawn.containsKey("6,1,0"));
+    }
 }

@@ -1553,6 +1553,8 @@ copy-path = "Kopiuj lokalną ścieżkę"
 copy-path-description = "Skopiuj ścieżkę raportu lokalnego."
 
 [iris.editor]
+watch = "Śledź w Iris Studio"
+watch_hover = "Śledź postęp wstępnego generowania w Studio sparowanym z serwerem."
 link_ready = "Link gotowy. Otwórz go w ciągu {minutes} min"
 link_console = "Link gotowy. Otwórz go w ciągu {minutes} min: {url}"
 link_details = "Uprawnienia {scopes}; {packs}; wygasa po {lifetime} bez użycia; token {token}"

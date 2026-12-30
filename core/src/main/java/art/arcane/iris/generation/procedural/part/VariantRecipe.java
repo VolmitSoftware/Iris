@@ -54,7 +54,7 @@ record VariantRecipe(ProceduralObject definition, PartOutline outline, Map<Strin
         for (ProceduralParam param : recipe.params()) {
             ProceduralParam themed = theme == null ? param
                     : theme.params().stream().filter(set -> set != null && set.name().equals(param.name())).findFirst().map(param::valued).orElse(param);
-            params.put(param.name(), themed.drawn(inputs.params().get(param.name()), params, rolls.roll(PARAM_SLOT_SALT + param.name().hashCode())));
+            params.put(param.name(), themed.drawn(inputs.params().get(param.name()), params, rolls, PARAM_SLOT_SALT + param.name().hashCode()));
         }
         ProceduralObject definition = params.isEmpty() ? recipe : withParams.apply(params);
         theme = theme(definition, inputs, rolls);
@@ -107,8 +107,8 @@ record VariantRecipe(ProceduralObject definition, PartOutline outline, Map<Strin
         return value >= condition.min() && value <= condition.max();
     }
 
-    double choiceRoll(int partId) {
-        return rolls.pick(CHOICE_SLOT_SALT + partId);
+    double choiceRoll(int partId, int salt) {
+        return rolls.pick(CHOICE_SLOT_SALT + partId + 65537L * salt);
     }
 
     /** The option a roll from 0 to 1 lands on, each taking a share of it by weight; null when there are none. */

@@ -227,7 +227,8 @@ final class LayoutStructures {
                         .ifPresent(tile -> canvas.hold(cell, tile));
             }
             if (fixture.marker() != null) {
-                canvas.settle(cell, fixtures.inhabitants(fixture.marker(), cell, resource, found));
+                canvas.vanilla(written).ifPresent(state ->
+                        canvas.settle(cell, state, fixtures.inhabitants(fixture.marker(), cell, state, resource, found)));
             }
         });
     }

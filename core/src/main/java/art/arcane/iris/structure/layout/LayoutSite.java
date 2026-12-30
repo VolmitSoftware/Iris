@@ -86,6 +86,7 @@ public final class LayoutSite {
         if (planner == null) {
             throw new IllegalStateException("The layout sets none of town, compound, site, dungeon or assembly");
         }
+        style = IrisLayoutField.apply(structure.requireLayout().getEnvironment(), style, data, x, z);
         LayoutContext context = new LayoutContext(data, x, y, z, fixedHeight, radius, seed, entersWater, style, terrain, pieces, new SiteObjects(data), new LayoutObjections(), log);
         LayoutPlan plan = planner.plan(context);
         if (plan == null) {

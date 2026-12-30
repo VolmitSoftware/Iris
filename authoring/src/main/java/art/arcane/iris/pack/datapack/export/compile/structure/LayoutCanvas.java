@@ -6,6 +6,7 @@ import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.pack.datapack.export.TemplateBlock;
 import art.arcane.iris.pack.datapack.export.TemplateCell;
 import art.arcane.iris.pack.datapack.export.TemplateEntity;
+import art.arcane.iris.pack.datapack.export.compile.object.Cushions;
 import art.arcane.iris.pack.datapack.export.TemplateVolume;
 import art.arcane.iris.pack.datapack.export.TileEntityNbt;
 import art.arcane.iris.pack.datapack.export.VanillaBlockState;
@@ -64,8 +65,8 @@ final class LayoutCanvas implements IObjectPlacer {
         tiles.put(cell, tile);
     }
 
-    void settle(TemplateCell cell, List<CompoundTag> inhabitants) {
-        inhabitants.forEach(nbt -> entities.add(new TemplateEntity(cell.x(), cell.y() + 1, cell.z(), nbt)));
+    void settle(TemplateCell cell, VanillaBlockState block, List<CompoundTag> inhabitants) {
+        inhabitants.forEach(nbt -> entities.add(new TemplateEntity(cell.x(), cell.y() + Cushions.height(nbt, block), cell.z(), nbt)));
     }
 
     /** Fills every block that has no contents yet with what {@code contents} gives for its state. */

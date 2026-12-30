@@ -41,6 +41,12 @@ public final class PartObject {
     @ArrayType(type = String.class, min = 1)
     private List<String> place = List.of();
 
+    @ArrayType(type = InstanceInput.class)
+    @Description("Set named params of the linked recipe for this instance. Unlisted params keep their own rolls.")
+    private List<InstanceInput> inputs = List.of();
+
+    public List<InstanceInput> inputs() { return inputs == null ? List.of() : Collections.unmodifiableList(inputs); }
+
     @MinNumber(PackLimits.MIN_PROCEDURAL_FACING)
     @MaxNumber(PackLimits.MAX_PROCEDURAL_FACING)
     @Description("The compass direction in degrees its front looks, to the nearest quarter turn. 0 is south, the way objects are drawn. Unset, away from the center of its cluster or branch, or as drawn.")

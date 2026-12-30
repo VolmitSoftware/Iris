@@ -1551,6 +1551,8 @@ copy-path = "复制本地路径"
 copy-path-description = "复制本地报告的路径。"
 
 [iris.editor]
+watch = "在 Iris Studio 中查看"
+watch_hover = "通过已与服务器配对的 Studio 连接查看此次预生成的进度。"
 link_ready = "链接已就绪。请在 {minutes} 分钟内打开"
 link_console = "链接已就绪。请在 {minutes} 分钟内打开：{url}"
 link_details = "权限范围 {scopes}；{packs}；闲置 {lifetime} 后失效；令牌 {token}"

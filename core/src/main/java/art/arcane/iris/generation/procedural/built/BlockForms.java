@@ -56,6 +56,7 @@ public final class BlockForms {
     private static final Set<String> POINTING = Set.of("facing", "vertical_direction", "orientation", "shape");
     private static final List<String> SIDES = List.of("north", "east", "south", "west");
     private static final String LEAVES = "_leaves";
+    private static final String WOOL = "_wool";
     /** Name endings of blocks that fill their space although light or redstone passes through them. */
     private static final List<String> CLEAR_BLOCKS = List.of("glowstone", ":sea_lantern", ":jack_o_lantern", ":redstone_block", "copper_bulb",
             "copper_grate", ":beacon", ":tnt", ":observer");
@@ -231,6 +232,9 @@ public final class BlockForms {
         }
         for (String relative : names) {
             for (String stem : stems(relative)) {
+                if (form == BlockForm.CARPET && stem.endsWith(WOOL)) {
+                    candidates.add(space + stem.substring(0, stem.length() - WOOL.length()) + form.ending());
+                }
                 candidates.add(space + stem + form.ending());
                 if (form == BlockForm.PANE) {
                     candidates.add(space + stem + "_bars");

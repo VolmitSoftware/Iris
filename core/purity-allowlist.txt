@@ -60,6 +60,7 @@ art/arcane/iris/platform/bukkit/BukkitGameRules.java
 art/arcane/iris/platform/bukkit/BukkitBiome.java
 art/arcane/iris/platform/bukkit/BukkitBlockResolution.java
 art/arcane/iris/platform/bukkit/BukkitBlockState.java
+art/arcane/iris/platform/bukkit/BukkitEntityColor.java
 art/arcane/iris/platform/bukkit/BukkitEntityType.java
 art/arcane/iris/platform/bukkit/BukkitEnvironment.java
 art/arcane/iris/platform/bukkit/BukkitItem.java

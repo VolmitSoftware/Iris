@@ -75,6 +75,12 @@ public final class BuildingRoom {
     @ArrayType(type = RoomFurniture.class)
     private List<RoomFurniture> furniture = List.of();
 
+    @FreeText
+    @Description("Prefer a room with an interior door to this named kind. Put required rooms first, for example kitchen before pantry.")
+    private String beside = "";
+
+    String beside() { return beside == null ? "" : beside; }
+
     String name() {
         return name == null ? "" : name;
     }

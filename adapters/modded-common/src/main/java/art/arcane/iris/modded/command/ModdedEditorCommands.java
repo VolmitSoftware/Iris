@@ -116,6 +116,16 @@ public final class ModdedEditorCommands {
         return 1;
     }
 
+    static void watchPregen(NativeCommandSource source) {
+        if (!source.isConsole() && !source.isPlayer()) return;
+        try {
+            new IrisEditorCommands(() -> editor).watchPregen(new Sender(source,
+                    source.isConsole() ? Optional.empty() : Optional.of(source.playerId()), false, false));
+        } catch (RuntimeException failure) {
+            IrisLogging.reportError("Could not offer the Iris Studio monitor", failure);
+        }
+    }
+
     static IrisEditorCommands.Options options(String typed) {
         DirectorBracketGrouping.Result words = DirectorBracketGrouping.group(typed.isBlank() ? List.of() : List.of(typed.strip().split("\\s+")));
         if (words.unclosedKey() != null) {

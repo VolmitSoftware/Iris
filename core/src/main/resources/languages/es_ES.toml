@@ -1548,6 +1548,8 @@ copy-path = "Copiar ruta local"
 copy-path-description = "Copiar la ruta del informe local."
 
 [iris.editor]
+watch = "Ver en Iris Studio"
+watch_hover = "Sigue esta pregeneración con una conexión vinculada de Studio."
 link_ready = "Enlace listo. Ábrelo en menos de {minutes} minutos"
 link_console = "Enlace listo. Ábrelo en menos de {minutes} minutos: {url}"
 link_details = "Permisos {scopes}; {packs}; caduca tras {lifetime} sin uso; token {token}"

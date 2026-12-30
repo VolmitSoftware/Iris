@@ -49,6 +49,8 @@ final class MaterialPainter {
     private final int heightSpan;
     /** Whether any rule asks which sides of a block are open. */
     private final boolean looksAround;
+    private final java.util.Map<MaterialRule, art.arcane.volmlib.util.noise.CNG> fields = new java.util.IdentityHashMap<>();
+    private SkyColumns sky;
 
     MaterialPainter(PartCanvas canvas, List<ProceduralMaterial> materials, ObjectBuilder blocks, long paletteSeed, long ruleSeed) {
         this.canvas = canvas;
@@ -59,7 +61,10 @@ final class MaterialPainter {
         for (ProceduralMaterial material : materials) {
             materialByRole.putIfAbsent(canvas.role(material.role()), material);
         }
-        this.looksAround = materials.stream().flatMap(material -> material.rules().stream()).anyMatch(rule -> rule.face() != null);
+        this.looksAround = materials.stream().flatMap(material -> material.rules().stream()).anyMatch(rule -> rule.face() != null || rule.site() != MaterialSite.ANY);
+        if (materials.stream().flatMap(m -> m.rules().stream()).anyMatch(r -> r.enabled() && (r.site() == MaterialSite.SKY || r.site() == MaterialSite.SHELTER))) {
+            sky = new SkyColumns(canvas);
+        }
         int lowest = Integer.MAX_VALUE;
         int highest = Integer.MIN_VALUE;
         for (LongIterator keys = canvas.cells().keySet().iterator(); keys.hasNext(); ) {
@@ -87,6 +92,14 @@ final class MaterialPainter {
     /** Paints the blocks that were {@code added} between others since, and those whose sides they covered. */
     void repaint(Long2ObjectMap<NativeBlockState> painted, LongList added) {
         LongOpenHashSet changed = new LongOpenHashSet(added);
+        if (sky != null && !added.isEmpty()) {
+            sky = new SkyColumns(canvas);
+            LongOpenHashSet columns = new LongOpenHashSet();
+            for (long at : added) columns.add(PartCanvas.key(PartCanvas.x(at), 0, PartCanvas.z(at)));
+            for (long at : canvas.cells().keySet()) {
+                if (columns.contains(PartCanvas.key(PartCanvas.x(at), 0, PartCanvas.z(at)))) changed.add(at);
+            }
+        }
         if (looksAround) {
             for (int index = 0; index < added.size(); index++) {
                 long key = added.getLong(index);
@@ -192,6 +205,7 @@ final class MaterialPainter {
     }
 
     private boolean applies(MaterialRule rule, int index, int x, int y, int z, PartCanvas.Cell cell) {
+        if (!rule.enabled()) return false;
         double height = (y - lowestY) / (double) heightSpan;
         if (rule.height() != null && !rule.height().contains(height)) {
             return false;
@@ -201,6 +215,15 @@ final class MaterialPainter {
         }
         if (rule.face() != null && !open(rule.face(), x, y, z)) {
             return false;
+        }
+        if (rule.site() != MaterialSite.ANY && !FormRules.site(rule.site(),
+                !canvas.has(x - 1, y, z) || !canvas.has(x + 1, y, z),
+                !canvas.has(x, y, z - 1) || !canvas.has(x, y, z + 1),
+                !canvas.has(x, y + 1, z), !canvas.has(x, y - 1, z),
+                sky != null && sky.lit(x, y, z), y == lowestY)) return false;
+        if (rule.field() != null) {
+            double sample = fields.computeIfAbsent(rule, r -> blocks.field(r.field(), paletteSeed)).noise(x, z);
+            if (!Double.isFinite(sample) || sample < rule.threshold().at(height)) return false;
         }
         return PartNoise.passes(rule.pattern(), rule.chance().at(height), rule.scale(), x, y, z, ruleSeed + index * RULE_SEED_STRIDE);
     }

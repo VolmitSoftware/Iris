@@ -43,6 +43,7 @@ final class ColonyGrowth {
     private final double gnarl;
     private final ProceduralValue droop;
     private final long seed;
+    private double avoidance;
 
     private ColonyGrowth(CrownSpace crown, PartCanvas canvas, double spacing, double reach, double gnarl, ProceduralValue droop, long seed) {
         this.crown = crown;
@@ -63,9 +64,28 @@ final class ColonyGrowth {
         ProceduralValue droop = colony.droop().fix(rng);
         ColonyGrowth growth = new ColonyGrowth(crown, canvas, spacing, reach, gnarl, droop, rng.nextLong());
         growth.trunk();
-        growth.branches(crown.scatter(count, rng));
+        growth.avoidance = Math.clamp(colony.avoidance().sample(rng, t), 0, 1);
+        double sunlight = Math.clamp(colony.sunlight().sample(rng, t), 0, 1);
+        List<double[]> targets = crown.scatter(count, rng);
+        if (growth.avoidance > 0) targets.removeIf(growth::occupied);
+        if (sunlight > 0) {
+            SkyColumns sky = new SkyColumns(canvas);
+            targets.removeIf(p -> !sky.lit(round(p[0]), round(p[1]), round(p[2])) && rng.nextDouble() < sunlight);
+        }
+        growth.branches(targets);
         growth.graph.finish();
         return growth.graph;
+    }
+
+    private static int round(double value) { return (int) Math.round(value); }
+
+    private boolean occupied(double[] p) {
+        return canvas.has(round(p[0]), round(p[1]), round(p[2]));
+    }
+
+    private boolean obstacle(double[] p, int axis, int step) {
+        return canvas.has(round(p[0]) + (axis == 0 ? step : 0), round(p[1]) + (axis == 1 ? step : 0),
+                round(p[2]) + (axis == 2 ? step : 0));
     }
 
     private void trunk() {
@@ -122,7 +142,7 @@ final class ColonyGrowth {
             int node = pulled.getKey();
             double[] heading = bent(node, Vectors.normalize(pulled.getValue(), headings.get(node)));
             double[] next = Vectors.addScaled(graph.position(node), heading, STEP_BLOCKS);
-            if (!isTaken(node, next)) {
+            if (!crown.influence().excludes(next[0], next[1], next[2]) && (avoidance <= 0 || !occupied(next)) && !isTaken(node, next)) {
                 add(next, node, heading);
                 grew = true;
             }
@@ -133,7 +153,13 @@ final class ColonyGrowth {
     private double[] bent(int node, double[] toward) {
         double[] heading = Vectors.addScaled(toward, headings.get(node), STIFFNESS);
         heading[1] -= droop.at(crown.outness(graph.position(node)));
+        double[] at = graph.position(node);
         for (int axis = 0; axis < heading.length; axis++) {
+            if (avoidance > 0) {
+                heading[axis] += FormRules.steer(avoidance, obstacle(at, axis, -1), obstacle(at, axis, 1),
+                        obstacle(at, axis, -2), obstacle(at, axis, 2));
+            }
+            heading[axis] += crown.influence().force(axis, at[0], at[1], at[2]);
             heading[axis] += gnarl * 1.6 * (PartNoise.hash(node, axis, 0, seed) - 0.5);
         }
         return Vectors.normalize(heading, toward);

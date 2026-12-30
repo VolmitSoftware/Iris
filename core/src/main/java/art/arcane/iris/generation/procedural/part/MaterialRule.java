@@ -17,6 +17,8 @@
  */
 package art.arcane.iris.generation.procedural.part;
 
+import art.arcane.iris.generation.noise.IrisGeneratorStyle;
+import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.generation.terrain.IrisMaterialPalette;
 import art.arcane.volmlib.util.documentation.Description;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
@@ -24,6 +26,11 @@ import art.arcane.iris.pack.schema.annotation.RegistryListBlockType;
 
 @Description("Swaps a material's block where its conditions hold, such as moss on top faces or a cap on the highest blocks. Use minecraft:air to erode blocks away.")
 public final class MaterialRule {
+    @Description("Turn off to skip this rule and keep its position in the list.")
+    private boolean enabled = true;
+
+    public boolean enabled() { return enabled; }
+
     @RegistryListBlockType
     @Description("The block to swap in. Ignored when palette is set.")
     private String block;
@@ -53,6 +60,21 @@ public final class MaterialRule {
 
     @Description("Only swaps blocks open to the air on this side.")
     private RuleFace face;
+
+    @Description("Only swap blocks in this part of the shape.")
+    private MaterialSite site = MaterialSite.ANY;
+
+    @Description("Optional noise in object columns, such as a moisture or weathering map.")
+    private IrisGeneratorStyle field;
+
+    @MinNumber(0)
+    @MaxNumber(1)
+    @Description("Only columns at or above this sample pass when a field is set.")
+    private ProceduralValue threshold = ProceduralValue.constant(0.5);
+
+    public MaterialSite site() { return site == null ? MaterialSite.ANY : site; }
+    public IrisGeneratorStyle field() { return field; }
+    public ProceduralValue threshold() { return threshold == null ? ProceduralValue.constant(0.5) : threshold; }
 
     public BlockChoice choice() {
         return new BlockChoice(block, palette, bands);

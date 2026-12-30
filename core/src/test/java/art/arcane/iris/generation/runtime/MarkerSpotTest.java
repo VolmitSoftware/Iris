@@ -23,6 +23,7 @@ import org.junit.Test;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.stream.DoubleStream;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
@@ -111,6 +112,13 @@ public class MarkerSpotTest {
         set(25, 70, 25, Room.BLOCKED);
         set(25, 71, 25, Room.BLOCKED);
         assertEquals(new IrisPosition(25, 64, 25), MarkerSpot.find(new IrisPosition(25, 70, 25), 320, this::at));
+    }
+
+    @Test
+    public void whatDoesNotFallLiesOnTheSeatOfABlock() {
+        assertEquals("stairs", 0.5, MarkerSpot.surface(DoubleStream.of(1, 0.5)), 0);
+        assertEquals("a carpet", 0.0625, MarkerSpot.surface(DoubleStream.of(0.0625)), 0);
+        assertEquals("a torch", 0, MarkerSpot.surface(DoubleStream.empty()), 0);
     }
 
     private void room() {

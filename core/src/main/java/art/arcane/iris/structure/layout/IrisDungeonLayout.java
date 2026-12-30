@@ -39,6 +39,10 @@ import java.util.List;
 @Description("Rooms and corridors under the ground: crypts, dungeons and mines. The theme gives their materials by role: wall, floor, ceiling, trim, pillar, steps, door, light and rubble for masonry, frame and path for tunnels, maze for the walls of a labyrinth. A role the theme leaves out uses the wall, or a block that suits it.")
 @Data
 public class IrisDungeonLayout implements LayoutPlanner {
+    @ArrayType(type = IrisDungeonStage.class)
+    @Description("Required rooms in construction order. The first is the entrance and the last the end. Leave empty for a random main path. Count can add side rooms and Loops can add shortcuts.")
+    private KList<IrisDungeonStage> route = new KList<>();
+
     @MinNumber(PackLimits.MIN_DUNGEON_ROOMS)
     @MaxNumber(PackLimits.MAX_DUNGEON_ROOMS)
     @Description("How many rooms it has, the first and the end room included.")

@@ -48,6 +48,7 @@ import art.arcane.iris.pack.schema.annotation.RegistryListEntityType;
 import art.arcane.iris.pack.schema.annotation.RegistryListSpecialEntity;
 import art.arcane.iris.pack.schema.annotation.Required;
 import art.arcane.iris.pack.schema.annotation.StringOptions;
+import art.arcane.iris.platform.bukkit.BukkitEntityColor;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.platform.registry.RegistryUtil;
 import art.arcane.iris.platform.bukkit.BukkitWorld;
@@ -87,6 +88,7 @@ import org.bukkit.potion.PotionEffectType;
 import org.bukkit.util.Vector;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Locale;
 import java.util.Random;
 import java.util.concurrent.ExecutionException;
@@ -198,6 +200,13 @@ public class IrisEntity extends IrisRegistrant implements NativeEntityOptions {
     @StringOptions({"NORMAL", "LAZY", "WORRIED", "PLAYFUL", "BROWN", "WEAK", "AGGRESSIVE"})
     @Description("The hidden gene for a panda if the entity type is a panda. One of NORMAL, LAZY, WORRIED, PLAYFUL, BROWN, WEAK or AGGRESSIVE.")
     private String pandaHiddenGene = null;
+
+    @StringOptions({
+            EntityColor.SURFACE, "WHITE", "ORANGE", "MAGENTA", "LIGHT_BLUE", "YELLOW", "LIME", "PINK", "GRAY", "LIGHT_GRAY", "CYAN", "PURPLE",
+            "BLUE", "BROWN", "GREEN", "RED", "BLACK"
+    })
+    @Description("The color of a cushion, a sheep or a shulker, or of the collar of a cat or a wolf. SURFACE takes it from the block it stands on: on a red carpet a cushion is red.")
+    private String color = null;
 
     @Description("The this entity is ageable, set it's baby status")
     private boolean baby = false;
@@ -551,8 +560,13 @@ public class IrisEntity extends IrisRegistrant implements NativeEntityOptions {
             return IrisServices.get(ExternalDataSVC.class).spawnMob(at, Identifier.fromString(specialType));
         }
 
+        String dye = color == null ? null : EntityColor.of(color, List.of(blockKey(at), blockKey(at.clone().subtract(0, 1, 0))));
+        return dye == null ? BukkitPlatform.spawnEntity(at, getBukkitType(), getBukkitReason())
+                : BukkitEntityColor.spawn(at, getBukkitType(), getBukkitReason(), dye);
+    }
 
-        return BukkitPlatform.spawnEntity(at, getBukkitType(), getBukkitReason());
+    private static String blockKey(Location at) {
+        return at.getBlock().getType().getKey().toString();
     }
 
     public boolean isSpecialType() {

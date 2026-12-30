@@ -37,6 +37,19 @@ public final class ProceduralParam {
     @Description("If true the value is a whole number, as sizes in blocks and numbered kinds are.")
     private boolean whole = false;
 
+    @Description("Optional calculation or weighted choice, applied before rounding the result.")
+    private ProceduralFormula formula;
+
+    public ProceduralFormula formula() { return formula; }
+
+    public java.util.Set<String> references() {
+        if (formula == null) return value().params();
+        var names = new java.util.LinkedHashSet<>(value().params());
+        names.addAll(formula.b().params());
+        names.addAll(formula.c().params());
+        return names;
+    }
+
     public String name() {
         return name == null ? "" : name;
     }
@@ -51,15 +64,26 @@ public final class ProceduralParam {
         valued.name = name;
         valued.value = other.value;
         valued.whole = whole;
+        valued.formula = other.formula;
         return valued;
     }
 
     /** What the param comes to: the number a host gave, or its value at a roll from 0 to 1 with the params before it filled in. */
-    double drawn(Double given, Map<String, Double> earlier, double roll) {
+    double drawn(Double given, Map<String, Double> earlier, VariantRolls rolls, long slot) {
         if (given != null) {
             return whole ? Math.round(given) : given;
         }
         ProceduralValue filled = value().with(earlier);
-        return whole ? filled.rolledWhole(roll) : filled.rolled(roll);
+        if (formula != null) slot += 65537L * formula.salt();
+        double roll = rolls.roll(slot);
+        if (formula == null || !formula.enabled() || formula.operation() == ParamOperation.VALUE) {
+            return whole ? filled.rolledWhole(roll) : filled.rolled(roll);
+        }
+        double a = filled.rolled(roll);
+        ProceduralValue b = formula.b().with(earlier);
+        double second = formula.operation() == ParamOperation.CURVE ? b.at(a) : b.rolled(rolls.roll(slot + 1_000_003));
+        double third = formula.c().with(earlier).rolled(rolls.roll(slot + 2_000_003));
+        double result = formula.apply(a, second, third, rolls.pick(slot + 3_000_007));
+        return whole ? Math.round(result) : result;
     }
 }

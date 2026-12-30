@@ -4,6 +4,7 @@ import java.util.zip.ZipFile
 
 pluginPackaging {
     nativeImplementationPackages.add('art.arcane.iris.modded.regeneration')
+    nativeImplementationPackages.add('art.arcane.iris.modded.look')
 }
 
 Configuration nativeMinecraftSources = configurations.create('nativeMinecraftSources') {

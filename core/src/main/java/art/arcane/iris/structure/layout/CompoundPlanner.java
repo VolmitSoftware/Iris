@@ -240,7 +240,7 @@ final class CompoundPlanner {
             }
         }
         PlannedPiece piece = draft.place(stand.option().key(), size, stand.x(), level + 1 - stand.option().entry().getSink(), stand.z(), stand.front(),
-                context.style(), seed);
+                IrisLayoutField.apply(stand.option().entry().getDistrict(), context.style(), context.data(), context.x(), context.z()), seed);
         IrisMaterialPalette path = settings.getPath();
         if (path != null && fit.isEntered(stand)) {
             GroundSurface surface = GroundSurface.paved(path);

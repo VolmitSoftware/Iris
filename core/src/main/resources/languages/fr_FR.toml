@@ -1548,6 +1548,8 @@ copy-path = "Copier le chemin local"
 copy-path-description = "Copier le chemin du rapport local."
 
 [iris.editor]
+watch = "Suivre dans Iris Studio"
+watch_hover = "Suivez cette prégénération avec une connexion Studio associée au serveur."
 link_ready = "Lien prêt. Ouvrez-le dans les {minutes} minutes"
 link_console = "Lien prêt. Ouvrez-le dans les {minutes} minutes : {url}"
 link_details = "Portées {scopes} ; {packs} ; expire après {lifetime} sans utilisation ; jeton {token}"

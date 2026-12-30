@@ -100,9 +100,9 @@ public final class ResolvedProceduralObject extends ProceduralVariants {
         return use.isChangedBy(theme);
     }
 
-    /** One of these variants with a theme its host drew. */
-    Optional<IrisObject> themed(IrisObject variant, ProceduralTheme theme) {
-        return variant(bakeIndexOf(variant), new ProceduralInputs(Map.of(), theme, OptionalDouble.empty()));
+    /** One of these variants with the inputs and theme its host supplied. */
+    Optional<IrisObject> instanced(IrisObject variant, ProceduralTheme theme, Map<String, Double> inputs) {
+        return variant(bakeIndexOf(variant), new ProceduralInputs(inputs, theme, OptionalDouble.empty()));
     }
 
     public ProceduralObject definition() {

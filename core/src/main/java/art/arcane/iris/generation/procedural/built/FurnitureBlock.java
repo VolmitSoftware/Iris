@@ -27,9 +27,13 @@ import art.arcane.iris.pack.schema.annotation.FreeText;
 import art.arcane.iris.pack.schema.annotation.IntegerOptions;
 import art.arcane.iris.pack.schema.annotation.MaxNumber;
 import art.arcane.iris.pack.schema.annotation.MinNumber;
+import art.arcane.iris.pack.schema.annotation.RegistryListResource;
+import art.arcane.iris.structure.object.ObjectFixture;
+import art.arcane.iris.world.entity.IrisMarker;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.documentation.Description;
 
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
@@ -71,14 +75,19 @@ public final class FurnitureBlock {
     @Description("If true a slab, stair or trapdoor takes the upper half of its spot.")
     private boolean upper = false;
 
+    @RegistryListResource(IrisMarker.class)
+    @Description("The marker placed on it when it has no fixture, such as one that lays a cushion on a chair.")
+    private String marker = "";
+
     /** A block whose spot is told apart from it. */
-    static FurnitureBlock of(ProceduralFixture fixture, String role, BlockForm form, int turn, boolean upper) {
+    static FurnitureBlock of(ProceduralFixture fixture, String role, BlockForm form, int turn, boolean upper, String marker) {
         FurnitureBlock block = new FurnitureBlock();
         block.fixture = fixture;
         block.role = role;
         block.form = form;
         block.turn = turn;
         block.upper = upper;
+        block.marker = marker;
         return block;
     }
 
@@ -157,7 +166,8 @@ public final class FurnitureBlock {
      */
     BuildBlock placed(BuildSite site, BlockShape shape, String unset, boolean foot) {
         if (fixture == null) {
-            return BuildBlock.of(role == null || role.isBlank() ? unset : role, shape);
+            BuildBlock cut = BuildBlock.of(role == null || role.isBlank() ? unset : role, shape);
+            return marker == null || marker.isBlank() ? cut : cut.holding(ObjectFixture.of(List.of(), null, marker, List.of()));
         }
         BuildBlock block = BuildBlock.exact(BuildRole.FURNITURE.key(), fixture.block(), isBed() ? shape.with("part", foot ? "foot" : "head") : shape);
         return foot || !site.holds(fixture.when()) ? block : block.holding(fixture.held());

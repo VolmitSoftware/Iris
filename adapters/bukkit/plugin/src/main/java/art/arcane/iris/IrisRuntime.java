@@ -298,7 +298,25 @@ public final class IrisRuntime implements IrisPluginRuntime {
                 && !Modifier.isAbstract(modifiers);
     }
 
+    private static boolean deferredServerStop() {
+        IrisRuntime runtime = current();
+        return runtime != null && runtime.serverStopTeardownDeferred.get();
+    }
+
+    // Paper can close its terminal before the post-world-close generator drain.
+    // Log4j handles appender failures internally, so a catch around logMarkup is too late.
+    private static boolean logDuringServerStop(Level level, String message) {
+        if (!deferredServerStop()) {
+            return false;
+        }
+        SHUTDOWN_ERRORS.println("[Iris/" + level.getName() + "] " + IrisLogging.clean(message));
+        return true;
+    }
+
     static void msg(String string) {
+        if (logDuringServerStop(Level.INFO, string)) {
+            return;
+        }
         try {
             Iris plugin = Iris.instance;
             ComponentLog.logMarkup(
@@ -443,8 +461,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
         if (e == null) {
             return;
         }
-        IrisRuntime runtime = current();
-        if (runtime != null && runtime.serverStopTeardownDeferred.get()) {
+        if (deferredServerStop()) {
             e.printStackTrace(SHUTDOWN_ERRORS);
             return;
         }
@@ -494,8 +511,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
     static void reportError(String context, Throwable e) {
         Throwable error = e == null ? new IllegalStateException("Unknown Iris failure") : e;
         String message = context == null || context.isBlank() ? "Unhandled Iris failure." : context;
-        IrisRuntime runtime = current();
-        if (runtime != null && runtime.serverStopTeardownDeferred.get()) {
+        if (deferredServerStop()) {
             SHUTDOWN_ERRORS.println("[Iris] " + message);
             error.printStackTrace(SHUTDOWN_ERRORS);
             return;
@@ -592,6 +608,9 @@ public final class IrisRuntime implements IrisPluginRuntime {
     }
 
     private static void diagnostic(Level level, String message) {
+        if (logDuringServerStop(level, message)) {
+            return;
+        }
         String line = IrisLogging.clean(message);
         Iris plugin = Iris.instance;
         ComponentLog.log(

@@ -28,6 +28,7 @@ import art.arcane.iris.platform.bukkit.BukkitWorldBinding;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.volmlib.util.cache.AtomicCache;
 import art.arcane.iris.generation.runtime.Engine;
+import art.arcane.iris.generation.runtime.MarkerSpot;
 import art.arcane.iris.structure.placement.LootResolver;
 import art.arcane.iris.world.loot.LootDraw;
 import art.arcane.volmlib.util.documentation.Description;
@@ -54,6 +55,8 @@ import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.util.BoundingBox;
 
 import java.util.Objects;
 import java.util.Comparator;
@@ -172,15 +175,27 @@ public class IrisEntitySpawn implements Rarity {
                         position.getY() - gen.getWorld().minHeight(), position.getZ(), MatterMarker.class);
             }
         }
+        double height = height(gen, world, spot);
         int spawned = 0;
         for (int ordinal = 0; ordinal < count; ordinal++) {
-            Location location = BukkitPlatform.toLocation(spot, world).add(0, 1, 0);
+            Location location = BukkitPlatform.toLocation(spot, world).add(0, height, 0);
             if (lightAllowed(location, context)
                     && spawn100(gen, location, EntitySpawnSeed.entity(batchSeed, ordinal), true) != null) {
                 spawned++;
             }
         }
         return spawned;
+    }
+
+    /** How high above the bottom of its block the entity starts. What does not live may not fall either, so it lies on the block. */
+    private double height(Engine engine, World world, IrisPosition spot) {
+        IrisEntity definition = getRealEntity(engine);
+        Class<? extends Entity> kind = definition == null ? null : definition.getBukkitType().getEntityClass();
+        if (kind == null || LivingEntity.class.isAssignableFrom(kind)) {
+            return 1;
+        }
+        return MarkerSpot.surface(world.getBlockAt(spot.getX(), spot.getY(), spot.getZ()).getCollisionShape().getBoundingBoxes()
+                .stream().mapToDouble(BoundingBox::getMaxY));
     }
 
     private static boolean lightAllowed(Location location, SpawnContext context) {

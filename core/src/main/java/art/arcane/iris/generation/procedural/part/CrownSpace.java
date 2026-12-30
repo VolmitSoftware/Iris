@@ -32,7 +32,7 @@ import java.util.List;
  * @param near   the middle of the crown's near end
  */
 record CrownSpace(double[] axis, double[] across, double[] beside, double[] base, double[] near, double trunk, double sweep,
-                  double radius, double height, double hollow, double flatten, ColonyCrown form, ProceduralValue profile) {
+                  double radius, double height, double hollow, double flatten, ColonyCrown form, ProceduralValue profile, CrownInfluence influence) {
     private static final int TRIES_PER_POINT = 40;
 
     static CrownSpace of(PartColony colony, PartSpot spot, RNG rng) {
@@ -52,7 +52,7 @@ record CrownSpace(double[] axis, double[] across, double[] beside, double[] base
         double flatten = Math.max(0, Math.min(1, colony.flatten().sample(rng, t)));
         double[] near = Vectors.addScaled(Vectors.addScaled(spot.origin(), axis, trunk), across, sweep);
         return new CrownSpace(axis, across, Vectors.normalize(Vectors.cross(axis, across), across), spot.origin().clone(), near, trunk, sweep,
-                radius, height, hollow, flatten, colony.crown(), colony.profile() == null ? null : colony.profile().fix(rng));
+                radius, height, hollow, flatten, colony.crown(), colony.profile() == null ? null : colony.profile().fix(rng), colony.influence(spot.origin(), rng));
     }
 
     /** Up to {@code count} spots spread at random through the crown. */
@@ -67,7 +67,8 @@ record CrownSpace(double[] axis, double[] across, double[] beside, double[] base
             }
             double[] point = Vectors.addScaled(near, axis, t * height);
             point = Vectors.addScaled(point, across, u * radius);
-            points.add(Vectors.addScaled(point, beside, w * radius * (1 - flatten)));
+            point = Vectors.addScaled(point, beside, w * radius * (1 - flatten));
+            if (!influence.excludes(point[0], point[1], point[2])) points.add(point);
         }
         return points;
     }

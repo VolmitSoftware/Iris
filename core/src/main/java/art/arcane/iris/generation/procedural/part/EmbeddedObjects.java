@@ -164,7 +164,8 @@ public final class EmbeddedObjects {
     /** Places objects for one variant, keeping those it had to bake for its theme. */
     final class Drawn {
         private final ProceduralTheme theme;
-        private final Map<String, IrisObject> themed = new HashMap<>();
+        private record Instance(String key, Map<String, Double> values) {}
+        private final Map<Instance, java.util.Optional<IrisObject>> instances = new HashMap<>();
 
         private Drawn(ProceduralTheme theme) {
             this.theme = theme;
@@ -196,10 +197,23 @@ public final class EmbeddedObjects {
                 throw new IllegalArgumentException("Unknown object " + key);
             }
             ProceduralVariants recipe = object.getRecipe();
-            if (theme == null || !(recipe instanceof ResolvedProceduralObject resolved) || !resolved.isChangedBy(theme)) {
+            if (!(recipe instanceof ResolvedProceduralObject resolved)) {
+                if (!part.inputs().isEmpty()) throw new IllegalArgumentException("Saved object has no generator inputs: " + key);
                 return object;
             }
-            return themed.computeIfAbsent(object.getLoadKey(), ignored -> resolved.themed(object, theme).orElse(null));
+            ProceduralTheme applied = theme != null && resolved.isChangedBy(theme) ? theme : null;
+            if (applied == null && part.inputs().isEmpty()) return object;
+            Map<String, Double> values = new HashMap<>();
+            for (InstanceInput input : part.inputs()) {
+                if (input == null || input.value() == null || !resolved.takes(input.name())) {
+                    throw new IllegalArgumentException("Invalid generator input for " + key);
+                }
+                if (values.put(input.name(), input.value().sample(rng, 0)) != null) {
+                    throw new IllegalArgumentException("Duplicate input " + input.name() + " for " + key);
+                }
+            }
+            Instance instance = new Instance(object.getLoadKey(), Map.copyOf(values));
+            return instances.computeIfAbsent(instance, ignored -> resolved.instanced(object, applied, instance.values())).orElse(null);
         }
     }
 

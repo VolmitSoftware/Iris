@@ -73,7 +73,8 @@ public final class StudioDartTest {
     @Test
     public void theArchiveCarriesTheGeometryOfIris() {
         String dart = new String(StudioDataFixture.entries().get("engine.dart"), StandardCharsets.UTF_8);
-        for (String part : List.of("enum CavePillarShape {", "final class PillarStandSize {", "final class PillarStand {", "final class PillarStandDice {",
+        for (String part : List.of("enum WarpMode {", "final class ModifierMath {", "final class ParamMath {",
+                "final class CrownInfluence {", "enum CavePillarShape {", "final class PillarStandSize {", "final class PillarStand {", "final class PillarStandDice {",
                 "static PillarStand grown(",
                 "final class IrisWallBandRule {", "final class IrisHeadroomRule {", "abstract final class PillarStands {",
                 "abstract final class IrisCarveModifier {\n  static const int CAVE_LAYERS = ",
@@ -89,7 +90,7 @@ public final class StudioDartTest {
         for (CavePillarShape shape : CavePillarShape.values()) {
             assertTrue(shape.name(), dart.contains("CavePillarShape." + shape.name()));
         }
-        assertFalse("no Java is left", dart.contains("Math."));
+        assertFalse("no Java is left", java.util.regex.Pattern.compile("\\bMath\\.").matcher(dart).find());
     }
 
     @Test

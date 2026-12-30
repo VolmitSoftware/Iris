@@ -45,7 +45,7 @@ public record SizedPiece(PieceDraw.Option option, PieceSize size, ProceduralInpu
         ParamRange width = context.pieces().param(option.key(), ProceduralInputs.WIDTH);
         ParamRange depth = context.pieces().param(option.key(), ProceduralInputs.DEPTH);
         PieceSize size = option.size();
-        ProceduralInputs inputs = context.style();
+        ProceduralInputs inputs = IrisLayoutField.apply(option.entry().getDistrict(), context.style(), context.data(), context.x(), context.z());
         int narrower = 0;
         int shallower = 0;
         if (width != null) {

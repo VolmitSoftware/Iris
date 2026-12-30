@@ -57,7 +57,7 @@ public class BlockFormsTest {
             "prismarine_stairs", "prismarine_wall", "prismarine_bricks", "brick_wall", "brick_stairs", "dark_prismarine", "dark_prismarine_stairs",
             "quartz_bricks", "gilded_blackstone", "blackstone_stairs", "packed_mud", "mud_bricks", "mud_brick_slab", "waxed_oxidized_cut_copper",
             "copper_door", "waxed_oxidized_copper_door", "cracked_polished_blackstone_bricks", "polished_blackstone_brick_stairs",
-            "end_stone", "end_stone_bricks", "end_stone_brick_stairs");
+            "end_stone", "end_stone_bricks", "end_stone_brick_stairs", "red_wool", "red_wool_slab", "red_carpet", "moss_block", "moss_carpet");
 
     private ObjectBuilder blocks;
 
@@ -193,9 +193,11 @@ public class BlockFormsTest {
                 for (BlockForm form : BlockForm.values()) {
                     String member = BlockForms.nameOf(BlockForms.member(state(name), form));
                     if (!member.equals("minecraft:" + name) && !member.equals(form.common())) {
+                        // The game names a carpet by its color alone.
+                        String cloth = member.endsWith("_carpet") ? material.replace("_wool", "") : material;
                         String ending = form.instead() != null && !member.endsWith(form.ending()) ? form.instead().ending() : form.ending();
                         assertEquals(version.getKey() + " " + name + " as " + form + " is " + member,
-                                cutEnding(material).isEmpty() ? madeOf(material, "") : madeOf(material, cutEnding(material)),
+                                cutEnding(cloth).isEmpty() ? madeOf(cloth, "") : madeOf(cloth, cutEnding(cloth)),
                                 madeOf(member.substring(member.indexOf(':') + 1), member.endsWith("_bars") ? "_bars" : ending));
                     }
                 }
@@ -225,6 +227,14 @@ public class BlockFormsTest {
         assertMember("end_stone_bricks", BlockForm.STAIRS, "end_stone_brick_stairs");
         assertEquals("minecraft:end_stone_bricks", BlockForms.worn(state("end_stone_bricks"), BlockForms.Weathering.MOSSY).key());
         assertEquals("minecraft:end_stone", BlockForms.worn(state("end_stone"), BlockForms.Weathering.COBBLED).key());
+    }
+
+    @Test
+    public void woolIsCutToItsCarpetAndWhatHasNoneToASlab() {
+        assertMember("red_wool", BlockForm.CARPET, "red_carpet");
+        assertMember("moss_block", BlockForm.CARPET, "moss_carpet");
+        assertMember("oak_planks", BlockForm.CARPET, "oak_slab");
+        assertMember("red_wool", BlockForm.SLAB, "red_wool_slab");
     }
 
     private void assertMember(String material, BlockForm form, String expected) {

@@ -607,4 +607,59 @@ public class DungeonLayoutTest {
             return land.maxY();
         }
     }
+
+    @Test
+    public void authoredBranchesConnectToTheNamedRoomAndCanBeWalked() {
+        String route = """
+                {"count":5,"loops":0,"depth":16,"route":[
+                {"id":"stairs"},{"id":"guard","chamber":{"shape":"CROSS","width":13,"length":13}},
+                {"id":"library"},{"id":"cell","from":"guard"},{"id":"vault","from":"library","chamber":{"shape":"HALL"}}]}
+                """;
+        for (long seed = 0; seed < 8; seed++) {
+            Dug dug = dig("route", route, SampleLand.flat(), seed, 0);
+            assertNotNull("seed " + seed, dug);
+            assertEquals(List.of(), cutOff(dug));
+            var rooms = dug.map().rooms();
+            assertEquals(5, rooms.size());
+            assertTrue(rooms.getLast().isEnd());
+            assertTrue(dug.map().links().stream().anyMatch(link -> link.from() == rooms.get(1) && link.to() == rooms.get(3)));
+            assertTrue(dug.map().links().stream().anyMatch(link -> link.from() == rooms.get(2) && link.to() == rooms.get(4)));
+        }
+        String cycle = route.replace("\"from\":\"guard\"", "\"from\":\"vault\"");
+        assertEquals(null, dig("cycle", cycle, SampleLand.flat(), 3, 0));
+        assertEquals(null, layout(route).plan(new LayoutContext(data, X, 70, Z, 8, 1, false, ProceduralInputs.NONE, SampleLand.flat(), PIECES)));
+    }
+
+    @Test
+    public void onlyOptionalLeavesOfAnAuthoredRouteCanBeHidden() {
+        String route = """
+                {"count":5,"loops":0,"depth":16,"route":[
+                {"id":"stairs","chamber":{"secret":1}},{"id":"guard","chamber":{"secret":1}},
+                {"id":"library","chamber":{"secret":1}},{"id":"cell","from":"guard","chamber":{"secret":1}},
+                {"id":"vault","from":"library","chamber":{"secret":1}}]}
+                """;
+        for (long seed = 0; seed < 8; seed++) {
+            Dug dug = dig("hidden", route, SampleLand.flat(), seed, 0);
+            assertNotNull("seed " + seed, dug);
+            var rooms = dug.map().rooms();
+            assertEquals(List.of(rooms.get(3)), rooms.stream().filter(DungeonRoom::isSecret).toList());
+            assertTrue(DungeonSamples.isWalledUp(dug, rooms.get(3)));
+            assertEquals(List.of(), cutOff(dug));
+        }
+    }
+
+    @Test public void siteFieldsCanBeOverriddenForOneDistrict() {
+        var climate = new IrisLayoutField().setName("humidity").setLow(.5);
+        var wealth = new IrisLayoutField().setName("wealth").setLow(.7);
+        var poor = new IrisLayoutField().setName("wealth").setLow(.1);
+        var wind = new IrisLayoutField().setName("wind").setSeed(13).setNoise(
+                new art.arcane.iris.generation.noise.IrisGeneratorStyle(art.arcane.iris.generation.noise.NoiseStyle.SIMPLEX));
+        var a = IrisLayoutField.apply(List.of(wind), ProceduralInputs.NONE, null, 201, 310);
+        assertEquals(a, IrisLayoutField.apply(List.of(wind), ProceduralInputs.NONE, null, 201, 310));
+        assertNotEquals(a, IrisLayoutField.apply(List.of(wind), ProceduralInputs.NONE, null, 801, 10));
+        var site = IrisLayoutField.apply(List.of(climate, wealth), ProceduralInputs.NONE, data, 0, 0);
+        var district = IrisLayoutField.apply(List.of(poor), site, data, 0, 0);
+        assertEquals(Map.of("wealth", .7, "humidity", .5), site.params());
+        assertEquals(Map.of("wealth", .1, "humidity", .5), district.params());
+    }
 }

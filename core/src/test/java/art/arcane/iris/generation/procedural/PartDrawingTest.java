@@ -38,6 +38,7 @@ import java.util.stream.Stream;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
 /** Bakes parts drawn layer by layer and compares them with the same blocks written one by one. */
 public class PartDrawingTest {
@@ -151,6 +152,21 @@ public class PartDrawingTest {
 
         assertSame(bake("{\"blocks\":[{\"fixture\":{\"block\":\"minecraft:red_bed\"}}]}"), drawn);
         assertEquals(List.of("sleeper"), drawn.getDetails().fixtures().values().stream().map(ObjectFixture::marker).filter(Objects::nonNull).toList());
+    }
+
+    @Test
+    public void aBlockCutFromAMaterialKeepsItsMarker() {
+        IrisObject placed = bake("{\"role\":\"wall\",\"blocks\":[{},{\"right\":1,\"form\":\"STAIRS\",\"marker\":\"cushion\"}]}");
+        IrisObject drawn = fixture.written("{\"variants\":1,\"materials\":[{\"role\":\"wall\",\"block\":\"minecraft:stone_bricks\"}],\"parts\":[{\"role\":\"wall\",\"drawing\":{"
+                + "\"legend\":[{\"symbol\":\"#\"},{\"symbol\":\"c\",\"form\":\"STAIRS\",\"marker\":\"cushion\"}],\"layers\":[{\"rows\":[\"#c\"]}]}}]}").bake(ProceduralInputs.NONE, 1).orElseThrow();
+
+        for (IrisObject object : List.of(placed, drawn)) {
+            assertEquals(1, object.getDetails().fixtures().size());
+            object.getDetails().fixtures().forEach((position, held) -> {
+                assertEquals("cushion", held.marker());
+                assertTrue(object.getBlocks().get(position).key().contains("_stairs"));
+            });
+        }
     }
 
     @Test

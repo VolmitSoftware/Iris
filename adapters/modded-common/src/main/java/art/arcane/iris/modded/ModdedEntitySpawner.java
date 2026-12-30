@@ -18,6 +18,7 @@
 
 package art.arcane.iris.modded;
 
+import art.arcane.iris.modded.look.EntityLook;
 import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.generation.decoration.IrisSurface;
@@ -98,7 +99,7 @@ public final class ModdedEntitySpawner {
 
     private static void applyConfig(Engine engine, IrisEntity irisEntity, NativeSpawnedEntity entity, NativeEntityRuntime level, int blockX, int blockY, int blockZ, RNG rng, boolean riseEffectActive) {
         String customName = irisEntity.getCustomName();
-        entity.applyBase(irisEntity, customName == null ? null : colorize(customName));
+        entity.applyBase(irisEntity, customName == null || customName.isEmpty() ? null : colorize(customName));
 
         applyPersistence(irisEntity, entity, forcePersist());
 
@@ -127,6 +128,7 @@ public final class ModdedEntitySpawner {
         }
 
         entity.configureAnimal(irisEntity);
+        EntityLook.dye(entity, irisEntity.getColor(), blockY);
 
         applySpawnEffect(irisEntity.getSpawnEffect(), entity, level, PackRuntime.of(engine));
         ModdedEntityCommandRunner.run(irisEntity.getRawCommands(), level.world(), blockX, blockY, blockZ);

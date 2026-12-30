@@ -1553,6 +1553,8 @@ copy-path = "Yerel yolu kopyala"
 copy-path-description = "Yerel raporun yolunu kopyalayın."
 
 [iris.editor]
+watch = "Iris Studio ile izle"
+watch_hover = "Bu ön oluşturma işlemini sunucuyla eşleştirilmiş Studio bağlantısıyla izleyin."
 link_ready = "Bağlantı hazır. {minutes} dakika içinde açın"
 link_console = "Bağlantı hazır. {minutes} dakika içinde açın: {url}"
 link_details = "Yetkiler {scopes}; {packs}; {lifetime} kullanılmazsa sona erer; belirteç {token}"

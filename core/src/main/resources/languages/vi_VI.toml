@@ -1551,6 +1551,8 @@ copy-path = "Sao chép đường dẫn cục bộ"
 copy-path-description = "Sao chép đường dẫn của báo cáo cục bộ."
 
 [iris.editor]
+watch = "Theo dõi trong Iris Studio"
+watch_hover = "Theo dõi quá trình tạo trước bằng kết nối Studio đã ghép đôi với máy chủ."
 link_ready = "Liên kết đã sẵn sàng. Hãy mở trong vòng {minutes} phút"
 link_console = "Liên kết đã sẵn sàng. Hãy mở trong vòng {minutes} phút: {url}"
 link_details = "Quyền {scopes}; {packs}; hết hạn sau {lifetime} không dùng; mã thông báo {token}"

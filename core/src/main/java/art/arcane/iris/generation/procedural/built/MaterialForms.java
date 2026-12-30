@@ -63,6 +63,10 @@ public final class MaterialForms {
     @Description("The pressure plate.")
     private String pressurePlate = "";
 
+    @RegistryListBlockType
+    @Description("The carpet.")
+    private String carpet = "";
+
     /** The block written for the form; null when Iris should find it. */
     String of(BlockForm form) {
         String block = switch (form) {
@@ -77,6 +81,7 @@ public final class MaterialForms {
             case TRAPDOOR -> trapdoor;
             case BUTTON -> button;
             case PRESSURE_PLATE -> pressurePlate;
+            case CARPET -> carpet;
         };
         return block == null || block.isBlank() ? null : block;
     }

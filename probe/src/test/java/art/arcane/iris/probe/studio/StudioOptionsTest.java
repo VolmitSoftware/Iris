@@ -168,10 +168,13 @@ public final class StudioOptionsTest {
     @Test
     public void everyBuildingRoleNamesWhatStandsInForIt() {
         assertEquals(Arrays.stream(BuildRole.values()).map(BuildRole::key).toList(), texts("buildRoles", "id"));
-        assertTrue(options.getAsJsonArray("buildRoles").toString(), options.getAsJsonArray("buildRoles").toString()
-                .contains("{\"id\":\"upper\",\"next\":\"wall\",\"block\":null}"));
-        assertTrue(options.getAsJsonArray("buildRoles").toString()
-                .contains("{\"id\":\"window\",\"next\":null,\"block\":\"minecraft:glass_pane\"}"));
+        for (JsonElement entry : options.getAsJsonArray("buildRoles")) {
+            JsonObject role = entry.getAsJsonObject();
+            BuildRole source = BuildRole.of(role.get("id").getAsString());
+            assertEquals(source.protectsAccess(), role.get("protectsAccess").getAsBoolean());
+            assertEquals(source.next() == null ? null : source.next().key(), role.get("next").isJsonNull() ? null : role.get("next").getAsString());
+            assertEquals(source.block(), role.get("block").isJsonNull() ? null : role.get("block").getAsString());
+        }
     }
 
     @Test

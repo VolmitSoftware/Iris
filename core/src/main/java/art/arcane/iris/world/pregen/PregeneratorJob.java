@@ -47,6 +47,10 @@ public class PregeneratorJob implements PregenListener {
     private static final long START_DELAY_MILLIS = 1_000L;
     private static final AtomicReference<PregeneratorJob> instance = new AtomicReference<>();
     private final String id = UUID.randomUUID().toString();
+    private final UUID watch = UUID.randomUUID();
+
+    /** Public correlation for a Studio link, separate from the id used by control requests. */
+    public UUID watch() { return watch; }
     private final AtomicBoolean stopRequested = new AtomicBoolean(false);
     private final CountDownLatch stopSignal = new CountDownLatch(1);
     private final List<Consumer<Double>> onProgress = new CopyOnWriteArrayList<>();

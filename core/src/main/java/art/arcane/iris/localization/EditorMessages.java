@@ -25,6 +25,8 @@ public final class EditorMessages {
     public static final TextKey LINK_DETAILS = TextKey.of("iris.editor.link_details", "Scopes {scopes}; {packs}; ends after {lifetime} unused; token {token}");
     public static final TextKey ALL_PACKS = TextKey.of("iris.editor.all_packs", "all packs");
     public static final TextKey SOME_PACKS = TextKey.of("iris.editor.some_packs", "packs {packs}");
+    public static final TextKey WATCH = TextKey.of("iris.editor.watch", "Watch in Iris Studio");
+    public static final TextKey WATCH_HOVER = TextKey.of("iris.editor.watch_hover", "Follow this pregeneration with a paired Studio connection.");
     public static final TextKey OPEN_LABEL = TextKey.of("iris.editor.open_label", "Open editor");
     public static final TextKey OPEN_HOVER = TextKey.of("iris.editor.open_hover", "Open in your browser");
     public static final TextKey COPY_LABEL = TextKey.of("iris.editor.copy_label", "Copy");
@@ -45,7 +47,7 @@ public final class EditorMessages {
 
     public static List<MessageKey> keys() {
         return List.of(HELP, HELP_PAIR, HELP_STATUS, HELP_TOKENS, HELP_REVOKE, ARG_LABEL, ARG_SCOPES, ARG_PACKS, ARG_PACK, ARG_EXPIRES, ARG_TOKEN, ARG_PAGE,
-                LINK_READY, LINK_CONSOLE, LINK_DETAILS, ALL_PACKS, SOME_PACKS, OPEN_LABEL, OPEN_HOVER, COPY_LABEL, COPY_HOVER, REVOKE_LABEL, REVOKE_HOVER, DETAILS_LABEL, PAGE,
+                LINK_READY, LINK_CONSOLE, LINK_DETAILS, ALL_PACKS, SOME_PACKS, WATCH, WATCH_HOVER, OPEN_LABEL, OPEN_HOVER, COPY_LABEL, COPY_HOVER, REVOKE_LABEL, REVOKE_HOVER, DETAILS_LABEL, PAGE,
                 NOT_RUNNING, TOKENS_EMPTY, UNKNOWN_TOKEN, REVOKED_ONE, REVOKED_MANY, TOKEN_REQUIRED);
     }
 }

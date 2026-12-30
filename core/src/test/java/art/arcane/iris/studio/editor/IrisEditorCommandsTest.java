@@ -114,6 +114,21 @@ public class IrisEditorCommandsTest {
     }
 
     @Test
+    public void pregenLinksCarryOnlyTheDestinationAndNeedNoNewGrant() {
+        UUID watch = UUID.randomUUID();
+        commands.watchPregen(console, watch);
+        commands.watchPregen(player, watch);
+        String url = player.buttons.getFirst().value();
+        assertTrue(url, url.matches("https?://[^#?]+/#/pregen/[a-f0-9]{16}/" + watch));
+        assertEquals(IrisEditorCommands.Press.OPEN, player.buttons.getFirst().press());
+        assertEquals(url, player.buttons.getLast().value());
+        assertTrue(console.lines.getFirst().endsWith(url));
+        assertEquals(List.of(IrisEditorCommands.ALL), commands.tokenNames());
+        new IrisEditorCommands(() -> null).watchPregen(console, watch);
+        assertEquals(1, console.lines.size());
+    }
+
+    @Test
     public void theConsoleGetsTheLinkAndWhatItAllows() {
         commands.pair(console, options("", "", "", ""));
         String ready = "GOOD Link ready. Open it within 10 minutes: ";

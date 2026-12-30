@@ -64,6 +64,31 @@ public final class IrisEditorCommands {
         this.editor = editor;
     }
 
+    /** This is a destination only. Never create a grant or put a pairing code in the log. */
+    public void watchPregen(Sender sender) {
+        var job = art.arcane.iris.world.pregen.PregeneratorJob.getInstance();
+        if (job != null) watchPregen(sender, job.watch());
+    }
+
+    void watchPregen(Sender sender, UUID watch) {
+        IrisEditor active = editor.get();
+        if (active == null) return;
+        var service = active.service();
+        var context = service.context();
+        if (context.isEmpty()) return;
+        String fingerprint = context.get().identity().fingerprint();
+        String server = fingerprint.substring("sha256:".length(), "sha256:".length() + 16);
+        String url = art.arcane.volmlib.util.editor.service.EditorUrl.base(service.settings().editorUrl()) + "#/pregen/" + server + "/" + watch;
+        String label = sender.text(EditorMessages.WATCH);
+        if (sender.player().isEmpty()) {
+            sender.tell(Tone.INFO, label + " " + url);
+        } else {
+            sender.offer(Tone.INFO, "", List.of(
+                    new Button(label, sender.text(EditorMessages.WATCH_HOVER), Press.OPEN, url),
+                    new Button(sender.text(EditorMessages.COPY_LABEL), sender.text(EditorMessages.WATCH_HOVER), Press.COPY, url)));
+        }
+    }
+
     public void pair(Sender sender, Options options) {
         Optional<IrisEditor> running = running(sender);
         if (running.isEmpty()) {

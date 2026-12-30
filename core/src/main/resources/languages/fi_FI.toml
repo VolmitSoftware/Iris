@@ -1553,6 +1553,8 @@ copy-path = "Kopioi paikallinen polku"
 copy-path-description = "Kopioi paikallisen raportin polku."
 
 [iris.editor]
+watch = "Seuraa Iris Studiossa"
+watch_hover = "Seuraa tätä esiluontia palvelimeen yhdistetyssä Studiossa."
 link_ready = "Linkki valmis. Avaa se {minutes} minuutin kuluessa"
 link_console = "Linkki valmis. Avaa se {minutes} minuutin kuluessa: {url}"
 link_details = "Oikeudet {scopes}; {packs}; vanhenee {lifetime} käyttämättömyyden jälkeen; käyttötunnus {token}"

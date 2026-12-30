@@ -105,6 +105,7 @@ final class StudioParts {
             described.addProperty("id", role.key());
             described.addProperty("next", role.next() == null ? null : role.next().key());
             described.addProperty("block", role.block());
+            described.addProperty("protectsAccess", role.protectsAccess());
             roles.add(described);
         }
         return roles;

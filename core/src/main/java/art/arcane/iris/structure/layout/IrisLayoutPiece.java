@@ -39,6 +39,10 @@ import lombok.experimental.Accessors;
 @Description("Objects a layout may place, and how often.")
 @Data
 public class IrisLayoutPiece {
+    @ArrayType(type = IrisLayoutField.class)
+    @Description("District overrides for a fitted building in a town or compound. Combine with Zone to give different areas their own numbers.")
+    private KList<IrisLayoutField> district = new KList<>();
+
     @Required
     @ArrayType(type = String.class, min = 1)
     @RegistryListResource(IrisObject.class)

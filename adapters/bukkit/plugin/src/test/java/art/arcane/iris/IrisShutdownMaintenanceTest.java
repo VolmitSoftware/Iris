@@ -11,6 +11,7 @@ import art.arcane.iris.platform.bukkit.plugin.VolmitPlugin;
 import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.world.lifecycle.IrisRuntimeStatics;
 import art.arcane.volmlib.util.collection.KMap;
+import art.arcane.volmlib.util.plugin.ComponentLog;
 import art.arcane.iris.generation.runtime.GenerationSessionLease;
 import art.arcane.iris.generation.runtime.GenerationSessionManager;
 import art.arcane.iris.platform.bukkit.BukkitWorldBinding;
@@ -70,6 +71,26 @@ import static org.mockito.Mockito.when;
 public class IrisShutdownMaintenanceTest {
     @ClassRule
     public static final PlatformBinding PLATFORM = PlatformBinding.mockPlatform();
+
+    @Test
+    public void deferredGeneratorLogsAvoidTheClosedPaperConsole() throws Exception {
+        Iris previous = Iris.instance;
+        try (Fixture fixture = new Fixture(); MockedStatic<ComponentLog> console = mockStatic(ComponentLog.class)) {
+            when(fixture.plugin.runtime()).thenReturn(fixture.runtime);
+            Iris.instance = fixture.plugin;
+            IrisRuntime.msg("Normal operation");
+            console.verify(() -> ComponentLog.logMarkup(eq(fixture.plugin), any(), any(), any(), eq("Normal operation"), any()));
+            fixture.quiesce();
+            console.clearInvocations();
+
+            IrisRuntime.msg("Saved Prefetch Cache to speed up future world startups");
+            IrisRuntime.warn("Deferred warning");
+            IrisRuntime.error("Deferred error");
+            console.verifyNoInteractions();
+        } finally {
+            Iris.instance = previous;
+        }
+    }
 
     @Test
     public void finisherRetainsResourcesWhileTheAuthoritativeBoundaryIsPending() throws Exception {

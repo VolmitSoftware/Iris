@@ -675,6 +675,20 @@ final class BuildingPlanner {
     private void assignRooms(List<StoreyPlan> storeys, RNG rng) {
         List<BuildingRoom> kinds = style.rooms();
         int[] used = new int[kinds.size()];
+        // Track actual doors. Rooms touching only at a wall are not neighbours.
+        java.util.Map<RoomPlan,List<RoomPlan>> neighbours = new java.util.IdentityHashMap<>();
+        if (kinds.stream().anyMatch(kind -> !kind.beside().isBlank())) {
+            for (StoreyPlan floor : storeys) {
+                for (StoreyPlan.InnerDoor door : floor.innerDoors()) {
+                    int dx = door.through().stepX(), dz = door.through().stepZ();
+                    int a = floor.roomAt(door.x()+dx, door.z()+dz);
+                    int b = floor.roomAt(door.x()-dx, door.z()-dz);
+                    if (a < 0 || b < 0 || a == b) continue;
+                    neighbours.computeIfAbsent(floor.rooms().get(a), ignored -> new ArrayList<>()).add(floor.rooms().get(b));
+                    neighbours.computeIfAbsent(floor.rooms().get(b), ignored -> new ArrayList<>()).add(floor.rooms().get(a));
+                }
+            }
+        }
         for (int index = 0; index < kinds.size(); index++) {
             BuildingRoom kind = kinds.get(index);
             for (int copy = 0; copy < kind.least(); copy++) {
@@ -687,6 +701,9 @@ final class BuildingPlanner {
                     }
                 }
                 if (!fitting.isEmpty()) {
+                    if (!kind.beside().isBlank() && fitting.stream().anyMatch(r -> beside(kind, neighbours.get(r)))) {
+                        fitting.removeIf(r -> !beside(kind, neighbours.get(r)));
+                    }
                     // Rooms a building must have get the space: one about as large as the largest.
                     int largest = fitting.stream().mapToInt(RoomPlan::size).max().getAsInt();
                     fitting.removeIf(room -> room.size() * 4 < largest * 3);
@@ -698,16 +715,25 @@ final class BuildingPlanner {
         for (StoreyPlan storey : storeys) {
             for (RoomPlan room : storey.rooms()) {
                 if (room.kind() == null) {
-                    pickRoom(kinds, used, room, levelOf(storey), rng);
+                    pickRoom(kinds, used, room, levelOf(storey), rng, neighbours.get(room));
                 }
             }
         }
     }
 
-    private static void pickRoom(List<BuildingRoom> kinds, int[] used, RoomPlan room, RoomLevel level, RNG rng) {
+    private static boolean beside(BuildingRoom kind, List<RoomPlan> nearby) {
+        return nearby != null && !kind.beside().isBlank() && nearby.stream().anyMatch(
+                room -> room.kind() != null && kind.beside().equals(room.kind().name()));
+    }
+
+    private static int preference(BuildingRoom kind, List<RoomPlan> nearby) {
+        return kind.weight() * (beside(kind, nearby) ? 4 : 1);
+    }
+
+    private static void pickRoom(List<BuildingRoom> kinds, int[] used, RoomPlan room, RoomLevel level, RNG rng, List<RoomPlan> nearby) {
         int total = 0;
         for (int index = 0; index < kinds.size(); index++) {
-            total += isLeft(kinds.get(index), used[index], room, level) ? kinds.get(index).weight() : 0;
+            total += isLeft(kinds.get(index), used[index], room, level) ? preference(kinds.get(index), nearby) : 0;
         }
         if (total == 0) {
             usedUp(kinds, room, level).ifPresent(room::use);
@@ -716,7 +742,7 @@ final class BuildingPlanner {
         int roll = rng.i(total);
         for (int index = 0; index < kinds.size(); index++) {
             if (isLeft(kinds.get(index), used[index], room, level)) {
-                roll -= kinds.get(index).weight();
+                roll -= preference(kinds.get(index), nearby);
                 if (roll < 0) {
                     room.use(kinds.get(index));
                     used[index]++;

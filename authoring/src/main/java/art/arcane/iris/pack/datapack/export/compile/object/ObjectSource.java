@@ -6,6 +6,7 @@ import art.arcane.iris.pack.datapack.export.StructureTemplateEncoder;
 import art.arcane.iris.pack.datapack.export.TemplateBlock;
 import art.arcane.iris.pack.datapack.export.TemplateCell;
 import art.arcane.iris.pack.datapack.export.TemplateVolume;
+import art.arcane.iris.pack.datapack.export.VanillaBlockState;
 import art.arcane.iris.pack.datapack.export.compile.BlockStateResolver;
 import art.arcane.iris.pack.datapack.export.ir.ExportDiagnostic;
 import art.arcane.iris.structure.object.IrisObject;
@@ -58,7 +59,7 @@ public record ObjectSource(TemplateVolume volume, int baseY, TreeRoots roots, Ma
             highestY = Math.max(highestY, cell.y());
         }
         Shift shift = new Shift(x, z, lowestY, center);
-        Map<TemplateCell, HeldContents> held = held(object, shift, resource, fixtures, diagnostics);
+        Map<TemplateCell, HeldContents> held = held(object, blocks, shift, resource, fixtures, diagnostics);
         List<TemplateBlock> placed = new ArrayList<>(blocks.size());
         Map<Long, TemplateBlock> byPosition = new HashMap<>(blocks.size() * 2);
         for (TemplateBlock block : blocks) {
@@ -77,7 +78,7 @@ public record ObjectSource(TemplateVolume volume, int baseY, TreeRoots roots, Ma
         return new ObjectSource(volume, lowestY, roots, held);
     }
 
-    private static Map<TemplateCell, HeldContents> held(IrisObject object, Shift shift, String resource, FixtureCompiler fixtures,
+    private static Map<TemplateCell, HeldContents> held(IrisObject object, List<TemplateBlock> blocks, Shift shift, String resource, FixtureCompiler fixtures,
                                                         List<ExportDiagnostic> diagnostics) {
         if (object.getDetails() == null) {
             return Map.of();
@@ -85,11 +86,14 @@ public record ObjectSource(TemplateVolume volume, int baseY, TreeRoots roots, Ma
         Map<IrisBlockVector, IrisBlockVector> supports = object.getAttachmentSupports();
         Map<TemplateCell, ObjectFixture> ordered = new TreeMap<>(CELL_ORDER);
         object.getDetails().fixtures().forEach((position, fixture) -> ordered.put(shift.cell(position), fixture));
+        Map<TemplateCell, VanillaBlockState> states = new HashMap<>();
+        blocks.forEach(block -> states.put(shift.apply(new TemplateCell(block.x(), block.y(), block.z())), block.state()));
         Map<TemplateCell, HeldContents> held = new HashMap<>();
         ordered.forEach((cell, fixture) -> {
             IrisBlockVector support = supports == null ? null : supports.get(shift.signed(cell));
             held.put(cell, new HeldContents(fixture, support == null ? null : shift.cell(support),
-                    fixture.marker() == null ? List.of() : fixtures.inhabitants(fixture.marker(), cell, resource, diagnostics)));
+                    fixture.marker() == null || !states.containsKey(cell) ? List.of()
+                            : fixtures.inhabitants(fixture.marker(), cell, states.get(cell), resource, diagnostics)));
         });
         return held;
     }

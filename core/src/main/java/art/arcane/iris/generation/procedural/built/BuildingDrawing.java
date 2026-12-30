@@ -33,16 +33,18 @@ final class BuildingDrawing {
     private final BuildingPlan plan;
     private final Mason mason;
     private final RNG rng;
+    private final RNG furnishings;
     private final List<RoofDrawing> roofs = new ArrayList<>();
     /** Cuts the windows under the roofs, once every roof that could hide one is there. */
     private final List<Runnable> gables = new ArrayList<>();
     private int highestY;
 
-    BuildingDrawing(BuildingStyle style, BuildingPlan plan, Mason mason, RNG rng) {
+    BuildingDrawing(BuildingStyle style, BuildingPlan plan, Mason mason, RNG rng, RNG furnishings) {
         this.style = style;
         this.plan = plan;
         this.mason = mason;
         this.rng = rng;
+        this.furnishings = furnishings;
     }
 
     BuildBox draw() {
@@ -68,13 +70,13 @@ final class BuildingDrawing {
             drawHearth(plan.hearth());
         }
         if (plan.basement() != null) {
-            new FurniturePlacer(plan.basement(), mason, rng).furnish();
+            new FurniturePlacer(plan.basement(), mason, furnishings).furnish();
         }
         for (StoreyPlan storey : storeys) {
-            new FurniturePlacer(storey, mason, rng).furnish();
+            new FurniturePlacer(storey, mason, furnishings).furnish();
         }
         if (plan.attic() != null) {
-            new FurniturePlacer(plan.attic(), mason, rng).furnish();
+            new FurniturePlacer(plan.attic(), mason, furnishings).furnish();
         }
         mason.corners(corners());
         if (plan.basement() != null) {

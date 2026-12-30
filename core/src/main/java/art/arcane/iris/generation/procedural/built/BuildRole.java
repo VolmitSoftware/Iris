@@ -85,6 +85,11 @@ public enum BuildRole {
         return name().toLowerCase(Locale.ROOT);
     }
 
+    /** Keep circulation and its supports when the mask reserves access. */
+    public boolean protectsAccess() {
+        return this == FOUNDATION || this == FLOOR || this == STEPS || this == DOOR || this == FURNITURE;
+    }
+
     /** The role that stands in for this one; null when none does. */
     public BuildRole next() {
         return next;

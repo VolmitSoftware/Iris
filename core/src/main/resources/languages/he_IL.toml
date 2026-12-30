@@ -1553,6 +1553,8 @@ copy-path = "העתקת הנתיב המקומי"
 copy-path-description = "העתקת הנתיב של הדוח המקומי."
 
 [iris.editor]
+watch = "מעקב ב־Iris Studio"
+watch_hover = "עקבו אחר היצירה המוקדמת בחיבור Studio ששויך לשרת."
 link_ready = "הקישור מוכן. פתחו אותו בתוך {minutes} דקות"
 link_console = "הקישור מוכן. פתחו אותו בתוך {minutes} דקות: {url}"
 link_details = "הרשאות {scopes}; {packs}; פג תוקף אחרי {lifetime} ללא שימוש; אסימון {token}"

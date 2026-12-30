@@ -24,6 +24,7 @@ import java.util.ArrayDeque;
 import java.util.HashSet;
 import java.util.Queue;
 import java.util.Set;
+import java.util.stream.DoubleStream;
 
 /** Finds where the mob of a marker stands: on the marker's block, beside it where a shelf or a roof leaves no room, or under a block that hangs. */
 public final class MarkerSpot {
@@ -73,6 +74,15 @@ public final class MarkerSpot {
             }
         }
         return null;
+    }
+
+    /**
+     * How high something lies on a block: on the seat of stairs, on a slab or a carpet; 0 on a block without a body.
+     *
+     * @param tops the tops of the boxes the block is made of, counted from its bottom
+     */
+    public static double surface(DoubleStream tops) {
+        return tops.min().orElse(0);
     }
 
     private static IrisPosition free(IrisPosition marker, Space space) {

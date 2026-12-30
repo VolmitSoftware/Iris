@@ -52,6 +52,13 @@ final class RecipeCheck {
             var warp = recipe.warps().get(i);
             require(warp != null && warp.noise() != null && warp.x() != null && warp.y() != null && warp.z() != null && warp.fade() != null,
                     "warps[" + i + "] has an empty setting");
+            require(warp.mode() != null && warp.amount() != null && warp.span() != null, "warps[" + i + "] needs a modifier");
+            var mask = warp.mask();
+            if (mask != null) {
+                require(mask.region() != null && mask.bottom() <= mask.top(), "warps[" + i + "]: invalid mask or inverted height range");
+                require(mask.validStencil(), "warps[" + i + "]: paint rows need 0 or 1, equal lengths and at most " + PackLimits.MAX_PROCEDURAL_REACH + " rows and columns");
+                for (String role : mask.on()) require(roles.contains(role), "warps[" + i + "]: unknown mask role " + role);
+            }
         }
         require(!recipe.parts().isEmpty(), "parts is empty");
         // Only an unknown name needs its full JSON path, including the position inside
@@ -123,7 +130,8 @@ final class RecipeCheck {
             ProceduralParam param = recipe.params().get(index);
             String path = "params[" + index + "]";
             require(param != null && !param.name().isBlank(), path + " needs a name");
-            for (String used : param.value().params()) {
+            require(param.formula() == null || param.formula().valid(), path + ": invalid formula or Pick limits");
+            for (String used : param.references()) {
                 require(params.contains(used), path + ": " + param.name() + " uses " + used + ", which is not listed before it");
             }
             require(params.add(param.name()), path + ": there are two params named " + param.name());
@@ -149,7 +157,8 @@ final class RecipeCheck {
             for (ProceduralParam set : theme.params()) {
                 require(set != null && !set.name().isBlank(), path + ": a param needs a name");
                 require(recipe.hasBuiltParts() || params.contains(set.name()), path + ": unknown param " + set.name());
-                require(set.value().params().isEmpty(), path + ": the value of " + set.name() + " may not use other params");
+                require(set.formula() == null || set.formula().valid(), path + ": invalid theme formula");
+                require(set.references().isEmpty(), path + ": the value of " + set.name() + " may not use other params");
             }
             require(theme.name().isBlank() || themes.add(theme.name()), path + ": there are two themes named " + theme.name());
         }
@@ -186,6 +195,11 @@ final class RecipeCheck {
         require(mayBeEmpty || !shapes.isEmpty() || !part.children().isEmpty() || !part.anchor().isBlank(), path + " has no shape and no children");
         if (part.object() != null) {
             require(!part.object().place().isEmpty(), path + ".object: place is empty");
+            var names = new java.util.HashSet<String>();
+            for (var input : part.object().inputs()) {
+                require(input != null && input.name() != null && !input.name().isBlank() && input.value() != null && names.add(input.name()),
+                        path + ".object: invalid or duplicate generator input");
+            }
             roles.add(roleOf(part));
         }
         require(part.role() == null || roles.contains(part.role()), path + ": unknown role " + part.role());

@@ -64,6 +64,11 @@ public final class ObjectBuilder {
         return palette.get(paletteRngs.computeIfAbsent(seed, RNG::new), x, y, z, runtime);
     }
 
+    /** A material rule samples the same noise resources as the recipe's modifiers. */
+    public art.arcane.volmlib.util.noise.CNG field(art.arcane.iris.generation.noise.IrisGeneratorStyle style, long seed) {
+        return style.create(seed, runtime);
+    }
+
     public boolean isAir(NativeBlockState state) {
         return B.isAir(state);
     }

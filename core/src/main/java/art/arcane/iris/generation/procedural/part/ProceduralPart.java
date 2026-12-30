@@ -57,6 +57,15 @@ public final class ProceduralPart {
     @Unset(UnsetValue.PARENT)
     private String role;
 
+    @Description("Turn off this part and its children while keeping their settings.")
+    private boolean enabled = true;
+
+    @Description("Reroll this part and its children without changing the other branches.")
+    private int salt = 0;
+
+    public boolean enabled() { return enabled; }
+    public int salt() { return salt; }
+
     @Description("Where on its parent this part sits, from the base (0) to the tip (1). Unset, it sits at the tip of a stem, the top of a blob or in the palm of a hand. A copy slides there from its place in the layout, and one on a colony or a hand slides back along its branch or finger.")
     @Unset(value = UnsetValue.NUMBER, number = PartShape.TIP)
     private ProceduralValue at;

@@ -185,6 +185,11 @@ public final class PartBuilding implements BuiltPart {
     @ArrayType(type = PartRoof.class)
     private List<PartRoof> wingRoofs = List.of();
 
+    @MinNumber(Integer.MIN_VALUE)
+    @MaxNumber(Integer.MAX_VALUE)
+    @Description("A nonzero number gives the main and wing roofs their own random draws. Change it to redraw the roofs. Zero uses the building's draws.")
+    private int roofSalt = 0;
+
     @Description("If true the top floor is open to the roof, with beams across.")
     private boolean openRoof = false;
 
@@ -212,6 +217,11 @@ public final class PartBuilding implements BuiltPart {
     @ArrayType(type = BuildingRoom.class)
     private List<BuildingRoom> rooms = List.of();
 
+    @MinNumber(Integer.MIN_VALUE)
+    @MaxNumber(Integer.MAX_VALUE)
+    @Description("A nonzero number gives furniture placement its own random draws. Change it to refurnish the rooms. Zero uses the building's draws.")
+    private int furnitureSalt = 0;
+
     @Override
     public BuildBox build(BuildSite site, RNG rng) {
         BuildingFootprint footprint = Rolled.pick(footprints, BuildingFootprint.RECTANGLE, rng);
@@ -221,7 +231,9 @@ public final class PartBuilding implements BuiltPart {
         Integer wingFloors = wingStoreys == null ? null : Rolled.blocks(wingStoreys, 1, PackLimits.MIN_STOREYS, PackLimits.MAX_STOREYS, rng);
         BuildingOutline outline = BuildingOutline.draw(footprint, sizes, wingFloors, style.roof(), rng);
         BuildingPlan plan = plan(style, sizes, outline, new RNG(rng.nextLong()));
-        return new BuildingDrawing(style, plan, new Mason(site), new RNG(rng.nextLong())).draw();
+        RNG details = new RNG(rng.nextLong());
+        RNG furnishings = furnitureSalt == 0 ? details : details.nextParallelRNG(65537L * furnitureSalt);
+        return new BuildingDrawing(style, plan, new Mason(site), details, furnishings).draw();
     }
 
     /** Plans the building, leaving out additions, the basement and then upper floors while there is no way through to them. */
@@ -246,10 +258,13 @@ public final class PartBuilding implements BuiltPart {
     }
 
     private BuildingStyle style(BuildSite site, RNG rng) {
-        RoofStyle main = Rolled.pick(allowed(roofs, site), new PartRoof(), rng).style(rng);
-        PartRoof other = Rolled.pick(allowed(wingRoofs, site), null, rng);
+        // A level roof uses fewer random draws than a bent one. Isolate both
+        // the choice and its style so changing the shape cannot reroll floors.
+        RNG roof = roofSalt == 0 ? rng : rng.nextParallelRNG(65537L * roofSalt);
+        RoofStyle main = Rolled.pick(allowed(roofs, site), new PartRoof(), roof).style(roof);
+        PartRoof other = Rolled.pick(allowed(wingRoofs, site), null, roof);
         return new BuildingStyle(Rolled.pick(frames, BuildingFrame.NONE, rng), Rolled.pick(windows, new BuildingWindows(), rng),
-                Rolled.pick(doors, new BuildingDoor(), rng), main, other == null ? main : other.style(rng), openRoof, beamEnds, rooms());
+                Rolled.pick(doors, new BuildingDoor(), rng), main, other == null ? main : other.style(roof), openRoof, beamEnds, rooms());
     }
 
     private static List<PartRoof> allowed(List<PartRoof> roofs, BuildSite site) {

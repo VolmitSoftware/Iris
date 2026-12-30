@@ -1551,6 +1551,8 @@ copy-path = "로컬 경로 복사"
 copy-path-description = "로컬 보고서 경로를 복사합니다."
 
 [iris.editor]
+watch = "Iris Studio에서 보기"
+watch_hover = "서버와 페어링된 Studio에서 사전 생성 진행 상황을 확인합니다."
 link_ready = "링크가 준비되었습니다. {minutes}분 안에 여세요"
 link_console = "링크가 준비되었습니다. {minutes}분 안에 여세요: {url}"
 link_details = "범위 {scopes}; {packs}; {lifetime} 동안 사용하지 않으면 만료; 토큰 {token}"

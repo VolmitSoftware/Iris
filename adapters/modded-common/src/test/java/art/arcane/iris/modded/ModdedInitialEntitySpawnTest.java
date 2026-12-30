@@ -346,7 +346,9 @@ public class ModdedInitialEntitySpawnTest {
                 spawned.add(new Spawned(entity.getType(), invocation.getArgument(3), invocation.getArgument(4),
                         invocation.getArgument(5), rng.nextLong()));
                 trace.add("spawn");
-                return mock(NativeSpawnedEntity.class);
+                NativeSpawnedEntity created = mock(NativeSpawnedEntity.class);
+                when(created.living()).thenReturn(true);
+                return created;
             });
             when(mantle.isChunkLoaded(anyInt(), anyInt())).thenReturn(true);
             when(mantle.hasFlag(anyInt(), anyInt(), eq(ModdedWorldManager.INITIAL_SPAWN_COMPLETION_FLAG)))

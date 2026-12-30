@@ -66,6 +66,7 @@ final class ModdedPregenCommands {
         ModdedPregenBossBar.begin(source);
         String modeNote = " Mode: " + (sync ? "sync" : "async") + (nocache ? ", cache disabled." : ", resumable (checkpoint cache).");
         IrisModdedCommands.ok(source, IrisLanguage.plain(ModdedCommandMessages.IRIS_MODDED_COMMANDS_PREGEN_STARTED_BY_BLOCKS_FROM_PROGRESS_LOGS_CONSOLE_SEE_IRIS, MessageArgument.untrusted("value", level.name()), MessageArgument.untrusted("value2", (radius * 2)), MessageArgument.untrusted("value3", (radius * 2)), MessageArgument.untrusted("centerX", centerX), MessageArgument.untrusted("centerZ", centerZ), MessageArgument.untrusted("modeNote", modeNote)));
+        ModdedEditorCommands.watchPregen(source);
         return 1;
     }
 
@@ -96,6 +97,7 @@ final class ModdedPregenCommands {
             return 0;
         }
         IrisModdedCommands.ok(source, status);
+        ModdedEditorCommands.watchPregen(source);
         return 1;
     }
 }

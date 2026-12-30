@@ -24,7 +24,15 @@ import art.arcane.iris.generation.decoration.IrisHeadroom;
 import art.arcane.iris.generation.decoration.IrisWallBand;
 import art.arcane.iris.generation.hydrology.underground.CaveWaterParts;
 import art.arcane.iris.generation.mantle.MantleObjectComponent;
+import art.arcane.iris.generation.procedural.part.FormRules;
+import art.arcane.iris.generation.procedural.part.MaterialSite;
 import art.arcane.iris.generation.procedural.part.WarpStep;
+import art.arcane.iris.generation.procedural.part.WarpMode;
+import art.arcane.iris.generation.procedural.part.WarpRegion;
+import art.arcane.iris.generation.procedural.part.ModifierMath;
+import art.arcane.iris.generation.procedural.part.CrownInfluence;
+import art.arcane.iris.generation.procedural.part.ParamOperation;
+import art.arcane.iris.generation.procedural.part.ParamMath;
 import art.arcane.iris.generation.stage.IrisCarveModifier;
 import art.arcane.iris.structure.object.IrisObjectIO;
 import art.arcane.iris.structure.object.PlacementModuleStilt;
@@ -54,7 +62,11 @@ final class StudioEngine {
         List<String> parts = new ArrayList<>();
         parts.add(IMPORTS);
         parts.add(StudioDart.of(CavePillarShape.class));
-        for (Class<?> owner : List.of(PillarSamples.STAND, IrisWallBand.class, IrisHeadroom.class, WarpStep.class)) {
+        parts.add(StudioDart.of(WarpMode.class));
+        parts.add(StudioDart.of(MaterialSite.class));
+        parts.add(StudioDart.of(WarpRegion.class));
+        parts.add(StudioDart.of(ParamOperation.class));
+        for (Class<?> owner : List.of(PillarSamples.STAND, IrisWallBand.class, IrisHeadroom.class, WarpStep.class, ModifierMath.class, ParamMath.class, FormRules.class, CrownInfluence.class)) {
             parts.add(StudioDart.of(Files.readString(coreSources.resolve(owner.getName().replace('.', '/') + ".java"))));
         }
         parts.add(StudioDart.constants(PillarSamples.PLACING, "UNEVENNESS_BLOCKS"));

@@ -80,6 +80,15 @@ public final class ProceduralObjectValidator {
         for (ProceduralPart root : recipe.parts()) {
             for (ProceduralPart part : ProceduralPart.withAllInside(root)) {
                 if (part.object() != null) {
+                    for (var input : part.object().inputs()) {
+                        if (input == null) continue;
+                        for (String key : part.object().place()) {
+                            var linked = ProceduralObjectCatalog.isProceduralKey(key) ? recipes.get(ProceduralObjectCatalog.definitionPath(key)) : null;
+                            if (linked == null || linked.params().stream().noneMatch(p -> p.name().equals(input.name()))) {
+                                errors.add("procedural/" + path + ".json — " + key + " has no input " + input.name());
+                            }
+                        }
+                    }
                     part.object().place().stream().filter(key -> !ProceduralObjectCatalog.isProceduralKey(key)).forEach(saved::add);
                 }
             }

@@ -61,7 +61,7 @@ final class PartGrower {
         if (part == null) {
             return;
         }
-        RNG rng = new RNG(seed);
+        RNG rng = new RNG(seed + part.salt() * 65537L);
         double at = part.at() == null ? parent.defaultAt() : part.at().sample(rng, 0);
         PartSpot spot = parent.spotAt(at);
         if (part.offset() != null) {
@@ -73,6 +73,7 @@ final class PartGrower {
 
     /** Grows a copy or an alternative at a spot its host picked, moved by its own 'at' and 'offset'. */
     private PartShape growPlaced(ProceduralPart part, Place place, Handed handed, RNG rng, List<Repeat> repeats, int nesting) {
+        if (part.salt() != 0) rng = new RNG(rng.nextLong() + part.salt() * 65537L);
         Place own = part.at() == null ? place : place.slidTo(part.at().sample(rng, 0));
         if (part.offset() != null) {
             own = own.movedBy(part.offset().roll(rng));
@@ -88,7 +89,7 @@ final class PartGrower {
         if (nesting > PackLimits.MAX_PROCEDURAL_PART_DEPTH || --remainingParts < 0) {
             throw new IllegalArgumentException("Procedural object exceeds nesting or copy budget");
         }
-        if (!recipe.holds(part.when())) {
+        if (!part.enabled() || !recipe.holds(part.when())) {
             return null;
         }
         double chance = part.chance().sample(rng, place.spot().parentT());
@@ -158,11 +159,11 @@ final class PartGrower {
     /** Grows one of the alternatives whose conditions hold. */
     private PartShape choose(ProceduralPart part, Place place, Handed handed, RNG rng, int nesting) {
         List<ProceduralChoice> open = part.choose().stream()
-                .filter(choice -> choice.part() != null && recipe.holds(choice.part().when())).toList();
+                .filter(choice -> choice.part() != null && choice.part().enabled() && recipe.holds(choice.part().when())).toList();
         double roll = rng.nextDouble();
         int partId = recipe.outline().idOf(part);
         if (rolledChoices.add(partId)) {
-            roll = recipe.choiceRoll(partId);
+            roll = recipe.choiceRoll(partId, part.salt());
         }
         ProceduralChoice chosen = VariantRecipe.drawn(open, ProceduralChoice::weight, roll);
         if (chosen == null || chosen.part().isEmpty()) {

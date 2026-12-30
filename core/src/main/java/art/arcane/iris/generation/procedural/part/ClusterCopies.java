@@ -42,10 +42,17 @@ abstract class ClusterCopies {
     }
 
     static ClusterCopies of(PartCluster cluster, PartSpot spot, PartCanvas canvas, RNG rng) {
-        int count = Math.min(PackLimits.MAX_PROCEDURAL_COPIES, Math.max(0, (int) Math.round(cluster.count().sample(rng, 0))));
+        int count = cluster.layout() == ClusterLayout.BAYS ? 0 : Math.min(PackLimits.MAX_PROCEDURAL_COPIES, Math.max(0, (int) Math.round(cluster.count().sample(rng, 0))));
         double radius = cluster.radius() == null ? PartCluster.DEFAULT_RADIUS : Math.max(0, cluster.radius().sample(rng, 0));
         double facing = cluster.facing() == null ? rng.d(0, 360) : cluster.facing().sample(rng, 0);
         return switch (cluster.layout()) {
+            case BAYS -> {
+                double margin = cluster.margin().sample(rng, 0);
+                double spacing = cluster.spacing() == null ? FormRules.BAY_WIDTH : cluster.spacing().sample(rng, 0);
+                double run = FormRules.run(radius, margin);
+                int bays = FormRules.bays(run, spacing, PackLimits.MAX_PROCEDURAL_COPIES);
+                yield new InRows(spot, bays, Math.max(1, bays), 1, FormRules.pitch(run, bays), facing, run / 2);
+            }
             case GRID -> grid(cluster, spot, count, radius, facing, rng);
             case SURFACE -> new OverSurface(facesToCover(cluster, spot, canvas, count, radius, rng), radius);
             case RANDOM, RING, LINE, GOLDEN -> new AroundCenter(cluster.layout(), spot, count, radius, facing);

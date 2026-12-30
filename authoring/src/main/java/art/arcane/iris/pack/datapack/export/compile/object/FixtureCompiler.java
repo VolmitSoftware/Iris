@@ -9,6 +9,7 @@ import art.arcane.iris.pack.datapack.export.ir.ExportLimit;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.structure.object.FixtureTiles;
 import art.arcane.iris.structure.object.ObjectFixture;
+import art.arcane.iris.world.entity.EntityColor;
 import art.arcane.iris.world.entity.IrisEntity;
 import art.arcane.iris.world.entity.IrisEntitySpawn;
 import art.arcane.iris.world.entity.IrisMarker;
@@ -55,8 +56,12 @@ public final class FixtureCompiler {
     /**
      * What a marker on a block spawns when its chunk is first visited, standing on the block. A template keeps one draw
      * of it.
+     *
+     * @param block where the block is
+     * @param state what the block is, for what takes its color from it
      */
-    public List<CompoundTag> inhabitants(String marker, TemplateCell block, String resource, List<ExportDiagnostic> diagnostics) {
+    public List<CompoundTag> inhabitants(String marker, TemplateCell block, VanillaBlockState state, String resource,
+                                         List<ExportDiagnostic> diagnostics) {
         IrisMarker definition = data == null ? null : data.getMarkerLoader().load(marker, false);
         TreeSet<String> keys = new TreeSet<>();
         if (definition != null) {
@@ -86,7 +91,7 @@ public final class FixtureCompiler {
         }
         IrisEntitySpawn spawn = drawn(pool, random);
         IrisEntity entity = data.getEntityLoader().load(spawn.getEntity(), false);
-        Optional<CompoundTag> nbt = entity == null ? Optional.empty() : entity(entity);
+        Optional<CompoundTag> nbt = entity == null ? Optional.empty() : entity(entity, state);
         if (nbt.isEmpty()) {
             lost(marker, "entity " + spawn.getEntity() + ", which is not a Minecraft one", resource, diagnostics);
             return List.of();
@@ -120,7 +125,7 @@ public final class FixtureCompiler {
         return pool.getLast();
     }
 
-    private static Optional<CompoundTag> entity(IrisEntity entity) {
+    private static Optional<CompoundTag> entity(IrisEntity entity, VanillaBlockState block) {
         if (entity.getType() == null || entity.getSpecialType() != null && !entity.getSpecialType().isBlank()) {
             return Optional.empty();
         }
@@ -147,6 +152,8 @@ public final class FixtureCompiler {
             nbt.putBoolean("IsBaby", true);
             nbt.putInt("Age", BABY_AGE);
         }
+        EntityDyes.put(nbt, type, EntityColor.of(entity.getColor(), List.of(block.name())));
+        Cushions.attach(nbt, type);
         return Optional.of(nbt);
     }
 

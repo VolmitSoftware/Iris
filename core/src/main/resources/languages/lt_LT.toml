@@ -1553,6 +1553,8 @@ copy-path = "Kopijuoti vietinį kelią"
 copy-path-description = "Kopijuoti vietinės ataskaitos kelią."
 
 [iris.editor]
+watch = "Stebėti per Iris Studio"
+watch_hover = "Stebėkite išankstinį generavimą su serveriu susietoje „Studio“ programoje."
 link_ready = "Nuoroda paruošta. Atidarykite ją per {minutes} min."
 link_console = "Nuoroda paruošta. Atidarykite ją per {minutes} min.: {url}"
 link_details = "Teisės {scopes}; {packs}; nustoja galioti po {lifetime} nenaudojimo; prieigos raktas {token}"

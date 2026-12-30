@@ -22,9 +22,11 @@ import art.arcane.iris.generation.procedural.BlockFace;
 import art.arcane.iris.generation.procedural.part.ProceduralFixture;
 import art.arcane.iris.pack.schema.annotation.FreeText;
 import art.arcane.iris.pack.schema.annotation.IntegerOptions;
+import art.arcane.iris.pack.schema.annotation.RegistryListResource;
 import art.arcane.iris.pack.schema.annotation.Required;
 import art.arcane.iris.pack.schema.annotation.Unset;
 import art.arcane.iris.pack.schema.annotation.UnsetValue;
+import art.arcane.iris.world.entity.IrisMarker;
 import art.arcane.volmlib.util.documentation.Description;
 
 @Description("What a character in the rows of a drawing stands for. Set a fixture for a block of its own, or a role to cut one from a material.")
@@ -58,6 +60,10 @@ public final class DrawingSymbol {
     @Description("If true a slab, stair or trapdoor takes the upper half of its spot.")
     private boolean upper = false;
 
+    @RegistryListResource(IrisMarker.class)
+    @Description("The marker placed on it when it has no fixture, such as one that lays a cushion on a chair.")
+    private String marker = "";
+
     String symbol() {
         return symbol == null ? "" : symbol;
     }
@@ -72,7 +78,7 @@ public final class DrawingSymbol {
 
     /** The block one of its characters stands for. */
     FurnitureBlock block(int character) {
-        return FurnitureBlock.of(fixture, role, form, (turn == null ? 0 : turn) + 90 * character, upper);
+        return FurnitureBlock.of(fixture, role, form, (turn == null ? 0 : turn) + 90 * character, upper, marker);
     }
 
     /** How that block is cut and turned. */

@@ -485,7 +485,7 @@ public final class ObjectVariantBaker {
             blocks.add(new TemplateBlock(voxel.x(), voxel.y(), voxel.z(), voxel.state(), voxel.nbt()));
             taken.add(new TemplateCell(voxel.x(), voxel.y(), voxel.z()));
             if (voxel.held() != null) {
-                voxel.held().inhabitants().forEach(nbt -> entities.add(new TemplateEntity(voxel.x(), voxel.y() + 1, voxel.z(), nbt)));
+                voxel.held().inhabitants().forEach(nbt -> entities.add(new TemplateEntity(voxel.x(), voxel.y() + Cushions.height(nbt, voxel.state()), voxel.z(), nbt)));
             }
         }
         List<TemplateCell> empty = new ArrayList<>(cleared.size());

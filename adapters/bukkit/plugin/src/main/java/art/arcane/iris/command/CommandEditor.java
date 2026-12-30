@@ -84,6 +84,15 @@ public class CommandEditor implements DirectorExecutor {
         run(sender -> commands.revoke(sender, token));
     }
 
+    static void watchPregen(VolmitSender user) {
+        if (!user.isPlayer() && !(user.getS() instanceof ConsoleCommandSender)) return;
+        try {
+            running().watchPregen(new Sender(user, user.isPlayer() ? Optional.of(user.player().getUniqueId()) : Optional.empty(), false, false));
+        } catch (RuntimeException failure) {
+            Iris.reportError(failure);
+        }
+    }
+
     private void run(Consumer<Sender> command) {
         VolmitSender user = sender();
         boolean console = user.getS() instanceof ConsoleCommandSender;

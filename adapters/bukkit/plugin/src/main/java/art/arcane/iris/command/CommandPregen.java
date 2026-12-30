@@ -82,6 +82,7 @@ public class CommandPregen implements DirectorExecutor {
             }
             String msg = C.GREEN + "Pregen started in " + C.GOLD + world.getName() + C.GREEN + " of " + C.GOLD + (radius * 2) + C.GREEN + " by " + C.GOLD + (radius * 2) + C.GREEN + " blocks from " + C.GOLD + center.getX() + "," + center.getZ();
             sender().sendMessage(msg);
+            CommandEditor.watchPregen(sender());
             if (sender().isPlayer()) {
                 Iris.info(msg);
             }
@@ -136,5 +137,6 @@ public class CommandPregen implements DirectorExecutor {
                 MessageArgument.untrusted("elapsed", Form.duration(progress.elapsed(), 2)),
                 MessageArgument.untrusted("method", progress.method()),
                 MessageArgument.untrusted("failures", progress.failed() > 0 ? C.RED + " Failed: " + Form.f(progress.failed()) : "")));
+        CommandEditor.watchPregen(sender());
     }
 }

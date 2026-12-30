@@ -161,7 +161,7 @@ public final class StructureTemplateEncoder {
             position.add(new DoubleTag(entry.z() + 0.5));
             CompoundTag entity = new CompoundTag();
             entity.put("pos", position);
-            entity.put("blockPos", intList(entry.x(), entry.y() - buried, entry.z()));
+            entity.put("blockPos", intList(entry.x(), (int) Math.floor(entry.y()) - buried, entry.z()));
             entity.put("nbt", entry.nbt());
             entities.add(entity);
         }

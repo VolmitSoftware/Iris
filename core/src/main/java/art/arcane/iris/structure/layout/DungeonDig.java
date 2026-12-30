@@ -63,6 +63,7 @@ final class DungeonDig {
     private final int attempt;
     private PieceDraw.Option top;
     private PieceDraw.Option endObject;
+    private IrisDungeonRoom requiredRoom;
     private int surface;
 
     private DungeonDig(DungeonSetting set, int attempt, long seed) {
@@ -95,10 +96,22 @@ final class DungeonDig {
     }
 
     private boolean dig() {
-        endObject = new PieceDraw(set.layout.getEnd(), set.context.pieces()).draw(rng, PieceDraw.ANYWHERE);
+        List<IrisDungeonStage> route = set.layout.getRoute();
+        if (route.isEmpty()) {
+            endObject = new PieceDraw(set.layout.getEnd(), set.context.pieces()).draw(rng, PieceDraw.ANYWHERE);
+        } else {
+            if (!validRoute(route, set.levels)) return false;
+            requiredRoom = route.getFirst().getChamber();
+        }
         List<Integer> floors = set.layout.getEntrance().getWay() == DungeonWay.NONE ? sealedStart() : entrance();
         if (floors == null) {
             return false;
+        }
+        if (!route.isEmpty()) {
+            if (!digRoute(route, floors)) return false;
+            branch(set.count - route.size(), floors);
+            loop((int) Math.round(Math.clamp(set.layout.getLoops(), 0, 1) * map.rooms().size()));
+            return true;
         }
         int main = Math.max(Math.max(2, floors.size()), (int) Math.round(set.count * (1 - Math.clamp(set.layout.getBranches(), 0, 1))));
         List<DungeonRoom> path = new ArrayList<>(List.of(map.rooms().getFirst()));
@@ -125,12 +138,56 @@ final class DungeonDig {
         return true;
     }
 
+    static boolean validRoute(List<IrisDungeonStage> route, int levels) {
+        if (route.size() < 2 || route.size() > art.arcane.iris.pack.PackLimits.MAX_DUNGEON_ROOMS) return false;
+        var seen = new java.util.HashSet<String>();
+        for (IrisDungeonStage stage : route) {
+            if (stage == null || stage.getId() == null || stage.getId().isBlank() || stage.getChamber() == null ||
+                    stage.getLevel() < 0 || stage.getLevel() >= levels || seen.isEmpty() && stage.getLevel() != 0 ||
+                    stage.getFrom() == null || !stage.getFrom().isBlank() && !seen.contains(stage.getFrom()) || !seen.add(stage.getId())) return false;
+        }
+        return true;
+    }
+
+    /** Each required connection must fit. Failure discards the attempt, including all its earlier rooms. */
+    private boolean digRoute(List<IrisDungeonStage> route, List<Integer> floors) {
+        Map<String, DungeonRoom> built = new HashMap<>();
+        DungeonRoom previous = map.rooms().getFirst();
+        built.put(route.getFirst().getId(), previous);
+        for (int i = 1; i < route.size(); i++) {
+            IrisDungeonStage stage = route.get(i);
+            if (stage.getLevel() >= floors.size()) return false;
+            requiredRoom = stage.getChamber();
+            DungeonRoom from = stage.getFrom().isBlank() ? previous : built.get(stage.getFrom());
+            previous = grow(from, floors.get(stage.getLevel()), i / (route.size() - 1D), i == route.size() - 1, false);
+            if (previous == null) return false;
+            built.put(stage.getId(), previous);
+        }
+        requiredRoom = null;
+        // A later stage can use any earlier room. Wait for the whole route before
+        // closing side doors, and keep both endpoints and all through rooms open.
+        for (int i = 1; i < route.size() - 1; i++) {
+            DungeonRoom room = built.get(route.get(i).getId());
+            if (room.doors().size() == 1) {
+                hideBranch(room);
+            }
+        }
+        return true;
+    }
+
+    private void hideBranch(DungeonRoom room) {
+        double secret = room.isBuilt() ? room.design().getSecret() : 0;
+        if (secret > 0 && rng.nextDouble() < secret) {
+            room.hide();
+        }
+    }
+
     /** The first room alone, around the middle of the site. */
     private List<Integer> sealedStart() {
         surface = set.terrain.ground(set.context.x(), set.context.z());
         List<Integer> floors = set.floors(surface, deeper());
         for (int tries = 0; tries < ROOM_TRIES && !floors.isEmpty(); tries++) {
-            RoomDraw.Choice choice = draw.draw(rng, 0, false);
+            RoomDraw.Choice choice = choice(0, false, false);
             if (choice == null) {
                 return null;
             }
@@ -170,7 +227,7 @@ final class DungeonDig {
             boolean shaft = set.layout.getEntrance().getWay() == DungeonWay.SHAFT;
             List<Step> steps = shaft ? new DungeonLine(x, z, floors.getFirst(), ahead, spread).forward(spread.high() + 1 + spacing()).steps()
                     : stairs(new DungeonLine(x, z, surface, ahead, spread), spread, surface - floors.getFirst(), true).steps();
-            RoomDraw.Choice choice = draw.draw(rng, 0, false);
+            RoomDraw.Choice choice = choice(0, false, false);
             if (choice == null) {
                 return null;
             }
@@ -298,6 +355,7 @@ final class DungeonDig {
     }
 
     private RoomDraw.Choice choice(double zone, boolean end, boolean branch) {
+        if (requiredRoom != null) return new RoomDraw.Choice(requiredRoom, null);
         return end ? new RoomDraw.Choice(endObject == null ? set.layout.getEndChamber() : null, endObject) : draw.draw(rng, zone, branch);
     }
 
@@ -430,10 +488,7 @@ final class DungeonDig {
                 DungeonRoom room = from.isEnd() || from.isSecret() || from.isFull() ? null
                         : grow(from, down > 0 && rng.nextDouble() < down ? below(from.floor(), floors) : from.floor(), Math.min(1, from.zone() + 0.5D / set.count), false, true);
                 if (room != null) {
-                    double secret = room.isBuilt() ? room.design().getSecret() : 0;
-                    if (secret > 0 && rng.nextDouble() < secret) {
-                        room.hide();
-                    }
+                    hideBranch(room);
                     break;
                 }
             }

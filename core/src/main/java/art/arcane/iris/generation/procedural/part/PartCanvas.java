@@ -290,14 +290,27 @@ class PartCanvas {
         return true;
     }
 
+    /** Copy geometry only. Never duplicate a loot chest, tile data or an anchor. */
+    void copy(long at, long to) {
+        Cell cell = cells.get(at);
+        BuildBlock shape = built.get(at);
+        if (cell == null || held.containsKey(at) || tiles.containsKey(at) || shape != null && shape.fixture() != null) return;
+        if (!place(x(to), y(to), z(to), PartMode.FILL, cell)) return;
+        if (shape != null) built.put(to, shape);
+        if (kept.containsKey(at)) kept.put(to, kept.get(at));
+        if (spared.contains(at)) spared.add(to);
+        if (floating.contains(at)) floating.add(to);
+    }
+
     /** Before painting, every position still belongs to the shape, including its empty rooms and saved block contents. */
-    void warp(CanvasWarp warp) {
+    void warp(java.util.function.LongUnaryOperator warp) {
         move(cells, warp);
         move(built, warp);
         move(kept, warp);
         move(tiles, warp);
         move(held, warp);
         move(cleared, warp);
+        cleared.removeAll(cells.keySet());
         move(spared, warp);
         move(floating, warp);
         move(indoors, warp);
@@ -305,7 +318,7 @@ class PartCanvas {
             Long2ObjectOpenHashMap<double[]> old = joined.clone();
             joined.clear();
             old.forEach((at, line) -> {
-                long to = warp.move(at);
+                long to = warp.applyAsLong(at);
                 joined.put(to, new double[]{line[0] + x(to) - x(at), line[1] + y(to) - y(at), line[2] + z(to) - z(at)});
             });
         }
@@ -313,31 +326,31 @@ class PartCanvas {
             Long2LongMap old = supports.clone();
             supports.clear();
             for (Long2LongMap.Entry link : old.long2LongEntrySet()) {
-                supports.put(warp.move(link.getLongKey()), warp.move(link.getLongValue()));
+                supports.put(warp.applyAsLong(link.getLongKey()), warp.applyAsLong(link.getLongValue()));
             }
         }
-        corners.replaceAll(row -> row.stream().map(warp::move).toList());
-        anchors.replaceAll(anchor -> new CanvasAnchor(anchor.name(), warp.move(anchor.key()), anchor.facing()));
+        corners.replaceAll(row -> row.stream().map(warp::applyAsLong).toList());
+        anchors.replaceAll(anchor -> new CanvasAnchor(anchor.name(), warp.applyAsLong(anchor.key()), anchor.facing()));
         tips.replaceAll(tip -> {
-            long to = warp.move(key(tip.x(), tip.y(), tip.z()));
+            long to = warp.applyAsLong(key(tip.x(), tip.y(), tip.z()));
             return new Tip(x(to), y(to), z(to), tip.heading(), tip.role());
         });
     }
 
-    private static <T> void move(Long2ObjectOpenHashMap<T> map, CanvasWarp warp) {
+    private static <T> void move(Long2ObjectOpenHashMap<T> map, java.util.function.LongUnaryOperator warp) {
         if (map.isEmpty()) return;
         Long2ObjectOpenHashMap<T> old = map.clone();
         map.clear();
         for (Long2ObjectMap.Entry<T> entry : old.long2ObjectEntrySet()) {
-            map.put(warp.move(entry.getLongKey()), entry.getValue());
+            map.put(warp.applyAsLong(entry.getLongKey()), entry.getValue());
         }
     }
 
-    private static void move(LongSet set, CanvasWarp warp) {
+    private static void move(LongSet set, java.util.function.LongUnaryOperator warp) {
         if (set.isEmpty()) return;
         long[] old = set.toLongArray();
         set.clear();
-        for (long at : old) set.add(warp.move(at));
+        for (long at : old) set.add(warp.applyAsLong(at));
     }
 
     CanvasStands stands() {

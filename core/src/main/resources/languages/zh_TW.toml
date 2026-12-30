@@ -1551,6 +1551,8 @@ copy-path = "複製本機路徑"
 copy-path-description = "複製本機報告的路徑。"
 
 [iris.editor]
+watch = "在 Iris Studio 中查看"
+watch_hover = "透過已與伺服器配對的 Studio 連線查看這次預先生成的進度。"
 link_ready = "連結已就緒。請在 {minutes} 分鐘內開啟"
 link_console = "連結已就緒。請在 {minutes} 分鐘內開啟：{url}"
 link_details = "權限範圍 {scopes}；{packs}；閒置 {lifetime} 後失效；權杖 {token}"

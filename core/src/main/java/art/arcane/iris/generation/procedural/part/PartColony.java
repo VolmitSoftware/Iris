@@ -37,6 +37,36 @@ public final class PartColony {
     @Description("How tall the crown is, in blocks, measured the way the colony grows.")
     private ProceduralValue height = ProceduralValue.constant(8);
 
+    @Description("Steer branch growth at each step. Try X 0.25 for wind from the west or Y 0.2 for growth toward the light.")
+    private PartOffset bias;
+
+    @MinNumber(0)
+    @MaxNumber(1)
+    @Description("Steer branches away from occupied blocks of earlier parts. A positive value also excludes occupied targets and new branch centers.")
+    private ProceduralValue avoidance = ProceduralValue.constant(0);
+
+    @MinNumber(0)
+    @MaxNumber(1)
+    @Description("Prefer crown targets under open sky in the object. At 1 only targets above earlier parts in their column attract branches.")
+    private ProceduralValue sunlight = ProceduralValue.constant(0);
+
+    public ProceduralValue avoidance() { return avoidance == null ? ProceduralValue.constant(0) : avoidance; }
+    public ProceduralValue sunlight() { return sunlight == null ? ProceduralValue.constant(0) : sunlight; }
+
+    @Description("Center of a space the crown grows around, in blocks relative to the tree base.")
+    private PartOffset avoid;
+
+    @MinNumber(0)
+    @MaxNumber(PackLimits.MAX_PROCEDURAL_REACH)
+    @Description("Radius to keep clear of branch tips and their targets. Zero switches avoidance off.")
+    private ProceduralValue clearance = ProceduralValue.constant(0);
+
+    CrownInfluence influence(double[] base, art.arcane.volmlib.util.math.RNG rng) {
+        double[] wind = bias == null ? new double[3] : bias.roll(rng);
+        double[] center = avoid == null ? base : Vectors.add(base, avoid.roll(rng));
+        return new CrownInfluence(wind[0], wind[1], wind[2], center[0], center[1], center[2], clearance.sample(rng, 0));
+    }
+
     @Description("The form of the crown.")
     private ColonyCrown crown = ColonyCrown.ROUND;
 

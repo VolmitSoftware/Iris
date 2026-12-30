@@ -8,7 +8,7 @@ import java.util.Objects;
 import java.util.function.Predicate;
 
 /**
- * Which region a pregeneration works on next, and which ones to prepare meanwhile. It starts with one and looks one farther
+ * Which region a pregeneration works on next, and which ones to prepare meanwhile. It starts with a bounded window and looks one farther
  * each time the next region in line is not prepared yet.
  */
 final class PregenRegionsAhead {
@@ -18,7 +18,13 @@ final class PregenRegionsAhead {
     private final int farthest;
     private final ArrayDeque<Pending> buffered = new ArrayDeque<>();
     private Pending current;
-    private int depth = 1;
+    private int depth;
+
+    /** One region per four processors and four GiB of heap, up to six. */
+    static int initialDepth(int processors, long heapBytes) {
+        long byHeap = heapBytes / (4L << 30);
+        return (int) Math.clamp(Math.min(processors / 4, byHeap), 1L, 6L);
+    }
 
     /**
      * @param done     whether a region has nothing left to generate
@@ -26,10 +32,15 @@ final class PregenRegionsAhead {
      * @param farthest how many regions to look ahead at most
      */
     PregenRegionsAhead(Iterator<long[]> order, Predicate<long[]> done, Predicate<long[]> prepared, int farthest) {
+        this(order, done, prepared, farthest, 1);
+    }
+
+    PregenRegionsAhead(Iterator<long[]> order, Predicate<long[]> done, Predicate<long[]> prepared, int farthest, int initial) {
         this.order = Objects.requireNonNull(order, "order");
         this.done = Objects.requireNonNull(done, "done");
         this.prepared = Objects.requireNonNull(prepared, "prepared");
         this.farthest = Math.max(1, farthest);
+        this.depth = Math.clamp(initial, 1, this.farthest);
     }
 
     /**

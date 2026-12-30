@@ -86,6 +86,54 @@ public class EffectiveWaterTest {
     }
 
     @Test
+    public void settledColumnsRequireBothTheSameCoordinatesAndTheSameRaster() {
+        EffectiveWater.Settled settled = new EffectiveWater.Settled();
+        ChunkWaterRaster first = mock(ChunkWaterRaster.class);
+        ChunkWaterRaster replacement = mock(ChunkWaterRaster.class);
+        EffectiveWater.Chunk chunk = new EffectiveWater.Chunk(null, null, null, first, null);
+        settled.put(-17, -1, chunk, 1L);
+        assertSame(chunk, settled.get(-17, -1, first));
+        assertNull(settled.get(-17, -1, replacement));
+        assertNull(settled.get(15, -1, first));
+        assertNull(settled.get(-17, 31, first));
+        settled.put(15, 31, new EffectiveWater.Chunk(null, null, null, replacement, null), 1L);
+        assertNull(settled.get(-17, -1, first));
+        assertNull(new EffectiveWater.Settled().get(15, 31, replacement));
+    }
+
+    @Test
+    public void provisionalWaterNeverEntersTheSharedTable() {
+        EffectiveWater.Settled settled = new EffectiveWater.Settled();
+        settled.put(0, 0, EffectiveWater.Chunk.EMPTY, 1L);
+        settled.put(0, 0, new EffectiveWater.Chunk(null, null, null, ChunkWaterRaster.PROVISIONAL, null), 1L);
+        assertNull(settled.get(0, 0, ChunkWaterRaster.PROVISIONAL));
+    }
+
+    @Test
+    public void settledColumnsStayWithinTheirMemoryLimit() {
+        EffectiveWater.Settled settled = new EffectiveWater.Settled();
+        ChunkWaterRaster raster = mock(ChunkWaterRaster.class);
+        EffectiveWater.Chunk chunk = new EffectiveWater.Chunk(null, null, null, raster, null);
+        for (int z = 0; z < 32; z++) {
+            for (int x = 0; x < 32; x++) {
+                settled.put(x, z, chunk, 1L);
+            }
+        }
+        long full = settled.weightBytes();
+        settled.limit(full / 4);
+        assertEquals(full / 4, settled.weightBytes());
+        assertSame(chunk, settled.get(31, 7, raster));
+        assertNull(settled.get(0, 8, raster));
+        settled.put(0, 8, chunk, 1L);
+        assertEquals(full / 4, settled.weightBytes());
+        settled.limit(0L);
+        assertEquals(0L, settled.weightBytes());
+        settled.limit(Long.MAX_VALUE);
+        settled.put(0, 8, chunk, 1L);
+        assertSame(chunk, settled.get(0, 8, raster));
+    }
+
+    @Test
     public void lowerCornerColumnsRemainWetBetweenHigherNeighbours() {
         long corner = EffectiveWater.settle(EffectiveWater.column(77, 79), wet(81), wet(81), wet(79), NONE);
         assertEquals(EffectiveWater.column(77, 79), corner);

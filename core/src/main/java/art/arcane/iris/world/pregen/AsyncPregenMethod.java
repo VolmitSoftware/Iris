@@ -536,7 +536,11 @@ public class AsyncPregenMethod implements PregeneratorMethod {
         if (!expanded || maximumHeapBytes < (16L << 30)) {
             return baseline;
         }
-        return Math.max(baseline, (int) Math.min(32L, (long) baseline * 2L));
+        // Some workers always wait for a structure or the GPU, so go past 32 with enough processors and heap.
+        long byHeap = maximumHeapBytes / (640L << 20);
+        long byCpu = baseline + baseline / 4L;
+        long cap = Math.clamp(Math.min(byHeap, byCpu), 32L, 40L);
+        return Math.max(baseline, (int) Math.min(cap, (long) baseline * 2L));
     }
 
     static <T> CompletableFuture<T> observeSlowRequest(CompletableFuture<T> future, Executor executor, Runnable onSlowRequest) {

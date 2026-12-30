@@ -18,6 +18,46 @@ import static org.junit.Assert.assertTrue;
 
 public class VectorMapDeterminismTest {
     @Test
+    public void localKeysAreLosslessAcrossSignsBoundariesAndExtremes() {
+        VectorMap<Integer> map = new VectorMap<>();
+        int[] axes = {Integer.MIN_VALUE, -1025, -1024, -1, 0, 1023, 1024, Integer.MAX_VALUE};
+        int i = 0;
+        for (int x : axes) for (int y : axes) for (int z : axes) {
+            map.put(new IrisBlockVector(x, y, z), ++i);
+        }
+        assertEquals(i, map.size());
+        int index = 0;
+        for (var entry : map) {
+            assertEquals(Integer.valueOf(++index), entry.getValue());
+            assertEquals(entry.getValue(), map.get(entry.getKey()));
+            assertEquals(entry.getValue(), map.remove(entry.getKey()));
+        }
+        assertEquals(i, index);
+        assertTrue(map.isEmpty());
+    }
+
+    @Test
+    public void concurrentInsertsDoNotLoseLocalCoordinates() throws Exception {
+        VectorMap<Integer> map = new VectorMap<>();
+        try (var workers = java.util.concurrent.Executors.newFixedThreadPool(8)) {
+            var tasks = new java.util.ArrayList<java.util.concurrent.Future<?>>();
+            for (int x = 0; x < 16; ++x) {
+                int column = x;
+                tasks.add(workers.submit(() -> {
+                    for (int y = 0; y < 256; ++y) {
+                        var v = new IrisBlockVector(column, y, -512);
+                        map.computeIfAbsent(v, p -> column);
+                        assertEquals(Integer.valueOf(column), map.get(v));
+                    }
+                }));
+            }
+            for (var task : tasks) task.get();
+        }
+        assertEquals(4096, map.size());
+        assertEquals(4096, walk(map).size());
+    }
+
+    @Test
     public void collisionBucketsAndChunkBoundariesHaveCanonicalOrder() {
         List<IrisBlockVector> positions = new ArrayList<>();
         for (int chunk = -2; chunk <= 2; chunk++) {

@@ -35,6 +35,26 @@ import static org.mockito.Mockito.when;
 
 public class PregenRegionsAheadTest {
     @Test
+    public void firstWindowFollowsTheSmallerOfHeapAndWorkerCapacity() {
+        assertEquals(1, PregenRegionsAhead.initialDepth(2, 32L << 30));
+        assertEquals(1, PregenRegionsAhead.initialDepth(32, 3L << 30));
+        assertEquals(2, PregenRegionsAhead.initialDepth(32, 8L << 30));
+        assertEquals(3, PregenRegionsAhead.initialDepth(12, 32L << 30));
+        assertEquals(6, PregenRegionsAhead.initialDepth(32, 24L << 30));
+        assertEquals(6, PregenRegionsAhead.initialDepth(128, 128L << 30));
+    }
+
+    @Test
+    public void firstWindowSkipsCompletedRegionsAndHonoursThePlannerLimit() {
+        List<long[]> order = regions(8);
+        PregenRegionsAhead ahead = new PregenRegionsAhead(order.iterator(), r -> r[0] == 1, r -> true, 3, 6);
+        assertEquals(0L, ahead.next()[0]);
+        assertRegions(List.of(order.getFirst()), ahead.starting());
+        assertRegions(order.subList(2, 5), ahead.following());
+        assertRegions(order.subList(1, 8), walk(ahead, new ArrayList<>()));
+    }
+
+    @Test
     public void announcesEachRegionOnceAtItsStartOrOneRegionAhead() {
         List<long[]> order = regions(6);
         List<String> events = new ArrayList<>();

@@ -242,8 +242,11 @@ public class IrisPregenerator {
             generator.onRegionBounds(regionBounds[0], regionBounds[1], regionBounds[2], regionBounds[3]);
             task.iterateRegions((x, z) -> visitRegion(x, z, true, () -> {
             }));
+            // Neighbouring chunks often wait for the same settlement, so start on further regions meanwhile.
+            Runtime runtime = Runtime.getRuntime();
+            int lead = PregenRegionsAhead.initialDepth(runtime.availableProcessors(), runtime.maxMemory());
             PregenRegionsAhead regionsAhead = new PregenRegionsAhead(task.regionOrder(), this::regionDone,
-                    region -> generator.isPrepared((int) region[0], (int) region[1]), MultiBurst.hydrology.parallelism());
+                    region -> generator.isPrepared((int) region[0], (int) region[1]), MultiBurst.hydrology.parallelism(), lead);
             for (long[] region = regionsAhead.next(); region != null; region = regionsAhead.next()) {
                 announce(regionsAhead.starting());
                 AtomicBoolean lookedAhead = new AtomicBoolean();

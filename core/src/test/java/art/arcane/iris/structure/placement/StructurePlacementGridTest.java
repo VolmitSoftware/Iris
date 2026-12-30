@@ -277,6 +277,28 @@ public class StructurePlacementGridTest {
     }
 
     @Test
+    public void repeatedGridQueriesFollowSeedAndGeometryEvenWhenTheyShareACell() {
+        IrisStructurePlacement grid = placement(StructureDistribution.RANDOM_SPREAD);
+        for (int spacing : new int[]{14, 24, 14}) {
+            for (int separation : new int[]{2, 8, 2}) {
+                for (long seed : new long[]{2L, 8L, 2L}) {
+                    grid.setSpacing(spacing).setSeparation(separation);
+                    List<int[]> expected = StructurePlacementGrid.spots(grid, -1, 0, seed);
+                    for (int x = -spacing; x < 0; x++) {
+                        for (int z = 0; z < spacing; z++) {
+                            boolean present = false;
+                            for (int[] spot : expected) {
+                                if (spot[0] == x && spot[1] == z) present = true;
+                            }
+                            assertEquals(present, StructurePlacementGrid.startsInChunk(grid, x, z, seed));
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
     public void aCellOffersItsLayoutSeveralSpotsOnItsOwnGround() {
         IrisStructurePlacement placement = placement(StructureDistribution.RANDOM_SPREAD).setSpacing(40).setSeparation(16);
         int salt = StructurePlacementGrid.placementSalt(placement);

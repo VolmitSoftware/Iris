@@ -54,13 +54,21 @@ final class CaveLatticeBatch {
             return;
         }
         y = new int[size];
+        density = new double[size];
+    }
+
+    // Only cache misses need this workspace, often a fraction of the band.
+    void ensureScalar(int count) {
+        if (snapY.length >= count) {
+            return;
+        }
+        int size = Math.max(count, Math.min(y.length, 2 * snapY.length));
         snapY = new int[size];
         warpA = new double[size];
         warpB = new double[size];
         warpedX = new double[size];
         warpedY = new double[size];
         warpedZ = new double[size];
-        density = new double[size];
         values = new double[size * 2];
         pointX = new double[size * 2];
         pointY = new double[size * 2];

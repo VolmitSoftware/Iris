@@ -95,8 +95,16 @@ public final class PregenConcurrencyController implements HeapHeadroomMonitor.Li
     public static PregenConcurrencyController forHeap(int ceiling, Runnable onChange) {
         int regionChunks = 32 * 32;
         int latticePassChunks = regionChunks / (PregenTask.CHUNK_LATTICE_STRIDE * PregenTask.CHUNK_LATTICE_STRIDE);
-        return new PregenConcurrencyController(ceiling, latticePassChunks, regionChunks, Runtime.getRuntime().availableProcessors(),
+        Runtime runtime = Runtime.getRuntime();
+        int processors = runtime.availableProcessors();
+        int initial = latticePassChunks * initialPasses(processors, runtime.maxMemory());
+        return new PregenConcurrencyController(ceiling, initial, regionChunks, processors,
                 gcTimeShare(HeapSetpoint.hotspot()), System::currentTimeMillis, onChange);
+    }
+
+    // A large server can ask for more chunks while the first structure sites are still being resolved.
+    static int initialPasses(int processors, long heapBytes) {
+        return (int) Math.clamp(Math.min(processors / 8, heapBytes / (6L << 30)), 1L, 4L);
     }
 
     /**

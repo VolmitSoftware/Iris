@@ -42,12 +42,18 @@ public final class WorkAhead {
     }
 
     /** Like {@link #find}, for a thread that does not ask for the answers itself and is not the server's. */
-    static void findAll(Engine engine, List<Runnable> answers) {
+    static void findAll(Engine engine, List<Runnable> answers, boolean pregenerating) {
         // Limit speculative requests in flight. A waiting request can let the pool
         // start a replacement worker, even if it is waiting for a neighbouring site.
         int parallelism = Runtime.getRuntime().availableProcessors();
-        int tasks = Math.min(answers.size(), Math.min(128, 4 * parallelism));
+        int workers = pregenerating ? regionWorkers(parallelism) : Math.min(128, 4 * parallelism);
+        int tasks = Math.min(answers.size(), workers);
         run(engine, answers, tasks);
+    }
+
+    // Pregeneration prepares several regions at once on the same pool.
+    static int regionWorkers(int processors) {
+        return Math.clamp(processors / 4, Math.min(8, processors), 32);
     }
 
     private static void run(Engine engine, List<Runnable> answers, int tasks) {

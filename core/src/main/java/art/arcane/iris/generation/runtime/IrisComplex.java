@@ -127,8 +127,8 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 
 @Data
-@EqualsAndHashCode(exclude = {"data", "boundsSampler", "sharedBaseHeights", "sharedBoundsBiomes", "roundLinks", "contextRegionStream", "regionLinks", "baseHeights", "bakeCache", "regionSource", "baseBiomeSource", "caveSource", "rockSource", "fluidSource", "inferredByType", "naturalHeightSource", "naturalTrueBiomeSource", "trueBiomeSource", "terrainGenerators", "biomeLayout", "terrainFiles", "imageMapRuntime", "terrainEngine", "terrain3D", "land", "landRegions", "landStreams", "irisHeightStream", "irisRegionStream", "hydrologyRuntime", "shoreBiomes", "waterVegetation", "effectiveChunks", "biomeLineages", "islandBiomes", "staticObjects", "dragonCrystals", "dragonGateways"})
-@ToString(exclude = {"data", "boundsSampler", "sharedBaseHeights", "sharedBoundsBiomes", "roundLinks", "contextRegionStream", "regionLinks", "baseHeights", "bakeCache", "regionSource", "baseBiomeSource", "caveSource", "rockSource", "fluidSource", "inferredByType", "naturalHeightSource", "naturalTrueBiomeSource", "trueBiomeSource", "terrainGenerators", "biomeLayout", "terrainFiles", "imageMapRuntime", "terrainEngine", "terrain3D", "land", "landRegions", "landStreams", "irisHeightStream", "irisRegionStream", "hydrologyRuntime", "shoreBiomes", "waterVegetation", "effectiveChunks", "biomeLineages", "islandBiomes", "staticObjects", "dragonCrystals", "dragonGateways"})
+@EqualsAndHashCode(exclude = {"data", "boundsSampler", "sharedBaseHeights", "sharedBoundsBiomes", "roundLinks", "contextRegionStream", "regionLinks", "baseHeights", "bakeCache", "regionSource", "baseBiomeSource", "caveSource", "rockSource", "fluidSource", "inferredByType", "naturalHeightSource", "naturalTrueBiomeSource", "trueBiomeSource", "terrainGenerators", "biomeLayout", "terrainFiles", "imageMapRuntime", "terrainEngine", "terrain3D", "land", "landRegions", "landStreams", "irisHeightStream", "irisRegionStream", "hydrologyRuntime", "shoreBiomes", "waterVegetation", "effectiveChunks", "settledWater", "biomeLineages", "islandBiomes", "staticObjects", "dragonCrystals", "dragonGateways"})
+@ToString(exclude = {"data", "boundsSampler", "sharedBaseHeights", "sharedBoundsBiomes", "roundLinks", "contextRegionStream", "regionLinks", "baseHeights", "bakeCache", "regionSource", "baseBiomeSource", "caveSource", "rockSource", "fluidSource", "inferredByType", "naturalHeightSource", "naturalTrueBiomeSource", "trueBiomeSource", "terrainGenerators", "biomeLayout", "terrainFiles", "imageMapRuntime", "terrainEngine", "terrain3D", "land", "landRegions", "landStreams", "irisHeightStream", "irisRegionStream", "hydrologyRuntime", "shoreBiomes", "waterVegetation", "effectiveChunks", "settledWater", "biomeLineages", "islandBiomes", "staticObjects", "dragonCrystals", "dragonGateways"})
 public class IrisComplex implements DataProvider {
     private static final long NEGATIVE_ZERO_BITS = Double.doubleToRawLongBits(-0D);
     private static final AtomicLong lastBoundsFailureLog = new AtomicLong(0L);
@@ -143,6 +143,8 @@ public class IrisComplex implements DataProvider {
     private final transient ThreadSlots<BoundsSampler> boundsSampler = new ThreadSlots<>(BoundsSampler::new);
     @Getter(AccessLevel.NONE)
     private final transient ThreadSlots<EffectiveWater.Chunks> effectiveChunks = new ThreadSlots<>(() -> new EffectiveWater.Chunks(false));
+    @Getter(AccessLevel.NONE)
+    private final transient EffectiveWater.Settled settledWater;
     private transient volatile SharedBaseHeights sharedBaseHeights;
     private transient volatile SharedBoundsBiomes sharedBoundsBiomes;
     private transient volatile RoundLinks roundLinks;
@@ -490,6 +492,9 @@ public class IrisComplex implements DataProvider {
         shoreBiomes = new HydrologyShoreBiomes(engine.getDimension(), data, engine.getSeedManager().getBodies());
         biomeLineages = BiomeLineages.compile(focusedBiomes == null ? baseCapableBiomes(preparedRegions) : List.of(), this);
         hydrologyRuntime = HydrologyRuntime.create(engine, this);
+        // Columns at the edge of an existing world, or on land from another dimension, depend on more than the raster.
+        settledWater = hydrologyRuntime.enabled() && land == null && transitionDisplacement == null
+                ? budgeted(new EffectiveWater.Settled()) : null;
         waterFluidStreams = hydrologyRuntime.enabled() ? createWaterFluidStreams(hydrologyRuntime.settings().fluids(), hydrologyRuntime.settings().seams().values()) : Map.of();
         pondMaterials = hydrologyRuntime.enabled() ? hydrologyRuntime.settings().ponds().materials() : null;
         KList<IrisRegion> policyRegions = hydrologyRuntime.enabled() ? engine.getDimension().getAllRegions(engine) : new KList<>();
@@ -694,8 +699,8 @@ public class IrisComplex implements DataProvider {
                         + rasterX + "," + rasterZ + " is not planned on this thread. Hydrology generates only off the server thread.");
             }
         }
-        effectiveChunks.get().put(chunkX, chunkZ, buildEffectiveChunk(chunkX, chunkZ,
-                new RastersAround(chunkX, chunkZ, this::waterRaster, rasters)));
+        effectiveChunks.get().put(chunkX, chunkZ, settledChunk(chunkX, chunkZ,
+                new RastersAround(chunkX, chunkZ, this::waterRaster, rasters), false));
         if (!terrainEngine.isPreview()) {
             hydrologyRuntime.prepareAhead(chunkX, chunkZ);
         }
@@ -728,12 +733,33 @@ public class IrisComplex implements DataProvider {
             ProvisionalSampling.mark();
             return EffectiveWater.Chunk.EMPTY;
         }
-        chunk = buildEffectiveChunk(chunkX, chunkZ, around);
+        chunk = settledChunk(chunkX, chunkZ, around, known.outlined());
         if (around.provisional()) {
             ProvisionalSampling.mark();
             return null;
         }
         known.put(chunkX, chunkZ, chunk);
+        return chunk;
+    }
+
+    private EffectiveWater.Chunk settledChunk(int chunkX, int chunkZ, RastersAround around, boolean outlined) {
+        if (settledWater == null || outlined) {
+            return buildEffectiveChunk(chunkX, chunkZ, around);
+        }
+        ChunkWaterRaster raster = around.own();
+        if (raster.empty()) {
+            return EffectiveWater.Chunk.EMPTY;
+        }
+        EffectiveWater.Chunk ready = settledWater.get(chunkX, chunkZ, raster);
+        if (ready != null) {
+            return ready;
+        }
+        long revision = ProvisionalSampling.revision();
+        long started = System.nanoTime();
+        EffectiveWater.Chunk chunk = buildEffectiveChunk(chunkX, chunkZ, around);
+        if (!around.provisional() && revision == ProvisionalSampling.revision()) {
+            settledWater.put(chunkX, chunkZ, chunk, System.nanoTime() - started);
+        }
         return chunk;
     }
 
@@ -2398,7 +2424,7 @@ public class IrisComplex implements DataProvider {
         if (roundLinks != null) {
             budget.unregister(roundLinks.participant());
         }
-        for (Object cached : new Object[]{naturalSlopeStream, waterHeadStream, heightFluidStream, sharedBaseHeights,
+        for (Object cached : new Object[]{settledWater, naturalSlopeStream, waterHeadStream, heightFluidStream, sharedBaseHeights,
                 sharedBoundsBiomes}) {
             if (cached instanceof MemoryBudget.Participant participant) {
                 budget.unregister(participant);

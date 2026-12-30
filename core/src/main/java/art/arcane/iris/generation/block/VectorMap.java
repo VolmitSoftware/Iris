@@ -3,13 +3,14 @@ package art.arcane.iris.generation.block;
 import art.arcane.iris.generation.cache.HeapBytes;
 import art.arcane.iris.generation.cache.WeakLruParticipant;
 import art.arcane.iris.generation.memory.MemoryBudget;
-import art.arcane.volmlib.util.collection.KMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.Arrays;
 import lombok.NonNull;
 import art.arcane.iris.generation.geometry.IrisBlockVector;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.NoSuchElementException;
@@ -28,7 +29,9 @@ public class VectorMap<T> implements Iterable<Map.Entry<IrisBlockVector, T>> {
     private static final long HASH_MAP_BYTES = HeapBytes.object(6L * HeapBytes.REFERENCE + Long.BYTES + 3L * Integer.BYTES);
     private static final float HASH_LOAD_FACTOR = 0.75F;
 
-    private final Map<Key, Map<Key, T>> map = new KMap<>();
+    // Each bucket covers a 1024-block cube, so a position inside it fits an int key.
+    // The methods lock this map. Reading a published snapshot does not.
+    private final Map<Key, Bucket<T>> map = new HashMap<>();
     private final AtomicLong modificationRevision = new AtomicLong();
     private transient volatile OrderedSnapshot orderedSnapshot;
 
@@ -41,74 +44,69 @@ public class VectorMap<T> implements Iterable<Map.Entry<IrisBlockVector, T>> {
         orderedSnapshot = null;
     }
 
-    public int size() {
+    public synchronized int size() {
         return map.values().stream().mapToInt(Map::size).sum();
     }
 
-    public boolean isEmpty() {
+    public synchronized boolean isEmpty() {
         return map.values().stream().allMatch(Map::isEmpty);
     }
 
-    public boolean containsKey(@NonNull IrisBlockVector vector) {
+    public synchronized boolean containsKey(@NonNull IrisBlockVector vector) {
         if (map.isEmpty()) return false;
-        Map<Key, T> chunk = map.get(chunk(vector));
+        Bucket<T> chunk = map.get(chunk(vector));
         return chunk != null && chunk.containsKey(relative(vector));
     }
 
-    public boolean containsValue(@NonNull T value) {
+    public synchronized boolean containsValue(@NonNull T value) {
         return map.values().stream().anyMatch(m -> m.containsValue(value));
     }
 
-    public @Nullable T get(@NonNull IrisBlockVector vector) {
+    public synchronized @Nullable T get(@NonNull IrisBlockVector vector) {
         if (map.isEmpty()) return null;
-        Map<Key, T> chunk = map.get(chunk(vector));
+        Bucket<T> chunk = map.get(chunk(vector));
         return chunk == null ? null : chunk.get(relative(vector));
     }
 
-    public @Nullable T put(@NonNull IrisBlockVector vector, @NonNull T value) {
-        T previous = map.computeIfAbsent(chunk(vector), k -> new KMap<>())
+    public synchronized @Nullable T put(@NonNull IrisBlockVector vector, @NonNull T value) {
+        T previous = map.computeIfAbsent(chunk(vector), k -> new Bucket<>())
                 .put(relative(vector), value);
         changed();
         return previous;
     }
 
-    public @Nullable T computeIfAbsent(@NonNull IrisBlockVector vector, @NonNull Function<@NonNull IrisBlockVector, @NonNull T> mappingFunction) {
-        boolean[] inserted = new boolean[1];
-        T value = map.computeIfAbsent(chunk(vector), key -> new KMap<>())
-                .computeIfAbsent(relative(vector), key -> {
-                    inserted[0] = true;
-                    return mappingFunction.apply(vector);
-                });
-        if (inserted[0]) {
+    public synchronized @Nullable T computeIfAbsent(@NonNull IrisBlockVector vector, @NonNull Function<@NonNull IrisBlockVector, @NonNull T> mappingFunction) {
+        Key key = chunk(vector);
+        int local = relative(vector);
+        Bucket<T> bucket = map.get(key);
+        T value = bucket == null ? null : bucket.get(local);
+        if (value != null) return value;
+        T created = mappingFunction.apply(vector);
+        if (created != null) {
+            map.computeIfAbsent(key, ignored -> new Bucket<>()).put(local, created);
             changed();
         }
-        return value;
+        return created;
     }
 
-    @SuppressWarnings("unchecked")
-    public @Nullable T remove(@NonNull IrisBlockVector vector) {
+    public synchronized @Nullable T remove(@NonNull IrisBlockVector vector) {
         if (map.isEmpty()) return null;
-        Key relative = relative(vector);
-        Object[] removed = new Object[1];
-
-        // computeIfPresent so the emptied bucket is pruned atomically against a concurrent put.
-        map.computeIfPresent(chunk(vector), (key, chunk) -> {
-            removed[0] = chunk.remove(relative);
-            return chunk.isEmpty() ? null : chunk;
-        });
-
-        if (removed[0] != null) {
+        Key key = chunk(vector);
+        Bucket<T> bucket = map.get(key);
+        if (bucket == null) return null;
+        T removed = bucket.remove(relative(vector));
+        if (removed != null) {
+            if (bucket.isEmpty()) map.remove(key);
             changed();
         }
-
-        return (T) removed[0];
+        return removed;
     }
 
     public void putAll(@NonNull VectorMap<T> map) {
         map.forEach(this::put);
     }
 
-    public void clear() {
+    public synchronized void clear() {
         if (!map.isEmpty()) {
             map.clear();
             changed();
@@ -123,19 +121,21 @@ public class VectorMap<T> implements Iterable<Map.Entry<IrisBlockVector, T>> {
     }
 
     /** The smallest box around all blocks, found without putting them in order. */
-    public @NotNull Box box() {
+    public synchronized @NotNull Box box() {
         int minX = Integer.MAX_VALUE;
         int minY = Integer.MAX_VALUE;
         int minZ = Integer.MAX_VALUE;
         int maxX = Integer.MIN_VALUE;
         int maxY = Integer.MIN_VALUE;
         int maxZ = Integer.MIN_VALUE;
-        for (Map.Entry<Key, Map<Key, T>> chunk : map.entrySet()) {
+        for (Map.Entry<Key, Bucket<T>> chunk : map.entrySet()) {
             Key from = chunk.getKey();
-            for (Key relative : chunk.getValue().keySet()) {
-                int x = (from.x << 10) + relative.x;
-                int y = (from.y << 10) + relative.y;
-                int z = (from.z << 10) + relative.z;
+            var keys = chunk.getValue().keySet().iterator();
+            while (keys.hasNext()) {
+                int local = keys.nextInt();
+                int x = (from.x << 10) | (local >>> 20);
+                int y = (from.y << 10) | ((local >>> 10) & 1023);
+                int z = (from.z << 10) | (local & 1023);
                 minX = Math.min(minX, x);
                 minY = Math.min(minY, y);
                 minZ = Math.min(minZ, z);
@@ -155,14 +155,23 @@ public class VectorMap<T> implements Iterable<Map.Entry<IrisBlockVector, T>> {
      * Estimated heap held by the map structure itself: hash tables, nodes and keys. Values are references only, since
      * block states are shared, and the ordered snapshot is weighed by its own budget participant.
      */
-    public long retainedBytes() {
+    public synchronized long retainedBytes() {
         long bytes = HASH_MAP_BYTES + hashTableBytes(map.size());
-        for (Map<Key, T> chunk : map.values()) {
-            int entries = chunk.size();
-            bytes += KEY_BYTES + HASH_NODE_BYTES + HASH_MAP_BYTES + hashTableBytes(entries)
-                    + (long) entries * (KEY_BYTES + HASH_NODE_BYTES);
+        for (Bucket<T> chunk : map.values()) {
+            bytes += KEY_BYTES + HASH_NODE_BYTES + chunk.retainedBytes();
         }
         return bytes;
+    }
+
+    private static final class Bucket<V> extends Int2ObjectOpenHashMap<V> {
+        private Bucket() {
+            super(4);
+        }
+
+        private long retainedBytes() {
+            return HeapBytes.object(HeapBytes.references(6) + 6L * Integer.BYTES + 1)
+                    + HeapBytes.ints(key.length) + HeapBytes.array(value.length, HeapBytes.REFERENCE);
+        }
     }
 
     private static long hashTableBytes(int entries) {
@@ -207,24 +216,24 @@ public class VectorMap<T> implements Iterable<Map.Entry<IrisBlockVector, T>> {
 
     private Ordered order() {
         int capacity = 0;
-        for (Map<Key, T> chunk : map.values()) {
+        for (Bucket<T> chunk : map.values()) {
             capacity += chunk.size();
         }
         int[] positions = new int[capacity * 3];
         Object[] values = new Object[capacity];
-        int[] count = new int[1];
-        map.forEach((Key chunk, Map<Key, T> chunkValues) -> chunkValues.forEach((Key relative, T value) -> {
-            int index = count[0];
-            if (index >= values.length) {
-                return;
+        int size = 0;
+        for (var bucket : map.entrySet()) {
+            Key chunk = bucket.getKey();
+            var entries = bucket.getValue().int2ObjectEntrySet().fastIterator();
+            while (entries.hasNext()) {
+                var entry = entries.next();
+                int local = entry.getIntKey();
+                positions[size * 3] = (chunk.x << 10) | (local >>> 20);
+                positions[size * 3 + 1] = (chunk.y << 10) | ((local >>> 10) & 1023);
+                positions[size * 3 + 2] = (chunk.z << 10) | (local & 1023);
+                values[size++] = entry.getValue();
             }
-            positions[index * 3] = (chunk.x << 10) + relative.x;
-            positions[index * 3 + 1] = (chunk.y << 10) + relative.y;
-            positions[index * 3 + 2] = (chunk.z << 10) + relative.z;
-            values[index] = value;
-            count[0] = index + 1;
-        }));
-        int size = count[0];
+        }
         Arrays.quickSort(0, size, (int left, int right) -> {
             int compared = Integer.compare(positions[left * 3], positions[right * 3]);
             if (compared != 0) {
@@ -242,10 +251,7 @@ public class VectorMap<T> implements Iterable<Map.Entry<IrisBlockVector, T>> {
             values[left] = values[right];
             values[right] = value;
         });
-        if (size == capacity) {
-            return new Ordered(positions, values, size);
-        }
-        return new Ordered(java.util.Arrays.copyOf(positions, size * 3), java.util.Arrays.copyOf(values, size), size);
+        return new Ordered(positions, values, size);
     }
 
     /**
@@ -281,8 +287,8 @@ public class VectorMap<T> implements Iterable<Map.Entry<IrisBlockVector, T>> {
         return new Key(vector.getBlockX() >> 10, vector.getBlockY() >> 10, vector.getBlockZ() >> 10);
     }
 
-    private static Key relative(IrisBlockVector vector) {
-        return new Key(vector.getBlockX() & 0x3FF, vector.getBlockY() & 0x3FF, vector.getBlockZ() & 0x3FF);
+    private static int relative(IrisBlockVector vector) {
+        return ((vector.getBlockX() & 1023) << 20) | ((vector.getBlockY() & 1023) << 10) | (vector.getBlockZ() & 1023);
     }
 
     @Override
@@ -450,7 +456,7 @@ public class VectorMap<T> implements Iterable<Map.Entry<IrisBlockVector, T>> {
             this.x = x;
             this.y = y;
             this.z = z;
-            this.hashCode = (x << 20) | (y << 10) | z;
+            this.hashCode = 31 * (31 * x + y) + z;
         }
 
         private IrisBlockVector resolve(int rX, int rY, int rZ) {

@@ -1,16 +1,14 @@
 package art.arcane.iris.generation.cache;
 
 import art.arcane.iris.generation.memory.CacheMeter;
+import art.arcane.iris.generation.memory.ChunksInFlight;
 import art.arcane.iris.generation.memory.MemoryBudget;
 
 import java.lang.ref.ReferenceQueue;
 import java.lang.ref.WeakReference;
-import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashSet;
-import java.util.List;
 import java.util.Objects;
-import java.util.Set;
+import java.util.PriorityQueue;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Supplier;
 
@@ -32,13 +30,15 @@ public final class WeakLruParticipant implements MemoryBudget.Participant {
     }
 
     private static final class Tracked extends WeakReference<Slot> {
-        private static final long BYTES = HeapBytes.object(4L * HeapBytes.REFERENCE + Long.BYTES)
-                + HeapBytes.object(3L * HeapBytes.REFERENCE + Integer.BYTES) + HeapBytes.REFERENCE;
+        private static final long BYTES = HeapBytes.object(4L * HeapBytes.REFERENCE + 2L * Long.BYTES)
+                + 2L * HeapBytes.REFERENCE;
 
         private long weight;
+        private long stamp;
 
         private Tracked(Slot slot, ReferenceQueue<Slot> queue) {
             super(slot, queue);
+            stamp = slot.lastUse;
         }
     }
 
@@ -47,7 +47,21 @@ public final class WeakLruParticipant implements MemoryBudget.Participant {
     private final AtomicBoolean registered = new AtomicBoolean();
     private final CacheMeter meter = new CacheMeter();
     private final ReferenceQueue<Slot> collected = new ReferenceQueue<>();
-    private final Set<Tracked> tracked = new HashSet<>();
+    // A hit updates only the slot, so the stamps here are lower bounds. fit() refreshes the
+    // oldest one before it evicts.
+    private final PriorityQueue<Tracked> tracked = new PriorityQueue<>(Comparator.comparingLong(entry -> entry.stamp));
+    private int retired;
+    private long sampledBytes;
+    private int samples;
+
+    // Keeps one very large structure from reserving the heap.
+    private static final long ACTIVE_MAX = Runtime.getRuntime().maxMemory() / 512L;
+
+    @Override
+    public synchronized long neededBytes() {
+        return Math.min(ACTIVE_MAX, ChunksInFlight.bytes(sampledBytes, samples));
+    }
+
     private long weight;
     private long limit = Long.MAX_VALUE;
 
@@ -76,21 +90,38 @@ public final class WeakLruParticipant implements MemoryBudget.Participant {
      * release cannot leave the weight counted for a value that is gone.
      */
     public void retain(Slot slot, Runnable publish, long bytes, long rebuildNanos) {
-        meter.miss(rebuildNanos);
         if (registered.compareAndSet(false, true)) {
             budget.get().register(this);
         }
+        // After registering, which samples the counters, so the first miss counts.
+        meter.miss(rebuildNanos);
         synchronized (this) {
             expunge();
             slot.lastUse = System.nanoTime();
             publish.run();
             Tracked entry = slot.tracked;
+            long valueBytes = Math.max(0L, bytes);
+            if (samples >= 4096) {
+                samples /= 2;
+                sampledBytes /= 2;
+            }
+            samples++;
+            sampledBytes += Math.min(valueBytes, ACTIVE_MAX) + Tracked.BYTES;
+            if (valueBytes > limit - Tracked.BYTES) {
+                // It would push out every other value and still not fit.
+                if (entry != null) {
+                    retire(entry);
+                    slot.tracked = null;
+                }
+                slot.release();
+                return;
+            }
             if (entry == null) {
                 entry = new Tracked(slot, collected);
                 slot.tracked = entry;
                 tracked.add(entry);
             }
-            long entryBytes = Math.max(0L, bytes) + Tracked.BYTES;
+            long entryBytes = valueBytes + Tracked.BYTES;
             weight += entryBytes - entry.weight;
             entry.weight = entryBytes;
             fit();
@@ -114,38 +145,47 @@ public final class WeakLruParticipant implements MemoryBudget.Participant {
         if (weight <= limit) {
             return;
         }
-        List<Candidate> candidates = new ArrayList<>(tracked.size());
-        for (Tracked entry : tracked) {
+        // Later hits count as now, or a busy slot could postpone the eviction forever.
+        long now = System.nanoTime();
+        while (weight > limit) {
+            Tracked entry = tracked.remove();
+            if (entry.weight == 0L) {
+                retired--;
+                continue;
+            }
             Slot slot = entry.get();
             if (slot != null) {
-                candidates.add(new Candidate(entry, slot, slot.lastUse));
+                long stamp = Math.min(now, slot.lastUse);
+                if (stamp > entry.stamp) {
+                    entry.stamp = stamp;
+                    tracked.add(entry);
+                    continue;
+                }
+                slot.release();
+                slot.tracked = null;
             }
+            weight -= entry.weight;
+            entry.weight = 0L;
         }
-        candidates.sort(Comparator.comparingLong(Candidate::stamp));
-        for (Candidate candidate : candidates) {
-            if (weight <= limit) {
-                return;
-            }
-            candidate.slot().release();
-            candidate.slot().tracked = null;
-            forget(candidate.entry());
-        }
-    }
-
-    private record Candidate(Tracked entry, Slot slot, long stamp) {
     }
 
     private void expunge() {
         Tracked entry;
         while ((entry = (Tracked) collected.poll()) != null) {
-            forget(entry);
+            retire(entry);
+        }
+        // Removing one entry from a PriorityQueue scans all of it, so collected ones go in bulk.
+        if (retired > 32 && retired > tracked.size() / 2) {
+            tracked.removeIf(value -> value.weight == 0L);
+            retired = 0;
         }
     }
 
-    private void forget(Tracked entry) {
-        if (tracked.remove(entry)) {
+    private void retire(Tracked entry) {
+        if (entry.weight != 0L) {
             weight -= entry.weight;
+            entry.weight = 0L;
+            retired++;
         }
-        entry.weight = 0L;
     }
 }

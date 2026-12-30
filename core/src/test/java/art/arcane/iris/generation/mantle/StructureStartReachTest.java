@@ -85,6 +85,23 @@ public class StructureStartReachTest {
     }
 
     @Test
+    public void settledBoundsAreSharedByNeighbouringChunks() {
+        IrisStructurePlacement town = town("town", 64);
+        int[] start = start(town, 0, 0);
+        ChunkArea site = ChunkArea.around(start[0], start[1], 2);
+        java.util.concurrent.atomic.AtomicInteger reads = new java.util.concurrent.atomic.AtomicInteger();
+        StructureStartReach reach = reach(engine(town), town, (placement, x, z, possible) -> () -> {
+            reads.incrementAndGet();
+            return site;
+        });
+        reach.lowestTouching(start[0], start[1]);
+        int settled = reads.get();
+        assertTrue(settled > 0);
+        reach.lowestTouching(start[0], start[1]);
+        assertEquals(settled, reads.get());
+    }
+
+    @Test
     public void aStartTellsHowFarDownItBuildsWhereItCouldTouch() {
         IrisStructurePlacement town = town("town", 64);
         int[] start = start(town, 0, 0);

@@ -79,7 +79,8 @@ final class StructureStartReach {
             if (!mayTouch(start, chunkX, chunkZ)) {
                 return;
             }
-            List<Site> sites = start.sites;
+            Coverage coverage = start.coverage;
+            List<Site> sites = coverage == null ? null : coverage.sites();
             // Without a final answer the structure decides itself what it has in the chunk.
             for (Site site : sites == null ? sites(start) : sites) {
                 if (sites == null || site.footprint.blocks().contains(chunkX, chunkZ)) {
@@ -104,14 +105,14 @@ final class StructureStartReach {
     }
 
     private static int lowestY(Start start) {
-        List<Site> sites = start.sites;
-        return sites == null ? Integer.MIN_VALUE : sites.stream().mapToInt(site -> site.footprint.lowestY()).min().orElse(Integer.MAX_VALUE);
+        Coverage coverage = start.coverage;
+        return coverage == null ? Integer.MIN_VALUE : coverage.lowestY();
     }
 
     /** Finds out what every start touches that could reach one of the chunks, before they ask. */
     void plan(ChunkArea chunks, Consumer<Runnable> unknown) {
         forEachStart(chunks, start -> {
-            if (start.sites == null) {
+            if (start.coverage == null) {
                 unknown.accept(() -> start.lookAt(() -> widest(start)));
             }
         });
@@ -168,21 +169,22 @@ final class StructureStartReach {
 
     /** The most the start may touch, null when it touches nothing. */
     private ChunkArea widest(Start start) {
-        if (start.sites == null) {
+        Coverage coverage = start.coverage;
+        if (coverage == null) {
             boolean own = start.beginLook();
             try {
-                List<Site> sites = settled(start, () -> sites(start));
-                if (sites == null) {
+                coverage = settled(start, () -> Coverage.of(sites(start)));
+                if (coverage == null) {
                     return start.possible;
                 }
-                start.sites = sites;
+                start.coverage = coverage;
             } finally {
                 if (own) {
                     start.endLook();
                 }
             }
         }
-        return start.sites.stream().map(site -> site.footprint.widest()).reduce(ChunkArea::union).orElse(null);
+        return coverage.widest();
     }
 
     private List<Site> sites(Start start) {
@@ -253,11 +255,28 @@ final class StructureStartReach {
     private record Site(StructureStart start, Footprint footprint) {
     }
 
+    /** The settled footprints with the two answers every neighbouring chunk asks for. */
+    private record Coverage(List<Site> sites, ChunkArea widest, int lowestY) {
+        private static final Coverage EMPTY = new Coverage(List.of(), null, Integer.MAX_VALUE);
+
+        private static Coverage of(List<Site> sites) {
+            if (sites.isEmpty()) return EMPTY;
+            ChunkArea bounds = null;
+            int lowest = Integer.MAX_VALUE;
+            for (Site site : sites) {
+                ChunkArea area = site.footprint.widest();
+                bounds = bounds == null ? area : bounds.union(area);
+                lowest = Math.min(lowest, site.footprint.lowestY());
+            }
+            return new Coverage(sites, bounds, lowest);
+        }
+    }
+
     private static final class Start {
         private final int chunkX;
         private final int chunkZ;
         private final ChunkArea possible;
-        private volatile List<Site> sites;
+        private volatile Coverage coverage;
         private final AtomicBoolean looking = new AtomicBoolean();
 
         private Start(int chunkX, int chunkZ, int possibleChunks) {

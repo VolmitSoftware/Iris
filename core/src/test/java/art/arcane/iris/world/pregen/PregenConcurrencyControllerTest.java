@@ -13,6 +13,15 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 public class PregenConcurrencyControllerTest {
+    @Test
+    public void firstPassesFitBothMemoryAndWorkerCount() {
+        assertEquals(1, PregenConcurrencyController.initialPasses(32, 6L << 30));
+        assertEquals(1, PregenConcurrencyController.initialPasses(4, 24L << 30));
+        assertEquals(2, PregenConcurrencyController.initialPasses(16, 32L << 30));
+        assertEquals(3, PregenConcurrencyController.initialPasses(32, 20L << 30));
+        assertEquals(4, PregenConcurrencyController.initialPasses(128, 128L << 30));
+    }
+
     private static final long MAX = 2_000L;
     private static final double GC_SHARE = 1D / 13D;
 

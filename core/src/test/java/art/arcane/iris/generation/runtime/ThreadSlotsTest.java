@@ -120,6 +120,45 @@ public class ThreadSlotsTest {
         assertEquals(0, lost.get());
     }
 
+    @Test
+    public void collidingOwnersCanReplaceAndRemoveValuesAfterTheirHintChanges() throws Exception {
+        ThreadSlots<Object> slots = ThreadSlots.bindings();
+        int owners = 12;
+        CountDownLatch ready = new CountDownLatch(owners);
+        CountDownLatch read = new CountDownLatch(1);
+        AtomicInteger failures = new AtomicInteger();
+        List<Thread> workers = new ArrayList<>();
+        Runnable action = () -> {
+            Object first = new Object();
+            slots.set(first);
+            ready.countDown();
+            try {
+                read.await();
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+            }
+            if (slots.get() != first) failures.incrementAndGet();
+            Object second = new Object();
+            slots.set(second);
+            if (slots.get() != second) failures.incrementAndGet();
+            slots.remove();
+            if (slots.get() != null) failures.incrementAndGet();
+        };
+        // Group unstarted threads by home without assuming thread ids are consecutive.
+        java.util.Map<Long, List<Thread>> groups = new java.util.HashMap<>();
+        while (workers.size() < owners) {
+            Thread worker = new Thread(action);
+            workers = groups.computeIfAbsent(worker.threadId() & 255L, ignored -> new ArrayList<>());
+            workers.add(worker);
+        }
+        assertEquals(owners, workers.size());
+        workers.forEach(Thread::start);
+        ready.await();
+        read.countDown();
+        for (Thread worker : workers) worker.join();
+        assertEquals(0, failures.get());
+    }
+
     private static int slotCount(ThreadSlots<?> slots) throws ReflectiveOperationException {
         Field field = ThreadSlots.class.getDeclaredField("owners");
         field.setAccessible(true);

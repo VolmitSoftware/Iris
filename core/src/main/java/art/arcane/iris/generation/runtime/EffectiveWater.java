@@ -2,6 +2,10 @@ package art.arcane.iris.generation.runtime;
 
 import art.arcane.iris.generation.hydrology.raster.ChunkWaterRaster;
 import art.arcane.iris.generation.hydrology.raster.WaterRole;
+import art.arcane.iris.generation.memory.CacheMeter;
+import art.arcane.iris.generation.memory.MemoryBudget;
+
+import java.util.concurrent.atomic.AtomicReferenceArray;
 
 final class EffectiveWater {
     static final int DRY = Integer.MIN_VALUE;
@@ -95,6 +99,73 @@ final class EffectiveWater {
         String fluid(int lx, int lz) {
             String seam = seams == null ? null : seams[lz << 4 | lx];
             return seam != null ? seam : raster.fluid(lx, lz);
+        }
+    }
+
+    /** Resolved columns the workers share, one slot per chunk position of a region. Another raster is a miss. */
+    static final class Settled implements MemoryBudget.Participant {
+        private static final int SLOTS = 32 * 32;
+        // 256 resolved columns and the raster they came from, which an entry keeps alive.
+        private static final long ENTRY_BYTES = 8L << 10;
+
+        private record Entry(int x, int z, Chunk chunk) {}
+
+        private final AtomicReferenceArray<Entry> recent = new AtomicReferenceArray<>(SLOTS);
+        private final CacheMeter meter = new CacheMeter();
+        private volatile int usable = SLOTS;
+
+        Chunk get(int x, int z, ChunkWaterRaster raster) {
+            Entry entry = recent.getAcquire(index(x, z));
+            if (entry == null || entry.x != x || entry.z != z || entry.chunk.raster != raster) {
+                return null;
+            }
+            meter.hit();
+            return entry.chunk;
+        }
+
+        void put(int x, int z, Chunk chunk, long buildNanos) {
+            if (chunk.raster == null || chunk.raster.provisional()) {
+                return;
+            }
+            meter.miss(buildNanos);
+            int index = index(x, z);
+            if (index < usable) {
+                recent.setRelease(index, new Entry(x, z, chunk));
+            }
+        }
+
+        @Override
+        public String name() {
+            return "settled water";
+        }
+
+        @Override
+        public CacheMeter meter() {
+            return meter;
+        }
+
+        @Override
+        public long weightBytes() {
+            int held = 0;
+            for (int slot = 0; slot < SLOTS; slot++) {
+                if (recent.get(slot) != null) {
+                    held++;
+                }
+            }
+            return held * ENTRY_BYTES;
+        }
+
+        @Override
+        public void limit(long bytes) {
+            int slots = (int) Math.clamp(bytes / ENTRY_BYTES, 0L, (long) SLOTS);
+            usable = slots;
+            for (int slot = slots; slot < SLOTS; slot++) {
+                recent.set(slot, null);
+            }
+        }
+
+        private static int index(int x, int z) {
+            return (z & 31) << 5 | (x & 31);
         }
     }
 

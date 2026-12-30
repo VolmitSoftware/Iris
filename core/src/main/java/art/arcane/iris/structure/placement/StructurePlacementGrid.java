@@ -23,6 +23,7 @@ import art.arcane.volmlib.util.math.RNG;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicReferenceArray;
 
 public final class StructurePlacementGrid {
     private static final long DENSITY_SIGNATURE = 0x6A09E667F3BCC909L;
@@ -39,6 +40,24 @@ public final class StructurePlacementGrid {
     /** Steps that leave the spots of a cell well spread, however many of them are taken. */
     private static final double SPOT_STEP_X = 0.7548776662466927D;
     private static final double SPOT_STEP_Z = 0.5698402909980532D;
+
+    // Spots depend only on the grid settings. The arrays are shared, so never hand them out.
+    private static final AtomicReferenceArray<Spread> RECENT = new AtomicReferenceArray<>(4096);
+
+    private record Spread(int cellX, int cellZ, int spacing, int separation, int salt, long seed, List<int[]> coordinates) {
+    }
+
+    private static List<int[]> candidates(int x, int z, int spacing, int separation, int salt, long seed) {
+        int slot = (int) mix(seed, x, z, salt) & (RECENT.length() - 1);
+        Spread found = RECENT.get(slot);
+        if (found != null && found.cellX == x && found.cellZ == z && found.spacing == spacing
+                && found.separation == separation && found.salt == salt && found.seed == seed) {
+            return found.coordinates;
+        }
+        List<int[]> coordinates = cellSpots(x, z, spacing, separation, salt, SPOTS, seed);
+        RECENT.set(slot, new Spread(x, z, spacing, separation, salt, seed, coordinates));
+        return coordinates;
+    }
 
     private StructurePlacementGrid() {
     }
@@ -76,7 +95,11 @@ public final class StructurePlacementGrid {
                         if (first[0] < minX - reach || first[0] > maxX + reach || first[1] < minZ - reach || first[1] > maxZ + reach) {
                             continue;
                         }
-                        for (int[] spot : spots == 1 ? List.of(first) : cellSpots(cellX, cellZ, spacing, placement.getSeparation(), salt, spots, seed)) {
+                        if (spots == 1) {
+                            visitWithin(first, minX, minZ, maxX, maxZ, visitor);
+                            continue;
+                        }
+                        for (int[] spot : candidates(cellX, cellZ, spacing, placement.getSeparation(), salt, seed)) {
                             visitWithin(spot, minX, minZ, maxX, maxZ, visitor);
                         }
                     }
@@ -139,7 +162,10 @@ public final class StructurePlacementGrid {
         if (first[0] == cx && first[1] == cz) {
             return 0;
         }
-        List<int[]> spots = spots(placement, cx, cz, seed);
+        if (spotCount(placement) == 1) return 0;
+        int spacing = Math.max(1, placement.getSpacing());
+        List<int[]> spots = candidates(Math.floorDiv(cx, spacing), Math.floorDiv(cz, spacing), spacing,
+                placement.getSeparation(), placementSalt(placement), seed);
         for (int index = OWN_SPOTS; index < spots.size(); index++) {
             if (spots.get(index)[0] == cx && spots.get(index)[1] == cz) {
                 return 1 + (index - OWN_SPOTS) / SPOTS_INSTEAD;
@@ -149,15 +175,24 @@ public final class StructurePlacementGrid {
     }
 
     private static boolean isSpot(IrisStructurePlacement placement, int cx, int cz, long seed) {
-        int[] first = firstSpot(placement, cx, cz, seed);
-        if (first[0] == cx && first[1] == cz) {
+        int spacing = Math.max(1, placement.getSpacing());
+        int cellX = Math.floorDiv(cx, spacing);
+        int cellZ = Math.floorDiv(cz, spacing);
+        int range = Math.max(1, spacing - Math.max(0, Math.min(placement.getSeparation(), spacing - 1)));
+        RNG random = new RNG(mix(seed, cellX, cellZ, placementSalt(placement)));
+        int firstX = cellX * spacing + random.nextInt(range);
+        int firstZ = cellZ * spacing + random.nextInt(range);
+        if (firstX == cx && firstZ == cz) {
             return true;
         }
-        int reach = spotReach(placement.getSpacing());
-        if (Math.abs(first[0] - cx) > reach || Math.abs(first[1] - cz) > reach) {
+        int reach = spotReach(spacing);
+        if (Math.abs(firstX - cx) > reach || Math.abs(firstZ - cz) > reach) {
             return false;
         }
-        return contains(spots(placement, cx, cz, seed), cx, cz);
+        int count = spotCount(placement);
+        if (count == 1) return false;
+        return otherSpots(cellX, cellZ, spacing, placement.getSeparation(), placementSalt(placement), count,
+                seed, firstX, firstZ, null, cx, cz);
     }
 
     /** The first {@code count} chunks a cell of a spread grid may start its structure in, without those that come twice. */
@@ -166,30 +201,42 @@ public final class StructurePlacementGrid {
         if (count == 1) {
             return List.of(first);
         }
+        List<int[]> spots = new ArrayList<>(count);
+        spots.add(first);
+        otherSpots(cellX, cellZ, spacing, separation, salt, count, seed, first[0], first[1], spots, 0, 0);
+        return spots;
+    }
+
+    /**
+     * Generates the alternative spread coordinates. With a null list this is a membership query and
+     * returns as soon as the requested chunk is found, avoiding a temporary list for every chunk.
+     */
+    private static boolean otherSpots(int cellX, int cellZ, int spacing, int separation, int salt, int count,
+                                      long seed, int firstX, int firstZ, List<int[]> spots, int cx, int cz) {
         int cell = Math.max(1, spacing);
         int range = Math.max(1, cell - Math.max(0, Math.min(separation, cell - 1)));
         int reach = spotReach(cell);
-        int west = Math.min(reach, first[0] - cellX * cell);
-        int east = Math.min(reach, cellX * cell + range - 1 - first[0]);
-        int north = Math.min(reach, first[1] - cellZ * cell);
-        int south = Math.min(reach, cellZ * cell + range - 1 - first[1]);
+        int west = Math.min(reach, firstX - cellX * cell);
+        int east = Math.min(reach, cellX * cell + range - 1 - firstX);
+        int north = Math.min(reach, firstZ - cellZ * cell);
+        int south = Math.min(reach, cellZ * cell + range - 1 - firstZ);
         long start = mix(seed ^ SPOT_SIGNATURE, cellX, cellZ, salt);
         double startX = unitDouble(start);
         double startZ = unitDouble(mix(start, cellX, cellZ, salt));
-        List<int[]> spots = new ArrayList<>(count);
-        spots.add(first);
         for (int index = 1; index < count; index++) {
             double aside = fraction(startX + index * SPOT_STEP_X) * (west + east) - west;
             double ahead = fraction(startZ + index * SPOT_STEP_Z) * (north + south) - north;
             // Closer together around the first, where the land is most likely still the same.
             double pull = Math.max(Math.abs(aside), Math.abs(ahead)) / Math.max(1, Math.max(Math.max(west, east), Math.max(north, south)));
-            int x = first[0] + (int) Math.round(aside * pull);
-            int z = first[1] + (int) Math.round(ahead * pull);
-            if (!contains(spots, x, z)) {
+            int x = firstX + (int) Math.round(aside * pull);
+            int z = firstZ + (int) Math.round(ahead * pull);
+            if (spots == null) {
+                if (x == cx && z == cz) return true;
+            } else if (!contains(spots, x, z)) {
                 spots.add(new int[]{x, z});
             }
         }
-        return spots;
+        return false;
     }
 
     private static boolean contains(List<int[]> spots, int x, int z) {

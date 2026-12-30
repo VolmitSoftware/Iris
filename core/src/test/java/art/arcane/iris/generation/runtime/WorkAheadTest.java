@@ -51,6 +51,15 @@ public class WorkAheadTest {
     }
 
     @Test
+    public void speculativeWorkersShareTheMachineAcrossRegions() {
+        assertEquals(1, WorkAhead.regionWorkers(1));
+        assertEquals(4, WorkAhead.regionWorkers(4));
+        assertEquals(8, WorkAhead.regionWorkers(16));
+        assertEquals(8, WorkAhead.regionWorkers(32));
+        assertEquals(32, WorkAhead.regionWorkers(256));
+    }
+
+    @Test
     public void speculativeWorkersClaimEachAnswerOnceEvenAfterFailures() {
         AtomicIntegerArray calls = new AtomicIntegerArray(8192);
         List<Runnable> answers = new ArrayList<>();
@@ -61,7 +70,7 @@ public class WorkAheadTest {
             }
         }));
 
-        WorkAhead.findAll(mock(Engine.class), answers);
+        WorkAhead.findAll(mock(Engine.class), answers, true);
 
         for (int index = 0; index < calls.length(); index++) {
             assertEquals(1, calls.get(index));

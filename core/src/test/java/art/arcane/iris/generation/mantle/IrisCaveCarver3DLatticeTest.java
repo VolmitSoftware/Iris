@@ -33,6 +33,20 @@ public class IrisCaveCarver3DLatticeTest {
     private static final int WORLD_HEIGHT = 384;
 
     @Test
+    public void workspaceGrowsWithTheMissingPoints() {
+        CaveLatticeBatch batch = new CaveLatticeBatch();
+        batch.ensure(6400);
+        batch.y[511] = 64;
+        assertEquals(0, batch.warpedX.length);
+        assertEquals(0, batch.pointY.length);
+        batch.ensureScalar(512);
+        assertEquals(512, batch.warpedX.length);
+        assertEquals(1024, batch.pointY.length);
+        assertEquals(64, batch.y[511]);
+        assertEquals(6400, batch.density.length);
+    }
+
+    @Test
     public void batchedLatticePointsMatchScalarPlaneDensityBitForBit() throws Exception {
         Engine engine = createEngine();
         CaveDensityGrid grid = new CaveDensityGrid(WORLD_HEIGHT);

@@ -1193,6 +1193,7 @@ public class IrisCaveCarver3D {
     }
 
     private void sampleLatticePoints(CaveLatticeBatch batch, int x0, int z0, int count) {
+        batch.ensureScalar(count);
         double[] xs = batch.warpedX;
         double[] ys = batch.warpedY;
         double[] zs = batch.warpedZ;

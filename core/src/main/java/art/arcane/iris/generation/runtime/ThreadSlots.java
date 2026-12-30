@@ -33,8 +33,7 @@ import java.util.function.Supplier;
  * Owners and values sit in parallel arrays so the common lookup, a thread in its home slot, is one owner compare and
  * one value read that do not depend on each other. Only the owning thread writes a slot's value, and a slot changes
  * owner only once its previous owner removed its value or died, so an owner match always pairs with that owner's
- * value. Until some thread has had to store away from its home slot, a thread missing from its home slot has no
- * value at all, so unbound threads skip the probe too.
+ * value. A collision at one home never forces every unbound reader of the table to scan all eight probes.
  */
 public final class ThreadSlots<T> {
     private static final int SLOT_COUNT = 256;
@@ -46,7 +45,9 @@ public final class ThreadSlots<T> {
     private final AtomicReferenceArray<T> values = new AtomicReferenceArray<>(SLOT_COUNT);
     private final ConcurrentHashMap<Thread, T> overflow = new ConcurrentHashMap<>();
     private final Supplier<T> factory;
-    private volatile boolean storedAwayFromHome;
+    // Where a displaced owner sits. Owners with the same home overwrite each other's hint, so check the
+    // owner and search the other probes on a mismatch.
+    private final byte[] displaced = new byte[SLOT_COUNT];
 
     /** A table whose threads each get a value from the factory on first use. */
     public ThreadSlots(Supplier<T> factory) {
@@ -69,7 +70,8 @@ public final class ThreadSlots<T> {
         if (owners.getPlain(home) == thread) {
             return values.getPlain(home);
         }
-        T awayFromHome = storedAwayFromHome ? getAwayFromHome(thread) : null;
+        int hint = displaced[home];
+        T awayFromHome = hint == 0 ? null : getAwayFromHome(thread, home, hint);
         if (awayFromHome != null || factory == null) {
             return awayFromHome;
         }
@@ -107,12 +109,20 @@ public final class ThreadSlots<T> {
         }
     }
 
-    private T getAwayFromHome(Thread thread) {
-        int index = find(thread);
-        if (index != NOT_FOUND) {
-            return values.getPlain(index);
+    private T getAwayFromHome(Thread thread, int home, int hint) {
+        if (hint > 0) {
+            int index = (home + hint) & SLOT_MASK;
+            if (owners.getPlain(index) == thread) {
+                return values.getPlain(index);
+            }
         }
-        return overflow.isEmpty() ? null : overflow.get(thread);
+        for (int probe = 1; probe < PROBE_LIMIT; probe++) {
+            int index = (home + probe) & SLOT_MASK;
+            if (owners.getPlain(index) == thread) {
+                return values.getPlain(index);
+            }
+        }
+        return overflow.get(thread);
     }
 
     private int find(Thread thread) {
@@ -134,12 +144,12 @@ public final class ThreadSlots<T> {
             if ((current == null || !current.isAlive()) && owners.compareAndSet(index, current, thread)) {
                 values.set(index, value);
                 if (probe > 0) {
-                    storedAwayFromHome = true;
+                    displaced[home] = (byte) probe;
                 }
                 return;
             }
         }
-        storedAwayFromHome = true;
+        displaced[home] = -1;
         overflow.keySet().removeIf(owner -> !owner.isAlive());
         overflow.put(thread, value);
     }

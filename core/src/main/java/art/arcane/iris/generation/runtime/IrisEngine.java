@@ -493,12 +493,13 @@ public class IrisEngine implements Engine {
             if (structures != null) {
                 structures.plan(around, found);
             }
+            boolean pregenerating = platformHooks != null && isPregeneratorActiveForThisWorld();
             // Both the desktop preview and the pregenerator announce a 32 by 32 chunk area.
             if (chunks.maxX() - chunks.minX() == 31 && chunks.maxZ() - chunks.minZ() == 31
-                    && (isPreview() || platformHooks != null && isPregeneratorActiveForThisWorld())) {
+                    && (isPreview() || pregenerating)) {
                 prepareRegion(chunks, wanted, found);
             }
-            WorkAhead.findAll(this, unknown);
+            WorkAhead.findAll(this, unknown, pregenerating);
         } catch (GenerationSessionException closed) {
             // The chunks find out for themselves, or are not asked for any more.
         }

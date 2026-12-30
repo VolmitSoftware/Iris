@@ -26,6 +26,8 @@ import java.util.function.ToLongFunction;
 
 public final class Terrain3DRuntime {
     private static final int STEP = 4;
+    private static final int PAGE_SHIFT = 4;
+    private static final int PAGE_SIZE = 1 << PAGE_SHIFT;
     private static final long DENSITY_SALT = 0x536E4A11C924B3D7L;
     private static final long CRACK_SALT = 0x7839A16DC4052EFBL;
     private static final NodeSample EMPTY_SAMPLE = new NodeSample(0D, 0D, 0D);
@@ -73,8 +75,13 @@ public final class Terrain3DRuntime {
 
     private static long filledAnchorBytes(int height) {
         long nodes = Math.ceilDiv((long) height, STEP) + 1L;
-        return Anchor.SHELL_BYTES + HeapBytes.object(HeapBytes.REFERENCE) + HeapBytes.array(nodes, HeapBytes.REFERENCE)
+        long pages = Math.ceilDiv(nodes, PAGE_SIZE);
+        return Anchor.SHELL_BYTES + referenceArrayBytes(pages) + pages * referenceArrayBytes(PAGE_SIZE)
                 + nodes * NodeSample.BYTES;
+    }
+
+    private static long referenceArrayBytes(long count) {
+        return HeapBytes.object(HeapBytes.REFERENCE) + HeapBytes.array(count, HeapBytes.REFERENCE);
     }
 
     public boolean requiresBaseHeight(int x, int z) {
@@ -665,7 +672,8 @@ public final class Terrain3DRuntime {
         private final CompiledProfile profile;
         private final double height;
         private final double strength;
-        private final AtomicReferenceArray<NodeSample> samples;
+        // Projection reads a narrow band around the surface, so most pages stay unallocated.
+        private final AtomicReferenceArray<AtomicReferenceArray<NodeSample>> pages;
 
         private Anchor(int x, int z, CompiledProfile profile, double height, double strength) {
             this.x = x;
@@ -673,19 +681,19 @@ public final class Terrain3DRuntime {
             this.profile = profile;
             this.height = height;
             this.strength = strength;
-            samples = strength == 0D ? null
-                    : new AtomicReferenceArray<>(Math.ceilDiv(options.height(), STEP) + 1);
+            int nodes = Math.ceilDiv(options.height(), STEP) + 1;
+            pages = strength == 0D ? null : new AtomicReferenceArray<>(Math.ceilDiv(nodes, PAGE_SIZE));
         }
 
         private long retainedBytes() {
-            if (samples == null) {
-                return SHELL_BYTES;
-            }
-            long bytes = SHELL_BYTES + HeapBytes.object(HeapBytes.REFERENCE) + HeapBytes.array(samples.length(), HeapBytes.REFERENCE);
-            for (int index = 0; index < samples.length(); index++) {
-                NodeSample sample = samples.getPlain(index);
-                if (sample != null) {
-                    bytes += NodeSample.BYTES;
+            if (pages == null) return SHELL_BYTES;
+            long bytes = SHELL_BYTES + referenceArrayBytes(pages.length());
+            for (int p = 0; p < pages.length(); p++) {
+                var page = pages.getPlain(p);
+                if (page == null) continue;
+                bytes += referenceArrayBytes(PAGE_SIZE);
+                for (int i = 0; i < PAGE_SIZE; ++i) {
+                    if (page.getPlain(i) != null) bytes += NodeSample.BYTES;
                 }
             }
             return bytes;
@@ -704,10 +712,16 @@ public final class Terrain3DRuntime {
         }
 
         private NodeSample sample(int y) {
+            if (pages == null) return EMPTY_SAMPLE;
+            int node = y / STEP;
+            int page = node >>> PAGE_SHIFT;
+            var samples = pages.getAcquire(page);
             if (samples == null) {
-                return EMPTY_SAMPLE;
+                samples = new AtomicReferenceArray<>(PAGE_SIZE);
+                var existing = pages.compareAndExchange(page, null, samples);
+                if (existing != null) samples = existing;
             }
-            int index = y / STEP;
+            int index = node & (PAGE_SIZE - 1);
             NodeSample cached = samples.get(index);
             if (cached != null) {
                 return cached;

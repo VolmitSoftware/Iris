@@ -60,6 +60,68 @@ public class WeakLruParticipantTest {
         assertFalse(participant.weightBytes() > 0L);
     }
 
+    @Test
+    public void hitsAndReplacementsKeepTheirPlaceAcrossSuccessiveEvictions() {
+        WeakLruParticipant participant = participant();
+        Holder[] slots = new Holder[512];
+        for (int i = 0; i < slots.length; i++) {
+            slots[i] = new Holder();
+            slots[i].fill(participant, 256L);
+        }
+        long unit = participant.weightBytes() / slots.length;
+        for (int i = 0; i < slots.length; i += 2) participant.hit(slots[i]);
+        participant.limit(256L * unit);
+        for (int i = 0; i < slots.length; i++) assertEquals(i % 2 == 0, slots[i].value != null);
+        slots[0].fill(participant, 256L);
+        slots[1].fill(participant, 256L);
+        assertNotNull(slots[0].value);
+        assertNotNull(slots[1].value);
+        assertNull(slots[2].value);
+        assertEquals(256L * unit, participant.weightBytes());
+        participant.limit(0L);
+        for (Holder slot : slots) assertNull(slot.value);
+        assertEquals(0L, participant.weightBytes());
+    }
+
+    @Test
+    public void anOversizeValueCannotEvictEverythingElse() {
+        WeakLruParticipant participant = participant();
+        Holder first = new Holder();
+        Holder second = new Holder();
+        first.fill(participant, 256L);
+        second.fill(participant, 256L);
+        long full = participant.weightBytes();
+        participant.limit(full);
+        new Holder().fill(participant, full + 1);
+        assertEquals(full, participant.weightBytes());
+        assertNotNull(first.value);
+        second.fill(participant, full + 1);
+        assertNull(second.value);
+        assertNotNull(first.value);
+        assertEquals(full / 2, participant.weightBytes());
+        participant.limit(0L);
+        assertNull(first.value);
+        assertEquals(0L, participant.weightBytes());
+    }
+
+    @Test
+    public void activeBudgetCanRecoverAfterEviction() {
+        MemoryBudget budget = new MemoryBudget(() -> 0L);
+        WeakLruParticipant participant = new WeakLruParticipant("test", () -> budget);
+        Holder holder = new Holder();
+        assertEquals(0L, participant.neededBytes());
+        holder.fill(participant, 2048L);
+        assertNull(holder.value);
+        assertTrue(participant.neededBytes() >= 2048L);
+        assertTrue(participant.neededBytes() <= Runtime.getRuntime().maxMemory() / 512L);
+        budget.rebalance();
+        holder.fill(participant, 2048L);
+        assertNotNull(holder.value);
+        participant.limit(0L);
+        assertNull(holder.value);
+        assertEquals(0L, participant.weightBytes());
+    }
+
     private static WeakLruParticipant participant() {
         MemoryBudget budget = new MemoryBudget(() -> Long.MAX_VALUE / 4L);
         return new WeakLruParticipant("test", () -> budget);

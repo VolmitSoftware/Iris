@@ -17,6 +17,17 @@ import static org.junit.Assert.assertTrue;
 
 public class AsyncPregenMethodConcurrencyCapTest {
     @Test
+    public void additionalWorkerSlotsRequireBothHeapAndProcessors() {
+        assertEquals(32, AsyncPregenMethod.pregenWorkerThreadTarget(32, 20L << 30, true));
+        assertEquals(32, AsyncPregenMethod.pregenWorkerThreadTarget(24, 28L << 30, true));
+        assertEquals(35, AsyncPregenMethod.pregenWorkerThreadTarget(28, 28L << 30, true));
+        assertEquals(38, AsyncPregenMethod.pregenWorkerThreadTarget(32, 24L << 30, true));
+        assertEquals(40, AsyncPregenMethod.pregenWorkerThreadTarget(32, 28L << 30, true));
+        assertEquals(32, AsyncPregenMethod.pregenWorkerThreadTarget(32, 28L << 30, false));
+        assertEquals(64, AsyncPregenMethod.pregenWorkerThreadTarget(64, 64L << 30, true));
+    }
+
+    @Test
     public void pregenWorkerTargetExpandsOnlyOptedInHighHeapJobs() {
         assertEquals(16, AsyncPregenMethod.pregenWorkerThreadTarget(16, (16L << 30) - 1L, true));
         assertEquals(32, AsyncPregenMethod.pregenWorkerThreadTarget(16, 16L << 30, true));

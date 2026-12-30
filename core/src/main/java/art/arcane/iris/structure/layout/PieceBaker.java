@@ -74,6 +74,7 @@ final class PieceBaker {
                 if (!wornAway(data, piece)) {
                     skip(structure, "it has no blocks", piece);
                 }
+                join(ground, plan, piece, null);
                 plant(ground, piece, null, draped);
                 continue;
             }
@@ -82,6 +83,7 @@ final class PieceBaker {
                 draped.addAll(DrapedObject.covered(stands, ground));
             }
             if (plan.bounds().contains(new LayoutBounds(stands.getMinX(), stands.getMinZ(), stands.getMaxX(), stands.getMaxZ()))) {
+                stands = join(ground, plan, piece, stands);
                 placed.add(stands);
                 plant(ground, piece, stands, draped);
                 for (LayoutPlan.Walk walk : plan.walks()) {
@@ -91,10 +93,22 @@ final class PieceBaker {
                 }
             } else {
                 skip(structure, "it is larger than the layout planned for", piece);
+                join(ground, plan, piece, null);
             }
         }
         ground.keepAround(KEPT_REACH, plan.bounds());
         return new BakedSite(placed, ground, caves);
+    }
+
+    /** Leads the walls it stands on into the piece, and returns it as it is with them. */
+    private static PlacedStructurePiece join(GroundWorks ground, LayoutPlan plan, PlannedPiece piece, PlacedStructurePiece stands) {
+        PlacedStructurePiece joined = stands;
+        for (WallJoint joint : plan.joints()) {
+            if (joint.piece() == piece) {
+                joined = joint.close(ground, joined);
+            }
+        }
+        return joined;
     }
 
     /**
@@ -115,7 +129,7 @@ final class PieceBaker {
         for (int x = piece.plot().minX(); x <= piece.plot().maxX(); x++) {
             for (int z = piece.plot().minZ(); z <= piece.plot().maxZ(); z++) {
                 GroundColumn column = ground.at(x, z);
-                if (column != null && column.fence() == null && column.surface().equals(GroundSurface.BARE)
+                if (column != null && column.fence() == null && column.surface().equals(GroundSurface.BARE) && ground.raised(x, z).isEmpty()
                         && !covered.contains(GroundWorks.key(x, z)) && !draped.contains(GroundWorks.key(x, z))) {
                     ground.set(x, z, column.withSurface(GroundSurface.NATURAL));
                 }

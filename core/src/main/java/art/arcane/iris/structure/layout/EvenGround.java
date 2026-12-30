@@ -101,8 +101,49 @@ final class EvenGround {
     }
 
     /**
+     * Moves the columns of the slopes by a block where that takes away more of the steps of two blocks and more than it makes.
+     *
+     * @param made the columns that were shaped on purpose, which stay
+     */
+    void easeSteps(LongOpenHashSet made) {
+        LongArrayList slopes = new LongArrayList();
+        ground.forEach((key, column) -> {
+            if (!made.contains(key.longValue()) && column.kind() == Kind.GROUND && column.fence() == null) {
+                slopes.add(key.longValue());
+            }
+        });
+        boolean moved = true;
+        for (int pass = 0; pass < PASSES && moved; pass++) {
+            moved = false;
+            for (int index = 0; index < slopes.size(); index++) {
+                moved |= easeStep(GroundWorks.x(slopes.getLong(index)), GroundWorks.z(slopes.getLong(index)));
+            }
+        }
+    }
+
+    private boolean easeStep(int x, int z) {
+        int y = draft.ground(x, z);
+        int steps = steps(x, z, y);
+        if (steps == 0 || terrain.isWater(x, z) || !ground.raised(x, z).isEmpty()) {
+            return false;
+        }
+        int higher = steps(x, z, y + 1);
+        int lower = steps(x, z, y - 1);
+        return Math.min(higher, lower) < steps && move(x, z, higher < lower ? y + 1 : y - 1);
+    }
+
+    /** How much the steps to the four columns beside it would exceed one block, with the column at a height. */
+    private int steps(int x, int z, int y) {
+        int steps = 0;
+        for (int[] side : SIDES) {
+            steps += Math.max(0, Math.abs(draft.ground(x + side[0], z + side[1]) - y) - 1);
+        }
+        return steps;
+    }
+
+    /**
      * Fills the hollows a path would drop into, takes down the humps it would climb over and its tall steps, and brings the ground on both sides
-     * to its height, from where it rises or falls a block per column.
+     * to its height. From there shaped ground rises or falls a block per column; other ground is left to the {@link EarthSlopes}.
      */
     void bedWays() {
         boolean filled = true;
@@ -135,7 +176,9 @@ final class EvenGround {
         for (int index = 0; index < front.size(); index++) {
             for (int[] side : SIDES) {
                 long beside = beside(front.getLong(index), side);
-                if (!laid.contains(beside) && isFree(GroundWorks.x(beside), GroundWorks.z(beside))) {
+                int x = GroundWorks.x(beside);
+                int z = GroundWorks.z(beside);
+                if (!laid.contains(beside) && isFree(x, z) && (step == 0 || draft.isHeld(x, z))) {
                     next.add(beside);
                 }
             }
@@ -166,7 +209,7 @@ final class EvenGround {
             int x = GroundWorks.x(beside);
             int z = GroundWorks.z(beside);
             boolean held = !laid.contains(beside);
-            if (held && !draft.isOccupied(x, z) && ground.raised(x, z).isEmpty()) {
+            if (held && !(draft.isHeld(x, z) && draft.isOccupied(x, z)) && ground.raised(x, z).isEmpty()) {
                 continue;
             }
             lowest = Math.max(lowest, draft.ground(x, z) - (held ? 1 : step));

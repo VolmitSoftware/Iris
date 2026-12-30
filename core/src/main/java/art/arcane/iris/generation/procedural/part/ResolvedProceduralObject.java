@@ -23,6 +23,7 @@ import art.arcane.iris.generation.procedural.ProceduralInputs;
 import art.arcane.iris.generation.procedural.ProceduralShape;
 import art.arcane.iris.generation.procedural.ProceduralVariants;
 import art.arcane.iris.generation.procedural.VariantSize;
+import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.structure.object.IrisObject;
 import art.arcane.volmlib.util.math.RNG;
@@ -86,7 +87,7 @@ public final class ResolvedProceduralObject extends ProceduralVariants {
     private VariantRecipe recipeOf(int index, ProceduralInputs inputs, RNG rng) {
         embeds.requireSound();
         VariantRolls rolls = index == SPOT ? VariantRolls.ofSpot(rng.getSeed()) : new VariantRolls(seed(), index, variantCount());
-        return VariantRecipe.draw(definition, outline, inputs, rolls, params::filled);
+        return VariantRecipe.draw(definition, outline, inputs, rolls, definition.warps().isEmpty() ? null : PackRuntime.forPack(data), params::filled);
     }
 
     /** Whether the theme changes anything about this object, be it in a recipe placed inside it. */

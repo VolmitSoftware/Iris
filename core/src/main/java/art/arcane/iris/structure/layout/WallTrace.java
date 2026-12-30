@@ -70,7 +70,7 @@ final class WallTrace {
     }
 
     /**
-     * A narrow gap at a cliff, closed with masonry that has no walk over it. Ruins have none.
+     * A narrow gap at a cliff, closed with masonry that has no walk over it. Worn walls have none.
      *
      * @param first the first open step
      */

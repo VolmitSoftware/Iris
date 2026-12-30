@@ -85,7 +85,7 @@ public class SchemaBuilderIdentityTest {
     @ClassRule
     public static final PlatformLeakGuard PLATFORM_GUARD = PlatformLeakGuard.clean();
 
-    private static final String EXPECTED_SCHEMA_DIGEST = "7d91015d0b75018261d47f22fed933cdfda5d9fbce11ab1f4719195c1a4ac7f2";
+    private static final String EXPECTED_SCHEMA_DIGEST = "afe93b8c62deb6c2cfa7d04ebe2cc06771c0204a445005c66a507438e2fb719b";
 
     private static final List<Class<?>> SCHEMA_ROOTS = List.of(
             IrisDimension.class,
@@ -134,6 +134,19 @@ public class SchemaBuilderIdentityTest {
             canonical.append('\n');
         }
         assertEquals(EXPECTED_SCHEMA_DIGEST, digest(canonical.toString()));
+    }
+
+    @Test
+    public void proceduralObjectsOfferAnOrderedListOfNoiseWarps() {
+        JSONObject schema = new SchemaBuilder(ProceduralObject.class, schemaData()).construct();
+        JSONObject warps = schema.getJSONObject("properties").getJSONObject("warps");
+        assertEquals("array", warps.getString("type"));
+        String reference = warps.getJSONObject("items").getString("$ref");
+        JSONObject properties = schema.getJSONObject("definitions")
+                .getJSONObject(reference.substring("#/definitions/".length())).getJSONObject("properties");
+        for (String field : List.of("enabled", "noise", "x", "y", "z", "fade")) {
+            assertTrue(field, properties.has(field));
+        }
     }
 
     @Test

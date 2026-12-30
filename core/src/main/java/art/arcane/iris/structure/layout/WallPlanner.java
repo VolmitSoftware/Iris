@@ -18,10 +18,7 @@
 
 package art.arcane.iris.structure.layout;
 
-import art.arcane.iris.generation.procedural.BlockFace;
-import art.arcane.iris.generation.terrain.IrisMaterialPalette;
 import art.arcane.iris.structure.layout.GroundColumn.Kind;
-import art.arcane.iris.structure.layout.PieceCatalog.PieceSize;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
@@ -40,15 +37,12 @@ public final class WallPlanner {
     public static final String RAMPART = "rampart";
     private static final long WEAR_SALT = 563L;
     private static final long STAKE_SALT = 569L;
-    private static final long OBJECT_SALT = 571L;
-    /** How far the ground under a tower has to stand over the land beside it to show stone, and how wide its rim is, in blocks. */
-    private static final int PLINTH = 2;
     private static final int LEAST_HEIGHT = 3;
     /** How far behind the wall the yard is kept from rising over it, the land in front of it too where that is possible, and how much higher the walk is at least. */
     private static final int YARD = 4;
     private static final int OVER_YARD = 2;
     /** Trees are cleared this far above the battlements. */
-    private static final int CLEARANCE = 3;
+    static final int CLEARANCE = 3;
     /** How far over the walk no crown may hang. */
     private static final int CROWNS = 16;
     /** How far before and behind a gate the ground is level with its road. */
@@ -81,8 +75,11 @@ public final class WallPlanner {
     /** The columns it raised any masonry on. */
     private final LongOpenHashSet walled = new LongOpenHashSet();
     private WallTrace trace;
+    private WallObjects objects;
     /** The walk it was raised with. */
     private WallLevels raised;
+    /** Whether its wear tore it down to the ground somewhere. */
+    private boolean isRuin;
 
     /**
      * @param corners the loop the middle of the wall follows, at least three corners in either direction
@@ -423,7 +420,8 @@ public final class WallPlanner {
         raised = levels;
         CurtainDrawing curtain = new CurtainDrawing(wall, trace, levels, context.seed() + STAKE_SALT);
         TowerDrawing towers = new TowerDrawing(wall, trace, context);
-        placeObjects(levels);
+        objects = new WallObjects(context, draft, settings, trace);
+        objects.place(levels);
         curtain.draw();
         for (WallTrace.TowerSpot spot : trace.towers()) {
             if (spot.object() == null) {
@@ -445,11 +443,14 @@ public final class WallPlanner {
         double decay = context.style().decay().orElse(0);
         if (decay > 0) {
             LayoutNoise wear = new LayoutNoise(context.seed() + WEAR_SALT);
-            new WallRuin(wall, wear, decay, new WallBreaks(wall, trace, levels, wear, decay))
+            WallBreaks breaks = new WallBreaks(wall, trace, levels, wear, decay);
+            isRuin = breaks.isTorn();
+            new WallRuin(wall, wear, decay, breaks)
                     .wear((x, z) -> draft.isWay(x, z) || moat != null && moat.isDug(x, z) || isThrough(x, z));
         }
         layGround(wall);
         wall.masonry.raise(draft, decay);
+        objects.join(wall, this::isThrough, decay);
         if (moat != null) {
             new MoatDigging(wall, trace, moat).dig();
         }
@@ -460,17 +461,18 @@ public final class WallPlanner {
      * otherwise. Ruins keep their gaps. Call it once all ground is shaped.
      *
      * @param ways the roads and paths, which stay open and lead everywhere inside
-     * @return false when a way out leads over something that can not be built on
+     * @return false when a way out leads over something that can not be built on; a worn wall stays open then
      */
     boolean closeEnds(Held ways) {
-        if (context.style().decay().orElse(0) > 0) {
+        if (isRuin) {
             return true;
         }
+        double decay = context.style().decay().orElse(0);
         Around around = new Around(ways);
         WallGaps gaps = new WallGaps(around, trace.area().grown(AROUND));
         IntArrayList cut = gaps.cut();
         if (cut == null) {
-            return false;
+            return decay > 0;
         }
         LongOpenHashSet columns = new LongOpenHashSet();
         for (int index : cut) {
@@ -487,14 +489,30 @@ public final class WallPlanner {
             }
         }
         for (long key : columns) {
-            raiseEnd(GroundWorks.x(key), GroundWorks.z(key), wall);
+            int x = GroundWorks.x(key);
+            int z = GroundWorks.z(key);
+            raiseEnd(x, z, wall);
+            for (int[] side : WallDrawing.SIDES) {
+                leadToObject(x + side[0], z + side[1], side, wall);
+            }
         }
         wall.masonry.forEachRun((x, z, from, to) -> {
             walled.add(GroundWorks.key(x, z));
-            clear(x, z, to + CLEARANCE);
+            if (!draft.isOccupied(x, z)) {
+                clear(x, z, to + CLEARANCE);
+            }
         });
-        wall.masonry.raise(draft, 0);
+        wall.masonry.raise(draft, decay);
+        objects.join(wall, this::isThrough, decay);
         return true;
+    }
+
+    /** Goes on with the masonry at the end of the wall to the middle of the tower or gate in whose plot the column lies. */
+    private void leadToObject(int x, int z, int[] way, WallDrawing wall) {
+        PlannedPiece piece = objects.at(x, z);
+        for (int ahead = 0; piece != null && (piece.x() - x - ahead * way[0]) * way[0] + (piece.z() - z - ahead * way[1]) * way[1] >= 0; ahead++) {
+            raiseEnd(x + ahead * way[0], z + ahead * way[1], wall);
+        }
     }
 
     private void raiseEnd(int x, int z, WallDrawing wall) {
@@ -519,7 +537,7 @@ public final class WallPlanner {
         public int height(int x, int z) {
             GroundColumn column = draft.column(x, z);
             boolean isWater = terrain.isWater(x, z) && (column == null || column.kind() != Kind.DECK && column.y() < terrain.waterSurface(x, z));
-            return isWater || draft.isBarred(x, z) || trace.isWall(x, z) && trace.isGate(trace.step(x, z)) ? LayoutTerrain.DRY : draft.ground(x, z);
+            return isWater || draft.isBarred(x, z) || objects.at(x, z) != null || trace.isWall(x, z) && trace.isGate(trace.step(x, z)) ? LayoutTerrain.DRY : draft.ground(x, z);
         }
 
         @Override
@@ -710,58 +728,6 @@ public final class WallPlanner {
             }
         }
         return highest;
-    }
-
-    private void placeObjects(WallLevels levels) {
-        LayoutNoise seeds = new LayoutNoise(context.seed() + OBJECT_SALT);
-        for (WallTrace.TowerSpot spot : trace.towers()) {
-            if (spot.object() != null) {
-                WallTower tower = spot.tower();
-                LayoutBounds plot = spot.object().size().footprint(tower.x(), tower.z(), tower.inward());
-                place(spot.object(), tower.x(), tower.z(), tower.inward(), draft.level(plot), levels.level(spot.step()), seeds);
-            }
-        }
-        for (WallTrace.GateSpot spot : trace.gates()) {
-            if (spot.object() != null) {
-                WallGate gate = spot.gate();
-                place(spot.object(), gate.x(), gate.z(), gate.out(), draft.ground(gate.x(), gate.z()), levels.level(spot.step()), seeds);
-            }
-        }
-    }
-
-    private void place(PieceDraw.Option object, int x, int z, BlockFace front, int ground, int walk, LayoutNoise seeds) {
-        PieceSize size = object.size();
-        LayoutBounds plot = size.footprint(x, z, front);
-        if (!draft.isFree(plot, 0)) {
-            return;
-        }
-        IrisMaterialPalette stone = WallMaterials.of(settings, context.style().theme()).main().blocks();
-        draft.pad(plot, ground, GroundSurface.BARE.withFill(stone), size.height() + CLEARANCE);
-        capPlinth(plot, ground, stone);
-        draft.place(object.key(), size, x, ground + 1 - object.entry().getSink(), z, front, context.style().with(RAMPART, walk - ground),
-                (long) (seeds.grain(x, z) * Long.MAX_VALUE));
-    }
-
-    /** Puts stone instead of grass on the rim of a tower's plot where that stands over the land beside it. */
-    private void capPlinth(LayoutBounds plot, int ground, IrisMaterialPalette stone) {
-        for (int x = plot.minX(); x <= plot.maxX(); x++) {
-            for (int z = plot.minZ(); z <= plot.maxZ(); z++) {
-                for (int side = 0; side < 4; side++) {
-                    if (ground - draft.ground(x + LayoutDraft.BESIDE[side][0], z + LayoutDraft.BESIDE[side][1]) >= PLINTH) {
-                        capped(x, z, plot, stone);
-                        break;
-                    }
-                }
-            }
-        }
-    }
-
-    private void capped(int rimX, int rimZ, LayoutBounds plot, IrisMaterialPalette stone) {
-        for (int x = Math.max(plot.minX(), rimX - PLINTH); x <= Math.min(plot.maxX(), rimX + PLINTH); x++) {
-            for (int z = Math.max(plot.minZ(), rimZ - PLINTH); z <= Math.min(plot.maxZ(), rimZ + PLINTH); z++) {
-                draft.shape(x, z, draft.column(x, z).withSurface(new GroundSurface(stone, stone, false)));
-            }
-        }
     }
 
     /** Levels the ground in the gates and beside their posts at the height of the road, and a few steps before and behind them too, where only a street may lead up or down. */

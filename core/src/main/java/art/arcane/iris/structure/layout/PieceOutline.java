@@ -25,6 +25,7 @@ import art.arcane.iris.structure.object.ObjectDetails;
 import art.arcane.iris.structure.placement.PlacedStructurePiece;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongIterator;
 import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 
@@ -129,6 +130,18 @@ public record PieceOutline(LongLinkedOpenHashSet level, LongOpenHashSet covered,
             }
         });
         return footing;
+    }
+
+    /** The rectangle around the {@link #footing()}, or around all that has to be level when that is empty. */
+    LayoutBounds bounds() {
+        LongLinkedOpenHashSet footing = footing();
+        LayoutBounds bounds = null;
+        for (LongIterator columns = (footing.isEmpty() ? level : footing).iterator(); columns.hasNext(); ) {
+            long column = columns.nextLong();
+            LayoutBounds here = new LayoutBounds(GroundWorks.x(column), GroundWorks.z(column), GroundWorks.x(column), GroundWorks.z(column));
+            bounds = bounds == null ? here : bounds.union(here);
+        }
+        return bounds;
     }
 
     private boolean isInside(long column) {

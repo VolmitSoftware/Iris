@@ -26,13 +26,16 @@ import art.arcane.iris.structure.layout.GroundColumn.Kind;
 import art.arcane.iris.structure.layout.PieceCatalog.PieceSize;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
+import it.unimi.dsi.fastutil.longs.LongCollection;
 import it.unimi.dsi.fastutil.longs.LongIterator;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.longs.LongSet;
 import it.unimi.dsi.fastutil.longs.LongSortedSet;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.LongFunction;
 
 /**
  * A plan being drawn up. It keeps everything inside the reach, objects off each other and shaped ground from sinking
@@ -46,7 +49,6 @@ public final class LayoutDraft {
     private static final long NOISE_SALT = 677L;
     /** One in so many columns may lie in a pit or on a rock that does not count. */
     private static final int FEW = 20;
-    private static final int PATH_SMOOTHING = 3;
     private static final int DECK_CLEARANCE = 3;
     private static final int WALLED_STEP = 2;
     static final int[][] BESIDE = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
@@ -54,10 +56,12 @@ public final class LayoutDraft {
     private final LayoutTerrain terrain;
     private final PieceCatalog catalog;
     private final LayoutBounds reach;
+    private final SiteObjects objects;
     private final LayoutNoise noise;
     private final GroundWorks ground = new GroundWorks();
     private final List<PlannedPiece> pieces = new ArrayList<>();
     private final List<LayoutPlan.Walk> walks = new ArrayList<>();
+    private final List<WallJoint> joints = new ArrayList<>();
     private final LongOpenHashSet occupied = new LongOpenHashSet();
     private final LongOpenHashSet ways = new LongOpenHashSet();
     /** Shaped columns that lie wherever the slopes around them do. */
@@ -74,6 +78,7 @@ public final class LayoutDraft {
         this.terrain = context.terrain();
         this.catalog = context.pieces();
         this.reach = context.reach();
+        this.objects = context.objects();
         this.noise = new LayoutNoise(context.seed() + NOISE_SALT);
         this.moat.defaultReturnValue(Integer.MIN_VALUE);
         this.known = new IrisPosition(context.x(), context.y(), context.z());
@@ -102,6 +107,16 @@ public final class LayoutDraft {
 
     public boolean isShaped(int x, int z) {
         return ground.at(x, z) != null;
+    }
+
+    /** Whether the column is shaped and stays at its height. */
+    boolean isHeld(int x, int z) {
+        return isShaped(x, z) && !loose.contains(GroundWorks.key(x, z));
+    }
+
+    /** Whether an object covers the column and needs its ground as it is. */
+    boolean isStoodOn(int x, int z) {
+        return isOccupied(x, z) && isHeld(x, z);
     }
 
     /** Whether something is raised on the column that nobody steps over or walks under. */
@@ -152,8 +167,12 @@ public final class LayoutDraft {
         return level;
     }
 
-    /** The same for columns that are not a rectangle, moved where slopes make up for the lowest and the highest of them. */
-    int level(LongSortedSet columns) {
+    /**
+     * The same for columns that are not a rectangle, moved where slopes make up for the lowest and the highest of them.
+     *
+     * @param least the lowest it may be, and {@code most} the highest, unless water stands beside them
+     */
+    int level(LongSortedSet columns, int least, int most) {
         int[] heights = new int[columns.size()];
         int highestWater = Integer.MIN_VALUE;
         int index = 0;
@@ -166,7 +185,7 @@ public final class LayoutDraft {
         int low = heights[heights.length / FEW];
         int high = heights[heights.length - 1 - heights.length / FEW];
         int reach = Math.max(SOFTEN_RISE, Math.ceilDiv(high - low, 2));
-        return Math.max(Math.clamp(heights[heights.length / 2], high - reach, low + reach), highestWater);
+        return Math.max(Math.clamp(Math.clamp(heights[heights.length / 2], high - reach, low + reach), least, most), highestWater);
     }
 
     private int[] heights(LayoutBounds columns) {
@@ -204,6 +223,27 @@ public final class LayoutDraft {
     void loosen(int x, int z, int headroom) {
         if (!isShaped(x, z) && !terrain.isWater(x, z)) {
             loosen(x, z, new GroundColumn(terrain.ground(x, z), Kind.GROUND, GroundSurface.NATURAL, headroom));
+        }
+    }
+
+    /**
+     * Levels the ground an object stands in. What else it wants level around it still rises and falls with the slopes, unless it is held already.
+     *
+     * @param level    the columns it wants level
+     * @param standing the ones of those that it stands in
+     * @param column   what each of them becomes
+     */
+    void stand(LongCollection level, LongSet standing, LongFunction<GroundColumn> column) {
+        for (LongIterator each = level.iterator(); each.hasNext(); ) {
+            long key = each.nextLong();
+            int x = GroundWorks.x(key);
+            int z = GroundWorks.z(key);
+            if (standing.contains(key) || terrain.isWater(x, z)) {
+                shape(x, z, column.apply(key));
+            } else if (!isHeld(x, z)) {
+                GroundColumn beside = column.apply(key);
+                loosen(x, z, new GroundColumn(ground(x, z), beside.kind(), beside.surface(), beside.headroom(), beside.fence()));
+            }
         }
     }
 
@@ -268,6 +308,15 @@ public final class LayoutDraft {
         if (reach.contains(x, z)) {
             ground.raise(x, z, run);
         }
+    }
+
+    /** Lets a wall run on into the plot of a tower or a gate, up to the object there. */
+    void join(WallJoint joint) {
+        joints.add(joint);
+        joint.masonry().forEachRaised((column, runs) -> runs.forEach(run -> {
+            minY = Math.min(minY, run.from());
+            maxY = Math.max(maxY, run.to());
+        }));
     }
 
     /** Fills a dug column. The ground beside it no longer sinks below the fluid. */
@@ -341,15 +390,16 @@ public final class LayoutDraft {
     }
 
     /**
-     * Lays a path that follows the land one step at a time and crosses water on a deck. Columns under objects are skipped, and
-     * it is level with the ground of an object right before it.
+     * Lays a path that follows the land one step at a time and crosses water on a deck. Columns an object stands in are skipped, and
+     * it is level with them right before it.
      *
      * @param width in blocks
      * @param deck  what it is made of where it bridges water or a drop
      */
     public void path(int fromX, int fromZ, int toX, int toZ, int width, GroundSurface surface, GroundSurface deck, int headroom) {
         int steps = Math.max(1, Math.max(Math.abs(toX - fromX), Math.abs(toZ - fromZ)));
-        int[] heights = pathHeights(fromX, fromZ, toX, toZ, steps);
+        int[] heights = new PathHeights(this, terrain, width, true).between(fromX, fromZ, toX, toZ, steps);
+        int[] natural = new PathHeights(this, terrain, width, false).between(fromX, fromZ, toX, toZ, steps);
         double lengthSquared = Math.max(1D, Math.pow(toX - fromX, 2) + Math.pow(toZ - fromZ, 2));
         double half = width / 2D;
         int margin = (int) Math.ceil(half);
@@ -357,11 +407,13 @@ public final class LayoutDraft {
             for (int z = Math.min(fromZ, toZ) - margin; z <= Math.max(fromZ, toZ) + margin; z++) {
                 double along = Math.clamp(((double) (x - fromX) * (toX - fromX) + (double) (z - fromZ) * (toZ - fromZ)) / lengthSquared, 0, 1);
                 double distance = Math.hypot(x - (fromX + along * (toX - fromX)), z - (fromZ + along * (toZ - fromZ)));
-                if (distance >= half || !reach.contains(x, z) || occupied.contains(GroundWorks.key(x, z))) {
+                if (distance >= half || !reach.contains(x, z) || isStoodOn(x, z)) {
                     continue;
                 }
-                int y = heights[(int) Math.round(along * steps)];
-                boolean bridges = isGap(x, z, y);
+                int step = (int) Math.round(along * steps);
+                int y = heights[step];
+                // A way up to a raised object is a ramp. Only a drop in the land itself is bridged.
+                boolean bridges = isGap(x, z, Math.min(y, natural[step]));
                 shape(x, z, new GroundColumn(y, bridges ? Kind.DECK : Kind.GROUND, bridges ? deck : surface, headroom));
                 ways.add(GroundWorks.key(x, z));
             }
@@ -385,17 +437,30 @@ public final class LayoutDraft {
      * piece is baked the path goes on along it and up to the piece's entrance, wherever that is.
      */
     public void approach(PlannedPiece piece, int toX, int toZ, int width, GroundSurface surface, GroundSurface deck, int headroom) {
-        int level = ground(piece.x(), piece.z());
-        int side = (piece.front().stepX() == 0 ? piece.plot().width() : piece.plot().depth()) / 2;
-        for (int sideways = -side; sideways <= side; sideways++) {
-            int x = piece.columnX(1, sideways);
-            int z = piece.columnZ(1, sideways);
-            if (!isShaped(x, z) && !terrain.isWater(x, z) && !occupied.contains(GroundWorks.key(x, z))) {
-                shape(x, z, new GroundColumn(level, Kind.GROUND, GroundSurface.NATURAL, headroom));
-            }
-        }
+        levelFront(piece, headroom);
         path(piece.columnX(1, 0), piece.columnZ(1, 0), toX, toZ, width, surface, deck, headroom);
         walk(piece, width, surface);
+    }
+
+    /** Brings the free columns before the front of a piece to its height, from the path in the middle to as far aside as the piece stands in its front. */
+    private void levelFront(PlannedPiece piece, int headroom) {
+        int side = (piece.front().stepX() == 0 ? piece.plot().width() : piece.plot().depth()) / 2;
+        int left = 0;
+        int right = 0;
+        for (int sideways = -side; sideways <= side; sideways++) {
+            if (isHeld(piece.columnX(0, sideways), piece.columnZ(0, sideways))) {
+                left = Math.min(left, sideways);
+                right = Math.max(right, sideways);
+            }
+        }
+        int level = ground(piece.x(), piece.z());
+        for (int sideways = left; sideways <= right; sideways++) {
+            int x = piece.columnX(1, sideways);
+            int z = piece.columnZ(1, sideways);
+            if (!isHeld(x, z) && !terrain.isWater(x, z) && !isOccupied(x, z)) {
+                shape(x, z, new GroundColumn(level, Kind.GROUND, isShaped(x, z) ? column(x, z).surface() : GroundSurface.NATURAL, headroom));
+            }
+        }
     }
 
     /** Leads the way to a piece on to its entrance, wherever the baked object has it, along the level row before its front. */
@@ -421,43 +486,6 @@ public final class LayoutDraft {
         }
     }
 
-    private int[] pathHeights(int fromX, int fromZ, int toX, int toZ, int steps) {
-        int[] land = new int[steps + 1];
-        int[] lowest = new int[steps + 1];
-        int[] highest = new int[steps + 1];
-        Arrays.fill(lowest, Integer.MIN_VALUE);
-        Arrays.fill(highest, Integer.MAX_VALUE);
-        for (int step = 0; step <= steps; step++) {
-            int x = (int) Math.round(fromX + (double) step * (toX - fromX) / steps);
-            int z = (int) Math.round(fromZ + (double) step * (toZ - fromZ) / steps);
-            land[step] = terrain.isWater(x, z) ? Math.max(ground(x, z), terrain.waterSurface(x, z) + 1) : ground(x, z);
-            for (int near = 0; near <= steps && occupied.contains(GroundWorks.key(x, z)); near++) {
-                int away = Math.max(0, Math.abs(step - near) - 1);
-                lowest[near] = Math.max(lowest[near], land[step] - away);
-                highest[near] = Math.min(highest[near], land[step] + away);
-            }
-        }
-        int[] heights = new int[steps + 1];
-        for (int step = 0; step <= steps; step++) {
-            int reachable = Math.min(PATH_SMOOTHING, Math.min(step, steps - step));
-            int sum = 0;
-            for (int near = step - reachable; near <= step + reachable; near++) {
-                sum += land[near];
-            }
-            heights[step] = Math.floorDiv(2 * sum + 2 * reachable + 1, 2 * (2 * reachable + 1));
-        }
-        for (int step = 1; step <= steps; step++) {
-            heights[step] = Math.clamp(heights[step], heights[step - 1] - 1, heights[step - 1] + 1);
-        }
-        for (int step = steps - 1; step >= 0; step--) {
-            heights[step] = Math.clamp(heights[step], heights[step + 1] - 1, heights[step + 1] + 1);
-        }
-        for (int step = 0; step <= steps; step++) {
-            heights[step] = Math.max(lowest[step], Math.min(highest[step], heights[step]));
-        }
-        return heights;
-    }
-
     /**
      * Slopes the land around everything shaped so far up or down to it, so that no pad ends in a wall. Call it once, after
      * the last column is shaped.
@@ -481,7 +509,8 @@ public final class LayoutDraft {
         made.removeAll(loose);
         EvenGround even = new EvenGround(this, ground, terrain, reach, ways);
         even.bedWays();
-        new EarthSlopes(this, ground, terrain, reach, loose, noise).lay(cliff);
+        new EarthSlopes(this, ground, terrain, reach, loose, noise, wall != null).lay(cliff);
+        even.easeSteps(made);
         even.removeBumps();
         if (wall != null) {
             retain(made, wall);
@@ -558,6 +587,11 @@ public final class LayoutDraft {
         LayoutBounds[] bounds = {pieces.getFirst().plot()};
         for (PlannedPiece piece : pieces) {
             bounds[0] = bounds[0].union(piece.plot());
+            // A plot has the size of a few variants of the recipe. The one that stands here can be wider.
+            LayoutBounds filled = objects.filled(piece);
+            if (filled != null && reach.contains(filled)) {
+                bounds[0] = bounds[0].union(filled);
+            }
         }
         ground.forEach((key, column) -> {
             int x = GroundWorks.x(key);
@@ -579,7 +613,7 @@ public final class LayoutDraft {
             }
             bounds[0] = bounds[0].union(new LayoutBounds(x, z, x, z));
         });
-        return new LayoutPlan(pieces, ground, walks, bounds[0], range[0], range[1], known, goal == null ? middle(bounds[0], known.getY()) : goal, drawing);
+        return new LayoutPlan(pieces, ground, walks, joints, bounds[0], range[0], range[1], known, goal == null ? middle(bounds[0], known.getY()) : goal, drawing);
     }
 
     private int waterBeside(int x, int z) {

@@ -51,6 +51,8 @@ final class SitePlanner {
     private static final int NEED_TRIES = 240;
     /** How many of the objects have to find ground, or the site is not placed. */
     private static final double MIN_PLACED = 2 / 3D;
+    /** How far the ground of an object is moved to meet that of its neighbours, in blocks. */
+    private static final int MAX_MOVED = 3;
     private static final int SMOOTH_REACH = 3;
     private static final double SMOOTH_EDGE = 5D;
     private static final double FLOOR_WEAR = 0.85D;
@@ -73,6 +75,7 @@ final class SitePlanner {
     private final GroundWear wear;
     private final List<Way> ways = new ArrayList<>();
     private final List<Overpass> overpasses = new ArrayList<>();
+    private final List<Stand> stands = new ArrayList<>();
     private final RNG rng;
     private SiteArrangement arrangement;
     private SiteArea area;
@@ -428,23 +431,37 @@ final class SitePlanner {
         int sink = option.entry().getSink();
         PieceOutline outline = level ? PieceOutline.whole(plot)
                 : context.outline(new PlannedPiece(option.key(), x, 1 - sink, z, face, context.style(), seed, plot));
-        int y = level ? terraces.level(spot.ahead()) : outline.level().isEmpty() ? draft.level(plot) : draft.level(outline.level());
+        int y = level ? terraces.level(spot.ahead()) : outline.level().isEmpty() ? draft.level(plot) : level(outline);
         int headroom = Math.max(settings.getClearance(), size.height());
-        outline.level().forEach((long column) -> {
-            GroundSurface natural = outline.covered().contains(column) ? GroundSurface.BARE : GroundSurface.NATURAL;
-            draft.shape(GroundWorks.x(column), GroundWorks.z(column), new GroundColumn(y, Kind.GROUND,
-                    surface(GroundWorks.x(column), GroundWorks.z(column), natural), headroom));
-        });
-        if (settings.getPath() != null && !outline.level().contains(GroundWorks.key(x, z))) {
+        draft.stand(outline.level(), outline.footing(), column -> new GroundColumn(y, Kind.GROUND, surface(GroundWorks.x(column), GroundWorks.z(column),
+                outline.covered().contains(column) ? GroundSurface.BARE : GroundSurface.NATURAL), headroom));
+        if (settings.getPath() != null && !draft.isHeld(x, z)) {
             // A path finds the height of the object in its middle column.
             draft.shape(x, z, new GroundColumn(y, Kind.GROUND, surface(x, z, GroundSurface.NATURAL), headroom));
         }
         overpasses.add(new Overpass(outline, y, y + size.height()));
+        if (!outline.level().isEmpty()) {
+            stands.add(new Stand(outline.bounds(), y));
+        }
         draft.place(option.key(), size, x, y + 1 - sink, z, face, context.style(), seed);
         if (!isCenter) {
             objects.place(option);
         }
         return true;
+    }
+
+    /** The height that levels the ground for an object, brought closer to the heights of the others where a slope between them would be too steep. */
+    private int level(PieceOutline outline) {
+        LayoutBounds bounds = outline.bounds();
+        int level = draft.level(outline.level(), terrain.minY(), terrain.maxY());
+        int least = level - MAX_MOVED;
+        int most = level + MAX_MOVED;
+        for (Stand other : stands) {
+            int apart = Math.max(1, bounds.apart(other.bounds()));
+            least = Math.clamp(other.y() - apart, least, most);
+            most = Math.clamp(other.y() + apart, least, most);
+        }
+        return draft.level(outline.level(), least, most);
     }
 
     private boolean standAsItIs(PieceDraw.Option option, Foothold foot, int x, int z, BlockFace face) {
@@ -499,7 +516,6 @@ final class SitePlanner {
         int fromX = area.worldX(0, from);
         int fromZ = area.worldZ(0, from);
         if (settings.getPattern() == SitePattern.GRID && head != null) {
-            levelBefore(head);
             draft.approach(head, fromX, fromZ, settings.getPathWidth(), surface, surface, settings.getClearance());
         } else {
             double to = settings.getPattern() == SitePattern.GRID || settings.getPattern() == SitePattern.AXIS ? EDGE - area.along() : 0;
@@ -507,18 +523,6 @@ final class SitePlanner {
         }
         if (settings.getSteps() != null) {
             draft.climb(GroundSurface.paved(settings.getSteps()));
-        }
-    }
-
-    /** Brings the row before the front of a piece to its height, so nobody has to climb to its door. */
-    private void levelBefore(PlannedPiece piece) {
-        int side = (piece.front().stepX() == 0 ? piece.plot().width() : piece.plot().depth()) / 2;
-        for (int sideways = -side; sideways <= side; sideways++) {
-            int x = piece.columnX(1, sideways);
-            int z = piece.columnZ(1, sideways);
-            if (!draft.isOccupied(x, z)) {
-                draft.shape(x, z, new GroundColumn(draft.ground(piece.x(), piece.z()), Kind.GROUND, surface(x, z, GroundSurface.BARE), settings.getClearance()));
-            }
         }
     }
 
@@ -552,8 +556,13 @@ final class SitePlanner {
             if (fromGate <= 0 || terrain.isWater(x, z) || draft.isOccupied(x, z) || wear.takes(x, z, FENCE_WEAR)) {
                 continue;
             }
-            draft.shape(x, z, new GroundColumn(heights[index], Kind.GROUND, surface(x, z, GroundSurface.BARE), settings.getClearance(),
-                    fromGate <= 2 || index % postSpacing == 0 ? post : run));
+            GroundColumn column = new GroundColumn(heights[index], Kind.GROUND, surface(x, z, GroundSurface.BARE), settings.getClearance(),
+                    fromGate <= 2 || index % postSpacing == 0 ? post : run);
+            if (heights[index] == draft.ground(x, z) && !draft.isHeld(x, z)) {
+                draft.loosen(x, z, column);
+            } else {
+                draft.shape(x, z, column);
+            }
         }
     }
 
@@ -626,6 +635,10 @@ final class SitePlanner {
 
     private static int roll(ProceduralValue value, RNG rng, int lowest, int highest) {
         return (int) Math.round(Math.clamp(value.sample(rng, 0), lowest, highest));
+    }
+
+    /** What an object stands in, and the height of that. */
+    private record Stand(LayoutBounds bounds, int y) {
     }
 
     /** A straight way from a column to the middle of the site, and the plot of the object it comes from. */

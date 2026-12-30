@@ -39,6 +39,7 @@ import java.util.function.LongFunction;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 public class TownWallTest {
@@ -48,6 +49,8 @@ public class TownWallTest {
     private static final int RADIUS = 136;
     /** How far beyond the reach of a town somebody may walk to get out of it. */
     private static final int AROUND = 40;
+    /** The most a town is worn that people live in. */
+    private static final double WORN = 0.06D;
     private static final int NEAR = 14;
     private static final int RIVER_FROM = 104;
     private static final int RIVER_TO = 111;
@@ -272,30 +275,58 @@ public class TownWallTest {
         return top != null && (top == WALLED.getRoad().getSurface() || top == WALLED.getRoad().getSteps());
     }
 
-    /** Where a wall ends at a river, a creek or a cliff, it does so without a gap. */
+    /** Where a wall ends at a river, a creek or a cliff, it does so without a gap, also where it is a little worn. */
     @Test
     public void nobodyWalksAroundTheEndsOfAWall() {
         int planned = 0;
         for (long seed = 0; seed < SEEDS; seed++) {
-            for (SampleLand land : List.of(SampleLand.streams(seed), SampleLand.creeks(100, -60, seed), SampleLand.river(RIVER_FROM, RIVER_TO),
-                    SampleLand.gorge(80 + 4 * (int) seed, -30, 30))) {
-                LayoutPlan plan = plan(land, seed, 0);
-                if (plan == null) {
+            for (SampleLand land : broken(seed)) {
+                LayoutPlan intact = plan(land, seed, 0);
+                if (intact == null) {
                     continue;
                 }
                 planned++;
-                BuiltPlan built = new BuiltPlan(plan, land);
-                LayoutBounds around = context(land, seed, ProceduralInputs.NONE).reach().grown(AROUND);
-                LongOpenHashSet reached = built.reached(new WallCorner(plan.known().getX(), plan.known().getZ()), around, gates(plan, built));
-                for (int x = around.minX(); x <= around.maxX(); x++) {
-                    for (int z = around.minZ(); z <= around.maxZ(); z++) {
-                        boolean isEdge = x == around.minX() || x == around.maxX() || z == around.minZ() || z == around.maxZ();
-                        assertFalse(seed + " is left without a gate at " + x + "," + z, isEdge && reached.contains(BuiltPlan.place(x, built.ground(x, z), z)));
-                    }
-                }
+                assertNull(seed + " is left without a gate", wayOut(intact, land, seed));
+                assertNull(seed + " is left without a gate when worn", wayOut(plan(land, seed, WORN), land, seed));
             }
         }
         assertTrue(planned + " planned", planned >= 3.4 * SEEDS);
+    }
+
+    /** A worn wall that has no room to close its ends keeps them open, and a ruin has gaps anyway. */
+    @Test
+    public void noWornTownIsGivenUpForTheEndsOfItsWall() {
+        int open = 0;
+        for (long seed = 0; seed < SEEDS; seed++) {
+            for (SampleLand land : broken(seed)) {
+                LayoutPlan worn = plan(land, seed, WORN);
+                LayoutPlan ruin = plan(land, seed, 0.6);
+                assertEquals(seed + " as a ruin", worn == null, ruin == null);
+                assertTrue(seed + " worn", worn != null || plan(land, seed, 0) == null);
+                open += ruin != null && wayOut(ruin, land, seed) != null ? 1 : 0;
+            }
+        }
+        assertTrue(open + " ruins are open", open >= 3 * SEEDS);
+    }
+
+    private static List<SampleLand> broken(long seed) {
+        return List.of(SampleLand.streams(seed), SampleLand.creeks(100, -60, seed), SampleLand.river(RIVER_FROM, RIVER_TO), SampleLand.gorge(80 + 4 * (int) seed, -30, 30));
+    }
+
+    /** Where somebody gets out of the town who passes no gate; null when nobody does. */
+    private static WallCorner wayOut(LayoutPlan plan, SampleLand land, long seed) {
+        BuiltPlan built = new BuiltPlan(plan, land);
+        LayoutBounds around = context(land, seed, ProceduralInputs.NONE).reach().grown(AROUND);
+        LongOpenHashSet reached = built.reached(new WallCorner(plan.known().getX(), plan.known().getZ()), around, gates(plan, built));
+        for (int x = around.minX(); x <= around.maxX(); x++) {
+            for (int z = around.minZ(); z <= around.maxZ(); z++) {
+                boolean isEdge = x == around.minX() || x == around.maxX() || z == around.minZ() || z == around.maxZ();
+                if (isEdge && reached.contains(BuiltPlan.place(x, built.ground(x, z), z))) {
+                    return new WallCorner(x, z);
+                }
+            }
+        }
+        return null;
     }
 
     @Test

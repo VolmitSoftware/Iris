@@ -696,7 +696,8 @@ final class TownPlanner {
             }
         }
         for (Built piece : furniture) {
-            draft.pad(piece.plot().bounds(), piece.plot().y(), GroundSurface.BARE, Math.max(piece.piece().size().height(), settings.getClearance()));
+            PieceOutline outline = outline(piece);
+            stand(piece, outline, outline.footing());
             path(piece.plot(), 1);
             raise(piece);
         }
@@ -746,12 +747,9 @@ final class TownPlanner {
             return new Overpass(PieceOutline.NONE, plot.y(), plot.y());
         }
         PlannedPiece piece = piece(house);
-        PieceOutline outline = context.outline(new PlannedPiece(piece.key(), piece.x(), piece.y() - plot.y(), piece.z(), piece.front(), piece.inputs(), piece.seed(), piece.plot()));
+        PieceOutline outline = outline(house);
         LongLinkedOpenHashSet footing = outline.footing();
-        footing.forEach((long column) -> draft.shape(GroundWorks.x(column), GroundWorks.z(column), new GroundColumn(plot.y(), Kind.GROUND,
-                outline.covered().contains(column) ? GroundSurface.BARE : GroundSurface.NATURAL, headroom)));
-        // The path to the house finds its height in the middle column.
-        draft.shape(plot.x(), plot.z(), new GroundColumn(plot.y(), Kind.GROUND, GroundSurface.BARE, headroom));
+        stand(house, outline, footing);
         int left = 0;
         int right = 0;
         int side = Math.max(plot.bounds().width(), plot.bounds().depth());
@@ -769,6 +767,21 @@ final class TownPlanner {
             }
         }
         return new Overpass(outline, plot.y(), piece.y() + house.piece().size().height() - 1);
+    }
+
+    /** What an object needs of the ground, seen from the height it stands at. */
+    private PieceOutline outline(Built built) {
+        PlannedPiece piece = piece(built);
+        return context.outline(new PlannedPiece(piece.key(), piece.x(), piece.y() - built.plot().y(), piece.z(), piece.front(), piece.inputs(), piece.seed(), piece.plot()));
+    }
+
+    /** Levels the ground an object stands in, and its middle column, where the path to it finds its height. */
+    private void stand(Built built, PieceOutline outline, LongLinkedOpenHashSet footing) {
+        TownPlot plot = built.plot();
+        int headroom = Math.max(built.piece().size().height(), settings.getClearance());
+        draft.stand(outline.level(), footing, column -> new GroundColumn(plot.y(), Kind.GROUND,
+                outline.covered().contains(column) ? GroundSurface.BARE : GroundSurface.NATURAL, headroom));
+        draft.shape(plot.x(), plot.z(), new GroundColumn(plot.y(), Kind.GROUND, GroundSurface.BARE, headroom));
     }
 
     private void loosen(LayoutBounds columns, int headroom) {

@@ -30,6 +30,7 @@ import java.util.List;
  *
  * @param pieces  in the order they are placed; later ones overwrite earlier ones
  * @param walks   the ways up to the entrances of pieces that a path leads to
+ * @param joints  where walls run into the towers and gates among the pieces
  * @param bounds  the columns pieces and ground works stay inside
  * @param minY    the lowest world height the plan touches
  * @param maxY    the highest
@@ -37,8 +38,8 @@ import java.util.List;
  * @param goal    the position a map or an eye of ender leads to: the last room of a dungeon, the middle of everything else
  * @param drawing what the layout builds itself, in the place of its drawn piece; null when all pieces are the pack's
  */
-public record LayoutPlan(List<PlannedPiece> pieces, GroundWorks ground, List<Walk> walks, LayoutBounds bounds, int minY, int maxY, IrisPosition known,
-                         IrisPosition goal, SiteDrawing drawing) {
+public record LayoutPlan(List<PlannedPiece> pieces, GroundWorks ground, List<Walk> walks, List<WallJoint> joints, LayoutBounds bounds, int minY, int maxY,
+                         IrisPosition known, IrisPosition goal, SiteDrawing drawing) {
     /** A piece with its plot and what was decided for it. */
     private static final long PIECE_BYTES = HeapBytes.object(3L * Integer.BYTES + Long.BYTES + HeapBytes.references(5L)) + HeapBytes.object(4L * Integer.BYTES)
             + HeapBytes.object(HeapBytes.references(3L));
@@ -46,11 +47,12 @@ public record LayoutPlan(List<PlannedPiece> pieces, GroundWorks ground, List<Wal
     public LayoutPlan {
         pieces = List.copyOf(pieces);
         walks = List.copyOf(walks);
+        joints = List.copyOf(joints);
     }
 
     /** About how much memory the plan takes, without its drawing. */
     public long heapBytes() {
-        return ground.heapBytes() + HeapBytes.list(pieces.size()) + pieces.size() * PIECE_BYTES;
+        return ground.heapBytes() + HeapBytes.list(pieces.size()) + pieces.size() * PIECE_BYTES + joints.stream().mapToLong(joint -> joint.masonry().heapBytes()).sum();
     }
 
     /** The columns the site may write in: those it stays inside, and those it may dig a way into a cave through. */

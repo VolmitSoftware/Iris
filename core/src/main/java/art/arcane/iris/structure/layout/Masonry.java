@@ -109,21 +109,42 @@ final class Masonry {
         void visit(int x, int z, int from, int to);
     }
 
+    private interface PieceVisitor {
+        void visit(int x, int z, GroundRun piece);
+    }
+
     /**
      * Hands every block to the draft, runs of the same kind together. Columns under objects are left out.
      *
      * @param aged how much of it is mossy and cracked, from 0 to 1
      */
     void raise(LayoutDraft draft, double aged) {
-        forEachRun((x, z, from, to) -> {
-            if (draft.isOccupied(x, z)) {
-                return;
+        forEachPiece(aged, (x, z, piece) -> {
+            if (!draft.isOccupied(x, z)) {
+                draft.raise(x, z, piece);
             }
+        });
+    }
+
+    /** What stands in a plot, without the columns that stay {@code free}. */
+    GroundWorks within(LayoutBounds plot, LayoutDraft.Columns free, double aged) {
+        GroundWorks within = new GroundWorks();
+        forEachPiece(aged, (x, z, piece) -> {
+            if (plot.contains(x, z) && !free.contains(x, z)) {
+                within.raise(x, z, piece);
+            }
+        });
+        return within;
+    }
+
+    /** Every run of the same kind of block. */
+    private void forEachPiece(double aged, PieceVisitor visitor) {
+        forEachRun((x, z, from, to) -> {
             int start = from;
             for (int y = from + 1; y <= to + 1; y++) {
                 Stone stone = at(x, start, z);
                 if (y > to || !stone.isSame(at(x, y, z))) {
-                    draft.raise(x, z, new GroundRun(start, y - 1, stone.blocks(), stone.forms(), stone.shape(), aged));
+                    visitor.visit(x, z, new GroundRun(start, y - 1, stone.blocks(), stone.forms(), stone.shape(), aged));
                     start = y;
                 }
             }

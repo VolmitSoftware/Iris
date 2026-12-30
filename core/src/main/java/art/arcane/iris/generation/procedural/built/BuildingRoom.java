@@ -48,7 +48,7 @@ public final class BuildingRoom {
 
     @MinNumber(0)
     @MaxNumber(PackLimits.MAX_BUILDING_ROOMS)
-    @Description("The most a building has; 0 for no limit.")
+    @Description("The most a building has while another kind fits; 0 for no limit. Rooms left over take the kind with the highest most, then the highest weight.")
     private int most = 0;
 
     @MinNumber(1)

@@ -59,6 +59,10 @@ public final class ProceduralObject extends IrisRegistrant {
     @ArrayType(type = ProceduralTheme.class)
     private List<ProceduralTheme> themes = List.of();
 
+    @Description("Noise warps in the order they change the shape, before painting, wear and decoration.")
+    @ArrayType(type = ProceduralWarp.class)
+    private List<ProceduralWarp> warps = List.of();
+
     @Description("How time has worn the object down.")
     private ProceduralWear wear;
 
@@ -135,7 +139,7 @@ public final class ProceduralObject extends IrisRegistrant {
 
     /** Whether where a part's blocks go depends on those of the parts before it. */
     boolean looksAtBlocks() {
-        return hasPart(part -> part.built() != null || part.object() != null
+        return !warps().isEmpty() || hasPart(part -> part.built() != null || part.object() != null
                 || part.cluster() != null && part.cluster().layout() == ClusterLayout.SURFACE);
     }
 
@@ -153,6 +157,10 @@ public final class ProceduralObject extends IrisRegistrant {
 
     public List<ProceduralTheme> themes() {
         return themes == null ? List.of() : Collections.unmodifiableList(themes);
+    }
+
+    public List<ProceduralWarp> warps() {
+        return warps == null ? List.of() : Collections.unmodifiableList(warps);
     }
 
     public ProceduralWear wear() {

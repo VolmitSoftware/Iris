@@ -48,11 +48,11 @@ public class TownPlannerTest {
     private static final int RADIUS = 104;
     private static final int SEEDS = 12;
     private static final String DIGESTS = """
-            dbee25bb cbe8be69 66a65f60 1db67652 81d9c37b 39c84298 93204177 bc69efa0 100f9cb1 51a540fb 44ecd130 faca228b 2d882295 45aad1e6 a2161c39 f1d4b6f9
-            4e8260a1 a3f67d85 32820854 ec726f6e c5e8f382 f626f036 f22b8132 f76bc48f 476fcb98 cc67d068 043a5799 43e05602 732bf9a9 3936a74b f7189a67 324f9459
-            0146b769 236ed2dd be552623 be2916a2 4ccfc13e 0536e998 cb831be2 a83e99ba 683d47f1 22a71bf1 9cf75a4a 21cd7b58 d381b9ab 784a8674 d4f05f32 34b81195
-            833382c6 eda64d16 0dc44e6a ff23c605 1f7f230f 6e01fb22 8630332e 6279c87f f368eeb9 ac0f434b 758315cd 47db6369 20f9e913 bfd15938 661b0e49 de5cc393
-            9c07ab7c f3408593 b0fd7ac5 237629b2 dd64202a 2f877106 afd9e852 ff189f0d""";
+            dbee25bb 60c4bf28 e0335ae5 1db67652 81d9c37b 9110988a e695d294 bc69efa0 100f9cb1 1bdd192b f1cd9d69 faca228b 2d882295 ad5004c0 e500b1ed f1d4b6f9
+            4e8260a1 2946b5a7 4b8336ad ec726f6e c5e8f382 13e5e11a 44556695 f76bc48f 476fcb98 a73f5af8 647946de 43e05602 732bf9a9 1f9ce923 ada3648f 324f9459
+            0146b769 54088e2b 43fd3f80 be2916a2 4ccfc13e 2d2e1430 1945a1ca a83e99ba 683d47f1 8bb24ace 7be8f174 21cd7b58 d381b9ab 68f52d9c 7ce272c0 34b81195
+            791b5b57 7e3d4982 22b4c137 bb1dbc59 9480b4fc 339de62e 3bd1475d eefdb22c e63e67e6 babd46b3 e713458e 3cac057f 6d65e922 1d361f0f b45d4599 9148406a
+            3161de48 b87be4ce 3afb2dd0 2ee57700 f5a61add f43bdcc4 ed81e168 0bd57cd8""";
     static final Set<String> BUILDINGS = Set.of("cottage", "house", "inn", "smithy", "chapel");
     static final SamplePieces PIECES = new SamplePieces().with("cottage", 9, 9, 7).sized("cottage", 6).with("house", 7, 11, 10)
             .with("inn", 15, 11, 12).with("smithy", 11, 8, 6).with("chapel", 9, 17, 20).with("well", 5, 5, 4)

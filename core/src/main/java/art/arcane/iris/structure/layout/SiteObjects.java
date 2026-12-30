@@ -21,6 +21,8 @@ package art.arcane.iris.structure.layout;
 import art.arcane.iris.generation.procedural.ProceduralInputs;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.structure.object.IrisObject;
+import art.arcane.iris.structure.placement.PlacedStructurePiece;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -45,5 +47,16 @@ public final class SiteObjects {
     /** The object of the piece; null when the pack has none or nothing is left of it. */
     IrisObject of(PlannedPiece piece) {
         return baked.computeIfAbsent(new Bake(piece.key(), piece.inputs(), piece.seed()), bake -> PieceBaker.object(data, piece));
+    }
+
+    /** The columns the piece fills, when its object was baked already; null when it was not. */
+    @Nullable
+    LayoutBounds filled(PlannedPiece piece) {
+        IrisObject object = baked.get(new Bake(piece.key(), piece.inputs(), piece.seed()));
+        if (object == null || object.getBlocks().isEmpty()) {
+            return null;
+        }
+        PlacedStructurePiece stands = PieceBaker.place(object, piece);
+        return new LayoutBounds(stands.getMinX(), stands.getMinZ(), stands.getMaxX(), stands.getMaxZ());
     }
 }

@@ -411,7 +411,7 @@ public class BuildingFormsTest {
     @Test
     public void aRoomEveryBuildingHasGetsTheLargerSpace() {
         ProceduralVariants churches = variants("\"width\":17,\"depth\":21,\"footprints\":[\"T\"],\"wingStoreys\":2,\"storeyHeight\":6,\"roomSize\":400,\"rooms\":[{\"name\":\"nave\",\"least\":1,\"most\":1,"
-                + "\"furniture\":[{\"at\":\"MIDDLE\",\"blocks\":[{\"fixture\":{\"block\":\"minecraft:bookshelf\"}}]}]}]", 6);
+                + "\"furniture\":[{\"at\":\"MIDDLE\",\"blocks\":[{\"fixture\":{\"block\":\"minecraft:bookshelf\"}}]}]},{\"name\":\"aisle\"}]", 6);
         for (int variant = 1; variant <= 6; variant++) {
             IrisObject church = churches.bake(ProceduralInputs.NONE, variant).orElseThrow();
             int doorZ = church.getDetails().anchor(ObjectAnchor.ENTRANCE).position().getBlockZ();

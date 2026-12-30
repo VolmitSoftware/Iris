@@ -25,6 +25,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
@@ -709,6 +710,7 @@ final class BuildingPlanner {
             total += isLeft(kinds.get(index), used[index], room, level) ? kinds.get(index).weight() : 0;
         }
         if (total == 0) {
+            usedUp(kinds, room, level).ifPresent(room::use);
             return;
         }
         int roll = rng.i(total);
@@ -722,6 +724,12 @@ final class BuildingPlanner {
                 }
             }
         }
+    }
+
+    /** The kind for a room when the building already has the most of every kind that fits: the one with the highest most, then the highest weight. */
+    private static Optional<BuildingRoom> usedUp(List<BuildingRoom> kinds, RoomPlan room, RoomLevel level) {
+        return kinds.stream().filter(kind -> kind.fits(room.size(), level, room.entrance()))
+                .max(Comparator.comparingInt(BuildingRoom::most).thenComparingInt(BuildingRoom::weight));
     }
 
     private static boolean isLeft(BuildingRoom kind, int used, RoomPlan room, RoomLevel level) {

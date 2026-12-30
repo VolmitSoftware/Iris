@@ -93,12 +93,26 @@ final class WallBreaks implements WallRuin.Standing {
             double eased = (at - patch) * (at - patch) * (3 - 2 * (at - patch));
             double before = noise.grain(patch, 7_919);
             double worn = before + (noise.grain((patch + 1) % patches, 7_919) - before) * eased;
-            int step = lump * line.length() / lumps;
-            int height = Math.max(0, levels.top(step) - wall.draft.ground(line.x(step), line.z(step)));
-            stands[lump] = -(int) Math.round(Math.clamp((decay * SPREAD - worn) / FALL, 0, 1) * height);
+            stands[lump] = -(int) Math.round(Math.clamp((decay * SPREAD - worn) / FALL, 0, 1) * height(lump * line.length() / lumps));
         }
         int[] even = widest(widest(widest(widest(stands, -1, 1), 1, -1), 1, 1), -1, -1);
         return Arrays.stream(even).map(left -> -left).toArray();
+    }
+
+    /** How high the wall stood at a step before anything fell. */
+    private int height(int step) {
+        return Math.max(0, levels.top(step) - wall.draft.ground(trace.line().x(step), trace.line().z(step)));
+    }
+
+    /** Whether the wall has come down to the ground anywhere, which makes a ruin of it. */
+    boolean isTorn() {
+        for (int lump = 0; lump < lost.length; lump++) {
+            int step = lump * trace.line().length() / lost.length;
+            if (lost[lump] > 0 && lost[lump] >= height(step) && !trace.isOpen(step)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** The lowest (-1) or highest (1) of every lump and the one beside it, which takes out pieces only one lump wide. */
@@ -126,7 +140,7 @@ final class WallBreaks implements WallRuin.Standing {
         }
         int step = trace.step(x, z);
         for (WallTrace.GateSpot spot : trace.gates()) {
-            if (trace.span(step) == trace.span(spot.step())) {
+            if (spot.object() == null && trace.span(step) == trace.span(spot.step())) {
                 step = spot.step();
             }
         }

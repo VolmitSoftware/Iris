@@ -241,7 +241,7 @@ final class DungeonMason implements Diggings {
 
     /** Where blocks are put in world positions. */
     BuildSite site() {
-        return object.site().movedBy(-middleX, 0, -middleZ);
+        return new RockSite(object.site(), rock).movedBy(-middleX, 0, -middleZ);
     }
 
     /** The furniture of the contents meant for an area, as far as they go there. */

@@ -110,7 +110,7 @@ public class PieceBakerTest {
         LayoutBounds plot = new PieceSize(3, 3, 3, 0).footprint(100, -40, BlockFace.EAST);
         PlannedPiece stands = planned(BlockFace.EAST, plot);
         PlannedPiece gone = new PlannedPiece("gone", 110, 71, -40, BlockFace.EAST, ProceduralInputs.NONE, 1, plot);
-        LayoutPlan plan = new LayoutPlan(List.of(gone, stands), new GroundWorks(), List.of(), plot, 71, 80, new IrisPosition(100, 70, -40), new IrisPosition(100, 70, -40), null);
+        LayoutPlan plan = new LayoutPlan(List.of(gone, stands), new GroundWorks(), List.of(), List.of(), plot, 71, 80, new IrisPosition(100, 70, -40), new IrisPosition(100, 70, -40), null);
 
         List<PlacedStructurePiece> pieces = PieceBaker.bake(new SiteObjects(data), "camp", plan).pieces();
 
@@ -134,7 +134,7 @@ public class PieceBakerTest {
                 new PlannedPiece("procedural/pen", 100, 71, -40, BlockFace.EAST, ProceduralInputs.NONE, 1, plot),
                 new PlannedPiece("procedural/gone", 100, 71, -40, BlockFace.EAST, old, 1, plot));
         try (MockedStatic<GenerationFailures> failures = mockStatic(GenerationFailures.class)) {
-            assertEquals(0, PieceBaker.bake(new SiteObjects(data), "town", new LayoutPlan(planned, new GroundWorks(), List.of(), plot, 71, 80, new IrisPosition(100, 70, -40), new IrisPosition(100, 70, -40), null)).pieces().size());
+            assertEquals(0, PieceBaker.bake(new SiteObjects(data), "town", new LayoutPlan(planned, new GroundWorks(), List.of(), List.of(), plot, 71, 80, new IrisPosition(100, 70, -40), new IrisPosition(100, 70, -40), null)).pieces().size());
 
             failures.verify(() -> GenerationFailures.skipStructureObject("town", "procedural/pen", "it has no blocks", 6, -3));
             failures.verify(() -> GenerationFailures.skipStructureObject("town", "procedural/gone", "it has no blocks", 6, -3));
@@ -148,7 +148,7 @@ public class PieceBakerTest {
         when(data.load(IrisObject.class, "hut", false)).thenReturn(hut);
         LayoutBounds plot = new PieceSize(3, 3, 3, 0).footprint(100, -40, BlockFace.EAST);
 
-        assertEquals(0, PieceBaker.bake(new SiteObjects(data), "camp", new LayoutPlan(List.of(planned(BlockFace.EAST, plot)), new GroundWorks(), List.of(), plot, 71, 80, new IrisPosition(100, 70, -40), new IrisPosition(100, 70, -40), null)).pieces().size());
+        assertEquals(0, PieceBaker.bake(new SiteObjects(data), "camp", new LayoutPlan(List.of(planned(BlockFace.EAST, plot)), new GroundWorks(), List.of(), List.of(), plot, 71, 80, new IrisPosition(100, 70, -40), new IrisPosition(100, 70, -40), null)).pieces().size());
     }
 
     @Test
@@ -242,6 +242,25 @@ public class PieceBakerTest {
             for (int z = gone.plot().minZ(); z <= gone.plot().maxZ(); z++) {
                 assertEquals(GroundSurface.NATURAL, ground.at(x, z).surface());
             }
+        }
+    }
+
+    /** A plot has the size of a few variants of a recipe, and the one that was baked for the site can be wider. */
+    @Test
+    public void anObjectWiderThanItsPlotStands() {
+        IrisData data = MockPackData.create();
+        IrisObject cairn = solid(7, 3, 5);
+        when(data.load(IrisObject.class, "cairn", false)).thenReturn(cairn);
+        for (BlockFace front : SIDES) {
+            LayoutContext context = new LayoutContext(data, 100, 70, -40, 32, 1, false, ProceduralInputs.NONE, SampleLand.flat(), new SamplePieces());
+            LayoutDraft draft = new LayoutDraft(context);
+            PlannedPiece piece = draft.place("cairn", new PieceSize(5, 5, 3, 0), 100, 71, -40, front, ProceduralInputs.NONE, 1);
+            context.objects().of(piece);
+
+            LayoutPlan plan = draft.finish();
+
+            assertEquals(front + "", 1, PieceBaker.bake(context.objects(), "cairn", plan).pieces().size());
+            assertEquals(front + "", 7 * 5, plan.bounds().width() * plan.bounds().depth());
         }
     }
 

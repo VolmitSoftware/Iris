@@ -98,6 +98,7 @@ final class CompoundPlanner {
         pave();
         drawCloister();
         Enclosure outer = fit.enclosures().getFirst();
+        fit.enclosures().forEach(this::paveGate);
         layRoad(outer);
         if (!fit.enclosures().stream().allMatch(enclosure -> enclosure.wall().leaveOutTowers())) {
             return moved();
@@ -253,7 +254,7 @@ final class CompoundPlanner {
         for (int x = area.minX(); x <= area.maxX(); x++) {
             for (int z = area.minZ(); z <= area.maxZ(); z++) {
                 if (yard.isWay(x, z) && !draft.isOccupied(x, z)) {
-                    draft.pave(x, z, noise.patch(x, z, WEAR_PATCH) < decay * FLOOR_WEAR ? null : surface);
+                    draft.pave(x, z, isWornOff(x, z) ? null : surface);
                 }
             }
         }
@@ -281,6 +282,30 @@ final class CompoundPlanner {
             new WallRuin(drawing, wear, decay, (x, z, highest) -> CloisterDrawing.left(x, z, highest, draft.ground(x, z), wear, decay)).wear((x, z) -> yard.isWay(x, z) || bounds.contains(x, z));
         }
         drawing.masonry.raise(draft, decay);
+    }
+
+    /** Leads the paths of the yard through a gate, from the level ground behind it to that before it. */
+    private void paveGate(Enclosure enclosure) {
+        if (settings.getPath() == null) {
+            return;
+        }
+        GroundSurface surface = GroundSurface.paved(settings.getPath());
+        WallGate gate = enclosure.gate();
+        WallCorner inside = enclosure.wall().inside(gate);
+        WallCorner outside = enclosure.wall().outside(gate);
+        for (int ahead = gate.ahead(inside.x(), inside.z()); ahead <= gate.ahead(outside.x(), outside.z()); ahead++) {
+            for (int sideways = GateDrawing.first(enclosure.settings()); sideways <= GateDrawing.last(enclosure.settings()); sideways++) {
+                int x = gate.columnX(ahead, sideways);
+                int z = gate.columnZ(ahead, sideways);
+                if (draft.column(x, z) != null || !terrain.isWater(x, z)) {
+                    draft.pave(x, z, isWornOff(x, z) ? null : surface);
+                }
+            }
+        }
+    }
+
+    private boolean isWornOff(int x, int z) {
+        return noise.patch(x, z, WEAR_PATCH) < decay * FLOOR_WEAR;
     }
 
     /** Leads a road away from the gate, level until it is over the moat and from there the easiest way, and lets it end in the grass. */

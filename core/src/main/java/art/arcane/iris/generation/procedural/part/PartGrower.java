@@ -51,6 +51,9 @@ final class PartGrower {
         for (ProceduralPart part : recipe.definition().parts()) {
             growChild(part, PartShape.ROOT, root, seeds.nextLong(), 0);
         }
+        if (!recipe.definition().warps().isEmpty() && !canvas.isEmpty()) {
+            CanvasWarp.apply(canvas, recipe, seed);
+        }
     }
 
     /** Grows a part that sits on its parent where its own 'at' and 'offset' say. */

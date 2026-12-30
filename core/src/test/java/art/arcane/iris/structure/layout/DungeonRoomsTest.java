@@ -149,6 +149,29 @@ public class DungeonRoomsTest {
         }
     }
 
+    /** The rock around a rough room holds torches and lamps like a wall the dungeon built. */
+    @Test
+    public void roomsCutFromRockGetTheirLights() {
+        String lights = "{\"at\":\"HIGH_ON_WALL\",\"blocks\":[{\"fixture\":{\"block\":\"minecraft:wall_torch\"}}]},"
+                + "{\"at\":\"CEILING\",\"blocks\":[{\"fixture\":{\"block\":\"minecraft:lantern\"}}]}";
+        for (DungeonRoomShape shape : List.of(DungeonRoomShape.RECTANGLE, DungeonRoomShape.CAVERN)) {
+            String room = "{\"rough\":true,\"shape\":\"" + shape + "\",\"width\":[9,13],\"length\":[9,13],\"height\":[4,6],\"furniture\":[" + lights + "]}";
+            for (int seed = 0; seed < 12; seed++) {
+                Dug dug = dig("mine " + shape, "{\"count\":4,\"spacing\":6,\"depth\":18,\"entrance\":{\"way\":\"STAIRS\"},\"chambers\":[" + room + "],\"endChamber\":" + room + "}", SampleLand.flat(), seed, 0);
+                if (dug == null) {
+                    continue;
+                }
+                for (DungeonRoom rough : dug.map().rooms()) {
+                    for (String light : List.of("minecraft:wall_torch", "minecraft:lantern")) {
+                        assertTrue(dug.name() + " has no " + light + " in the room at " + rough.walls(), dug.world().written.keySet().stream()
+                                .anyMatch(at -> dug.world().written.get(at.longValue()).startsWith(light) && rough.walls().contains(DugWorld.x(at), DugWorld.z(at))));
+                    }
+                }
+                assertEquals(dug.name(), List.of(), DungeonSamples.floating(dug));
+            }
+        }
+    }
+
     @Test
     public void everyShapeAndTheEndRoomAreBuilt() {
         for (DungeonRoomShape shape : DungeonRoomShape.values()) {

@@ -290,6 +290,56 @@ class PartCanvas {
         return true;
     }
 
+    /** Before painting, every position still belongs to the shape, including its empty rooms and saved block contents. */
+    void warp(CanvasWarp warp) {
+        move(cells, warp);
+        move(built, warp);
+        move(kept, warp);
+        move(tiles, warp);
+        move(held, warp);
+        move(cleared, warp);
+        move(spared, warp);
+        move(floating, warp);
+        move(indoors, warp);
+        if (!joined.isEmpty()) {
+            Long2ObjectOpenHashMap<double[]> old = joined.clone();
+            joined.clear();
+            old.forEach((at, line) -> {
+                long to = warp.move(at);
+                joined.put(to, new double[]{line[0] + x(to) - x(at), line[1] + y(to) - y(at), line[2] + z(to) - z(at)});
+            });
+        }
+        if (!supports.isEmpty()) {
+            Long2LongMap old = supports.clone();
+            supports.clear();
+            for (Long2LongMap.Entry link : old.long2LongEntrySet()) {
+                supports.put(warp.move(link.getLongKey()), warp.move(link.getLongValue()));
+            }
+        }
+        corners.replaceAll(row -> row.stream().map(warp::move).toList());
+        anchors.replaceAll(anchor -> new CanvasAnchor(anchor.name(), warp.move(anchor.key()), anchor.facing()));
+        tips.replaceAll(tip -> {
+            long to = warp.move(key(tip.x(), tip.y(), tip.z()));
+            return new Tip(x(to), y(to), z(to), tip.heading(), tip.role());
+        });
+    }
+
+    private static <T> void move(Long2ObjectOpenHashMap<T> map, CanvasWarp warp) {
+        if (map.isEmpty()) return;
+        Long2ObjectOpenHashMap<T> old = map.clone();
+        map.clear();
+        for (Long2ObjectMap.Entry<T> entry : old.long2ObjectEntrySet()) {
+            map.put(warp.move(entry.getLongKey()), entry.getValue());
+        }
+    }
+
+    private static void move(LongSet set, CanvasWarp warp) {
+        if (set.isEmpty()) return;
+        long[] old = set.toLongArray();
+        set.clear();
+        for (long at : old) set.add(warp.move(at));
+    }
+
     CanvasStands stands() {
         return stands;
     }

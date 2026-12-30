@@ -45,9 +45,9 @@ public class CompoundPlannerTest {
     private static final int SEEDS = 16;
     private static final LayoutBounds REACH = new LayoutBounds(-RADIUS, -RADIUS, RADIUS, RADIUS);
     private static final String PLANS = """
-            91e9aa6b 6a3f884c 2b916230 e585e78d faf7d657 0a3046fa cb9e639c 3c1714db f1c8dbca 98c70395 6d1d8c93 55e4f289 9591ed20 cae983bc fef8e8ca 5d2c7275
-            b03f6dbf 3984a7c8 4c637cf6 7ec22fa8 ee41a57f 791e01e6 34df90e7 ab0cd534 ea407ce5 c323193f a7046e9c 47dfd810 956ae6ad 981daa45 0e79bc3e c1d4044b
-            c8c7f5c8 5c5a4cd9 0c101e07 ebfe472f 53668e4f 70c5907c ed6cf223 6c90a698 c96aefe5 33e78aed 0033af38 b81964f2 0d5435f7 fd9cb454 b0689936 3a282ce4""";
+            91e9aa6b 249e5cd2 731f470e 0befc389 d71f82a2 2baae38e 4e46017c 9f69349e 3848f5e0 98c70395 3ea85a72 d2c5539f faba9632 819dfa03 fef8e8ca 598b45b9
+            f8c359a6 247be4b7 857d7395 0af1d9c2 0145ca70 a62b2cc2 e5e3a994 ab0cd534 f1a6e1e6 c323193f 4316689c b3c7756a d4e6911a 2e0a561c c17ea635 086846e1
+            57ee97e9 196c6d77 a9839b54 31f2b81f f0a31537 c08b9759 5754ec22 3dbde55f db7d66bb 65dd8296 0033af38 b81964f2 e1ac5380 fd9cb454 9b32910b f3e4e9c0""";
     private static final LongOpenHashSet NOTHING = new LongOpenHashSet();
     private static final String WALK_BLOCK = "minecraft:smooth_stone";
     private static final IrisMaterialPalette WALK = new IrisMaterialPalette().qclear().qadd(WALK_BLOCK);

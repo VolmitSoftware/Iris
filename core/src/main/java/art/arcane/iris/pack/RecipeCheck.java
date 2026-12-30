@@ -47,6 +47,12 @@ final class RecipeCheck {
         builtRoles();
         params();
         themes();
+        require(recipe.warps().size() <= PackLimits.MAX_PROCEDURAL_WARPS, "too many warps");
+        for (int i = 0; i < recipe.warps().size(); i++) {
+            var warp = recipe.warps().get(i);
+            require(warp != null && warp.noise() != null && warp.x() != null && warp.y() != null && warp.z() != null && warp.fade() != null,
+                    "warps[" + i + "] has an empty setting");
+        }
         require(!recipe.parts().isEmpty(), "parts is empty");
         // Only an unknown name needs its full JSON path, including the position inside
         // a range or curve. Valid recipes never need a second tree of all their settings.
@@ -55,6 +61,7 @@ final class RecipeCheck {
             namesInValues(PLAIN.toJsonTree(recipe.themes()), "themes");
             namesInValues(PLAIN.toJsonTree(recipe.parts()), "parts");
             namesInValues(PLAIN.toJsonTree(recipe.sink()), "sink");
+            namesInValues(PLAIN.toJsonTree(recipe.warps()), "warps");
             namesInValues(PLAIN.toJsonTree(recipe.wear()), "wear");
             namesInValues(PLAIN.toJsonTree(recipe.decorations()), "decorations");
         }

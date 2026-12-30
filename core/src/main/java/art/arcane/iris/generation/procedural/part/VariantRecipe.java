@@ -18,6 +18,7 @@
 
 package art.arcane.iris.generation.procedural.part;
 
+import art.arcane.iris.generation.noise.NoiseRuntime;
 import art.arcane.iris.generation.procedural.built.BuildRole;
 import art.arcane.iris.generation.procedural.ProceduralInputs;
 
@@ -39,14 +40,14 @@ import java.util.stream.Collectors;
  * @param decay      how worn it is, from 0 to 1
  */
 record VariantRecipe(ProceduralObject definition, PartOutline outline, Map<String, Double> params, ProceduralTheme theme,
-                     double decay, VariantRolls rolls) implements VariantLook {
+                     double decay, VariantRolls rolls, NoiseRuntime noise) implements VariantLook {
     private static final long PARAM_SLOT_SALT = 30011L;
     private static final long THEME_SLOT = 20011L;
     private static final long CHOICE_SLOT_SALT = 10007L;
     private static final long DECAY_SLOT = 40009L;
 
     /** @param withParams gives the recipe with the numbers filled in, and its outline */
-    static VariantRecipe draw(ProceduralObject recipe, PartOutline outline, ProceduralInputs inputs, VariantRolls rolls,
+    static VariantRecipe draw(ProceduralObject recipe, PartOutline outline, ProceduralInputs inputs, VariantRolls rolls, NoiseRuntime noise,
                               Function<Map<String, Double>, ProceduralObject> withParams) {
         ProceduralTheme theme = theme(recipe, inputs, rolls);
         Map<String, Double> params = new LinkedHashMap<>();
@@ -60,7 +61,7 @@ record VariantRecipe(ProceduralObject definition, PartOutline outline, Map<Strin
         ProceduralWear wear = definition.wear();
         double decay = inputs.decay().orElseGet(() -> wear == null ? 0 : wear.decay().rolled(rolls.roll(DECAY_SLOT)));
         return new VariantRecipe(definition, definition == recipe ? outline : PartOutline.of(definition), params, theme,
-                Math.clamp(decay, 0, 1), rolls);
+                Math.clamp(decay, 0, 1), rolls, noise);
     }
 
     private static ProceduralTheme theme(ProceduralObject recipe, ProceduralInputs inputs, VariantRolls rolls) {

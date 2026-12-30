@@ -89,6 +89,8 @@ public final class PackLimits {
     public static final int MAX_SURFACE_SUPPORT_DEPTH = 16;
 
     public static final int MIN_PROCEDURAL_VARIANTS = 1;
+    public static final int MAX_PROCEDURAL_WARPS = 8;
+    public static final int MAX_PROCEDURAL_SHIFT = 32;
     public static final int MAX_PROCEDURAL_VARIANTS = 64;
     public static final int MIN_PROCEDURAL_SINK = 0;
     public static final int MAX_PROCEDURAL_SINK = 1;

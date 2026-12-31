@@ -536,6 +536,31 @@ public class Terrain3DRuntimeTest {
     }
 
     @Test
+    public void sparseBlocksRetainTheirFirstColumnWhenNeighboursArrive() throws Exception {
+        Terrain3DRuntime runtime = runtime(profile(), (x, y, z) -> 0.25);
+        Terrain3DColumn original = runtime.column(-10, -13);
+        assertEquals(1, runtime.cachedColumnCount());
+        try (var workers = Executors.newFixedThreadPool(6)) {
+            var ready = new CountDownLatch(1);
+            List<Future<Terrain3DColumn>> pending = new ArrayList<>();
+            for (int i = 0; i < 256; i++) {
+                int x = (i & 15) - 16;
+                int z = (i >> 4) - 16;
+                pending.add(workers.submit(() -> {
+                    ready.await();
+                    return runtime.column(x, z);
+                }));
+            }
+            ready.countDown();
+            for (int i = 0; i < pending.size(); i++) {
+                assertSame(pending.get(i).get(10, TimeUnit.SECONDS), runtime.column((i & 15) - 16, (i >> 4) - 16));
+            }
+        }
+        assertEquals(256, runtime.cachedColumnCount());
+        assertSame(original, runtime.column(-10, -13));
+    }
+
+    @Test
     public void concurrentAndEvictedColumnsRemainReproducible() throws Exception {
         Terrain3DRuntime.NoiseSource noise = (x, y, z) -> StrictMath.sin((x + y + z) * StrictMath.PI / 16D);
         IrisBiome biome = new IrisBiome().setTerrain3D(profile());

@@ -3,6 +3,8 @@ package art.arcane.iris.generation.hydrology.raster;
 import art.arcane.iris.generation.hydrology.config.IrisBedShape;
 import art.arcane.iris.generation.hydrology.grid.NoiseLayer;
 import art.arcane.iris.generation.hydrology.water.HydrologyTier;
+import lombok.Getter;
+import lombok.experimental.Accessors;
 
 /**
  * The shoreline, bed and banks of a channel whose tier has edge CONTOUR. The shoreline is one smooth curve per bank: wider over low
@@ -138,14 +140,49 @@ final class ContourProfile {
         this.bedNoise = new NoiseLayer(seed, SALT_BED);
     }
 
-    /**
-     * @param inside how sharply the channel bends toward this column: 1 inside a sharp bend, -1 outside it, 0 along a straight
-     * @param side   which bank the column is on, 1 or -1
-     * @param head   the water level the column's nearest stretch has
-     * @param level  that water level with its steps smoothed out along the channel
-     * @param fall   blocks the channel falls per block here
-     */
-    record Site(HydrologyTier tier, double halfWidth, double distance, double inside, double side, int head, double level, double fall, int x, int z) {
+    /** One cursor choice's view of its channel, reused when the choice moves. */
+    @Getter
+    @Accessors(fluent = true)
+    static final class Site {
+        private HydrologyTier tier;
+        private double halfWidth;
+        private double distance;
+        /** 1 inside a sharp bend, -1 outside it, 0 along a straight. */
+        private double inside;
+        /** Which bank the column is on, 1 or -1. */
+        private double side;
+        /** Water level of the nearest stretch. */
+        private int head;
+        /** That water level with its steps smoothed out along the channel. */
+        private double level;
+        /** Blocks the channel falls per block here. */
+        private double fall;
+        private int x;
+        private int z;
+
+        Site() {
+        }
+
+        Site(HydrologyTier tier, double halfWidth, double distance, double inside, double side, int head, double level, double fall, int x, int z) {
+            set(tier, halfWidth, distance, inside, side, head, level, fall, x, z);
+        }
+
+        void set(Site other) {
+            set(other.tier, other.halfWidth, other.distance, other.inside, other.side, other.head, other.level, other.fall, other.x, other.z);
+        }
+
+        void set(HydrologyTier tier, double halfWidth, double distance, double inside, double side, int head, double level, double fall, int x, int z) {
+            this.tier = tier;
+            this.halfWidth = halfWidth;
+            this.distance = distance;
+            this.inside = inside;
+            this.side = side;
+            this.head = head;
+            this.level = level;
+            this.fall = fall;
+            this.x = x;
+            this.z = z;
+        }
     }
 
     /** The land around a column: smoothed height and slope, and the exact natural height. */

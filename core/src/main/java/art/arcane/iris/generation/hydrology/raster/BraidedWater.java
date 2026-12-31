@@ -5,6 +5,8 @@ import art.arcane.iris.generation.hydrology.grid.NoiseLayer;
 import art.arcane.iris.generation.hydrology.grid.ValueNoise;
 import art.arcane.iris.generation.hydrology.water.HydrologyTier;
 import art.arcane.iris.generation.hydrology.water.Reach;
+import lombok.Getter;
+import lombok.experimental.Accessors;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -84,8 +86,9 @@ final class BraidedWater {
     private final double[] steep;
     private final double[] bed;
     private final List<Line> lines = new ArrayList<>();
-    private Spot lastSpot;
-    private double lastX;
+    private final Nearest nearest = new Nearest();
+    private final Spot lastSpot = new Spot();
+    private double lastX = Double.NaN;
     private double lastZ;
     private int lastSegment;
     private double lastT;
@@ -109,24 +112,28 @@ final class BraidedWater {
         addArms(main);
     }
 
-    /**
-     * Where a column lies in the bed.
-     *
-     * @param waterGap  blocks to the nearest water's edge, below zero in the water
-     * @param bedGap    blocks to the edge of the bed, below zero inside it
-     * @param halfWidth half-width of the nearest water line
-     * @param deep      share of its depth that line has
-     * @param midstream blocks to the middle of the nearest line, whichever line has its edge nearest
-     */
-    record Spot(double waterGap, double bedGap, double halfWidth, double deep, double midstream) {
+    /** Where a column lies in the bed. The reach reuses this result on the next lookup. */
+    @Getter
+    @Accessors(fluent = true)
+    static final class Spot {
+        /** Blocks to the nearest water's edge, below zero in the water. */
+        private double waterGap;
+        /** Blocks to the edge of the bed, below zero inside it. */
+        private double bedGap;
+        private double halfWidth;
+        /** Share of the water's depth on the nearest line. */
+        private double deep;
+        /** Blocks to the nearest line's middle, whichever line has its edge nearest. */
+        private double midstream;
+
         double across() {
             return Math.clamp(1D + waterGap / Math.max(MIN_WATER, halfWidth), 0D, 1D);
         }
     }
 
     Spot spot(ReachCursor.Choice choice) {
-        if (lastSpot == null || !isLast(choice)) {
-            lastSpot = locate(choice);
+        if (!isLast(choice)) {
+            locate(choice);
             lastX = choice.x;
             lastZ = choice.z;
             lastSegment = choice.segment;
@@ -139,7 +146,7 @@ final class BraidedWater {
         return lastX == choice.x && lastZ == choice.z && lastSegment == choice.segment && lastT == choice.t;
     }
 
-    private Spot locate(ReachCursor.Choice choice) {
+    private void locate(ReachCursor.Choice choice) {
         double half = between(choice, bed);
         double ragged = Math.min(1D, half / FULL_RAGGED_WIDTH);
         double edge = edgeNoise.at((int) choice.x, (int) choice.z, EDGE_SCALE) * ragged;
@@ -150,17 +157,17 @@ final class BraidedWater {
         double deep = 1D;
         double midstream = Double.POSITIVE_INFINITY;
         double at = between(choice, along);
-        for (Line line : lines) {
-            Nearest nearest = line.nearest(choice, along, at);
-            if (nearest == null) {
+        for (int index = 0; index < lines.size(); index++) {
+            Line line = lines.get(index);
+            if (!line.nearest(choice, along, at, nearest)) {
                 continue;
             }
-            midstream = Math.min(midstream, nearest.distance());
-            double gap = nearest.distance() - nearest.halfWidth() - (EDGE_SWING * edge + SHORE_SWING * shore) * Math.min(1D, nearest.halfWidth() / 2D);
+            midstream = Math.min(midstream, nearest.distance);
+            double gap = nearest.distance - nearest.halfWidth - (EDGE_SWING * edge + SHORE_SWING * shore) * Math.min(1D, nearest.halfWidth / 2D);
             if (gap < waterGap) {
                 nextGap = waterGap;
                 waterGap = gap;
-                width = nearest.halfWidth();
+                width = nearest.halfWidth;
                 deep = line.deep();
             } else {
                 nextGap = Math.min(nextGap, gap);
@@ -169,7 +176,11 @@ final class BraidedWater {
         waterGap = Math.min(waterGap, waterGap + nextGap - NARROWEST_ISLAND);
         double strip = Math.min(BANK_STRIP + BANK_STRIP_PER_WIDTH * half, half);
         double bedGap = Math.min(choice.distance - half, waterGap - strip) - BED_EDGE_SWING * edge - BED_SHORE_SWING * shore;
-        return new Spot(waterGap, bedGap, width, deep, midstream);
+        lastSpot.waterGap = waterGap;
+        lastSpot.bedGap = bedGap;
+        lastSpot.halfWidth = width;
+        lastSpot.deep = deep;
+        lastSpot.midstream = midstream;
     }
 
     /** Half-width of the whole bed beside the column, whatever water runs in it. */
@@ -327,19 +338,21 @@ final class BraidedWater {
         return share * share * (3D - 2D * share);
     }
 
-    private record Nearest(double distance, double halfWidth) {
+    private static final class Nearest {
+        private double distance;
+        private double halfWidth;
     }
 
     /** One line of water, with a point for every point of the reach from {@code first} on. */
     private record Line(int first, double[] xs, double[] zs, double[] offset, double[] halfWidth, double deep, double furthest) {
-        /** The nearest place of this line to a column, or null where the line does not run beside it. */
-        Nearest nearest(ReachCursor.Choice choice, double[] along, double at) {
+        /** Writes the nearest place on this line. Returns false where the line does not run beside the column. */
+        boolean nearest(ReachCursor.Choice choice, double[] along, double at, Nearest result) {
             double window = choice.distance + 2D * furthest + 1D;
             // A search that cannot pass the arm's first or last point would clamp to an empty interval.
             int last = first + xs.length - 1;
             if (choice.segment < first && along[first] - at >= window
                     || choice.segment >= last && at - along[last] >= window) {
-                return null;
+                return false;
             }
             int from = choice.segment - first;
             int to = from + 1;
@@ -352,7 +365,7 @@ final class BraidedWater {
             from = Math.clamp(from, 0, xs.length - 1);
             to = Math.clamp(to, 0, xs.length - 1);
             if (from == to) {
-                return null;
+                return false;
             }
             int best = from;
             double bestSquared = Double.POSITIVE_INFINITY;
@@ -363,7 +376,8 @@ final class BraidedWater {
                     best = point;
                 }
             }
-            return refined(choice, Math.max(from, best - COARSE_STEP), Math.min(to, best + COARSE_STEP));
+            refine(choice, Math.max(from, best - COARSE_STEP), Math.min(to, best + COARSE_STEP), result);
+            return true;
         }
 
         private double squared(int point, ReachCursor.Choice choice) {
@@ -372,7 +386,7 @@ final class BraidedWater {
             return dx * dx + dz * dz;
         }
 
-        private Nearest refined(ReachCursor.Choice choice, int from, int to) {
+        private void refine(ReachCursor.Choice choice, int from, int to, Nearest result) {
             double bestSquared = Double.POSITIVE_INFINITY;
             double width = 0D;
             for (int segment = from; segment < to; segment++) {
@@ -388,7 +402,8 @@ final class BraidedWater {
                     width = halfWidth[segment] + t * (halfWidth[segment + 1] - halfWidth[segment]);
                 }
             }
-            return new Nearest(Math.sqrt(bestSquared), width);
+            result.distance = Math.sqrt(bestSquared);
+            result.halfWidth = width;
         }
     }
 }

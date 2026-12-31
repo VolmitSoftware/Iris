@@ -109,6 +109,30 @@ public class ReachIndexTest {
     }
 
     @Test
+    public void anEmptyKindNeedsNoGridAlongsideThePopulatedBuckets() {
+        Reach near = reach(3L, new float[]{6f, 9f}, new float[]{8f, 8f}, 1f);
+        Reach other = reach(2L, new float[]{7f, 8f}, new float[]{9f, 9f}, 1f);
+        Reach far = reach(1L, new float[]{1030f, 1033f}, new float[]{1032f, 1032f}, 1f);
+        ReachIndex channels = ReachIndex.build(WINDOW, List.of(near, far, other), List.of());
+        assertEquals(List.of(near, other), reaches(channels, 0, 0, 0));
+        assertEquals(List.of(), reaches(channels, 32, 32, 0));
+        assertEquals(List.of(far), reaches(channels, 64, 64, 0));
+        assertEquals(List.of(), ponds(channels, 64, 64, 0));
+
+        Pond first = pond(4L, new PondMask(8, 8, 4, 1, 1, new long[]{1L}));
+        Pond last = pond(5L, new PondMask(1032, 1032, 4, 1, 1, new long[]{1L}));
+        ReachIndex pools = ReachIndex.build(WINDOW, List.of(), List.of(first, last));
+        assertEquals(List.of(first), ponds(pools, 0, 0, 0));
+        assertEquals(List.of(last), ponds(pools, 64, 64, 0));
+        assertEquals(List.of(), reaches(pools, 64, 64, 0));
+
+        // Both windows span buckets 0 through 64 in each direction.
+        long twoGrids = 2L * 65 * 65 * Integer.BYTES;
+        assertTrue(channels.retainedBytes() < twoGrids);
+        assertTrue(pools.retainedBytes() < twoGrids);
+    }
+
+    @Test
     public void pointInsideWideTrunkNearTributaryCentreResolvesToTrunk() {
         float[] trunkXs = new float[11];
         for (int point = 0; point < trunkXs.length; point++) {

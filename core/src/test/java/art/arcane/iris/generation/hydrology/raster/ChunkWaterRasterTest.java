@@ -42,6 +42,7 @@ import java.util.function.IntBinaryOperator;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
@@ -2709,6 +2710,64 @@ public class ChunkWaterRasterTest {
         return TierForms.contoured(HydrologyTier.Contour.DEFAULT, HydrologyTier.Bed.DEFAULT, true, HydrologyTier.Bars.DEFAULT,
                 HydrologyTier.Rocks.DEFAULT, new HydrologyTier.Riverbed(riverbed, bed.water(), bed.lean(), bed.wander(), bed.variation(), bed.arms(),
                 bed.smallestArm(), bed.largestArm(), bed.overgrown()), HydrologyTier.Valley.DEFAULT, cleanShores);
+    }
+
+    @Test
+    public void resolvingAChannelKeepsItsContourWhenTheCandidateMoves() {
+        HydrologyTier tier = formed(tier("river", 5f, 0.45f, 24, IrisBankStyle.SMOOTH), CONTOURED);
+        Reach reach = line(330L, tier, 0L, 0f, 0f, 80f, 0f, (x, z) -> 99);
+        ReachGeometry.Lookup brinks = new ReachGeometry.Lookup(SEED, SEA_LEVEL);
+        ReachCursor cursor = new ReachCursor(brinks);
+        cursor.reset(1, 0);
+        cursor.waters.offer(0, reach, 3, 0, 0.5D, 4D, 7D, -4D);
+        ContourProfile.Site candidate = cursor.waters.get(0).site(brinks);
+        cursor.resolveChannel();
+        ContourProfile.Site channel = cursor.channel.site(brinks);
+        assertNotSame(candidate, channel);
+        assertSame(tier, channel.tier());
+        assertEquals(candidate.level(), channel.level(), 0D);
+        assertEquals(candidate.head(), channel.head());
+        assertEquals(candidate.halfWidth(), channel.halfWidth(), 0D);
+
+        cursor.waters.offer(0, reach, 8, 0, 0D, 2D, 16D, 2D);
+        assertSame(candidate, cursor.waters.get(0).site(brinks));
+        assertEquals(16, candidate.x());
+        assertEquals(1D, candidate.side(), 0D);
+        assertEquals(7, channel.x());
+        assertEquals(-1D, channel.side(), 0D);
+        assertEquals(4D, channel.distance(), 0D);
+
+        cursor.reset(1, 0);
+        cursor.waters.offer(0, reach, 9, 0, 0D, 3D, 18D, 3D);
+        cursor.resolveChannel();
+        assertSame(channel, cursor.channel.site(brinks));
+        assertEquals(18, channel.x());
+        assertEquals(3, channel.z());
+    }
+
+    @Test
+    public void braidedWaterMatchesFreshLookupsAcrossBothBanksAndSideArms() {
+        HydrologyTier tier = formed(tier("river", 12f, 0.4f, 24, IrisBankStyle.SMOOTH), designed(true, false));
+        Reach reach = line(331L, tier, 0L, 0f, 0f, 520f, 0f, (x, z) -> 100);
+        BraidedWater water = new ReachGeometry.Lookup(SEED, SEA_LEVEL).braids(reach);
+        ReachCursor.Choice choice = new ReachCursor.Choice();
+        choice.offer(reach, 0, 0, 0D, 0D, 0D, 0D);
+        BraidedWater.Spot result = water.spot(choice);
+        assertTrue("the all-zero key must miss an empty cache", result.halfWidth() > 0D);
+        for (int x = 60; x <= 460; x += 19) {
+            for (int z : new int[]{-9, 6, 0, -9}) {
+                choice.reset();
+                choice.offer(reach, x / 2, 0, (x & 1) * 0.5D, Math.abs(z), x, z);
+                BraidedWater.Spot expected = new ReachGeometry.Lookup(SEED, SEA_LEVEL).braids(reach).spot(choice);
+                BraidedWater.Spot actual = water.spot(choice);
+                assertSame(result, actual);
+                assertEquals(expected.waterGap(), actual.waterGap(), 0D);
+                assertEquals(expected.bedGap(), actual.bedGap(), 0D);
+                assertEquals(expected.halfWidth(), actual.halfWidth(), 0D);
+                assertEquals(expected.deep(), actual.deep(), 0D);
+                assertEquals(expected.midstream(), actual.midstream(), 0D);
+            }
+        }
     }
 
     @Test

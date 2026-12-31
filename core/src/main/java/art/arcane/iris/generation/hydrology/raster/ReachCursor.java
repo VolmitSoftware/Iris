@@ -70,8 +70,8 @@ final class ReachCursor {
         /** What the raster has worked out for this place. Any other place forgets it. */
         int waterPoint = -1;
         double edge = Double.NaN;
-        ContourProfile.Site site;
-        BraidedWater.Spot spot;
+        private ContourProfile.Site site;
+        private boolean hasSite;
 
         void reset() {
             reach = null;
@@ -122,12 +122,32 @@ final class ReachCursor {
             return zs[segment] + t * (zs[segment + 1] - zs[segment]);
         }
 
+        ContourProfile.Site site(ReachGeometry.Lookup brinks) {
+            if (!hasSite) {
+                ReachTrend trend = brinks.trend(reach);
+                siteBuffer().set(reach.tier(), halfWidth(), distance, trend.inside(this), trend.side(this), brinks.head(this),
+                        trend.level(this), reach.tier().form().hasValley() ? trend.fall(this) : 0D, (int) x, (int) z);
+                hasSite = true;
+            }
+            return site;
+        }
+
+        private ContourProfile.Site siteBuffer() {
+            if (site == null) {
+                site = new ContourProfile.Site();
+            }
+            return site;
+        }
+
         private void set(Choice other) {
             set(other.reach, other.segment, other.index, other.t, other.distance, other.x, other.z);
             waterPoint = other.waterPoint;
             edge = other.edge;
-            site = other.site;
-            spot = other.spot;
+            // Resolving a channel must leave both choices free to move independently.
+            if (other.hasSite) {
+                siteBuffer().set(other.site);
+                hasSite = true;
+            }
         }
 
         private void set(Reach candidate, int candidateSegment, int candidateIndex, double candidateT, double candidateDistance, double columnX, double columnZ) {
@@ -144,8 +164,7 @@ final class ReachCursor {
         private void forget() {
             waterPoint = -1;
             edge = Double.NaN;
-            site = null;
-            spot = null;
+            hasSite = false;
         }
 
         private ReachHit hit(ReachHit.Coverage coverage) {

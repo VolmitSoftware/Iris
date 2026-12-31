@@ -48,7 +48,7 @@ final class ContourBanks {
 
     /** The surface of a rock standing in this water, or {@link RiverRocks#NONE}. In the middle of any channel rocks stay under water. */
     double rockInWater(ReachCursor.Choice water, ReachCursor.Waters waters) {
-        double top = rocks.top(site(water), gap(water));
+        double top = rocks.top(water.site(brinks), gap(water));
         if (top == RiverRocks.NONE) {
             return top;
         }
@@ -67,10 +67,7 @@ final class ContourBanks {
     }
 
     private BraidedWater.Spot spot(ReachCursor.Choice water) {
-        if (water.spot == null) {
-            water.spot = brinks.braids(water.reach).spot(water);
-        }
-        return water.spot;
+        return brinks.braids(water.reach).spot(water);
     }
 
     private static boolean anyContoured(ReachCursor.Waters waters) {
@@ -111,7 +108,7 @@ final class ContourBanks {
         if (rock <= shaped.ground() - BARE_ABOVE_ROCK) {
             return shaped;
         }
-        ContourProfile.Site site = site(shaped.nearest());
+        ContourProfile.Site site = shaped.nearest().site(brinks);
         return new Shaped(Math.max(rock, shaped.ground()), shaped.nearest(), shaped.gap(),
                 rocks.overgrown(site, shaped.gap()) ? Cover.OVERGROWN_ROCK : Cover.ROCK, shaped.pastValleyFloor());
     }
@@ -131,7 +128,7 @@ final class ContourBanks {
     /** Blocks from the channel line to the shoreline of a channel without a bed of its own. */
     private double edge(ReachCursor.Choice water) {
         if (Double.isNaN(water.edge)) {
-            ContourProfile.Site site = site(water);
+            ContourProfile.Site site = water.site(brinks);
             water.edge = profile.edge(site, smooth.height(site.x(), site.z()));
         }
         return water.edge;
@@ -180,7 +177,7 @@ final class ContourBanks {
         }
         double ratio = water.distance / edge(water);
         float asymmetry = water.reach.tier().form().bendAsymmetry();
-        return asymmetry == 0f ? ratio : Bends.thalwegRatio(ratio, site(water).inside(), asymmetry);
+        return asymmetry == 0f ? ratio : Bends.thalwegRatio(ratio, water.site(brinks).inside(), asymmetry);
     }
 
     /** Blocks of water that fill the sharp corner where two channels of one level meet at an angle. */
@@ -248,7 +245,7 @@ final class ContourBanks {
                 gap = Math.min(gap, Math.max(0D, gap(other)));
             }
         }
-        ContourProfile.Site site = site(bed);
+        ContourProfile.Site site = bed.site(brinks);
         double rock = rocks.top(site, gap);
         double pastValleyFloor = bed.reach.tier().form().hasValley() ? 0D : Double.POSITIVE_INFINITY;
         if (rock > ground) {
@@ -275,7 +272,7 @@ final class ContourBanks {
             heights.add(stretch, stretchEdge(stretch), land);
         }
         double ground = heights.ground();
-        ContourProfile.Site site = site(nearest);
+        ContourProfile.Site site = nearest.site(brinks);
         double rock = rocks.top(site, nearestGap);
         if (rock > ground) {
             return new Shaped(rock, nearest, nearestGap, rocks.overgrown(site, nearestGap) ? Cover.OVERGROWN_ROCK : Cover.ROCK,
@@ -313,7 +310,7 @@ final class ContourBanks {
 
         /** Accumulates this side of the channel and returns its distance from the dry column. */
         private double add(ReachCursor.Choice bank, double edge, ContourProfile.Land land) {
-            ContourProfile.Site site = site(bank);
+            ContourProfile.Site site = bank.site(brinks);
             HydrologyTier tier = bank.reach.tier();
             double gap = Math.max(0D, bank.distance - edge);
             boolean valley = tier.form().hasValley();
@@ -357,18 +354,5 @@ final class ContourBanks {
             return Cover.BAR;
         }
         return gap <= Math.max(profile.mudWidth(site, slope), profile.bareWidth(site)) ? Cover.SHORE : Cover.BANK;
-    }
-
-    private ContourProfile.Site site(ReachCursor.Choice water) {
-        if (water.site == null) {
-            water.site = locate(water);
-        }
-        return water.site;
-    }
-
-    private ContourProfile.Site locate(ReachCursor.Choice water) {
-        ReachTrend trend = brinks.trend(water.reach);
-        return new ContourProfile.Site(water.reach.tier(), water.halfWidth(), water.distance, trend.inside(water), trend.side(water), brinks.head(water),
-                trend.level(water), water.reach.tier().form().hasValley() ? trend.fall(water) : 0D, (int) water.x, (int) water.z);
     }
 }

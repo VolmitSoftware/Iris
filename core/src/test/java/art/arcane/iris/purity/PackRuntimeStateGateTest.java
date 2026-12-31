@@ -162,6 +162,7 @@ public class PackRuntimeStateGateTest {
             config("art.arcane.iris.structure.object.IrisObject", "center", "geometry derived from the object's own blocks"),
             config("art.arcane.iris.structure.object.IrisObject", "details", "contents, cleared blocks and anchors of the baked recipe variant"),
             config("art.arcane.iris.structure.object.IrisObject", "floatingFootprint", "geometry derived from the object's own blocks"),
+            config("art.arcane.iris.structure.object.IrisObject", "mirror", "mirror image derived from the object's own blocks, tiles and attachments"),
             config("art.arcane.iris.structure.object.IrisObject", "placementBakes", "rotated block layouts keyed only by rotation and translation"),
             config("art.arcane.iris.structure.object.IrisObject", "placementLayout", "rotated block layouts keyed only by rotation and translation"),
             config("art.arcane.iris.structure.object.IrisObject", "readLock", "guards the object's own block data"),

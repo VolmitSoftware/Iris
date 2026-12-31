@@ -433,10 +433,16 @@ final class ObjectPlacementBake {
             RotationResampler resolved = clearedResampler;
             if (resolved == null) {
                 List<IrisBlockVector> cleared = details.cleared();
-                resolved = RotationResampler.of("Object " + object.getLoadKey(),
-                        cleared.stream().mapToInt(IrisBlockVector::getBlockX).toArray(),
-                        cleared.stream().mapToInt(IrisBlockVector::getBlockY).toArray(),
-                        cleared.stream().mapToInt(IrisBlockVector::getBlockZ).toArray());
+                int[] x = new int[cleared.size()];
+                int[] y = new int[cleared.size()];
+                int[] z = new int[cleared.size()];
+                int index = 0;
+                for (IrisBlockVector cell : cleared) {
+                    x[index] = cell.getBlockX();
+                    y[index] = cell.getBlockY();
+                    z[index++] = cell.getBlockZ();
+                }
+                resolved = RotationResampler.of("Object " + object.getLoadKey(), x, y, z);
                 clearedResampler = resolved;
             }
             return resolved;

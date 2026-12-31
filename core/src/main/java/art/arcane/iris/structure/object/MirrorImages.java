@@ -162,7 +162,7 @@ public final class MirrorImages {
         List<IrisBlockVector> cleared = details.cleared().stream().map(position -> flipped(position, acrossX)).toList();
         List<ObjectAnchor> anchors = details.anchors().stream()
                 .map(anchor -> new ObjectAnchor(anchor.name(), flipped(anchor.position(), acrossX), flipped(anchor.facing()))).toList();
-        return new ObjectDetails(details.origin() == null ? null : flipped(details.origin(), acrossX), fixtures, cleared, anchors, details.shaped());
+        return ObjectDetails.baked(details.origin() == null ? null : flipped(details.origin(), acrossX), fixtures, cleared, anchors, details.shaped());
     }
 
     private static BlockFace flipped(BlockFace facing) {

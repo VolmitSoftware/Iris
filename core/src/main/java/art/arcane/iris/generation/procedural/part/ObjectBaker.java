@@ -205,7 +205,7 @@ final class ObjectBaker {
             anchors.add(new ObjectAnchor(named.name(), anchor.position(named.key()), named.facing()));
         }
         boolean shaped = new ReferenceOpenHashSet<>(baked.painted().values()).stream().anyMatch(BlockForms::hasShape);
-        return new ObjectDetails(anchor.origin(), fixtures, cleared, anchors, shaped);
+        return ObjectDetails.baked(anchor.origin(), fixtures, cleared, anchors, shaped);
     }
 
     /** The other half of a double chest. The game fills one of the two, so both have to know the loot. */

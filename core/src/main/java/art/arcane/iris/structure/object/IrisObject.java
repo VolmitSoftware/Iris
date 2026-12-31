@@ -224,7 +224,7 @@ public class IrisObject extends IrisRegistrant {
                 + (currentBlocks == null ? 0L : currentBlocks.retainedBytes())
                 + (currentStates == null ? 0L : currentStates.retainedBytes())
                 + (attachmentSupports == null ? 0L : attachmentSupports.size() * 128L)
-                + (details == null ? 0L : details.cleared().size() * 48L + details.fixtures().size() * 160L);
+                + (details == null ? 0L : details.clearedBytes() + details.fixtures().size() * 160L);
     }
 
     public static IrisBlockVector sampleSize(File file) throws IOException {

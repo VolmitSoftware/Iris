@@ -444,51 +444,47 @@ public class IrisPregenerator {
         }
 
         currentGeneratorMethod.set(generator.getMethod(x, z));
-        boolean hit = false;
-        if (generator.supportsRegions(x, z, listener) && regions) {
-            hit = true;
-            listener.onRegionGenerating(x, z);
-            generator.generateRegion(x, z, listener);
-        } else if (!regions) {
-            hit = true;
-            listener.onRegionGenerating(x, z);
-            task.allChunksMatch(x, z, (xx, zz) -> {
-                while (paused.get() && !shutdown.get()) {
-                    awaitStateChange(GATE_WAIT_MS);
-                }
-
-                if (shutdown.get()) {
-                    return false;
-                }
-
-                generator.generateChunk(xx, zz, listener);
-                started.run();
-                return true;
-            });
+        boolean byRegion = regions && generator.supportsRegions(x, z, listener);
+        if (regions && !byRegion) {
+            return;
         }
-
-        if (hit) {
-            // Exactly once per visited region, on BOTH branches: a cache-completed region that
-            // never releases its sentinel wedges neighbor eviction for the whole resume
-            // frontier (allNeighborsDrained can never pass around it).
-            generator.onRegionSubmitted(x, z);
-            listener.onRegionGenerated(x, z);
-
-            if (saveLatch.flip()) {
-                listener.onSaving();
-                generator.save();
-                try {
-                    Mantle mantle = getMantle();
-                    if (mantle != null) {
-                        mantle.trim(0, 0);
+        listener.onRegionGenerating(x, z);
+        try {
+            if (byRegion) {
+                generator.generateRegion(x, z, listener);
+            } else {
+                task.allChunksMatch(x, z, (xx, zz) -> {
+                    while (paused.get() && !shutdown.get()) {
+                        awaitStateChange(GATE_WAIT_MS);
                     }
-                } catch (Throwable e) {
-                    IrisLogging.reportError(e);
-                }
+                    if (shutdown.get()) {
+                        return false;
+                    }
+                    generator.generateChunk(xx, zz, listener);
+                    started.run();
+                    return true;
+                });
             }
-
-            generatedRegions.add(pos);
+        } finally {
+            // Release the region sentinel even if a partially submitted region aborts.
+            generator.onRegionSubmitted(x, z);
         }
+        listener.onRegionGenerated(x, z);
+
+        if (saveLatch.flip()) {
+            listener.onSaving();
+            generator.save();
+            try {
+                Mantle mantle = getMantle();
+                if (mantle != null) {
+                    mantle.trim(0, 0);
+                }
+            } catch (Throwable e) {
+                IrisLogging.reportError(e);
+            }
+        }
+
+        generatedRegions.add(pos);
     }
 
     public long getFailedChunks() {

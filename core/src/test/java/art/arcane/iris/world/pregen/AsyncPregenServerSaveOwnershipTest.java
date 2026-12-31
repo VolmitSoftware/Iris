@@ -6,6 +6,7 @@ import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.world.task.J;
+import it.unimi.dsi.fastutil.longs.LongArrayList;
 import org.bukkit.Chunk;
 import org.bukkit.World;
 import org.bukkit.plugin.Plugin;
@@ -63,8 +64,8 @@ public class AsyncPregenServerSaveOwnershipTest {
             when(chunk.getX()).thenReturn(regionX << 5);
             when(chunk.getZ()).thenReturn(3);
             when(fixture.binding.saveAndUnloadChunk(fixture.world, regionX << 5, 3)).thenReturn(true);
-            Queue<Chunk> chunks = new ConcurrentLinkedQueue<>();
-            chunks.add(chunk);
+            LongArrayList chunks = new LongArrayList();
+            chunks.add(PregenInFlightRequests.key(chunk.getX(), chunk.getZ()));
             fixture.chunks.put((long) regionX << 32, chunks);
         }
         Queue<Runnable> scheduled = new ArrayDeque<>();
@@ -146,7 +147,7 @@ public class AsyncPregenServerSaveOwnershipTest {
         Chunk second = mock(Chunk.class);
         when(second.getX()).thenReturn(17);
         when(second.getZ()).thenReturn(3);
-        fixture.chunks.get(0L).add(second);
+        fixture.chunks.get(0L).add(PregenInFlightRequests.key(second.getX(), second.getZ()));
         when(fixture.binding.saveAndUnloadChunk(fixture.world, 17, 3)).thenReturn(true);
         List<OwnedTask> owners = new ArrayList<>();
         Thread ownerThread = Thread.currentThread();
@@ -210,7 +211,7 @@ public class AsyncPregenServerSaveOwnershipTest {
             CompletableFuture<?> eviction = (CompletableFuture<?>) invoke(fixture.method, "evictRegion", 0L);
             assertTrue(eviction.isDone());
             assertFalse(eviction.isCompletedExceptionally());
-            assertSame(fixture.chunk, fixture.chunks.get(0L).peek());
+            assertEquals(PregenInFlightRequests.key(2, 3), fixture.chunks.get(0L).getLong(0));
             scheduling.verifyNoInteractions();
             verifyNoInteractions(fixture.world, fixture.binding);
         }
@@ -234,7 +235,7 @@ public class AsyncPregenServerSaveOwnershipTest {
             });
             flushed.get(1L, TimeUnit.SECONDS);
             assertFalse(fixture.pending.isDone());
-            assertSame(fixture.chunk, fixture.chunks.get(0L).peek());
+            assertEquals(PregenInFlightRequests.key(2, 3), fixture.chunks.get(0L).getLong(0));
             verifyNoInteractions(fixture.world, fixture.binding);
         } finally {
             fixture.pending.complete(null);
@@ -421,7 +422,7 @@ public class AsyncPregenServerSaveOwnershipTest {
 
             invoke(fixture.method, "onChunkCompleted", 2, 3, fixture.chunk);
             assertEquals(1, pendingChunks.get());
-            assertSame(fixture.chunk, fixture.chunks.get(0L).peek());
+            assertEquals(PregenInFlightRequests.key(2, 3), fixture.chunks.get(0L).getLong(0));
             fixture.method.onRegionSubmitted(0, 0);
             assertTrue(fixture.pendingRegions.isEmpty());
             assertTrue(fixture.chunks.isEmpty());
@@ -449,13 +450,13 @@ public class AsyncPregenServerSaveOwnershipTest {
         private final World world = mock(World.class);
         private final Chunk chunk = mock(Chunk.class);
         private final INMSBinding binding = mock(INMSBinding.class);
-        private final ConcurrentHashMap<Long, Queue<Chunk>> chunks = new ConcurrentHashMap<>();
+        private final ConcurrentHashMap<Long, LongArrayList> chunks = new ConcurrentHashMap<>();
         private final CompletableFuture<Void> pending = new CompletableFuture<>();
         private final ConcurrentHashMap<Long, AtomicInteger> pendingRegions = new ConcurrentHashMap<>();
 
         private Fixture() throws Exception {
-            Queue<Chunk> region = new ConcurrentLinkedQueue<>();
-            region.add(chunk);
+            LongArrayList region = new LongArrayList();
+            region.add(PregenInFlightRequests.key(2, 3));
             chunks.put(0L, region);
             Queue<CompletableFuture<Void>> evictions = new ConcurrentLinkedQueue<>();
             evictions.add(pending);

@@ -43,6 +43,8 @@ import io.papermc.lib.PaperLib;
 import org.bukkit.Chunk;
 import org.bukkit.World;
 
+import it.unimi.dsi.fastutil.longs.LongArrayList;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -89,7 +91,7 @@ public class AsyncPregenMethod implements PregeneratorMethod {
     private final int slowRequestWarningSeconds;
     private final int slowRequestWarnIntervalMs;
     private final ConcurrentHashMap<Long, AtomicInteger> regionPending;
-    private final ConcurrentHashMap<Long, Queue<Chunk>> regionChunks;
+    private final ConcurrentHashMap<Long, LongArrayList> regionChunks;
     private final Queue<CompletableFuture<Void>> pendingEvictions;
     private final PregenConcurrencyController concurrency;
     private final AtomicLong lastSlowRequestLogAt = new AtomicLong(0L);
@@ -187,36 +189,29 @@ public class AsyncPregenMethod implements PregeneratorMethod {
     }
 
     private void onChunkCompleted(int x, int z, Chunk chunk) {
-        if (chunk == null) {
-            return;
-        }
-
+        long rk = rkey(x >> 5, z >> 5);
         try {
-            long rk = rkey(x >> 5, z >> 5);
+            // compute and remove on the same key serialize append with partial eviction.
+            long position = PregenInFlightRequests.key(chunk.getX(), chunk.getZ());
             regionChunks.compute(rk, (key, existing) -> {
-                Queue<Chunk> chunks = existing == null ? new ConcurrentLinkedQueue<>() : existing;
-                chunks.add(chunk);
+                LongArrayList chunks = existing == null ? new LongArrayList() : existing;
+                chunks.add(position);
                 return chunks;
             });
-            AtomicInteger pending = regionPending.get(rk);
-            if (pending != null && pending.decrementAndGet() == 0) {
-                onRegionDrained(rk);
-            }
-        } catch (Throwable e) {
-            IrisLogging.reportError(e);
+        } finally {
+            releaseRegionSlot(rk);
+        }
+    }
+
+    private void releaseRegionSlot(long rk) {
+        AtomicInteger pending = regionPending.get(rk);
+        if (pending != null && pending.decrementAndGet() == 0) {
+            onRegionDrained(rk);
         }
     }
 
     private void onChunkFailedToLoad(int x, int z) {
-        try {
-            long rk = rkey(x >> 5, z >> 5);
-            AtomicInteger pending = regionPending.get(rk);
-            if (pending != null && pending.decrementAndGet() == 0) {
-                onRegionDrained(rk);
-            }
-        } catch (Throwable e) {
-            IrisLogging.reportError(e);
-        }
+        releaseRegionSlot(rkey(x >> 5, z >> 5));
 
         long now = M.ms();
         long last = lastFailedReleaseLogAt.get();
@@ -333,7 +328,7 @@ public class AsyncPregenMethod implements PregeneratorMethod {
         if (IrisToolbelt.isServerStopping()) {
             return CompletableFuture.completedFuture(null);
         }
-        Queue<Chunk> chunks = regionChunks.remove(c);
+        LongArrayList chunks = regionChunks.remove(c);
         if (chunks == null || chunks.isEmpty()) {
             return CompletableFuture.completedFuture(null);
         }
@@ -343,24 +338,21 @@ public class AsyncPregenMethod implements PregeneratorMethod {
             eviction = evictFoliaRegion(chunks);
         } else {
             eviction = J.sfut(() -> {
-                for (Chunk chunk : chunks) {
-                    if (chunk != null) {
-                        unloadChunkSafely(chunk.getX(), chunk.getZ());
-                    }
+                for (int index = 0; index < chunks.size(); index++) {
+                    long position = chunks.getLong(index);
+                    unloadChunkSafely(PregenInFlightRequests.chunkX(position), PregenInFlightRequests.chunkZ(position));
                 }
             }).thenCompose(ignored -> flushChunkIOAsync());
         }
         return trackEviction(eviction);
     }
 
-    private CompletableFuture<Void> evictFoliaRegion(Queue<Chunk> chunks) {
+    private CompletableFuture<Void> evictFoliaRegion(LongArrayList chunks) {
         List<CompletableFuture<Void>> unloads = new ArrayList<>(chunks.size());
-        for (Chunk chunk : chunks) {
-            if (chunk == null) {
-                continue;
-            }
-            int chunkX = chunk.getX();
-            int chunkZ = chunk.getZ();
+        for (int index = 0; index < chunks.size(); index++) {
+            long position = chunks.getLong(index);
+            int chunkX = PregenInFlightRequests.chunkX(position);
+            int chunkZ = PregenInFlightRequests.chunkZ(position);
             unloads.add(J.runRegionFuture(world, chunkX, chunkZ, () -> unloadChunkSafely(chunkX, chunkZ)));
         }
 
@@ -478,10 +470,8 @@ public class AsyncPregenMethod implements PregeneratorMethod {
                 if (reportFailure) {
                     onChunkFutureFailure(x, z, throwable);
                 }
-                onChunkFailedToLoad(x, z);
                 listener.onChunkFailed(x, z);
             } else if (chunk == null) {
-                onChunkFailedToLoad(x, z);
                 listener.onChunkFailed(x, z);
             } else {
                 listener.onChunkGenerated(x, z);
@@ -490,13 +480,23 @@ public class AsyncPregenMethod implements PregeneratorMethod {
                 if (!mantleCleanup.submit(() -> cleanupMantleChunksCoveredBy(x, z))) {
                     cleanupMantleChunksCoveredBy(x, z);
                 }
-                onChunkCompleted(x, z, chunk);
                 success = true;
             }
         } catch (Throwable e) {
             IrisLogging.reportError(e);
         } finally {
-            markFinished(success);
+            // A throwing listener or mantle cleanup must not strand a loaded chunk or its slot.
+            try {
+                if (chunk != null && throwable == null) {
+                    onChunkCompleted(x, z, chunk);
+                } else {
+                    onChunkFailedToLoad(x, z);
+                }
+            } catch (Throwable e) {
+                IrisLogging.reportError(e);
+            } finally {
+                markFinished(success);
+            }
         }
     }
 
@@ -565,7 +565,9 @@ public class AsyncPregenMethod implements PregeneratorMethod {
     }
 
     private void markSubmitted(int x, int z, PregenListener listener) {
-        inFlightRequests.add(PregenInFlightRequests.key(x, z), listener);
+        if (!inFlightRequests.add(PregenInFlightRequests.key(x, z), listener)) {
+            throw new IllegalStateException("Duplicate pregeneration request at " + x + "," + z);
+        }
         submitted.incrementAndGet();
         inFlight.incrementAndGet();
     }
@@ -843,11 +845,27 @@ public class AsyncPregenMethod implements PregeneratorMethod {
             recordPermitWait(waited.permitMs());
         }
 
-        throwIfGenerationFailed();
-        regionPending.computeIfAbsent(rkey(x >> 5, z >> 5), k -> new AtomicInteger(1)).incrementAndGet();
-        retainAround(x, z);
-        markSubmitted(x, z, listener);
-        executor.generate(x, z, listener);
+        long region = rkey(x >> 5, z >> 5);
+        boolean reserved = false;
+        try {
+            throwIfGenerationFailed();
+            regionPending.computeIfAbsent(region, k -> new AtomicInteger(1)).incrementAndGet();
+            reserved = true;
+            retainAround(x, z);
+            markSubmitted(x, z, listener);
+        } catch (Throwable failure) {
+            admission.release();
+            if (reserved) {
+                releaseRegionSlot(region);
+            }
+            throw failure;
+        }
+        try {
+            executor.generate(x, z, listener);
+        } catch (Throwable failure) {
+            completeChunk(x, z, listener, null, failure);
+            throw failure;
+        }
         GenerationFailure failure = generationFailure.get();
         if (failure != null) {
             failOutstandingRequests(failure.cause());

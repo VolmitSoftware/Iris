@@ -41,7 +41,7 @@ import java.util.List;
 public class IrisTownLayout implements LayoutPlanner {
     @Required
     @ArrayType(type = IrisLayoutPiece.class, min = 1)
-    @Description("The buildings. Each faces a road. A recipe with the params width and depth gets a plot of its own size within their ranges.")
+    @Description("The buildings. Each faces a road. A procedural object with the params width and depth gets a plot of its own size within their ranges.")
     private KList<IrisLayoutPiece> buildings = new KList<>();
 
     @MinNumber(PackLimits.MIN_TOWN_BUILDINGS)

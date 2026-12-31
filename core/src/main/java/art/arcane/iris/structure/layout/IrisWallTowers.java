@@ -59,7 +59,7 @@ public class IrisWallTowers {
     private KList<PartRoof> roofs = new KList<>();
 
     @ArrayType(type = IrisLayoutPiece.class)
-    @Description("Objects that stand in place of the generated towers. Their front faces into the site, and a recipe may read how high the walk is above their ground from its param rampart.")
+    @Description("Objects that stand in place of the generated towers. Their front faces into the site, and a procedural object may read how high the walk is above their ground from its param rampart.")
     private KList<IrisLayoutPiece> objects = new KList<>();
 
     /** From the middle of the widest tower to its outermost blocks, without the middle. */

@@ -50,7 +50,7 @@ public final class ProceduralObjectValidator {
         String name = folder.toPath().relativize(file.toPath()).toString().replace(File.separatorChar, '/');
         String path = name.substring(0, name.length() - 5);
         try {
-            require(path.equals(ProceduralObjectCatalog.definitionPath("procedural/" + path)), "invalid recipe path");
+            require(path.equals(ProceduralObjectCatalog.definitionPath("procedural/" + path)), "invalid path of a procedural object");
             require(!new File(pack, "objects/procedural/" + path + ".iob").isFile(), "key already names an .iob");
             JSONObject json = PackValidationIo.parseJson(file);
             ProceduralObject recipe = gson.fromJson(json.toString(), ProceduralObject.class);
@@ -113,7 +113,7 @@ public final class ProceduralObjectValidator {
                         if (count == null && !path.isEmpty() && new File(pack, "objects/" + key + ".iob").isFile()) continue;
                         if (count == null || !ProceduralObjectCatalog.validReference(key, count)) {
                             errors.add(pack.toPath().relativize(file.toPath()).toString().replace(File.separatorChar, '/') + " — invalid object " + key
-                                    + (count == null ? " (unknown or malformed recipe)" : " (expected #0 through #" + (count - 1) + ")"));
+                                    + (count == null ? " (unknown or malformed procedural object)" : " (expected #0 through #" + (count - 1) + ")"));
                         }
                     }
                 } else if (child instanceof JSONObject || child instanceof JSONArray) {

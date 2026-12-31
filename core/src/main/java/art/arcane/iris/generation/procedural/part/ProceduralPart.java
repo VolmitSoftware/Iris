@@ -92,7 +92,7 @@ public final class ProceduralPart {
     @Description("Thins the blocks toward the edge of the shape: 1 thins evenly, 2 keeps a dense core.")
     private ProceduralValue falloff = ProceduralValue.constant(0);
 
-    @Description("If true a block is added wherever a block of this part would meet another only at an edge or corner, so a thin leaning stem has no gaps. Leaves, plants, chains and pointed dripstone stay as they are, and so do buildings and placed objects. If false its blocks may float, so checking the pack does not warn about them. Unset, it takes its parent's, and a part at the base takes the recipe's.")
+    @Description("If true a block is added wherever a block of this part would meet another only at an edge or corner, so a thin leaning stem has no gaps. Leaves, plants, chains and pointed dripstone stay as they are, and so do buildings and placed objects. If false its blocks may float, so checking the pack does not warn about them. Unset, it takes its parent's, and a part at the base takes that of the object.")
     @Unset(UnsetValue.PARENT)
     private Boolean joined;
 

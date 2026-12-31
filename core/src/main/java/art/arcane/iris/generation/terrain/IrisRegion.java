@@ -124,7 +124,7 @@ public class IrisRegion extends IrisRegistrant implements Rarity, CaveHost, Obje
     @ArrayType(min = 1, type = IrisObjectPlacement.class)
     @Description("Objects define what schematics (iob files) iris will place in this region")
     private KList<IrisObjectPlacement> objects = new KList<>();
-    @Description("Recipes from the procedural folder that iris scatters across this region, after the objects list")
+    @Description("Procedural objects that iris scatters across this region, after the objects list")
     private IrisProceduralObjects proceduralObjects = new IrisProceduralObjects();
     @ArrayType(min = 1, type = IrisStructurePlacement.class)
     @Description("The structures Iris places in this region")

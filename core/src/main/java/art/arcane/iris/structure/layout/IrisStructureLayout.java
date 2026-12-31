@@ -51,7 +51,7 @@ import java.util.SplittableRandom;
 @Data
 public class IrisStructureLayout {
     @ArrayType(type = IrisLayoutField.class)
-    @Description("Values from shared maps, given to every recipe of the site before it calculates its own params.")
+    @Description("Values from shared maps, given to every procedural object of the site before it calculates its own params.")
     private KList<IrisLayoutField> environment = new KList<>();
 
     @ArrayType(type = ProceduralTheme.class)

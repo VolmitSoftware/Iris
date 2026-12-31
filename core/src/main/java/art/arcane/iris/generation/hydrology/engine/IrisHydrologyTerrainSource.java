@@ -19,11 +19,12 @@ import art.arcane.volmlib.util.noise.CNG;
 import art.arcane.volmlib.util.parallel.BurstExecutorSupport;
 import art.arcane.volmlib.util.parallel.MultiBurstSupport;
 import art.arcane.volmlib.util.stream.ProceduralStream;
+import com.github.benmanes.caffeine.cache.Caffeine;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.ExecutorService;
 import java.util.function.Function;
 
@@ -47,7 +48,8 @@ public final class IrisHydrologyTerrainSource implements HydrologyTerrainSource,
     private final CavePassages passages;
     private final HydrologySettings.Climate climate;
     private final CNG wetness;
-    private final ConcurrentHashMap<PolicyKey, Policy> policies = new ConcurrentHashMap<>();
+    private final ConcurrentMap<PolicyKey, Policy> policies = Caffeine.newBuilder()
+            .maximumSize(POLICY_CAPACITY).<PolicyKey, Policy>build().asMap();
 
     public IrisHydrologyTerrainSource(IrisComplex complex, IrisDimension dimension, HydrologySettings settings, ExecutorService pool,
                                       int parallelism, HydrologyBinding binding, CavePassages passages) {
@@ -89,7 +91,7 @@ public final class IrisHydrologyTerrainSource implements HydrologyTerrainSource,
     public String channelFluid(int x, int z) {
         ChunkBakeCache.enterSparse();
         try {
-            return policy(complex.baseBiomeLineage(x, z), regions.get(x, z)).fluid();
+            return policy(complex.baseBiomeLineage(x, z), regions.get(x, z), null).fluid();
         } finally {
             ChunkBakeCache.exitSparse();
         }
@@ -116,11 +118,12 @@ public final class IrisHydrologyTerrainSource implements HydrologyTerrainSource,
         try (HydrologyBinding.Scope ignored = binding.open()) {
             ChunkBakeCache.enterSparse();
             try {
+                Policy previous = null;
                 for (int start = from; start < to; start += COLUMNS_AT_ONCE) {
                     int end = Math.min(to, start + COLUMNS_AT_ONCE);
                     complex.sampleHydrologyHeights(xs, zs, start, end, baseOnly, heights);
                     for (int index = start; index < end; index++) {
-                        sampleColumn(xs[index], zs[index], heights[index - start], out, baseOnly, index);
+                        previous = sampleColumn(xs[index], zs[index], heights[index - start], out, baseOnly, index, previous);
                     }
                 }
             } finally {
@@ -129,11 +132,11 @@ public final class IrisHydrologyTerrainSource implements HydrologyTerrainSource,
         }
     }
 
-    private void sampleColumn(int x, int z, double height, HydrologySampleBuffer out, boolean baseOnly, int index) {
+    private Policy sampleColumn(int x, int z, double height, HydrologySampleBuffer out, boolean baseOnly, int index, Policy previous) {
         if (!Double.isFinite(height)) {
             throw new IllegalStateException("Hydrology " + (baseOnly ? "base" : "natural") + " height at " + x + "," + z + " is " + height);
         }
-        Policy policy = policy(complex.baseBiomeLineage(x, z), regions.get(x, z));
+        Policy policy = policy(complex.baseBiomeLineage(x, z), regions.get(x, z), previous);
         out.height()[index] = (float) height;
         out.ocean()[index] = StrictMath.round(height) < settings.seaLevel() && oceanIntent(x, z);
         boolean zoned = wetness != null && policy.climateZones();
@@ -144,6 +147,7 @@ public final class IrisHydrologyTerrainSource implements HydrologyTerrainSource,
         out.climateZoned()[index] = zoned;
         out.permission()[index] = policy.permission();
         out.fluidProfile()[index] = policy.fluid();
+        return policy;
     }
 
     private boolean oceanIntent(int x, int z) {
@@ -151,21 +155,24 @@ public final class IrisHydrologyTerrainSource implements HydrologyTerrainSource,
         return type == InferredType.SEA;
     }
 
-    private Policy policy(List<IrisBiome> biomes, IrisRegion region) {
+    private Policy policy(List<IrisBiome> biomes, IrisRegion region, Policy previous) {
+        // Adjacent columns often share a lineage. Only the inherited settings are shared.
+        if (previous != null && previous.key.biomes == biomes && previous.key.region == region) {
+            return previous;
+        }
         PolicyKey key = new PolicyKey(biomes, region);
         Policy known = policies.get(key);
         if (known != null) {
             return known;
         }
-        Policy resolved = resolve(biomes, region);
-        if (policies.size() >= POLICY_CAPACITY) {
-            policies.clear();
-        }
+        Policy resolved = resolve(key);
         Policy raced = policies.putIfAbsent(key, resolved);
         return raced == null ? resolved : raced;
     }
 
-    private Policy resolve(List<IrisBiome> biomes, IrisRegion region) {
+    private Policy resolve(PolicyKey key) {
+        List<IrisBiome> biomes = key.biomes;
+        IrisRegion region = key.region;
         double rainfall = inherited(biomes, region, IrisHydrologyPolicy::getRainfall, 1D);
         double pondDensity = inherited(biomes, region, IrisHydrologyPolicy::getPondDensity, 1D);
         IrisHydrologyPermission streams = inherited(biomes, region, IrisHydrologyPolicy::getStreams, IrisHydrologyPermission.ALLOW);
@@ -181,7 +188,7 @@ public final class IrisHydrologyTerrainSource implements HydrologyTerrainSource,
         if (wetness.problem() != null) {
             throw new IllegalArgumentException("Hydrology policy wetness for " + where(biomes, region) + " " + wetness.problem());
         }
-        return new Policy((float) rainfall, (float) pondDensity, permission(streams, ponds), fluid, climateZones, (float) wetness.getMin(),
+        return new Policy(key, (float) rainfall, (float) pondDensity, permission(streams, ponds), fluid, climateZones, (float) wetness.getMin(),
                 (float) wetness.getMax());
     }
 
@@ -211,7 +218,7 @@ public final class IrisHydrologyTerrainSource implements HydrologyTerrainSource,
         return where.append(" in region ").append(region == null ? "none" : region.getLoadKey()).toString();
     }
 
-    private record Policy(float rainfall, float pondDensity, byte permission, String fluid, boolean climateZones, float minWetness,
+    private record Policy(PolicyKey key, float rainfall, float pondDensity, byte permission, String fluid, boolean climateZones, float minWetness,
                           float maxWetness) {
     }
 

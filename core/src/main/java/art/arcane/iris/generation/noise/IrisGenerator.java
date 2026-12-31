@@ -29,8 +29,7 @@ import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.interpolation.IrisInterpolation;
 import art.arcane.volmlib.util.math.RNG;
 import art.arcane.volmlib.util.noise.CellGenerator;
-import java.lang.invoke.MethodHandles;
-import java.lang.invoke.VarHandle;
+import java.util.concurrent.atomic.AtomicLongArray;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -388,19 +387,17 @@ public class IrisGenerator extends IrisRegistrant {
     }
 
     static final class SurfaceCacheStripe {
-        private static final VarHandle LONG = MethodHandles.arrayElementVarHandle(long[].class);
         // Each slot holds a version, coordinate, seed and the raw height bits. An odd
         // version belongs to a writer. Races are misses, never waits on another chunk.
-        private final long[] entries = new long[SURFACE_CACHE_STRIPE_SIZE * 4];
+        private final AtomicLongArray entries = new AtomicLongArray(SURFACE_CACHE_STRIPE_SIZE * 4);
 
         private double get(long key, long seed, int slot) {
             int at = slot * 4;
-            long version = (long) LONG.getAcquire(entries, at);
-            if (version != 0 && (version & 1) == 0 && entries[at + 1] == key && entries[at + 2] == seed) {
-                long bits = entries[at + 3];
-                // Finish reading all three fields before checking for a concurrent overwrite.
-                VarHandle.acquireFence();
-                if (version == (long) LONG.getOpaque(entries, at)) {
+            long version = entries.get(at);
+            if (version != 0 && (version & 1) == 0 && entries.get(at + 1) == key && entries.get(at + 2) == seed) {
+                long bits = entries.get(at + 3);
+                // The atomic reads must all fall between the same two even versions.
+                if (version == entries.get(at)) {
                     if (GenerationCounter.ENABLED) GenerationCounter.SURFACE_CACHE_HITS.increment();
                     return Double.longBitsToDouble(bits);
                 }
@@ -411,16 +408,16 @@ public class IrisGenerator extends IrisRegistrant {
 
         private void put(int slot, long key, long seed, double height) {
             int at = slot * 4;
-            long version = (long) LONG.getOpaque(entries, at);
-            if ((version & 1) != 0 || Double.isNaN(height) || !LONG.compareAndSet(entries, at, version, version + 1)) {
+            long version = entries.get(at);
+            if ((version & 1) != 0 || Double.isNaN(height) || !entries.compareAndSet(at, version, version + 1)) {
                 return;
             }
             boolean evicted = GenerationCounter.ENABLED && version != 0
-                    && (entries[at + 1] != key || entries[at + 2] != seed);
-            entries[at + 1] = key;
-            entries[at + 2] = seed;
-            entries[at + 3] = Double.doubleToRawLongBits(height);
-            LONG.setRelease(entries, at, version + 2);
+                    && (entries.get(at + 1) != key || entries.get(at + 2) != seed);
+            entries.lazySet(at + 1, key);
+            entries.lazySet(at + 2, seed);
+            entries.lazySet(at + 3, Double.doubleToRawLongBits(height));
+            entries.lazySet(at, version + 2);
             if (evicted) GenerationCounter.SURFACE_CACHE_EVICTIONS.increment();
         }
     }

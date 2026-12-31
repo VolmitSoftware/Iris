@@ -120,6 +120,17 @@ public class CavePoolFillerTest {
     }
 
     @Test
+    public void deepestPoolRevisitsEveryCellAndWallAtEachWaterLevel() {
+        VoxelWorld world = room(0, 15, 0, 15, FLOOR, FLOOR + 18);
+        HydrologySettings settings = settings(pools -> pools.setMaxDepth(16).setFreeboard(new KList<>(0, 0)));
+        Map<Long, HydrologyCaveCell> filled = fill(settings, world, 0, 0);
+        assertEquals(roomCells(FLOOR, FLOOR + 15), wetCells(filled, "water"));
+        for (int y = FLOOR; y < FLOOR + 16; y++) {
+            assertGuard(filled, 16, y, 8);
+        }
+    }
+
+    @Test
     public void leakingDepressionGetsNoPool() {
         VoxelWorld spill = room(0, 15, 0, 15, FLOOR, 57);
         spill.carve(16, 40, 8, 8, FLOOR, 57);

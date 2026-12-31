@@ -35,9 +35,9 @@ final class CavePoolSearch {
     private final byte[] voxels;
     private final byte[] fluidMatches;
     private final int[] limits;
-    private final int[] seen;
-    private final int[] walled;
-    private final int[] counted;
+    private final byte[] seen;
+    private final byte[] walled;
+    private final byte[] counted;
     private int[] queue = new int[256];
     private int[] walls = new int[256];
 
@@ -61,9 +61,9 @@ final class CavePoolSearch {
         this.voxels = new byte[volume];
         this.fluidMatches = new byte[volume];
         this.limits = new int[size * size];
-        this.seen = new int[volume];
-        this.walled = new int[volume];
-        this.counted = new int[size * size];
+        this.seen = new byte[volume];
+        this.walled = new byte[volume];
+        this.counted = new byte[size * size];
         Arrays.fill(limits, Integer.MIN_VALUE);
     }
 
@@ -72,7 +72,13 @@ final class CavePoolSearch {
         Level[] passed = new Level[depth];
         int count = 0;
         for (int level = siteY; level < siteY + depth; level++) {
-            Level result = flood(level, count + 1);
+            // Each flood needs its own nonzero mark. Configured pools use at most 16 levels.
+            if (count > 0 && count % 255 == 0) {
+                Arrays.fill(seen, (byte) 0);
+                Arrays.fill(walled, (byte) 0);
+                Arrays.fill(counted, (byte) 0);
+            }
+            Level result = flood(level, (byte) (count % 255 + 1));
             if (result == null) {
                 break;
             }
@@ -88,7 +94,7 @@ final class CavePoolSearch {
         return range.min() + (int) Math.floorMod(hash, (long) range.max() - range.min() + 1L);
     }
 
-    private Level flood(int level, int stamp) {
+    private Level flood(int level, byte stamp) {
         int bottom = level - depth + 1;
         int start = index(siteX - originX, siteY - originY, siteZ - originZ);
         int queued = 1;

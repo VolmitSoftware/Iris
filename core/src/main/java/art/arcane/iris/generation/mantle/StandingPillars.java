@@ -30,22 +30,28 @@ import java.util.BitSet;
  */
 final class StandingPillars {
     private static final int COLUMNS = 256;
+    private static final int SECTION_CELLS = 16 * COLUMNS;
 
     private final int height;
-    private final BitSet opened;
+    private final BitSet[] opened;
     private final BitSet standing;
     private final BitSet bearing;
 
     StandingPillars(int height) {
         this.height = height;
-        this.opened = new BitSet(COLUMNS * height);
+        this.opened = new BitSet[(height + 15) / 16];
         this.standing = new BitSet();
         this.bearing = new BitSet();
     }
 
     /** The cave carves this block, so none of its pillars carries on into it. */
     void open(int localX, int y, int localZ) {
-        opened.set(index(localX, y, localZ));
+        // Most caves cut only a few sections of the dimension.
+        int section = y / 16;
+        if (opened[section] == null) {
+            opened[section] = new BitSet(SECTION_CELLS);
+        }
+        opened[section].set(index(localX, y % 16, localZ));
     }
 
     void stand(int localX, int y, int localZ, boolean bears) {
@@ -80,8 +86,11 @@ final class StandingPillars {
 
     private void carryOn(CaveCellSink cells, int from, int step) {
         int next = from + step;
-        if (isInside(next) && opened.get(next)) {
-            return;
+        if (isInside(next)) {
+            BitSet section = opened[next / SECTION_CELLS];
+            if (section != null && section.get(next % SECTION_CELLS)) {
+                return;
+            }
         }
         while (isInside(next) && fillIfOpen(cells, next)) {
             next += step;

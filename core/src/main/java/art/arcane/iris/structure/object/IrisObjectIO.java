@@ -114,7 +114,7 @@ public final class IrisObjectIO {
     }
 
     /**
-     * {@link #readPaletteKeys(File)} memoized on path, size and mtime. The version-content gate reads the same object
+     * {@link #readPaletteKeys(File)} memoized on path, file identity, size and mtime. The version-content gate reads the same object
      * headers once per placement that lists them, which at boot is the same file dozens of times.
      */
     public static List<String> readPaletteKeysCached(File file) {
@@ -132,14 +132,21 @@ public final class IrisObjectIO {
         }
         // Replace obsolete metadata at the same path without retaining a key per edit.
         String path = file.getPath();
+        Object fileKey = attributes.fileKey();
+        // An equal-size replacement may have the same timestamp. Without a file
+        // identity (e.g. on Windows), only reading the header can distinguish it.
+        if (fileKey == null) {
+            PALETTE_CACHE.invalidate(path);
+            return readPaletteKeys(file);
+        }
         PaletteEntry cached = PALETTE_CACHE.getIfPresent(path);
         if (cached != null && cached.size() == attributes.size()
                 && cached.modified().equals(attributes.lastModifiedTime())
-                && java.util.Objects.equals(cached.fileKey(), attributes.fileKey())) {
+                && fileKey.equals(cached.fileKey())) {
             return cached.keys();
         }
         List<String> palette = readPaletteKeys(file);
-        PALETTE_CACHE.put(path, new PaletteEntry(attributes.lastModifiedTime(), attributes.size(), attributes.fileKey(), palette));
+        PALETTE_CACHE.put(path, new PaletteEntry(attributes.lastModifiedTime(), attributes.size(), fileKey, palette));
         return palette;
     }
 

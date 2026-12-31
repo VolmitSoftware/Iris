@@ -26,6 +26,8 @@ import java.io.DataOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.List;
 
 import static org.junit.Assert.assertEquals;
@@ -67,7 +69,8 @@ public class IrisObjectPaletteScanTest {
         File original = writeObject("old.iob", true, "minecraft:stone");
         assertEquals(List.of("minecraft:stone"), IrisObjectIO.readPaletteKeysCached(original));
         File replacement = writeObject("new.iob", true, "minecraft:water");
-        java.nio.file.Files.move(replacement.toPath(), original.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        Files.setLastModifiedTime(replacement.toPath(), Files.getLastModifiedTime(original.toPath()));
+        Files.move(replacement.toPath(), original.toPath(), StandardCopyOption.REPLACE_EXISTING);
         assertEquals(List.of("minecraft:water"), IrisObjectIO.readPaletteKeysCached(original));
     }
 

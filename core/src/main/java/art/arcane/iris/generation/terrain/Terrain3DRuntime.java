@@ -16,8 +16,6 @@ import art.arcane.volmlib.util.math.RNG;
 import it.unimi.dsi.fastutil.longs.LongIterator;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 
-import java.lang.invoke.MethodHandles;
-import java.lang.invoke.VarHandle;
 import java.util.Arrays;
 import java.util.IdentityHashMap;
 import java.util.Map;
@@ -821,7 +819,7 @@ public final class Terrain3DRuntime {
             axisBits = 4 - cellShift;
             axisMask = (1 << axisBits) - 1;
             int blockSize = 1 << (axisBits * 2);
-            long full = Block.SHELL_BYTES + HeapBytes.array(blockSize, HeapBytes.REFERENCE)
+            long full = Block.EXPANDED_BYTES + HeapBytes.array(blockSize, HeapBytes.REFERENCE)
                     + blockSize * filledCellBytes;
             participant = new ClockCacheParticipant<>(name, blocks, block -> block.weight(weigher),
                     full, ChunksInFlight.COUNT, meter);
@@ -864,58 +862,55 @@ public final class Terrain3DRuntime {
         /** A sparse query needs just one cell. Allocate the remaining slots on the second distinct write. */
         private static final class Block<T> {
             private static final long SHELL_BYTES = HeapBytes.object(Integer.BYTES + HeapBytes.references(2));
-            private static final VarHandle CELL = MethodHandles.arrayElementVarHandle(Object[].class);
+            private static final long EXPANDED_BYTES = SHELL_BYTES + HeapBytes.object(HeapBytes.REFERENCE);
             private final int firstSlot;
             private final T first;
-            private volatile Object[] cells;
+            private volatile AtomicReferenceArray<T> cells;
 
             Block(int firstSlot, T first) {
                 this.firstSlot = firstSlot;
                 this.first = first;
             }
 
-            @SuppressWarnings("unchecked")
             T get(int slot) {
-                Object[] values = cells;
+                AtomicReferenceArray<T> values = cells;
                 if (values == null) return slot == firstSlot ? first : null;
-                return (T) CELL.getAcquire(values, slot);
+                return values.getAcquire(slot);
             }
 
-            @SuppressWarnings("unchecked")
             T putIfAbsent(int slot, T value, int capacity) {
                 if (slot == firstSlot) return first;
-                Object[] values = cells;
+                AtomicReferenceArray<T> values = cells;
                 if (values == null) values = expand(capacity);
-                T existing = (T) CELL.compareAndExchange(values, slot, null, value);
+                T existing = values.compareAndExchange(slot, null, value);
                 return existing == null ? value : existing;
             }
 
-            private synchronized Object[] expand(int capacity) {
+            private synchronized AtomicReferenceArray<T> expand(int capacity) {
                 if (cells == null) {
-                    Object[] values = new Object[capacity];
-                    values[firstSlot] = first;
+                    AtomicReferenceArray<T> values = new AtomicReferenceArray<>(capacity);
+                    values.setPlain(firstSlot, first);
                     cells = values;
                 }
                 return cells;
             }
 
             int size() {
-                Object[] values = cells;
+                AtomicReferenceArray<T> values = cells;
                 if (values == null) return 1;
                 int count = 0;
-                for (int i = 0; i < values.length; i++) {
-                    if (CELL.getAcquire(values, i) != null) count++;
+                for (int i = 0; i < values.length(); i++) {
+                    if (values.getAcquire(i) != null) count++;
                 }
                 return count;
             }
 
-            @SuppressWarnings("unchecked")
             long weight(ToLongFunction<T> weigher) {
-                Object[] values = cells;
+                AtomicReferenceArray<T> values = cells;
                 if (values == null) return SHELL_BYTES + weigher.applyAsLong(first);
-                long bytes = SHELL_BYTES + HeapBytes.array(values.length, HeapBytes.REFERENCE);
-                for (int i = 0; i < values.length; i++) {
-                    T value = (T) CELL.getAcquire(values, i);
+                long bytes = EXPANDED_BYTES + HeapBytes.array(values.length(), HeapBytes.REFERENCE);
+                for (int i = 0; i < values.length(); i++) {
+                    T value = values.getAcquire(i);
                     if (value != null) bytes += weigher.applyAsLong(value);
                 }
                 return bytes;

@@ -10,6 +10,7 @@ import java.util.List;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
@@ -83,5 +84,41 @@ public class MutationLogTest {
             }
         }
         assertEquals(54, total);
+    }
+
+    @Test
+    public void rollbackClearsReferencesAndRefillPreservesAllCoordinatesAndFlags() {
+        MutationLog log = new MutationLog();
+        NativeBlockState custom = new KeyedBlockState("minecraft:stone");
+        ObjectWaterRule[] rules = ObjectWaterRule.values();
+        int count = 2051;
+        int retained = 0;
+        for (int checkpoint : new int[]{1024, 512, 129, 127, 1, 0}) {
+            for (int i = retained; i < count; i++) {
+                log.add(Integer.MIN_VALUE + i, -i, Integer.MAX_VALUE - i, custom, true, true, ObjectWaterRule.FORCED);
+            }
+            log.truncate(checkpoint);
+            assertEquals(checkpoint, log.size());
+            for (int i = checkpoint; i < count; i++) {
+                assertNull(log.value(i));
+                boolean isCustom = (i & 1) != 0;
+                log.add(i, i * 3, -i, isCustom ? custom : "marker", isCustom, (i & 2) != 0, rules[i % rules.length]);
+            }
+            assertEquals(count, log.size());
+            for (int i = 0; i < count; i++) {
+                boolean original = i < checkpoint;
+                boolean isCustom = original || (i & 1) != 0;
+                assertEquals(original ? Integer.MIN_VALUE + i : i, log.x(i));
+                assertEquals(original ? -i : i * 3, log.y(i));
+                assertEquals(original ? Integer.MAX_VALUE - i : -i, log.z(i));
+                assertSame(isCustom ? custom : "marker", log.value(i));
+                assertSame(isCustom ? NativeBlockState.class : String.class, log.type(i));
+                assertEquals(isCustom, log.custom(i));
+                assertEquals(original || (i & 2) != 0, log.canopy(i));
+                assertSame(original ? ObjectWaterRule.FORCED : rules[i % rules.length], log.waterRule(i));
+            }
+            log.truncate(checkpoint);
+            retained = checkpoint;
+        }
     }
 }

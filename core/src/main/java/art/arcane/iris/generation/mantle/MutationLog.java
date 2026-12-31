@@ -13,12 +13,18 @@ final class MutationLog {
     private static final byte ENTERS_WATER = 4;
     private static final byte FORCED = 8;
 
+    // Only the page directory needs copying when a large placement grows the log.
+    private static final int PAGE_SIZE = 128;
+    private Page[] pages = new Page[4];
     private int size;
-    private int[] x = new int[32];
-    private int[] y = new int[32];
-    private int[] z = new int[32];
-    private Object[] values = new Object[32];
-    private byte[] flags = new byte[32];
+
+    private static final class Page {
+        final int[] x = new int[PAGE_SIZE];
+        final int[] y = new int[PAGE_SIZE];
+        final int[] z = new int[PAGE_SIZE];
+        final Object[] values = new Object[PAGE_SIZE];
+        final byte[] flags = new byte[PAGE_SIZE];
+    }
 
     static MutationLog of(List<ObjectDestinationTransaction.Mutation> mutations) {
         MutationLog log = new MutationLog();
@@ -42,19 +48,21 @@ final class MutationLog {
     }
 
     void add(int blockX, int blockY, int blockZ, Object value, boolean custom, boolean canopy, ObjectWaterRule rule) {
-        if (size == values.length) {
-            int capacity = size * 2;
-            x = Arrays.copyOf(x, capacity);
-            y = Arrays.copyOf(y, capacity);
-            z = Arrays.copyOf(z, capacity);
-            values = Arrays.copyOf(values, capacity);
-            flags = Arrays.copyOf(flags, capacity);
+        int number = size / PAGE_SIZE;
+        if (number == pages.length) {
+            pages = Arrays.copyOf(pages, number * 2);
         }
-        x[size] = blockX;
-        y[size] = blockY;
-        z[size] = blockZ;
-        values[size] = value;
-        flags[size] = (byte) ((custom ? CUSTOM : 0) | (canopy ? CANOPY : 0) | (rule == ObjectWaterRule.ENTERS_WATER ? ENTERS_WATER : 0) | (rule == ObjectWaterRule.FORCED ? FORCED : 0));
+        Page page = pages[number];
+        if (page == null) {
+            pages[number] = page = new Page();
+        }
+        int offset = size % PAGE_SIZE;
+        page.x[offset] = blockX;
+        page.y[offset] = blockY;
+        page.z[offset] = blockZ;
+        page.values[offset] = value;
+        page.flags[offset] = (byte) ((custom ? CUSTOM : 0) | (canopy ? CANOPY : 0)
+                | (rule == ObjectWaterRule.ENTERS_WATER ? ENTERS_WATER : 0) | (rule == ObjectWaterRule.FORCED ? FORCED : 0));
         size++;
     }
 
@@ -63,42 +71,53 @@ final class MutationLog {
     }
 
     void truncate(int length) {
-        Arrays.fill(values, length, size, null);
-        size = length;
+        Objects.checkFromToIndex(length, size, size);
+        while (size > length) {
+            int number = (size - 1) / PAGE_SIZE;
+            int start = number * PAGE_SIZE;
+            int keep = Math.max(length, start);
+            Arrays.fill(pages[number].values, keep - start, size - start, null);
+            size = keep;
+        }
     }
 
     int x(int index) {
-        return x[index];
+        return pages[index / PAGE_SIZE].x[index % PAGE_SIZE];
     }
 
     int y(int index) {
-        return y[index];
+        return pages[index / PAGE_SIZE].y[index % PAGE_SIZE];
     }
 
     int z(int index) {
-        return z[index];
+        return pages[index / PAGE_SIZE].z[index % PAGE_SIZE];
     }
 
     Object value(int index) {
-        return values[index];
+        return pages[index / PAGE_SIZE].values[index % PAGE_SIZE];
+    }
+
+    private byte flags(int index) {
+        return pages[index / PAGE_SIZE].flags[index % PAGE_SIZE];
     }
 
     boolean custom(int index) {
-        return (flags[index] & CUSTOM) != 0;
+        return (flags(index) & CUSTOM) != 0;
     }
 
     boolean canopy(int index) {
-        return (flags[index] & CANOPY) != 0;
+        return (flags(index) & CANOPY) != 0;
     }
 
     ObjectWaterRule waterRule(int index) {
-        if ((flags[index] & FORCED) != 0) {
+        byte flags = flags(index);
+        if ((flags & FORCED) != 0) {
             return ObjectWaterRule.FORCED;
         }
-        return (flags[index] & ENTERS_WATER) != 0 ? ObjectWaterRule.ENTERS_WATER : ObjectWaterRule.KEEP_OUT;
+        return (flags & ENTERS_WATER) != 0 ? ObjectWaterRule.ENTERS_WATER : ObjectWaterRule.KEEP_OUT;
     }
 
     Class<?> type(int index) {
-        return custom(index) ? NativeBlockState.class : ObjectSourcePlan.typeOf(values[index]);
+        return custom(index) ? NativeBlockState.class : ObjectSourcePlan.typeOf(value(index));
     }
 }

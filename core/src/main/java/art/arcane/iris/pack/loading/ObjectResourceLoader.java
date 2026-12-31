@@ -24,14 +24,12 @@ import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.structure.layout.IrisObjectDoors;
 import art.arcane.iris.structure.object.IrisObject;
-import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.collection.KSet;
 import art.arcane.volmlib.util.data.KCache;
 import art.arcane.volmlib.util.math.RNG;
 import art.arcane.volmlib.util.scheduling.PrecisionStopwatch;
 
 import java.io.File;
-import java.io.IOException;
 import java.util.HashSet;
 import java.util.Optional;
 
@@ -96,7 +94,7 @@ public class ObjectResourceLoader extends ResourceLoader<IrisObject> {
         KSet<String> m = new KSet<>();
         HashSet<String> visitedDirectories = new HashSet<>();
         for (File i : getFolders()) {
-            m.addAll(getFiles(i, fileExtension(), true, visitedDirectories));
+            collectKeys(i, "", fileExtension(), m, visitedDirectories);
         }
         m.addAll(procedural.definitionKeys());
         possibleKeys = m.toArray(new String[0]);
@@ -107,43 +105,6 @@ public class ObjectResourceLoader extends ResourceLoader<IrisObject> {
     public void clearCache() {
         super.clearCache();
         procedural.invalidate();
-    }
-
-    private KList<String> getFiles(File dir, String ext, boolean skipDirName, HashSet<String> visitedDirectories) {
-        KList<String> paths = new KList<>();
-        if (dir == null || !dir.exists()) {
-            return paths;
-        }
-
-        if (dir.isDirectory()) {
-            String canonicalDirectory = toCanonicalPath(dir);
-            if (canonicalDirectory != null && !visitedDirectories.add(canonicalDirectory)) {
-                return paths;
-            }
-        }
-
-        File[] listedFiles = dir.listFiles();
-        if (listedFiles == null) {
-            return paths;
-        }
-
-        String name = skipDirName ? "" : dir.getName() + "/";
-        for (File f : listedFiles) {
-            if (f.isFile() && f.getName().endsWith(ext)) {
-                paths.add(name + f.getName().substring(0, f.getName().length() - ext.length()));
-            } else if (f.isDirectory()) {
-                getFiles(f, ext, false, visitedDirectories).forEach(e -> paths.add(name + e));
-            }
-        }
-        return paths;
-    }
-
-    private String toCanonicalPath(File file) {
-        try {
-            return file.getCanonicalPath();
-        } catch (IOException ignored) {
-            return null;
-        }
     }
 
     public IrisObject load(String name) {

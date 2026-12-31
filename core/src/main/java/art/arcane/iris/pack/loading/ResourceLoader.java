@@ -62,6 +62,7 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashSet;
+import java.util.Set;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
@@ -266,7 +267,10 @@ public class ResourceLoader<T extends IrisRegistrant> implements MeteredCache {
         }
     }
 
-    private void collectKeys(File directory, String prefix, String extension, HashSet<String> keys, HashSet<String> visited) {
+    final void collectKeys(File directory, String prefix, String extension, Set<String> keys, Set<String> visited) {
+        if (directory == null) {
+            return;
+        }
         String canonical = toCanonicalPath(directory);
         if (canonical != null && !visited.add(canonical)) {
             return;
@@ -279,7 +283,7 @@ public class ResourceLoader<T extends IrisRegistrant> implements MeteredCache {
             String name = file.getName();
             if (file.isDirectory()) {
                 collectKeys(file, prefix + name + "/", extension, keys, visited);
-            } else if (name.endsWith(extension) && file.exists()) {
+            } else if (name.endsWith(extension) && file.isFile()) {
                 keys.add(prefix + name.substring(0, name.length() - extension.length()));
             }
         }

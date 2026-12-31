@@ -47,6 +47,23 @@ public class ReachSegmentsTest {
     }
 
     @Test
+    public void addingAnotherReachAfterAQueryRebuildsGeometry() {
+        ReachSegments segments = new ReachSegments(1, true);
+        ReachCursor cursor = new ReachCursor();
+        Reach north = reach(1, TIER, new float[]{-4, 0, 4}, new float[]{-8, -8, -8}, new float[]{1, 1, 1});
+        Reach south = reach(2, TIER, new float[]{-4, 0, 4}, new float[]{8, 8, 8}, new float[]{1, 2, 3});
+        segments.addAll(north);
+        segments.nearest(1, 8, ReachSegments.Scope.NEAREST, cursor);
+        assertSame(north, cursor.nearest.reach);
+        segments.addAll(south);
+        segments.nearest(1, 8, ReachSegments.Scope.NEAREST, cursor);
+        assertSame(south, cursor.nearest.reach);
+        assertEquals(2.25D, cursor.nearest.halfWidth(), 0D);
+        segments.nearest(1, -8, ReachSegments.Scope.NEAREST, cursor);
+        assertSame(north, cursor.nearest.reach);
+    }
+
+    @Test
     public void coveredChannelLookupsMatchTheFullScan() {
         SplittableRandom random = new SplittableRandom(1337L);
         int hits = 0;

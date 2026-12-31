@@ -78,6 +78,43 @@ public class PregenSavedChunkStatusTest {
         assertThrows(UncheckedIOException.class, () -> status.isFull(1, 2));
     }
 
+    @Test
+    public void incompleteRegionStopsAtTheFirstMissAndPreservesPartialBounds() {
+        AtomicInteger reads = new AtomicInteger();
+        PregenTask task = PregenTask.builder().radiusX(32).radiusZ(32).build();
+        try (var status = new PregenSavedChunkStatus((x, z) -> reads.incrementAndGet() != 1)) {
+            assertFalse(status.isRegionFull(0, 0));
+            assertFalse(status.isRegionFull(0, 0));
+            assertEquals(1, reads.get());
+            assertTrue(task.allChunksMatch(-1, -1, status::isFull));
+            assertEquals(5, reads.get());
+            AtomicInteger visited = new AtomicInteger();
+            assertFalse(task.allChunksMatch(-1, -1, (x, z) -> visited.incrementAndGet() < 2));
+            assertEquals(2, visited.get());
+        }
+    }
+
+    @Test
+    public void aReplacementRegionIsReopenedAndCorruptionIsNeverMemoized() throws IOException {
+        Path root = temporary.newFolder().toPath();
+        writeChunk(root, "full");
+        PregenSavedChunkStatus status = PregenSavedChunkStatus.fromWorld(root);
+        try (status) {
+            assertTrue(status.isFull(-1, -2));
+            Path file = root.resolve("region/r.-1.-1.mca");
+            Files.move(file, root.resolve("old.mca"));
+            try (RandomAccessFile changed = new RandomAccessFile(file.toFile(), "rw")) {
+                changed.seek((30L * 32 + 30) * 4);
+                changed.writeInt(1);
+                assertThrows(UncheckedIOException.class, () -> status.isFull(-2, -2));
+                changed.seek((30L * 32 + 30) * 4);
+                changed.writeInt(0);
+                assertFalse(status.isFull(-2, -2));
+            }
+        }
+        assertThrows(IllegalStateException.class, () -> status.isFull(-1, -2));
+    }
+
     private static void writeChunk(Path root, String stage) throws IOException {
         writeChunk(root, "Status", stage);
     }

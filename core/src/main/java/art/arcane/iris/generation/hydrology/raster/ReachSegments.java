@@ -86,37 +86,39 @@ final class ReachSegments {
         this.initial = Math.max(1, capacity);
     }
 
-    // A dry chunk or a pond without adjacent rivers needs none of the segment tables.
-    private void allocate() {
+    // Collect only the reach and segment number while filtering. The geometry tables
+    // are much larger and need one slot per selected segment when the first query arrives.
+    private void prepareGeometry() {
         runEnds = new int[8];
         runBoxes = new float[32];
         runRadius = new float[8];
         runWidths = new float[8];
         runBands = new int[8];
         runGroups = new int[8];
-        reaches = new Reach[initial];
-        segments = new int[initial];
-        startX = new float[initial];
-        startZ = new float[initial];
-        minX = new float[initial];
-        minZ = new float[initial];
-        maxX = new float[initial];
-        maxZ = new float[initial];
-        deltaX = new double[initial];
-        deltaZ = new double[initial];
-        lengthSquared = new double[initial];
-        startWidth = new float[initial];
-        widthDelta = new float[initial];
-        widths = new float[initial];
-        startWet = new float[initial];
-        wetDelta = new float[initial];
-        radius = new float[initial];
-        surelyWet = new double[initial];
-        bands = new int[initial];
-        contours = new boolean[initial];
-        valleys = new boolean[initial];
-        reachNumbers = new int[initial];
-        stretchNumbers = new int[initial];
+        startX = new float[size];
+        startZ = new float[size];
+        minX = new float[size];
+        minZ = new float[size];
+        maxX = new float[size];
+        maxZ = new float[size];
+        deltaX = new double[size];
+        deltaZ = new double[size];
+        lengthSquared = new double[size];
+        startWidth = new float[size];
+        widthDelta = new float[size];
+        widths = new float[size];
+        startWet = new float[size];
+        wetDelta = new float[size];
+        radius = new float[size];
+        surelyWet = new double[size];
+        bands = new int[size];
+        contours = new boolean[size];
+        valleys = new boolean[size];
+        reachNumbers = new int[size];
+        stretchNumbers = new int[size];
+        for (int index = 0; index < size; index++) {
+            project(index, reaches[index], segments[index]);
+        }
     }
 
     void addAll(Reach reach) {
@@ -685,6 +687,9 @@ final class ReachSegments {
     }
 
     private void seal() {
+        if (size > 0 && (startX == null || startX.length != size)) {
+            prepareGeometry();
+        }
         projected = null;
         channelChoices = null;
         runs = 0;
@@ -833,66 +838,44 @@ final class ReachSegments {
 
     private void add(Reach reach, int segment) {
         if (size == 0) {
-            allocate();
+            reaches = new Reach[initial];
+            segments = new int[initial];
         } else if (size == reaches.length) {
-            grow();
+            reaches = Arrays.copyOf(reaches, 2 * size);
+            segments = Arrays.copyOf(segments, 2 * size);
         }
         reaches[size] = reach;
         segments[size] = segment;
-        startX[size] = reach.xs()[segment];
-        startZ[size] = reach.zs()[segment];
-        float endX = reach.xs()[segment + 1];
-        float endZ = reach.zs()[segment + 1];
-        minX[size] = Math.min(startX[size], endX);
-        minZ[size] = Math.min(startZ[size], endZ);
-        maxX[size] = Math.max(startX[size], endX);
-        maxZ[size] = Math.max(startZ[size], endZ);
-        deltaX[size] = (double) endX - startX[size];
-        deltaZ[size] = (double) endZ - startZ[size];
-        lengthSquared[size] = deltaX[size] * deltaX[size] + deltaZ[size] * deltaZ[size];
-        startWidth[size] = reach.halfWidth()[segment];
-        float endWidth = reach.halfWidth()[segment + 1];
-        widthDelta[size] = endWidth - startWidth[size];
-        widths[size] = Math.max(startWidth[size], endWidth);
-        startWet[size] = wetReach(reach, startWidth[size]);
-        float endWet = wetReach(reach, endWidth);
-        wetDelta[size] = endWet - startWet[size];
-        radius[size] = Math.max(startWet[size], endWet);
-        double narrow = Math.max(0D, Math.min(startWet[size], endWet) - ROUNDING);
-        surelyWet[size] = narrow * narrow;
-        bands[size] = reach.tier().bankReach(widths[size]);
-        contours[size] = reach.tier().form().contoured();
-        valleys[size] = reach.tier().form().hasValley();
-        contoured |= spreading && contours[size];
+        contoured |= spreading && reach.tier().form().contoured();
         size++;
         sealed = false;
     }
 
-    private void grow() {
-        int capacity = 2 * reaches.length;
-        reaches = Arrays.copyOf(reaches, capacity);
-        segments = Arrays.copyOf(segments, capacity);
-        startX = Arrays.copyOf(startX, capacity);
-        startZ = Arrays.copyOf(startZ, capacity);
-        minX = Arrays.copyOf(minX, capacity);
-        minZ = Arrays.copyOf(minZ, capacity);
-        maxX = Arrays.copyOf(maxX, capacity);
-        maxZ = Arrays.copyOf(maxZ, capacity);
-        deltaX = Arrays.copyOf(deltaX, capacity);
-        deltaZ = Arrays.copyOf(deltaZ, capacity);
-        lengthSquared = Arrays.copyOf(lengthSquared, capacity);
-        startWidth = Arrays.copyOf(startWidth, capacity);
-        widthDelta = Arrays.copyOf(widthDelta, capacity);
-        widths = Arrays.copyOf(widths, capacity);
-        startWet = Arrays.copyOf(startWet, capacity);
-        wetDelta = Arrays.copyOf(wetDelta, capacity);
-        radius = Arrays.copyOf(radius, capacity);
-        surelyWet = Arrays.copyOf(surelyWet, capacity);
-        bands = Arrays.copyOf(bands, capacity);
-        contours = Arrays.copyOf(contours, capacity);
-        valleys = Arrays.copyOf(valleys, capacity);
-        reachNumbers = Arrays.copyOf(reachNumbers, capacity);
-        stretchNumbers = Arrays.copyOf(stretchNumbers, capacity);
+    private void project(int index, Reach reach, int segment) {
+        startX[index] = reach.xs()[segment];
+        startZ[index] = reach.zs()[segment];
+        float endX = reach.xs()[segment + 1];
+        float endZ = reach.zs()[segment + 1];
+        minX[index] = Math.min(startX[index], endX);
+        minZ[index] = Math.min(startZ[index], endZ);
+        maxX[index] = Math.max(startX[index], endX);
+        maxZ[index] = Math.max(startZ[index], endZ);
+        deltaX[index] = (double) endX - startX[index];
+        deltaZ[index] = (double) endZ - startZ[index];
+        lengthSquared[index] = deltaX[index] * deltaX[index] + deltaZ[index] * deltaZ[index];
+        startWidth[index] = reach.halfWidth()[segment];
+        float endWidth = reach.halfWidth()[segment + 1];
+        widthDelta[index] = endWidth - startWidth[index];
+        widths[index] = Math.max(startWidth[index], endWidth);
+        startWet[index] = wetReach(reach, startWidth[index]);
+        float endWet = wetReach(reach, endWidth);
+        wetDelta[index] = endWet - startWet[index];
+        radius[index] = Math.max(startWet[index], endWet);
+        double narrow = Math.max(0D, Math.min(startWet[index], endWet) - ROUNDING);
+        surelyWet[index] = narrow * narrow;
+        bands[index] = reach.tier().bankReach(widths[index]);
+        contours[index] = reach.tier().form().contoured();
+        valleys[index] = reach.tier().form().hasValley();
     }
 
     private record Part(long reach, int stretch) {

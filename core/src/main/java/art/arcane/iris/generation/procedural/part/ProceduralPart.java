@@ -43,9 +43,8 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.function.Function;
-import java.util.stream.Stream;
+import java.util.function.Predicate;
 
 @Snippet("procedural-part")
 @Description("One piece of a procedural object. Set at most one shape, or choose between alternatives; children grow from this part.")
@@ -269,7 +268,21 @@ public final class ProceduralPart {
     }
 
     public List<ProceduralChoice> choose() {
-        return choose == null ? List.of() : choose.stream().filter(Objects::nonNull).toList();
+        if (choose == null || choose.isEmpty()) {
+            return List.of();
+        }
+        for (ProceduralChoice choice : choose) {
+            if (choice == null) {
+                List<ProceduralChoice> present = new ArrayList<>(choose.size());
+                for (ProceduralChoice entry : choose) {
+                    if (entry != null) {
+                        present.add(entry);
+                    }
+                }
+                return Collections.unmodifiableList(present);
+            }
+        }
+        return Collections.unmodifiableList(choose);
     }
 
     public ProceduralValue chance() {
@@ -294,7 +307,15 @@ public final class ProceduralPart {
     }
 
     private static boolean isSet(Object shape) {
-        return shape instanceof List<?> entries ? entries.stream().anyMatch(Objects::nonNull) : shape != null;
+        if (shape instanceof List<?> entries) {
+            for (Object entry : entries) {
+                if (entry != null) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        return shape != null;
     }
 
     /** The settings names of every shape there is. */
@@ -328,13 +349,48 @@ public final class ProceduralPart {
         List<ProceduralPart> all = new ArrayList<>();
         if (part != null) {
             all.add(part);
-        }
-        for (int index = 0; index < all.size(); index++) {
-            ProceduralPart next = all.get(index);
-            Stream.of(next.children().stream(), Stream.ofNullable(next.copied()), next.choose().stream().map(ProceduralChoice::part))
-                    .flatMap(inside -> inside).filter(Objects::nonNull).forEach(all::add);
+            for (int index = 0; index < all.size(); index++) {
+                all.get(index).appendInside(all);
+            }
         }
         return all;
+    }
+
+    boolean containsPart(Predicate<ProceduralPart> wanted) {
+        if (wanted.test(this)) {
+            return true;
+        }
+        List<ProceduralPart> pending = new ArrayList<>();
+        appendInside(pending);
+        for (int index = 0; index < pending.size(); index++) {
+            ProceduralPart next = pending.get(index);
+            if (wanted.test(next)) {
+                return true;
+            }
+            next.appendInside(pending);
+        }
+        return false;
+    }
+
+    private void appendInside(List<ProceduralPart> parts) {
+        if (children != null) {
+            for (ProceduralPart child : children) {
+                if (child != null) {
+                    parts.add(child);
+                }
+            }
+        }
+        ProceduralPart copy = copied();
+        if (copy != null) {
+            parts.add(copy);
+        }
+        if (choose != null) {
+            for (ProceduralChoice choice : choose) {
+                if (choice != null && choice.part() != null) {
+                    parts.add(choice.part());
+                }
+            }
+        }
     }
 
     /** The part this one places copies of; null when it places none. */
@@ -353,6 +409,11 @@ public final class ProceduralPart {
 
     /** Whether nothing grows from this part at all, which leaves the spot empty when it is an alternative. */
     boolean isEmpty() {
-        return shapes().isEmpty() && children().isEmpty() && anchor().isBlank();
+        for (Function<ProceduralPart, Object> shape : SHAPES.values()) {
+            if (isSet(shape.apply(this))) {
+                return false;
+            }
+        }
+        return (children == null || children.isEmpty()) && anchor().isBlank();
     }
 }

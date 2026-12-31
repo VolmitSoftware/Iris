@@ -12,8 +12,11 @@ import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
 import java.io.File;
+import java.nio.file.Files;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertSame;
 
 public class IrisDataDatapackCompilerCacheTest {
@@ -40,6 +43,22 @@ public class IrisDataDatapackCompilerCacheTest {
             runtimeData.close();
         }
         IrisServices.remove(PreservationRegistry.class);
+    }
+
+    @Test
+    public void resourceKeysKeepNestedNamesAndRefreshAfterAnEdit() throws Exception {
+        File directory = temporaryFolder.newFolder("pack");
+        var nested = Files.createDirectories(directory.toPath().resolve("biomes/rocky hills"));
+        Files.writeString(nested.resolve("peak #1.json"), "{}");
+        Files.writeString(nested.resolve("peak.test.json"), "{}");
+        Files.writeString(nested.resolve("notes.txt"), "");
+        Files.createSymbolicLink(nested.resolve("back"), nested.getParent());
+        compilerData = IrisData.openDatapackCompiler(directory);
+        var biomes = compilerData.getBiomeLoader();
+        assertEquals(Set.of("rocky hills/peak #1", "rocky hills/peak.test"), Set.of(biomes.getPossibleKeys()));
+        Files.delete(nested.resolve("peak.test.json"));
+        biomes.clearList();
+        assertEquals(Set.of("rocky hills/peak #1"), Set.of(biomes.getPossibleKeys()));
     }
 
     @Test

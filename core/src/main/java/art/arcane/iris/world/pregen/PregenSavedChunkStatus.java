@@ -3,18 +3,18 @@ package art.arcane.iris.world.pregen;
 import art.arcane.iris.world.history.SavedTerrainChunk;
 
 import java.io.IOException;
-import java.io.RandomAccessFile;
 import java.io.UncheckedIOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.BitSet;
 import java.util.LinkedHashMap;
 import java.util.Objects;
 
-public final class PregenSavedChunkStatus {
+public final class PregenSavedChunkStatus implements AutoCloseable {
     private static final int MAXIMUM_REGIONS = 256;
 
     private final StatusReader reader;
+    private SavedTerrainChunk.StatusScan scan;
+    private boolean closed;
     private final LinkedHashMap<Long, RegionStatus> regions = new LinkedHashMap<>(16, 0.75f, true);
 
     public PregenSavedChunkStatus(StatusReader reader) {
@@ -23,11 +23,23 @@ public final class PregenSavedChunkStatus {
 
     public static PregenSavedChunkStatus fromWorld(Path dimensionRoot) {
         Path root = Objects.requireNonNull(dimensionRoot).toAbsolutePath().normalize();
-        return new PregenSavedChunkStatus((x, z) -> readFull(root, x, z));
+        return new PregenSavedChunkStatus(root);
+    }
+
+    private PregenSavedChunkStatus(Path root) {
+        reader = (x, z) -> {
+            if (scan == null) {
+                scan = SavedTerrainChunk.scanStatuses(root);
+            }
+            return scan.isFull(x, z);
+        };
     }
 
     public synchronized boolean isFull(int chunkX, int chunkZ) {
-        long key = ((long) (chunkX >> 5) << 32) | ((chunkZ >> 5) & 0xffffffffL);
+        if (closed) {
+            throw new IllegalStateException("Saved chunk verifier is closed");
+        }
+        long key = PregenChunkRetention.regionKey(chunkX >> 5, chunkZ >> 5);
         RegionStatus status = regions.get(key);
         if (status == null) {
             status = new RegionStatus(new BitSet(1024), new BitSet(1024));
@@ -48,18 +60,42 @@ public final class PregenSavedChunkStatus {
         return status.full().get(index);
     }
 
-    private static boolean readFull(Path root, int chunkX, int chunkZ) throws IOException {
-        Path region = root.resolve("region/r." + (chunkX >> 5) + "." + (chunkZ >> 5) + ".mca");
-        if (Files.notExists(region)) {
-            return false;
-        }
-        try (RandomAccessFile input = new RandomAccessFile(region.toFile(), "r")) {
-            input.seek((long) (((chunkZ & 31) << 5) | (chunkX & 31)) * Integer.BYTES);
-            if (input.readInt() == 0) {
+    synchronized boolean isRegionFull(int x, int z) {
+        RegionStatus status = regions.get(PregenChunkRetention.regionKey(x, z));
+        if (status != null) {
+            if (status.checked().cardinality() != status.full().cardinality()) {
                 return false;
             }
+            if (status.full().nextClearBit(0) == 1024) {
+                return true;
+            }
         }
-        return SavedTerrainChunk.isComplete(SavedTerrainChunk.readStatus(root, chunkX, chunkZ));
+        for (int dx = 0; dx < 32; dx++) {
+            for (int dz = 0; dz < 32; dz++) {
+                if (Thread.currentThread().isInterrupted() || !isFull((x << 5) + dx, (z << 5) + dz)) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    @Override
+    public synchronized void close() {
+        if (closed) {
+            return;
+        }
+        closed = true;
+        regions.clear();
+        if (scan != null) {
+            try {
+                scan.close();
+            } catch (IOException failure) {
+                throw new UncheckedIOException(failure);
+            } finally {
+                scan = null;
+            }
+        }
     }
 
     @FunctionalInterface

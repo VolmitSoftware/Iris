@@ -131,6 +131,24 @@ public class IrisObjectIoReadValidationTest {
     }
 
     @Test
+    public void matchingAllRequestedBlocksDoesNotHideCorruptionLaterInTheFile() throws IOException {
+        File file = temporary.newFile("bad-tail.iob");
+        try (DataOutputStream output = new DataOutputStream(Files.newOutputStream(file.toPath()))) {
+            writeDimensions(output);
+            output.writeUTF("Iris V2 IOB;");
+            output.writeShort(1);
+            output.writeUTF("minecraft:stone");
+            output.writeInt(2);
+            for (int index = 0; index < 2; index++) {
+                writePosition(output, index);
+                output.writeShort(index);
+            }
+        }
+        assertThrows(IOException.class, () -> IrisObjectIO.readFilled(file, Set.of(new IrisBlockVector())));
+        assertThrows(IOException.class, () -> IrisObjectIO.readFilled(file, Set.of()));
+    }
+
+    @Test
     public void malformedFileReportsPaletteFailure() throws IOException {
         ByteArrayOutputStream encoded = new ByteArrayOutputStream();
         try (DataOutputStream output = new DataOutputStream(encoded)) {

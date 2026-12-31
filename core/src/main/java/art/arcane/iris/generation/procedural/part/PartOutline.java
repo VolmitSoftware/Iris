@@ -30,14 +30,33 @@ final class PartOutline {
     private static final int NO_PART = -1;
 
     private final Map<ProceduralPart, Integer> idsByPart = new IdentityHashMap<>();
+    private final boolean built;
+    private final boolean looksAtBlocks;
+    private final boolean joinsAnything;
     private int nextId;
 
     private PartOutline(ProceduralObject definition) {
         numberAll(definition.parts());
+        // An outline belongs to one resolved definition, including any parameter substitutions.
+        built = definition.hasBuiltParts();
+        looksAtBlocks = built || definition.looksAtBlocks();
+        joinsAnything = definition.joinsAnything();
     }
 
     static PartOutline of(ProceduralObject definition) {
         return new PartOutline(definition);
+    }
+
+    boolean hasBuiltParts() {
+        return built;
+    }
+
+    boolean looksAtBlocks() {
+        return looksAtBlocks;
+    }
+
+    boolean joinsAnything() {
+        return joinsAnything;
     }
 
     int idOf(ProceduralPart part) {

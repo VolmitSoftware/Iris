@@ -8,6 +8,7 @@ import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.volmlib.util.cache.CacheKey;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -28,6 +29,7 @@ public final class PregenHydrology implements AutoCloseable {
     private HydrologyPregeneration epoch;
     private int[] bounds;
     private volatile boolean closed;
+    private volatile Object revision = new Object();
 
     public PregenHydrology(Supplier<Engine> engine) {
         this.engine = Objects.requireNonNull(engine, "engine");
@@ -40,15 +42,27 @@ public final class PregenHydrology implements AutoCloseable {
         Engine current = engine.get();
         IrisComplex active = current == null ? null : current.getComplex();
         HydrologyRuntime runtime = active == null ? null : active.getHydrologyRuntime();
-        if (runtime != owner) {
+        if (runtime != owner || complex != active) {
             withdraw();
+            complex = active;
             owner = runtime;
             epoch = runtime == null ? null : runtime.openPregeneration();
             applyBounds();
         }
-        if (complex != active) {
-            GridCompute.forgetRegions(complex);
-            complex = active;
+        preparing.values().removeIf(CompletableFuture::isDone);
+        // The traversal repeats late regions. Their existing chain already owns the river and structure work.
+        if (!preparing.isEmpty()) {
+            List<long[]> missing = new ArrayList<>(regions.size());
+            for (long[] region : regions) {
+                long key = CacheKey.key(Math.toIntExact(region[0] * REGION_CHUNKS), Math.toIntExact(region[1] * REGION_CHUNKS));
+                if (!preparing.containsKey(key)) {
+                    missing.add(region);
+                }
+            }
+            if (missing.isEmpty()) {
+                return;
+            }
+            regions = missing;
         }
         // Give the device the traversal order while the CPU is still planning the rivers.
         if (complex != null && GridCompute.hasTunnels()) {
@@ -57,16 +71,21 @@ public final class PregenHydrology implements AutoCloseable {
             }
         }
         List<CompletableFuture<Void>> rivers = epoch == null ? List.of() : epoch.prepare(regions);
-        preparing.values().removeIf(CompletableFuture::isDone);
         if (current == null) {
             return;
         }
+        Object requested = revision;
         for (int index = 0; index < regions.size(); index++) {
             int minX = Math.toIntExact(regions.get(index)[0] * REGION_CHUNKS);
             int minZ = Math.toIntExact(regions.get(index)[1] * REGION_CHUNKS);
             CompletableFuture<Void> known = index < rivers.size() ? rivers.get(index) : CompletableFuture.completedFuture(null);
-            preparing.computeIfAbsent(CacheKey.key(minX, minZ), region -> known.thenCompose(ignored -> current.prepareStructures(
-                    new ChunkArea(minX, minZ, minX + REGION_CHUNKS - 1, minZ + REGION_CHUNKS - 1), () -> !closed)));
+            preparing.computeIfAbsent(CacheKey.key(minX, minZ), region -> known.thenCompose(ignored -> {
+                if (closed || requested != revision) {
+                    return CompletableFuture.completedFuture(null);
+                }
+                return current.prepareStructures(new ChunkArea(minX, minZ, minX + REGION_CHUNKS - 1, minZ + REGION_CHUNKS - 1),
+                        () -> !closed && requested == revision);
+            }));
         }
     }
 
@@ -103,6 +122,7 @@ public final class PregenHydrology implements AutoCloseable {
     }
 
     private void withdraw() {
+        revision = new Object();
         preparing.clear();
         GridCompute.forgetRegions(complex);
         complex = null;

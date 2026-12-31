@@ -24,6 +24,7 @@ import java.io.InputStream;
 import java.io.RandomAccessFile;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
@@ -307,7 +308,7 @@ final class SavedTerrainChunkReader {
         return value.asInt();
     }
 
-    static final class StatusReader implements AutoCloseable {
+    static final class StatusReader implements SavedTerrainChunk.StatusScan {
         private static final boolean NATIVE_AVAILABLE = nativeAvailable();
 
         private final Path regionDirectory;
@@ -328,6 +329,18 @@ final class SavedTerrainChunkReader {
 
         SavedTerrainChunk readChunk(int chunkX, int chunkZ, int minimumY, int height) throws IOException {
             return SavedTerrainChunkReader.readRoot(readRoot(chunkX, chunkZ), chunkX, chunkZ, minimumY, height);
+        }
+
+        @Override
+        public boolean isFull(int chunkX, int chunkZ) throws IOException {
+            try {
+                openRegion(chunkX, chunkZ);
+            } catch (NoSuchFileException missingRegion) {
+                return false;
+            }
+            Payload payload = readAllocation(chunkX, chunkZ, true);
+            return payload != null && SavedTerrainChunk.isComplete(SavedTerrainStatusNbt.read(
+                    payload.bytes(), payload.offset(), payload.length(), chunkX, chunkZ));
         }
 
         String readStatus(int chunkX, int chunkZ) throws IOException {
@@ -394,9 +407,16 @@ final class SavedTerrainChunkReader {
 
         private Payload readPayload(int chunkX, int chunkZ) throws IOException {
             openRegion(chunkX, chunkZ);
+            return readAllocation(chunkX, chunkZ, false);
+        }
+
+        private Payload readAllocation(int chunkX, int chunkZ, boolean allowMissing) throws IOException {
             int slot = Math.floorMod(chunkZ, 32) * 32 + Math.floorMod(chunkX, 32);
             input.seek((long) slot * 4);
             int allocation = input.readInt();
+            if (allowMissing && allocation == 0) {
+                return null;
+            }
             long offset = (long) (allocation >>> 8) * SECTOR_BYTES;
             int sectors = allocation & 255;
             if (offset < 2L * SECTOR_BYTES || sectors == 0 || offset + 5 > input.length()) {

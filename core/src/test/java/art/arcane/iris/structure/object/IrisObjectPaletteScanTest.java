@@ -62,6 +62,15 @@ public class IrisObjectPaletteScanTest {
         assertTrue(IrisObjectIO.readPaletteKeys(new File(folder.getRoot(), "absent.iob")).isEmpty());
     }
 
+    @Test
+    public void cachedPaletteTracksReplacementAtTheSamePath() throws IOException {
+        File original = writeObject("old.iob", true, "minecraft:stone");
+        assertEquals(List.of("minecraft:stone"), IrisObjectIO.readPaletteKeysCached(original));
+        File replacement = writeObject("new.iob", true, "minecraft:water");
+        java.nio.file.Files.move(replacement.toPath(), original.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        assertEquals(List.of("minecraft:water"), IrisObjectIO.readPaletteKeysCached(original));
+    }
+
     private File writeObject(String name, boolean v2Header, String... palette) throws IOException {
         File file = folder.newFile(name);
         try (DataOutputStream out = new DataOutputStream(new FileOutputStream(file))) {

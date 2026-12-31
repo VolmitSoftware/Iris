@@ -32,6 +32,9 @@ import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.world.task.jobs.Job;
 import art.arcane.volmlib.util.collection.KList;
 
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
+
 import java.io.BufferedInputStream;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
@@ -44,6 +47,8 @@ import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.attribute.BasicFileAttributes;
+import java.nio.file.attribute.FileTime;
 import java.nio.file.attribute.PosixFileAttributeView;
 import java.nio.file.attribute.PosixFilePermission;
 import java.nio.file.attribute.PosixFilePermissions;
@@ -53,7 +58,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.atomic.AtomicReference;
@@ -68,7 +72,11 @@ public final class IrisObjectIO {
     private static final int PALETTE_CACHE_LIMIT = 8192;
     private static final Set<String> AIR = Set.of("minecraft:air", "minecraft:cave_air", "minecraft:void_air");
     private static final Set<String> EXCLUDED = Set.of("minecraft:jigsaw", "minecraft:structure_block", "minecraft:structure_void", "minecraft:moving_piston");
-    private static final Map<String, List<String>> PALETTE_CACHE = new ConcurrentHashMap<>();
+    private static final Cache<String, PaletteEntry> PALETTE_CACHE = Caffeine.newBuilder()
+            .maximumSize(PALETTE_CACHE_LIMIT).build();
+
+    private record PaletteEntry(FileTime modified, long size, Object fileKey, List<String> keys) {
+    }
 
     private IrisObjectIO() {
     }
@@ -110,24 +118,28 @@ public final class IrisObjectIO {
      * headers once per placement that lists them, which at boot is the same file dozens of times.
      */
     public static List<String> readPaletteKeysCached(File file) {
-        if (file == null || !file.isFile()) {
+        if (file == null) {
             return List.of();
         }
-
-        String key = file.getPath() + '@' + file.lastModified() + '#' + file.length();
-        List<String> cached = PALETTE_CACHE.get(key);
-
-        if (cached != null) {
-            return cached;
+        BasicFileAttributes attributes;
+        try {
+            attributes = Files.readAttributes(file.toPath(), BasicFileAttributes.class);
+        } catch (IOException missing) {
+            return List.of();
         }
-
+        if (!attributes.isRegularFile()) {
+            return List.of();
+        }
+        // Replace obsolete metadata at the same path without retaining a key per edit.
+        String path = file.getPath();
+        PaletteEntry cached = PALETTE_CACHE.getIfPresent(path);
+        if (cached != null && cached.size() == attributes.size()
+                && cached.modified().equals(attributes.lastModifiedTime())
+                && java.util.Objects.equals(cached.fileKey(), attributes.fileKey())) {
+            return cached.keys();
+        }
         List<String> palette = readPaletteKeys(file);
-
-        if (PALETTE_CACHE.size() >= PALETTE_CACHE_LIMIT) {
-            PALETTE_CACHE.clear();
-        }
-
-        PALETTE_CACHE.put(key, palette);
+        PALETTE_CACHE.put(path, new PaletteEntry(attributes.lastModifiedTime(), attributes.size(), attributes.fileKey(), palette));
         return palette;
     }
 
@@ -137,7 +149,7 @@ public final class IrisObjectIO {
      */
     public static Set<IrisBlockVector> readFilled(File file, Set<IrisBlockVector> asked) throws IOException {
         try (DataInputStream input = new DataInputStream(new BufferedInputStream(new FileInputStream(file)))) {
-            readDimensions(input);
+            requireValidDimensions(input.readInt(), input.readInt(), input.readInt());
             if (!V2_HEADER.equals(input.readUTF())) {
                 throw new IOException("Invalid object header");
             }
@@ -148,15 +160,22 @@ public final class IrisObjectIO {
                 solid[index] = !AIR.contains(material) && !EXCLUDED.contains(material);
             }
             Set<IrisBlockVector> filled = new HashSet<>();
+            IrisBlockVector probe = new IrisBlockVector();
             int blocks = requireNonnegativeCount(input.readInt(), "block");
             for (int index = 0; index < blocks; index++) {
-                IrisBlockVector position = new IrisBlockVector(input.readShort(), input.readShort(), input.readShort());
+                int x = input.readShort();
+                int y = input.readShort();
+                int z = input.readShort();
                 int paletteIndex = input.readShort();
                 if (paletteIndex < 0 || paletteIndex >= solid.length) {
                     throw new IOException("Invalid object palette index " + paletteIndex);
                 }
-                if (solid[paletteIndex] && asked.contains(position)) {
-                    filled.add(position);
+                // Continue validating the stream even after every requested block was found.
+                if (solid[paletteIndex] && filled.size() < asked.size()) {
+                    probe.setX(x).setY(y).setZ(z);
+                    if (asked.contains(probe)) {
+                        filled.add(new IrisBlockVector(x, y, z));
+                    }
                 }
             }
             return filled;
@@ -166,7 +185,7 @@ public final class IrisObjectIO {
     /** The block entity data an object holds, as the JSON text it is stored in. Resolves no block state. */
     public static List<String> readTileProperties(File file) throws IOException {
         try (DataInputStream input = new DataInputStream(new BufferedInputStream(new FileInputStream(file)))) {
-            readDimensions(input);
+            requireValidDimensions(input.readInt(), input.readInt(), input.readInt());
             if (!V2_HEADER.equals(input.readUTF())) {
                 throw new IOException("Invalid object header");
             }
@@ -213,14 +232,16 @@ public final class IrisObjectIO {
 
         int blocks = requireNonnegativeCount(input.readInt(), "block");
         for (int index = 0; index < blocks; index++) {
-            IrisBlockVector position = new IrisBlockVector(input.readShort(), input.readShort(), input.readShort());
+            int x = input.readShort();
+            int y = input.readShort();
+            int z = input.readShort();
             int paletteIndex = input.readShort();
             if (paletteIndex < 0 || paletteIndex >= resolved.length) {
                 throw new IOException("Invalid object palette index " + paletteIndex);
             }
             NativeBlockState state = resolved[paletteIndex];
             if (!isExcludedObjectBlock(state)) {
-                parsed.blocks.put(position, state);
+                parsed.blocks.put(new IrisBlockVector(x, y, z), state);
             }
         }
 

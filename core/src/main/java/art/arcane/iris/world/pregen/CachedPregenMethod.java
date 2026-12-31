@@ -32,8 +32,12 @@ public class CachedPregenMethod implements PregeneratorMethod {
 
     @Override
     public void close() {
-        method.close();
-        cache.write();
+        try {
+            method.close();
+            cache.write();
+        } finally {
+            savedStatus.close();
+        }
     }
 
     @Override
@@ -78,18 +82,12 @@ public class CachedPregenMethod implements PregeneratorMethod {
         method.generateChunk(x, z, cachingListener(listener));
     }
 
+    PregenSavedChunkStatus savedStatus() {
+        return savedStatus;
+    }
+
     private boolean isSavedRegionCached(int x, int z) {
-        if (!cache.isRegionCached(x, z)) {
-            return false;
-        }
-        for (int localX = 0; localX < 32; localX++) {
-            for (int localZ = 0; localZ < 32; localZ++) {
-                if (!savedStatus.isFull((x << 5) + localX, (z << 5) + localZ)) {
-                    return false;
-                }
-            }
-        }
-        return true;
+        return cache.isRegionCached(x, z) && savedStatus.isRegionFull(x, z);
     }
 
     private PregenListener cachingListener(PregenListener listener) {

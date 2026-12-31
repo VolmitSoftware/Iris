@@ -240,14 +240,17 @@ public class IrisPregenerator {
             ticker.start();
             int[] regionBounds = task.regionBounds();
             generator.onRegionBounds(regionBounds[0], regionBounds[1], regionBounds[2], regionBounds[3]);
-            task.iterateRegions((x, z) -> visitRegion(x, z, true, () -> {
-            }));
+            var order = task.regionOrder();
+            while (!shutdown.get() && order.hasNext()) {
+                long[] region = order.next();
+                visitRegion((int) region[0], (int) region[1], true, () -> {});
+            }
             // Neighbouring chunks often wait for the same settlement, so start on further regions meanwhile.
             Runtime runtime = Runtime.getRuntime();
             int lead = PregenRegionsAhead.initialDepth(runtime.availableProcessors(), runtime.maxMemory());
             PregenRegionsAhead regionsAhead = new PregenRegionsAhead(task.regionOrder(), this::regionDone,
                     region -> generator.isPrepared((int) region[0], (int) region[1]), MultiBurst.hydrology.parallelism(), lead);
-            for (long[] region = regionsAhead.next(); region != null; region = regionsAhead.next()) {
+            for (long[] region = regionsAhead.next(); region != null && !shutdown.get(); region = regionsAhead.next()) {
                 announce(regionsAhead.starting());
                 AtomicBoolean lookedAhead = new AtomicBoolean();
                 Runnable lookAhead = () -> {
@@ -336,6 +339,9 @@ public class IrisPregenerator {
         Thread.interrupted();
         shutdownStep("saving", listener::onSaving);
         shutdownStep("generator", generator::close);
+        if (savedChunks != null) {
+            shutdownStep("saved chunks", savedChunks::close);
+        }
         Thread.interrupted();
         shutdownStep("ticker", ticker::interrupt);
         shutdownStep("progress", this::publishFinalProgress);
@@ -413,19 +419,13 @@ public class IrisPregenerator {
         if (savedChunks == null) {
             return false;
         }
-        AtomicBoolean full = new AtomicBoolean(true);
         try {
-            task.iterateChunks(x, z, (chunkX, chunkZ) -> {
-                if (full.get() && !savedChunks.isFull(chunkX, chunkZ)) {
-                    full.set(false);
-                }
-            });
+            return task.allChunksMatch(x, z, (chunkX, chunkZ) -> !shutdown.get() && savedChunks.isFull(chunkX, chunkZ));
         } catch (UncheckedIOException failure) {
             IrisLogging.reportError("Pregen could not read the saved chunks of region " + x + "," + z
                     + "; hydrology prepares it as new terrain.", failure);
             return false;
         }
-        return full.get();
     }
 
     private void visitRegion(int x, int z, boolean regions, Runnable started) {
@@ -444,50 +444,47 @@ public class IrisPregenerator {
         }
 
         currentGeneratorMethod.set(generator.getMethod(x, z));
-        boolean hit = false;
-        if (generator.supportsRegions(x, z, listener) && regions) {
-            hit = true;
-            listener.onRegionGenerating(x, z);
-            generator.generateRegion(x, z, listener);
-        } else if (!regions) {
-            hit = true;
-            listener.onRegionGenerating(x, z);
-            task.iterateChunks(x, z, (xx, zz) -> {
-                while (paused.get() && !shutdown.get()) {
-                    awaitStateChange(GATE_WAIT_MS);
-                }
-
-                if (shutdown.get()) {
-                    return;
-                }
-
-                generator.generateChunk(xx, zz, listener);
-                started.run();
-            });
+        boolean byRegion = regions && generator.supportsRegions(x, z, listener);
+        if (regions && !byRegion) {
+            return;
         }
-
-        if (hit) {
-            // Exactly once per visited region, on BOTH branches: a cache-completed region that
-            // never releases its sentinel wedges neighbor eviction for the whole resume
-            // frontier (allNeighborsDrained can never pass around it).
-            generator.onRegionSubmitted(x, z);
-            listener.onRegionGenerated(x, z);
-
-            if (saveLatch.flip()) {
-                listener.onSaving();
-                generator.save();
-                try {
-                    Mantle mantle = getMantle();
-                    if (mantle != null) {
-                        mantle.trim(0, 0);
+        listener.onRegionGenerating(x, z);
+        try {
+            if (byRegion) {
+                generator.generateRegion(x, z, listener);
+            } else {
+                task.allChunksMatch(x, z, (xx, zz) -> {
+                    while (paused.get() && !shutdown.get()) {
+                        awaitStateChange(GATE_WAIT_MS);
                     }
-                } catch (Throwable e) {
-                    IrisLogging.reportError(e);
-                }
+                    if (shutdown.get()) {
+                        return false;
+                    }
+                    generator.generateChunk(xx, zz, listener);
+                    started.run();
+                    return true;
+                });
             }
-
-            generatedRegions.add(pos);
+        } finally {
+            // Release the region sentinel even if a partially submitted region aborts.
+            generator.onRegionSubmitted(x, z);
         }
+        listener.onRegionGenerated(x, z);
+
+        if (saveLatch.flip()) {
+            listener.onSaving();
+            generator.save();
+            try {
+                Mantle mantle = getMantle();
+                if (mantle != null) {
+                    mantle.trim(0, 0);
+                }
+            } catch (Throwable e) {
+                IrisLogging.reportError(e);
+            }
+        }
+
+        generatedRegions.add(pos);
     }
 
     public long getFailedChunks() {

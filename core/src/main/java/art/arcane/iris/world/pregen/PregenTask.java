@@ -211,12 +211,31 @@ public class PregenTask {
     }
 
     public void iterateChunks(int rX, int rZ, Spiraled s) {
+        allChunksMatch(rX, rZ, (x, z) -> {
+            s.on(x, z);
+            return true;
+        });
+    }
+
+    @FunctionalInterface
+    interface ChunkPredicate {
+        boolean test(int x, int z);
+    }
+
+    boolean allChunksMatch(int rX, int rZ, ChunkPredicate predicate) {
         Bound bound = bounds.chunk();
-        int pullX = PowerOfTwoCoordinates.blockToChunkFloor(center.getX()) - PowerOfTwoCoordinates.regionToChunk(rX);
-        int pullZ = PowerOfTwoCoordinates.blockToChunkFloor(center.getZ()) - PowerOfTwoCoordinates.regionToChunk(rZ);
-        iterateRegion(rX, rZ, ((x, z) -> {
-            if (bound.check(x, z)) s.on(x, z);
-        }), pullX, pullZ);
+        int baseX = PowerOfTwoCoordinates.regionToChunk(rX);
+        int baseZ = PowerOfTwoCoordinates.regionToChunk(rZ);
+        int pullX = PowerOfTwoCoordinates.blockToChunkFloor(center.getX()) - baseX;
+        int pullZ = PowerOfTwoCoordinates.blockToChunkFloor(center.getZ()) - baseZ;
+        for (int packed : orderForPull(pullX, pullZ)) {
+            int x = baseX + PowerOfTwoCoordinates.unpackLocal32X(packed);
+            int z = baseZ + PowerOfTwoCoordinates.unpackLocal32Z(packed);
+            if (bound.check(x, z) && !predicate.test(x, z)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     public int[] regionBounds() {

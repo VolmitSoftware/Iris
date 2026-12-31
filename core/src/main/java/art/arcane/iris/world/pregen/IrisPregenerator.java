@@ -240,14 +240,17 @@ public class IrisPregenerator {
             ticker.start();
             int[] regionBounds = task.regionBounds();
             generator.onRegionBounds(regionBounds[0], regionBounds[1], regionBounds[2], regionBounds[3]);
-            task.iterateRegions((x, z) -> visitRegion(x, z, true, () -> {
-            }));
+            var order = task.regionOrder();
+            while (!shutdown.get() && order.hasNext()) {
+                long[] region = order.next();
+                visitRegion((int) region[0], (int) region[1], true, () -> {});
+            }
             // Neighbouring chunks often wait for the same settlement, so start on further regions meanwhile.
             Runtime runtime = Runtime.getRuntime();
             int lead = PregenRegionsAhead.initialDepth(runtime.availableProcessors(), runtime.maxMemory());
             PregenRegionsAhead regionsAhead = new PregenRegionsAhead(task.regionOrder(), this::regionDone,
                     region -> generator.isPrepared((int) region[0], (int) region[1]), MultiBurst.hydrology.parallelism(), lead);
-            for (long[] region = regionsAhead.next(); region != null; region = regionsAhead.next()) {
+            for (long[] region = regionsAhead.next(); region != null && !shutdown.get(); region = regionsAhead.next()) {
                 announce(regionsAhead.starting());
                 AtomicBoolean lookedAhead = new AtomicBoolean();
                 Runnable lookAhead = () -> {
@@ -336,6 +339,9 @@ public class IrisPregenerator {
         Thread.interrupted();
         shutdownStep("saving", listener::onSaving);
         shutdownStep("generator", generator::close);
+        if (savedChunks != null) {
+            shutdownStep("saved chunks", savedChunks::close);
+        }
         Thread.interrupted();
         shutdownStep("ticker", ticker::interrupt);
         shutdownStep("progress", this::publishFinalProgress);
@@ -413,19 +419,13 @@ public class IrisPregenerator {
         if (savedChunks == null) {
             return false;
         }
-        AtomicBoolean full = new AtomicBoolean(true);
         try {
-            task.iterateChunks(x, z, (chunkX, chunkZ) -> {
-                if (full.get() && !savedChunks.isFull(chunkX, chunkZ)) {
-                    full.set(false);
-                }
-            });
+            return task.allChunksMatch(x, z, (chunkX, chunkZ) -> !shutdown.get() && savedChunks.isFull(chunkX, chunkZ));
         } catch (UncheckedIOException failure) {
             IrisLogging.reportError("Pregen could not read the saved chunks of region " + x + "," + z
                     + "; hydrology prepares it as new terrain.", failure);
             return false;
         }
-        return full.get();
     }
 
     private void visitRegion(int x, int z, boolean regions, Runnable started) {
@@ -452,17 +452,18 @@ public class IrisPregenerator {
         } else if (!regions) {
             hit = true;
             listener.onRegionGenerating(x, z);
-            task.iterateChunks(x, z, (xx, zz) -> {
+            task.allChunksMatch(x, z, (xx, zz) -> {
                 while (paused.get() && !shutdown.get()) {
                     awaitStateChange(GATE_WAIT_MS);
                 }
 
                 if (shutdown.get()) {
-                    return;
+                    return false;
                 }
 
                 generator.generateChunk(xx, zz, listener);
                 started.run();
+                return true;
             });
         }
 

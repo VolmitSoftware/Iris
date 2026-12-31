@@ -75,7 +75,9 @@ public class PregeneratorJob implements PregenListener {
     public PregeneratorJob(Configuration configuration) {
         PregenTask task = configuration.task();
         engine = configuration.engine();
-        pregenerator = new IrisPregenerator(task, configuration.method(), this, savedChunks(engine));
+        PregenSavedChunkStatus saved = configuration.method() instanceof CachedPregenMethod cached
+                ? cached.savedStatus() : savedChunks(engine);
+        pregenerator = new IrisPregenerator(task, configuration.method(), this, saved);
         lastTotalChunks = task.chunkCount();
         lastChunksRemaining = lastTotalChunks;
 

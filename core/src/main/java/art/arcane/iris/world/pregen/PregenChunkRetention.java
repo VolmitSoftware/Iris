@@ -84,6 +84,9 @@ final class PregenChunkRetention {
             long[] bits = null;
             long bitsKey = 0L;
             for (int z = chunkZ - radius; z <= chunkZ + radius; z++) {
+                if (size >= capacity) {
+                    return;
+                }
                 long key = regionKey(x >> 5, z >> 5);
                 if (bits == null || key != bitsKey) {
                     bitsKey = key;
@@ -91,7 +94,7 @@ final class PregenChunkRetention {
                 }
                 int index = ((z & 31) << 5) | (x & 31);
                 long mask = 1L << (index & 63);
-                if ((bits[index >> 6] & mask) != 0L || size >= capacity) {
+                if ((bits[index >> 6] & mask) != 0L) {
                     continue;
                 }
                 bits[index >> 6] |= mask;

@@ -1226,7 +1226,7 @@ public class BukkitChunkGenerator extends ChunkGenerator implements PlatformChun
 
         try {
             Engine engine = getEngine(world);
-            SectionBuffer blocks = new SectionBuffer(d.getMaxHeight() - d.getMinHeight());
+            SectionBuffer blocks = SectionBuffer.borrow(d.getMaxHeight() - d.getMinHeight());
             Hunk<NativeBiome> biomes = new ColumnBiomeHunk(d.getMaxHeight() - d.getMinHeight(), () -> BukkitBiome.of(Biome.PLAINS));
             try (GenerationHistoryRuntimeRouter.CoordinateScope historyScope =
                          openGenerationHistoryCoordinateScope(engine, x << 4, z << 4);
@@ -1239,6 +1239,7 @@ public class BukkitChunkGenerator extends ChunkGenerator implements PlatformChun
                     historyScope.claimGeneratedSemantics();
                 }
             }
+            blocks.release();
 
             IrisLogging.debug("Generated " + x + " " + z);
         } catch (IrisDimensionContractException e) {

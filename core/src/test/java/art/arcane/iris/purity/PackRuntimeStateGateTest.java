@@ -340,6 +340,7 @@ public class PackRuntimeStateGateTest {
             holder("art.arcane.iris.generation.mantle.CarveOrphanSweep", "SCRATCH", Kind.SCRATCH, "primitive sweep buffers, no engine or pack reference"),
             holder("art.arcane.iris.generation.mantle.CaveCarveScratch", "POOL", Kind.SCRATCH, "carve buffers lent per carve; section, slice and density column references cleared on release"),
             holder("art.arcane.iris.generation.mantle.CaveLatticeBatch", "POOL", Kind.SCRATCH, "primitive noise and lattice buffers, no engine or pack reference"),
+            holder("art.arcane.iris.generation.chunk.SectionBuffer", "SPARES", Kind.SCRATCH, "weakly held primitive section arrays cleared before each borrow, no palette or chunk references"),
             holder("art.arcane.iris.generation.mantle.LooseRock", "STORAGE", Kind.SCRATCH, "numeric column runs and visit states reinitialized for each rock sweep"),
             holder("art.arcane.iris.generation.mantle.MantleLooseRockComponent", "MASKS", Kind.SCRATCH, "primitive cavern masks overwritten on first use in each sweep, no chunk references"),
             holder("art.arcane.iris.generation.mantle.MantleCarvingComponent", "BLEND_SCRATCH", Kind.SCRATCH, "profile, biome and region slots cleared by release when each chunk returns"),

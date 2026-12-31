@@ -16,12 +16,15 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -344,6 +347,206 @@ public class SectionBufferTest {
         assertSame(stone, column[3]);
         assertNull(column[4]);
         assertNull(column[5]);
+    }
+
+    @Test
+    public void releasedSectionArraysComeBackEmpty() {
+        NativeBlockState stone = mock(NativeBlockState.class);
+        NativeBlockState dirt = mock(NativeBlockState.class);
+        short[] previous = null;
+        int reused = 0;
+        for (int round = 0; round < 64; round++) {
+            SectionBuffer buffer = SectionBuffer.borrow(48);
+            for (int index = 0; index < buffer.sectionCount(); index++) {
+                assertNull(buffer.section(index));
+            }
+            assertEquals(-1, buffer.highestStoredY(6, 3));
+            assertEquals(1, buffer.palette().length);
+
+            buffer.setRaw(6, 16 + (round & 15), 3, stone);
+            short[] section = buffer.section(1);
+            short[] expected = new short[4096];
+            expected[((round & 15) << 8) | (3 << 4) | 6] = 1;
+            assertArrayEquals(expected, section);
+            assertNull(buffer.section(0));
+            assertNull(buffer.section(2));
+            if (section == previous) {
+                reused++;
+            }
+            previous = section;
+
+            fill(buffer, dirt);
+            buffer.release();
+        }
+        // The collector may take idle arrays at any moment, though not in every round.
+        assertTrue(reused > 0);
+    }
+
+    @Test
+    public void aReleasedBufferNoLongerReachesItsArrays() {
+        NativeBlockState stone = mock(NativeBlockState.class);
+        SectionBuffer buffer = SectionBuffer.borrow(32);
+        buffer.setRaw(1, 1, 1, stone);
+        short[] given = buffer.section(0);
+        short[] before = given.clone();
+        buffer.release();
+
+        assertNull(buffer.getStoredRaw(1, 1, 1));
+        buffer.setRaw(2, 2, 2, stone);
+        buffer.setRaw(2, 20, 2, stone);
+        short[] own = buffer.section(0);
+        assertNotSame(given, own);
+        assertArrayEquals(before, given);
+
+        buffer.release();
+        assertSame(own, buffer.section(0));
+        assertSame(stone, buffer.getStoredRaw(2, 2, 2));
+    }
+
+    @Test
+    public void columnTopsStartOverAfterARelease() {
+        NativeBlockState stone = mock(NativeBlockState.class);
+        SectionBuffer buffer = SectionBuffer.borrow(64);
+        buffer.setRaw(3, 60, 7, stone);
+        buffer.fillColumnRun(8, 2, 10, 50, stone);
+        buffer.release();
+        assertEquals(-1, buffer.highestStoredY(3, 7));
+        assertEquals(-1, buffer.highestStoredY(8, 2));
+
+        buffer.setRaw(3, 5, 7, stone);
+        assertEquals(5, buffer.highestStoredY(3, 7));
+        assertEquals(-1, buffer.highestStoredY(8, 2));
+    }
+
+    @Test
+    public void buffersInUseNeverShareSectionArrays() {
+        NativeBlockState stone = mock(NativeBlockState.class);
+        NativeBlockState dirt = mock(NativeBlockState.class);
+        for (int round = 0; round < 32; round++) {
+            SectionBuffer abandoned = SectionBuffer.borrow(64);
+            fill(abandoned, stone);
+            SectionBuffer next = SectionBuffer.borrow(64);
+            fill(next, dirt);
+
+            for (int index = 0; index < 4; index++) {
+                assertNotSame(abandoned.section(index), next.section(index));
+            }
+            assertHoldsOnly(abandoned, stone);
+            assertHoldsOnly(next, dirt);
+            next.release();
+            assertHoldsOnly(abandoned, stone);
+        }
+    }
+
+    @Test
+    public void ownBuffersKeepTheirBlocksWhenReleased() {
+        NativeBlockState stone = mock(NativeBlockState.class);
+        SectionBuffer buffer = new SectionBuffer(32);
+        buffer.setRaw(4, 5, 6, stone);
+        buffer.release();
+
+        assertSame(stone, buffer.getStoredRaw(4, 5, 6));
+    }
+
+    @Test
+    public void borrowedBuffersMatchFreshOnesAcrossHeights() {
+        Random random = new Random(977L);
+        List<NativeBlockState> pool = new ArrayList<>();
+        for (int index = 0; index < 9; index++) {
+            pool.add(mock(NativeBlockState.class));
+        }
+        pool.add(null);
+        for (int trial = 0; trial < 120; trial++) {
+            int height = 1 + random.nextInt(200);
+            SectionBuffer fresh = new SectionBuffer(height);
+            SectionBuffer borrowed = SectionBuffer.borrow(height);
+            for (int write = 0; write < 120; write++) {
+                int x = random.nextInt(16);
+                int z = random.nextInt(16);
+                int from = random.nextInt(height);
+                int to = Math.min(height - 1, from + random.nextInt(40));
+                NativeBlockState state = pool.get(random.nextInt(pool.size()));
+                if (random.nextBoolean()) {
+                    fresh.fillColumnRun(x, z, from, to, state);
+                    borrowed.fillColumnRun(x, z, from, to, state);
+                } else {
+                    fresh.setRaw(x, from, z, state);
+                    borrowed.setRaw(x, from, z, state);
+                }
+            }
+            assertSameContents(fresh, borrowed);
+            borrowed.release();
+        }
+    }
+
+    @Test
+    public void racingWritersOpenABorrowedSectionOnce() throws InterruptedException {
+        NativeBlockState stone = mock(NativeBlockState.class);
+        NativeBlockState dirt = mock(NativeBlockState.class);
+        for (int trial = 0; trial < 20; trial++) {
+            SectionBuffer buffer = SectionBuffer.borrow(768);
+            runConcurrently(8, thread -> {
+                for (int y = 0; y < 768; y++) {
+                    buffer.setRaw(thread, y, y & 15, stone);
+                }
+            });
+            for (int y = 0; y < 768; y++) {
+                for (int z = 0; z < 16; z++) {
+                    for (int x = 0; x < 16; x++) {
+                        assertSame(x < 8 && z == (y & 15) ? stone : null, buffer.getStoredRaw(x, y, z));
+                    }
+                }
+            }
+            fill(buffer, dirt);
+            buffer.release();
+        }
+    }
+
+    @Test
+    public void chunksOnManyThreadsNeverSeeEachOther() throws InterruptedException {
+        int threads = 8;
+        NativeBlockState[] states = new NativeBlockState[threads];
+        for (int thread = 0; thread < threads; thread++) {
+            states[thread] = mock(NativeBlockState.class);
+        }
+        AtomicReference<Throwable> failure = new AtomicReference<>();
+        runConcurrently(threads, thread -> {
+            try {
+                for (int round = 0; round < 200; round++) {
+                    SectionBuffer buffer = SectionBuffer.borrow(64);
+                    buffer.setRaw(round & 15, round & 63, thread, states[thread]);
+                    short[] expected = new short[4096];
+                    expected[((round & 15) << 8) | (thread << 4) | (round & 15)] = 1;
+                    assertArrayEquals(expected, buffer.section((round & 63) >> 4));
+                    fill(buffer, states[thread]);
+                    assertHoldsOnly(buffer, states[thread]);
+                    buffer.release();
+                }
+            } catch (Throwable thrown) {
+                failure.compareAndSet(null, thrown);
+            }
+        });
+        if (failure.get() != null) {
+            throw new AssertionError("A chunk saw blocks of another one", failure.get());
+        }
+    }
+
+    private static void fill(SectionBuffer buffer, NativeBlockState state) {
+        for (int x = 0; x < 16; x++) {
+            for (int z = 0; z < 16; z++) {
+                buffer.fillColumnRun(x, z, 0, buffer.getHeight() - 1, state);
+            }
+        }
+    }
+
+    private static void assertHoldsOnly(SectionBuffer buffer, NativeBlockState state) {
+        for (int y = 0; y < buffer.getHeight(); y++) {
+            for (int z = 0; z < 16; z++) {
+                for (int x = 0; x < 16; x++) {
+                    assertSame(state, buffer.getStoredRaw(x, y, z));
+                }
+            }
+        }
     }
 
     private static void assertSameContents(SectionBuffer expected, SectionBuffer actual) {

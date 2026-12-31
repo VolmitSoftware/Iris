@@ -19,6 +19,7 @@
 package art.arcane.iris.generation.chunk;
 
 import art.arcane.iris.generation.block.BoundBlockState;
+import art.arcane.iris.generation.runtime.ScratchPool;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.nativelib.terrain.NativeSectionVolume;
 import art.arcane.volmlib.util.hunk.Hunk;
@@ -31,6 +32,7 @@ import java.util.function.ToIntFunction;
 public final class SectionBuffer implements Hunk<NativeBlockState>, NativeSectionVolume, ColumnExtent, ColumnRunHunk<NativeBlockState>,
         ColumnReadHunk<NativeBlockState> {
     private static final BoundBlockState AIR = BoundBlockState.of("AIR");
+    private static final ScratchPool<short[][]> SPARES = new ScratchPool<>(() -> new short[0][]);
     private static final VarHandle SECTIONS = MethodHandles.arrayElementVarHandle(short[][].class);
     private static final VarHandle COLUMN_TOPS = MethodHandles.arrayElementVarHandle(int[].class);
     private static final int SECTION_CELLS = 4096;
@@ -47,6 +49,8 @@ public final class SectionBuffer implements Hunk<NativeBlockState>, NativeSectio
     private int paletteSize;
     private NativeBlockState air;
     private PaletteEntry lastEntry;
+    // One array for each section, so racing writers of a new section all bring the same one.
+    private short[][] spares;
 
     public SectionBuffer(int height) {
         if (height <= 0) {
@@ -59,6 +63,44 @@ public final class SectionBuffer implements Hunk<NativeBlockState>, NativeSectio
         this.slots = new PaletteEntry[INITIAL_PALETTE_CAPACITY << 1];
         this.states = new NativeBlockState[INITIAL_PALETTE_CAPACITY];
         this.paletteSize = 1;
+    }
+
+    /** An empty buffer that writes into the section arrays of released ones. */
+    public static SectionBuffer borrow(int height) {
+        SectionBuffer buffer = new SectionBuffer(height);
+        int count = buffer.sections.length;
+        short[][] arrays = SPARES.borrow();
+        if (arrays.length < count) {
+            arrays = Arrays.copyOf(arrays, count);
+        }
+        for (int index = 0; index < count; index++) {
+            if (arrays[index] != null) {
+                Arrays.fill(arrays[index], (short) 0);
+            }
+        }
+        buffer.spares = arrays;
+        return buffer;
+    }
+
+    /**
+     * Hands the section arrays of a borrowed buffer to the next one and leaves this one without blocks. Every task on
+     * the buffer must have ended, so do not call it after a failure.
+     */
+    public void release() {
+        short[][] arrays = spares;
+        if (arrays == null) {
+            return;
+        }
+        spares = null;
+        for (int index = 0; index < sections.length; index++) {
+            short[] section = sections[index];
+            if (section != null) {
+                arrays[index] = section;
+                sections[index] = null;
+            }
+        }
+        Arrays.fill(columnTops, -1);
+        SPARES.release(arrays);
     }
 
     @Override
@@ -315,6 +357,7 @@ public final class SectionBuffer implements Hunk<NativeBlockState>, NativeSectio
         return sections.length;
     }
 
+    /** The live array of a section, or null when nothing was written there. Valid only until {@link #release()}. */
     @Override
     public short[] section(int sectionIndex) {
         return sections[sectionIndex];
@@ -338,10 +381,15 @@ public final class SectionBuffer implements Hunk<NativeBlockState>, NativeSectio
 
     private short[] writableSection(int sectionIndex) {
         short[] section = sections[sectionIndex];
-        if (section != null) {
-            return section;
+        return section != null ? section : openSection(sectionIndex);
+    }
+
+    private short[] openSection(int sectionIndex) {
+        short[][] arrays = spares;
+        short[] created = arrays == null ? null : arrays[sectionIndex];
+        if (created == null) {
+            created = new short[SECTION_CELLS];
         }
-        short[] created = new short[SECTION_CELLS];
         short[] witness = (short[]) SECTIONS.compareAndExchange(sections, sectionIndex, (short[]) null, created);
         return witness == null ? created : witness;
     }

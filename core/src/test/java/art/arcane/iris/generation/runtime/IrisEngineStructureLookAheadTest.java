@@ -41,7 +41,7 @@ public class IrisEngineStructureLookAheadTest {
 
     private final EngineBackgroundTasks tasks = new EngineBackgroundTasks();
     private final GenerationSessionManager sessions = new GenerationSessionManager();
-    private final IrisEngine.GenerationRuntimeBinding binding = mock(IrisEngine.GenerationRuntimeBinding.class);
+    private IrisEngine.GenerationRuntimeBinding binding;
     private final AtomicReference<Callable<Void>> queued = new AtomicReference<>();
     private final AtomicInteger answered = new AtomicInteger();
     private final AtomicBoolean closing = new AtomicBoolean();
@@ -134,6 +134,20 @@ public class IrisEngineStructureLookAheadTest {
         assertEquals(0, sessions.activeLeases());
     }
 
+    @Test
+    public void aReplacementRuntimeStopsQueuedPlanningEvenWhenSessionsRemainOpen() throws Exception {
+        tasks.openBackgroundTaskAdmission();
+        IrisEngine engine = engine(() -> {});
+        try (MockedStatic<J> scheduler = scheduler()) {
+            CompletableFuture<Void> planned = engine.prepareStructures(REGION, () -> true);
+            engine.runtime = mock(EngineRuntime.class);
+            queued.get().call();
+            assertTrue(planned.isDone() && !planned.isCompletedExceptionally());
+        }
+        assertEquals(0, answered.get());
+        assertEquals(0, sessions.activeLeases());
+    }
+
     private IrisEngine engine(Runnable whenPlanned) throws Exception {
         IrisEngine engine = mock(IrisEngine.class);
         EngineThreadState threads = new EngineThreadState();
@@ -153,6 +167,10 @@ public class IrisEngineStructureLookAheadTest {
         EngineMantle mantle = mock(EngineMantle.class);
         when(mantle.getRegisteredComponents()).thenReturn(Map.<MantleFlag, MantleComponent>of(ReservedFlag.JIGSAW, structures));
         when(engine.getMantle()).thenReturn(mantle);
+        GenerationRuntime generation = mock(GenerationRuntime.class);
+        binding = new IrisEngine.GenerationRuntimeBinding(engine, generation);
+        engine.runtime = mock(EngineRuntime.class);
+        when(engine.runtime.generation()).thenReturn(generation);
         when(engine.getActiveGenerationRuntimeBinding()).thenReturn(binding);
         when(engine.acquireGenerationLease(any())).thenAnswer(call -> sessions.acquire(call.getArgument(0)));
         set(engine, "backgroundTasks", tasks);

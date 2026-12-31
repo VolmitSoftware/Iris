@@ -4,6 +4,10 @@ import java.util.concurrent.atomic.LongAdder;
 
 public enum GenerationCounter {
     CORNER_STARCASTS("corner_starcasts"),
+    PIECE_SIZE_HITS("piece_size_hits"),
+    PIECE_SIZE_MISSES("piece_size_misses"),
+    PIECE_SIZE_WAITS("piece_size_waits"),
+    PIECE_SIZE_WAIT_NANOS("piece_size_wait_nanos"),
     CAVE_LATTICE_READS("cave_lattice_reads"),
     CAVE_LATTICE_SAMPLES("cave_lattice_samples"),
     CAVE_WARP_SAMPLES("cave_warp_samples"),

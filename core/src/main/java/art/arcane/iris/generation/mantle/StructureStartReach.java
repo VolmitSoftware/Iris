@@ -112,7 +112,9 @@ final class StructureStartReach {
     /** Finds out what every start touches that could reach one of the chunks, before they ask. */
     void plan(ChunkArea chunks, Consumer<Runnable> unknown) {
         forEachStart(chunks, start -> {
-            if (start.coverage == null) {
+            // Skip work already claimed when collecting the batch. The claim inside
+            // lookAt still covers races between collecting and running the task.
+            if (start.coverage == null && !start.looking.get()) {
                 unknown.accept(() -> start.lookAt(() -> widest(start)));
             }
         });

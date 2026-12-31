@@ -238,8 +238,23 @@ public final class ReachIndex {
 
     private void visitReach(int index, Area area) {
         float[] boxes = corridors[index];
+        int left = 0;
+        int top = 0;
+        int right = 0;
+        int bottom = 0;
         for (int box = 0; box < boxes.length; box += 4) {
-            area.accept(index, bucket(boxes[box]), bucket(boxes[box + 1]), bucket(boxes[box + 2]), bucket(boxes[box + 3]));
+            int minX = bucket(boxes[box]);
+            int minZ = bucket(boxes[box + 1]);
+            int maxX = bucket(boxes[box + 2]);
+            int maxZ = bucket(boxes[box + 3]);
+            // Short adjacent segments often occupy exactly the same buckets.
+            if (box == 0 || minX < left || minZ < top || maxX > right || maxZ > bottom) {
+                area.accept(index, minX, minZ, maxX, maxZ);
+                left = minX;
+                top = minZ;
+                right = maxX;
+                bottom = maxZ;
+            }
         }
     }
 

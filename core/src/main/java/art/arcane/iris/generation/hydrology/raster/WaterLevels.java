@@ -231,6 +231,10 @@ final class WaterLevels {
             this.pond = pond;
         }
 
+        boolean rock() {
+            return rock;
+        }
+
         int level() {
             return level;
         }

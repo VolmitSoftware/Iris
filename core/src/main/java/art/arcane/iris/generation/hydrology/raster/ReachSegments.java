@@ -13,7 +13,7 @@ final class ReachSegments {
     private static final int MIN_TILE_SEGMENTS = System.getProperty("os.name", "").startsWith("Mac") ? 1024 : 384;
     /** A stretch is 32 segments; reach points lie about a block apart. */
     private static final int STRETCH_SHIFT = 5;
-    private static final int COVER_SHIFT = 2;
+    private static final int COVER_SHIFT = ChannelTiles.SHIFT;
     private static final float COVER_MARGIN = 1f;
     /** Far above the rounding of a measured distance. */
     private static final double ROUNDING = 1E-6D;
@@ -69,6 +69,10 @@ final class ReachSegments {
     private int[] coverStarts;
     private int[] coverEntries;
     private int[] channelChoices;
+    private ChannelTiles.Tile[] shared;
+    private ChannelTiles channels;
+    private ReachGeometry.Lookup brinks;
+    private WaterLevels.Water river;
     private int channelWords = 1;
     // A projected mask accounts for every kind of contender. Older devices
     // may supply only coarse distance bounds, which still need scanBanks.
@@ -374,6 +378,51 @@ final class ReachSegments {
         channelWords = 1;
         channelChoices = GridCompute.surveyChannels(coverX, coverZ, coverWidth, coverDepth, coverStarts, coverEntries, data);
         return channelChoices != null;
+    }
+
+    void shareChannels(ChannelTiles channels, ReachGeometry.Lookup brinks, WaterLevels.Water river) {
+        this.channels = channels;
+        this.brinks = brinks;
+        this.river = river;
+        shared = new ChannelTiles.Tile[coverWidth * coverDepth];
+    }
+
+    boolean readChannel(int x, int z, WaterLevels.Column column) {
+        if (shared == null) {
+            return false;
+        }
+        int cell = coveredCell(x, z);
+        if (cell < 0) {
+            return false;
+        }
+        ChannelTiles.Tile tile = shared[cell];
+        if (tile == null) {
+            tile = channelTile(cell, x, z);
+            shared[cell] = tile;
+        }
+        return tile != ChannelTiles.LOCAL && tile.read(x, z, column);
+    }
+
+    // Only share identical sets of contenders. A confluence or a gap in the segment
+    // numbers needs the full local search, as does a course adjusted at a window seam.
+    private ChannelTiles.Tile channelTile(int cell, int x, int z) {
+        int start = coverStarts[cell];
+        int end = coverStarts[cell + 1];
+        if (start == end) {
+            return ChannelTiles.LOCAL;
+        }
+        int first = coverEntries[start];
+        Reach reach = reaches[first];
+        if (!brinks.unlinked(reach)) {
+            return ChannelTiles.LOCAL;
+        }
+        for (int entry = start + 1; entry < end; entry++) {
+            int part = coverEntries[entry];
+            if (reaches[part] != reach || segments[part] != segments[first] + (entry - start)) {
+                return ChannelTiles.LOCAL;
+            }
+        }
+        return channels.tile(x, z, reach, segments[first], end - start, river);
     }
 
     /** Only the water halo can skip the cursor entirely for dry cells. */
@@ -690,6 +739,7 @@ final class ReachSegments {
         if (size > 0 && (startX == null || startX.length != size)) {
             prepareGeometry();
         }
+        shared = null;
         projected = null;
         channelChoices = null;
         runs = 0;

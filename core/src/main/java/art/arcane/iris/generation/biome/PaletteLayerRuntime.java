@@ -45,8 +45,10 @@ public final class PaletteLayerRuntime {
         IrisGeneratorStyle style = layer.getStyle();
         this.shareGenerator = style != null && style.isSeedFree(runtime);
         int depthSeeds = Math.max(1, Math.max(layer.getMinHeight(), layer.getMaxHeight()));
-        this.layerGenerators = new SeedTable<>(Math.max(LAYER_SEED_CAPACITY, depthSeeds * PARENT_SEEDS_PER_LAYER),
-                recentSlots(depthSeeds), seed -> layer.createLayerGenerator(seed, runtime));
+        // Seed-free styles only ever request key zero, even for very deep layers.
+        int capacity = shareGenerator ? 1 : Math.max(LAYER_SEED_CAPACITY, depthSeeds * PARENT_SEEDS_PER_LAYER);
+        this.layerGenerators = new SeedTable<>(capacity, shareGenerator ? 1 : recentSlots(depthSeeds),
+                seed -> layer.createLayerGenerator(seed, runtime));
         this.heightGenerators = new SeedTable<>(HEIGHT_SEED_CAPACITY, IrisBiomePaletteLayer::createHeightGenerator);
     }
 

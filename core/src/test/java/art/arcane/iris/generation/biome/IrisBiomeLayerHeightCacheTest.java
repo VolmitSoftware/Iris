@@ -135,6 +135,26 @@ public class IrisBiomeLayerHeightCacheTest {
     }
 
     @Test
+    public void deepLayersRespectSmallAndUnboundedColumnRequests() {
+        NativeBlockState upper = mock(NativeBlockState.class);
+        NativeBlockState lower = mock(NativeBlockState.class);
+        KList<IrisBiomePaletteLayer> layers = new KList<>(
+                IrisBiomeCeilingLayerTest.layer(upper, 3), IrisBiomeCeilingLayerTest.layer(lower, 96));
+        IrisBiome biome = new IrisBiome().setLayers(layers).setCaveCeilingLayers(layers).setSeaLayers(layers);
+        IrisDimension dimension = new IrisDimension();
+        RNG rng = new RNG(TERRAIN_SEED);
+        for (int limit : new int[]{-1, 0, 1, 3, 10, 11, 96, Integer.MAX_VALUE}) {
+            List<NativeBlockState> expected = new ArrayList<>();
+            for (int depth = 0; depth < Math.min(limit, 99); depth++) {
+                expected.add(depth < 3 ? upper : lower);
+            }
+            assertEquals(expected, biome.generateLayers(dimension, -5D, 3D, rng, limit, 120, RUNTIME, null));
+            assertEquals(expected, biome.generateCeilingLayers(dimension, -5D, 3D, rng, limit, 120, RUNTIME, null));
+            assertEquals(expected, biome.generateSeaLayers(-5D, 3D, rng, limit, RUNTIME));
+        }
+    }
+
+    @Test
     public void evictionRecomputesTheSameNoise() {
         IrisBiome biome = biome();
         KList<CNG> original = RUNTIME.biome(biome).layerHeights(TERRAIN_SEED);

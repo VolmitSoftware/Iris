@@ -5,7 +5,6 @@ import art.arcane.iris.pack.PackDirectoryResolver;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.OutputStream;
 import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
@@ -13,7 +12,6 @@ import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.SimpleFileVisitor;
 import java.nio.file.attribute.BasicFileAttributes;
-import java.security.DigestInputStream;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
@@ -66,7 +64,10 @@ record EditorSnapshot(Path root, String key) {
 
     boolean include(Path path) {
         if (PackDirectoryResolver.containsHiddenPathSegment(root, path)) return false;
-        Path relative = root.relativize(path);
+        return authoringFile(root.relativize(path));
+    }
+
+    private static boolean authoringFile(Path relative) {
         if (relative.getNameCount() < 2) return false;
         String file = relative.getFileName().toString().toLowerCase(Locale.ROOT);
         if (file.startsWith("service-account") || file.contains("firebase-adminsdk")) return false;
@@ -98,8 +99,10 @@ record EditorSnapshot(Path root, String key) {
                 if (!attributes.isRegularFile()) {
                     throw new IOException("The pack holds a link or a special file: " + file);
                 }
-                if (include(file)) {
-                    files.put(root.relativize(file).toString().replace(File.separatorChar, '/'), attributes);
+                // The walk already skipped hidden directories and never followed links.
+                Path relative = root.relativize(file);
+                if (!PackDirectoryResolver.isHiddenName(file.getFileName().toString()) && authoringFile(relative)) {
+                    files.put(relative.toString().replace(File.separatorChar, '/'), attributes);
                 }
                 return FileVisitResult.CONTINUE;
             }
@@ -124,9 +127,15 @@ record EditorSnapshot(Path root, String key) {
     }
 
     static String digest(Path file) throws IOException {
+        return digest(file, new byte[16384]);
+    }
+
+    static String digest(Path file, byte[] buffer) throws IOException {
         MessageDigest digest = sha256();
-        try (InputStream in = new DigestInputStream(Files.newInputStream(file, LinkOption.NOFOLLOW_LINKS), digest)) {
-            in.transferTo(OutputStream.nullOutputStream());
+        try (InputStream in = Files.newInputStream(file, LinkOption.NOFOLLOW_LINKS)) {
+            for (int read; (read = in.read(buffer)) != -1; ) {
+                digest.update(buffer, 0, read);
+            }
         }
         return HexFormat.of().formatHex(digest.digest());
     }

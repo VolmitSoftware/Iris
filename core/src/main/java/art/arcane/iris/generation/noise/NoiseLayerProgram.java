@@ -86,9 +86,9 @@ public final class NoiseLayerProgram {
 
     private void warpedSampleCoordinates(TerrainBatchScratch scratch, double[] xs, double[] zs, int count,
                                          double[] sampleX, double[] sampleZ) {
-        System.arraycopy(xs, 0, sampleX, 0, count);
-        System.arraycopy(zs, 0, sampleZ, 0, count);
         if (children.length > 0) {
+            System.arraycopy(xs, 0, sampleX, 0, count);
+            System.arraycopy(zs, 0, sampleZ, 0, count);
             double[] childX = scratch.buffer(count);
             double[] childZ = scratch.buffer(count);
             for (int child = 0; child < children.length; child++) {
@@ -99,10 +99,12 @@ public final class NoiseLayerProgram {
                     sampleZ[index] += childZ[index] - offset;
                 }
             }
+            xs = sampleX;
+            zs = sampleZ;
         }
         for (int index = 0; index < count; index++) {
-            sampleX[index] = (sampleX[index] / zoom) + offsetX;
-            sampleZ[index] = (sampleZ[index] / zoom) + offsetZ;
+            sampleX[index] = (xs[index] / zoom) + offsetX;
+            sampleZ[index] = (zs[index] / zoom) + offsetZ;
         }
     }
 
@@ -110,45 +112,34 @@ public final class NoiseLayerProgram {
         if (!enabled) {
             return offsetY;
         }
+        if (children.length == 0) {
+            return post(program.sample2D(x / zoom + offsetX, z / zoom + offsetZ));
+        }
         int mark = scratch.mark();
         try {
-            double[] sampleCoordinates = scratch.buffer(2);
-            warpedSampleCoordinate(scratch, x, z, sampleCoordinates);
-            return post(program.sample2D(sampleCoordinates[0], sampleCoordinates[1]));
+            double[] point = scratch.buffer(2);
+            warpedSampleCoordinate(x, z, point);
+            return post(program.sample2D(point[0], point[1]));
         } finally {
             scratch.reset(mark);
         }
     }
 
-    private void sampleAxes(TerrainBatchScratch scratch, double x, double z, double[] out) {
-        if (!enabled) {
-            out[0] = offsetY;
-            out[1] = offsetY;
-            return;
-        }
-        int mark = scratch.mark();
-        try {
-            double[] sampleCoordinates = scratch.buffer(2);
-            warpedSampleCoordinate(scratch, x, z, sampleCoordinates);
-            program.sampleAxes2D(sampleCoordinates[0], sampleCoordinates[1], out);
-            out[0] = post(out[0]);
-            out[1] = post(out[1]);
-        } finally {
-            scratch.reset(mark);
-        }
+    private void sampleAxes(double x, double z, double[] out) {
+        warpedSampleCoordinate(x, z, out);
+        program.sampleAxes2D(out[0], out[1], out);
+        out[0] = post(out[0]);
+        out[1] = post(out[1]);
     }
 
-    private void warpedSampleCoordinate(TerrainBatchScratch scratch, double x, double z, double[] out) {
+    private void warpedSampleCoordinate(double x, double z, double[] out) {
         double sampleX = x;
         double sampleZ = z;
-        if (children.length > 0) {
-            double[] warp = scratch.buffer(2);
-            for (int child = 0; child < children.length; child++) {
-                children[child].sampleAxes(scratch, x, z, warp);
-                double offset = childOffsets[child];
-                sampleX += warp[0] - offset;
-                sampleZ += warp[1] - offset;
-            }
+        for (int child = 0; child < children.length; child++) {
+            // Each child sees the original point. Consume both axes before the next child reuses out.
+            children[child].sampleAxes(x, z, out);
+            sampleX += out[0] - childOffsets[child];
+            sampleZ += out[1] - childOffsets[child];
         }
         out[0] = (sampleX / zoom) + offsetX;
         out[1] = (sampleZ / zoom) + offsetZ;

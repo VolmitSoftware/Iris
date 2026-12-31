@@ -193,6 +193,24 @@ public class Terrain3DRuntimeTest {
     }
 
     @Test
+    public void unshapedAnchorsNeedNoHeightOrNoiseSamples() {
+        AtomicInteger heights = new AtomicInteger();
+        IrisBiome plain = new IrisBiome();
+        Terrain3DRuntime runtime = new Terrain3DRuntime(new Terrain3DRuntime.Sources(
+                (x, z) -> {
+                    heights.incrementAndGet();
+                    return 64D;
+                }, (x, z) -> plain), options(true), (style, seed) -> {
+            throw new AssertionError("An unshaped anchor requested noise");
+        });
+        runtime.prepare(new int[]{-1, 1}, new int[]{-1, 1}, 0, 2);
+        assertEquals(0, heights.get());
+        assertEquals(64D, runtime.column(-1, -1).baseHeight(), 0D);
+        assertEquals(64D, runtime.column(81, 81).baseHeight(), 0D);
+        assertEquals(2, heights.get());
+    }
+
+    @Test
     public void preparedColumnsMatchColumnsBuiltOneByOne() {
         IrisBiome shaped = new IrisBiome().setTerrain3D(profile().setMinimumSlope(0.25D).setSlopeFade(0.5D).setFluidClearance(2).setFluidFade(16));
         IrisBiome unchanged = new IrisBiome();

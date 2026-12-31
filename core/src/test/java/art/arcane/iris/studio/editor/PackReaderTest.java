@@ -43,7 +43,7 @@ public class PackReaderTest {
     @Test
     public void onlyAuthoringFilesAreInThePack() throws IOException {
         PackManifest before = read();
-        for (String name : List.of(".git/config", "biomes/.tmp/a.json", "biomes/service-account.json", "objects/secret.json", "plugins/other.json", "notes.json")) {
+        for (String name : List.of(".git/config", "biomes/.tmp/a.json", "biomes/.private.json", "biomes/service-account.json", "objects/secret.json", "plugins/other.json", "notes.json")) {
             EditorBench.write(pack, name, "private");
         }
         assertEquals(before, read());
@@ -100,6 +100,20 @@ public class PackReaderTest {
         Files.writeString(plains, "{\"name\":\"Forest\"}");
         Files.setLastModifiedTime(plains, now);
         assertNotEquals(before, read());
+    }
+
+    @Test
+    public void aSettledScanReusesTheManifestUntilTheFileSetChanges() throws IOException {
+        PackManifest before = read();
+        List<Integer> progress = new ArrayList<>();
+        assertSame(before, reader.read(pack, (done, of) -> progress.add(done)));
+        assertEquals(List.of(1, 2, 3, 4), progress);
+        Path plains = pack.root().resolve("biomes/plains.json");
+        Files.move(plains, plains.resolveSibling("renamed.json"));
+        PackManifest after = read();
+        assertNotEquals(before, after);
+        assertEquals(PackReader.fresh(pack), after);
+        assertSame(after, read());
     }
 
     @Test

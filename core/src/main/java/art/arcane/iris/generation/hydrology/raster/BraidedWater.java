@@ -1,6 +1,7 @@
 package art.arcane.iris.generation.hydrology.raster;
 
 import art.arcane.iris.generation.hydrology.grid.CellHash;
+import art.arcane.iris.generation.hydrology.grid.NoiseLayer;
 import art.arcane.iris.generation.hydrology.grid.ValueNoise;
 import art.arcane.iris.generation.hydrology.water.HydrologyTier;
 import art.arcane.iris.generation.hydrology.water.Reach;
@@ -77,6 +78,8 @@ final class BraidedWater {
     private final ReachTrend trend;
     private final HydrologyTier.Riverbed riverbed;
     private final long seed;
+    private final NoiseLayer edgeNoise;
+    private final NoiseLayer shoreNoise;
     private final double[] along;
     private final double[] steep;
     private final double[] bed;
@@ -92,6 +95,8 @@ final class BraidedWater {
         this.trend = trend;
         this.riverbed = reach.tier().form().riverbed();
         this.seed = seed;
+        this.edgeNoise = new NoiseLayer(seed, SALT_EDGE);
+        this.shoreNoise = new NoiseLayer(seed, SALT_SHORE);
         this.along = ReachTrend.along(reach);
         this.steep = new double[along.length];
         this.bed = new double[along.length];
@@ -137,15 +142,16 @@ final class BraidedWater {
     private Spot locate(ReachCursor.Choice choice) {
         double half = between(choice, bed);
         double ragged = Math.min(1D, half / FULL_RAGGED_WIDTH);
-        double edge = ValueNoise.at(seed, SALT_EDGE, (int) choice.x, (int) choice.z, EDGE_SCALE) * ragged;
-        double shore = ValueNoise.at(seed, SALT_SHORE, (int) choice.x, (int) choice.z, SHORE_SCALE) * ragged;
+        double edge = edgeNoise.at((int) choice.x, (int) choice.z, EDGE_SCALE) * ragged;
+        double shore = shoreNoise.at((int) choice.x, (int) choice.z, SHORE_SCALE) * ragged;
         double waterGap = Double.POSITIVE_INFINITY;
         double nextGap = Double.POSITIVE_INFINITY;
         double width = MIN_WATER;
         double deep = 1D;
         double midstream = Double.POSITIVE_INFINITY;
+        double at = between(choice, along);
         for (Line line : lines) {
-            Nearest nearest = line.nearest(choice, along);
+            Nearest nearest = line.nearest(choice, along, at);
             if (nearest == null) {
                 continue;
             }
@@ -327,9 +333,14 @@ final class BraidedWater {
     /** One line of water, with a point for every point of the reach from {@code first} on. */
     private record Line(int first, double[] xs, double[] zs, double[] offset, double[] halfWidth, double deep, double furthest) {
         /** The nearest place of this line to a column, or null where the line does not run beside it. */
-        Nearest nearest(ReachCursor.Choice choice, double[] along) {
-            double at = along[choice.segment] + choice.t * (along[choice.segment + 1] - along[choice.segment]);
+        Nearest nearest(ReachCursor.Choice choice, double[] along, double at) {
             double window = choice.distance + 2D * furthest + 1D;
+            // A search that cannot pass the arm's first or last point would clamp to an empty interval.
+            int last = first + xs.length - 1;
+            if (choice.segment < first && along[first] - at >= window
+                    || choice.segment >= last && at - along[last] >= window) {
+                return null;
+            }
             int from = choice.segment - first;
             int to = from + 1;
             while (from > 0 && at - along[first + from] < window) {

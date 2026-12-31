@@ -28,7 +28,8 @@ final class EditorParts {
             try (GZIPOutputStream gzip = new GZIPOutputStream(bytes)) {
                 gzip.write(plain);
             }
-            return new Content(EditorSnapshot.digest(bytes.toByteArray()), "gzip", bytes.toByteArray());
+            byte[] compressed = bytes.toByteArray();
+            return new Content(EditorSnapshot.digest(compressed), "gzip", compressed);
         }
 
         static Content zip(byte[] archive) {

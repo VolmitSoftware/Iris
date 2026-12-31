@@ -30,6 +30,7 @@ public final class Terrain3DRuntime {
     private static final int PAGE_SIZE = 1 << PAGE_SHIFT;
     private static final long DENSITY_SALT = 0x536E4A11C924B3D7L;
     private static final long CRACK_SALT = 0x7839A16DC4052EFBL;
+    private static final double[] NO_RISES = new double[0];
     private static final NodeSample EMPTY_SAMPLE = new NodeSample(0D, 0D, 0D);
     private static final CompiledProfile DISABLED = new CompiledProfile(null, 0, 0, 0, 0,
             0, 0, 0, 0, 0, 0, 0, null, null, null);
@@ -465,29 +466,72 @@ public final class Terrain3DRuntime {
             anchors.meter.hit();
             return cached;
         }
-        return createAnchors(new int[]{x}, new int[]{z})[0];
+        long started = System.nanoTime();
+        CompiledProfile profile = profileAt(x, z);
+        double height = profile == DISABLED ? 0D : baseHeight(x, z);
+        double strength = profile == DISABLED ? 0D : fluidStrength(profile, height);
+        if (strength > 0D && profile.minimumSlope > 0D) {
+            double east = (baseHeight(x + STEP, z) - height) / STEP;
+            if (needsSouth(profile, east)) {
+                double south = (baseHeight(x, z + STEP) - height) / STEP;
+                strength *= slopeStrength(profile, east, south);
+            }
+        }
+        Anchor result = anchors.putIfAbsent(x, z, new Anchor(x, z, profile, height, strength));
+        anchors.meter.miss(System.nanoTime() - started);
+        return result;
     }
 
-    private Anchor[] createAnchors(int[] xs, int[] zs) {
+    private CompiledProfile profileAt(int x, int z) {
+        IrisBiome biome = sources.biomes().sample(x, z);
+        return profile(biome == null ? null : biome.getTerrain3D());
+    }
+
+    private double fluidStrength(CompiledProfile profile, double height) {
+        return smooth((height - options.fluidHeight() - profile.fluidClearance) / profile.fluidFade);
+    }
+
+    private static boolean needsSouth(CompiledProfile profile, double east) {
+        return (Math.abs(east) - profile.minimumSlope) / profile.slopeFade < 1D;
+    }
+
+    private static double slopeStrength(CompiledProfile profile, double east, double south) {
+        double slope = StrictMath.sqrt(east * east + south * south);
+        return smooth((slope - profile.minimumSlope) / profile.slopeFade);
+    }
+
+    /** Compact the private coordinate arrays from prepare so only shaped anchors ask for heights. */
+    private void createAnchors(int[] xs, int[] zs) {
         long started = System.nanoTime();
-        int count = xs.length;
-        Anchor[] created = new Anchor[count];
+        CompiledProfile[] profiles = new CompiledProfile[xs.length];
+        int count = 0;
+        for (int index = 0; index < xs.length; index++) {
+            int x = xs[index];
+            int z = zs[index];
+            CompiledProfile profile = profileAt(x, z);
+            if (profile == DISABLED) {
+                anchors.putIfAbsent(x, z, new Anchor(x, z, profile, 0D, 0D));
+            } else {
+                xs[count] = x;
+                zs[count] = z;
+                profiles[count++] = profile;
+            }
+        }
+        if (count > 0) {
+            shapeAnchors(xs, zs, profiles, count);
+        }
+        anchors.meter.misses(xs.length, System.nanoTime() - started);
+    }
+
+    private void shapeAnchors(int[] xs, int[] zs, CompiledProfile[] profiles, int count) {
         double[] heights = new double[count];
         sources.heights().sample(xs, zs, count, heights);
-        CompiledProfile[] profiles = new CompiledProfile[count];
         double[] strengths = new double[count];
         int[] sloped = new int[count];
         int slopes = 0;
         for (int index = 0; index < count; index++) {
-            IrisBiome biome = sources.biomes().sample(xs[index], zs[index]);
-            CompiledProfile profile = profile(biome == null ? null : biome.getTerrain3D());
-            profiles[index] = profile;
-            if (profile == DISABLED) {
-                heights[index] = 0D;
-                continue;
-            }
-            double height = finite(heights[index], xs[index], zs[index]);
-            strengths[index] = smooth((height - options.fluidHeight() - profile.fluidClearance) / profile.fluidFade);
+            CompiledProfile profile = profiles[index];
+            strengths[index] = fluidStrength(profile, finite(heights[index], xs[index], zs[index]));
             if (strengths[index] > 0D && profile.minimumSlope > 0D) {
                 sloped[slopes++] = index;
             }
@@ -497,7 +541,7 @@ public final class Terrain3DRuntime {
         // Where the ground is steep enough to the east alone, the south changes nothing.
         for (int position = 0; position < slopes; position++) {
             CompiledProfile profile = profiles[sloped[position]];
-            if (!((Math.abs(east[position]) - profile.minimumSlope) / profile.slopeFade >= 1D)) {
+            if (needsSouth(profile, east[position])) {
                 east[gentle] = east[position];
                 sloped[gentle++] = sloped[position];
             }
@@ -505,19 +549,19 @@ public final class Terrain3DRuntime {
         double[] south = rises(xs, zs, heights, sloped, gentle, 0, STEP);
         for (int position = 0; position < gentle; position++) {
             CompiledProfile profile = profiles[sloped[position]];
-            double slope = StrictMath.sqrt(east[position] * east[position] + south[position] * south[position]);
-            strengths[sloped[position]] *= smooth((slope - profile.minimumSlope) / profile.slopeFade);
+            strengths[sloped[position]] *= slopeStrength(profile, east[position], south[position]);
         }
         for (int index = 0; index < count; index++) {
-            created[index] = anchors.putIfAbsent(xs[index], zs[index],
+            anchors.putIfAbsent(xs[index], zs[index],
                     new Anchor(xs[index], zs[index], profiles[index], heights[index], strengths[index]));
         }
-        anchors.meter.misses(count, System.nanoTime() - started);
-        return created;
     }
 
     /** How much the ground rises per block from some anchors to the next one over. */
     private double[] rises(int[] xs, int[] zs, double[] heights, int[] sloped, int count, int stepX, int stepZ) {
+        if (count == 0) {
+            return NO_RISES;
+        }
         int[] besideX = new int[count];
         int[] besideZ = new int[count];
         for (int position = 0; position < count; position++) {

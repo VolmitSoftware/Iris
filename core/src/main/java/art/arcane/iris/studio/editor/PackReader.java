@@ -99,19 +99,26 @@ final class PackReader {
         if (files.size() > MAX_FILES || files.values().stream().mapToLong(BasicFileAttributes::size).sum() > MAX_BYTES) {
             throw new LinkArchive.TooLarge();
         }
-        Map<String, Hashed> kept = new HashMap<>();
+        if (known.last != null && known.last.files().size() == files.size() && known.files.size() == files.size()
+                && unchanged(files, known)) {
+            for (int count = 1; count <= files.size(); count++) {
+                progress.at(count, files.size());
+            }
+            return known.last;
+        }
+        byte[] buffer = new byte[16384];
+        Map<String, Hashed> kept = HashMap.newHashMap(files.size());
         NavigableMap<String, PackManifest.Entry> entries = new TreeMap<>();
         for (Map.Entry<String, BasicFileAttributes> file : files.entrySet()) {
             String path = file.getKey();
             Stamp stamp = Stamp.of(file.getValue());
             Hashed hashed = known.files.get(path);
             if (hashed == null || !hashed.stamp().equals(stamp)) {
-                hashed = hash(pack.root().resolve(path), path, stamp);
+                hashed = hash(pack.root().resolve(path), path, stamp, buffer);
             }
             Duration age = Duration.between(stamp.changed().toInstant(), now).abs();
             if (age.compareTo(SETTLED) > 0) {
                 kept.put(path, hashed);
-                known.files.put(path, hashed);
             }
             entries.put(path, hashed.entry());
             progress.at(entries.size(), files.size());
@@ -120,8 +127,18 @@ final class PackReader {
         return PackManifest.of(pack.key(), entries);
     }
 
-    private static Hashed hash(Path file, String path, Stamp stamp) throws IOException {
-        String sha256 = EditorSnapshot.digest(file);
+    private static boolean unchanged(Map<String, BasicFileAttributes> files, Known known) {
+        for (var file : files.entrySet()) {
+            Hashed previous = known.files.get(file.getKey());
+            if (previous == null || !previous.stamp().equals(Stamp.of(file.getValue()))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static Hashed hash(Path file, String path, Stamp stamp, byte[] buffer) throws IOException {
+        String sha256 = EditorSnapshot.digest(file, buffer);
         if (!Stamp.of(Files.readAttributes(file, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS)).equals(stamp)) {
             throw new Moved(path);
         }

@@ -68,7 +68,6 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
-import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
@@ -176,7 +175,8 @@ public class ResourceLoader<T extends IrisRegistrant> implements MeteredCache {
             KList<File> matches = new KList<>();
 
             for (File candidate : listed) {
-                if (candidate.isFile() && candidate.getName().endsWith(extension) && candidate.getName().split("\\Q.\\E")[0].equals(name)) {
+                String file = candidate.getName();
+                if (file.startsWith(name) && file.indexOf('.') == name.length() && file.endsWith(extension) && candidate.isFile()) {
                     matches.add(candidate);
                 }
             }
@@ -266,37 +266,22 @@ public class ResourceLoader<T extends IrisRegistrant> implements MeteredCache {
         }
     }
 
-    private KList<File> matchAllFiles(File root, Predicate<File> f) {
-        KList<File> files = new KList<>();
-        HashSet<String> visitedDirectories = new HashSet<>();
-        matchFiles(root, files, f, visitedDirectories);
-        return files;
-    }
-
-    private void matchFiles(File at, KList<File> files, Predicate<File> f, HashSet<String> visitedDirectories) {
-        if (at == null || !at.exists()) {
+    private void collectKeys(File directory, String prefix, String extension, HashSet<String> keys, HashSet<String> visited) {
+        String canonical = toCanonicalPath(directory);
+        if (canonical != null && !visited.add(canonical)) {
             return;
         }
-
-        if (at.isDirectory()) {
-            String canonicalPath = toCanonicalPath(at);
-            if (canonicalPath != null && !visitedDirectories.add(canonicalPath)) {
-                return;
-            }
-
-            File[] listedFiles = at.listFiles();
-            if (listedFiles == null) {
-                return;
-            }
-
-            for (File listedFile : listedFiles) {
-                matchFiles(listedFile, files, f, visitedDirectories);
-            }
+        File[] files = directory.listFiles();
+        if (files == null) {
             return;
         }
-
-        if (f.test(at)) {
-            files.add(at);
+        for (File file : files) {
+            String name = file.getName();
+            if (file.isDirectory()) {
+                collectKeys(file, prefix + name + "/", extension, keys, visited);
+            } else if (name.endsWith(extension) && file.exists()) {
+                keys.add(prefix + name.substring(0, name.length() - extension.length()));
+            }
         }
     }
 
@@ -320,15 +305,11 @@ public class ResourceLoader<T extends IrisRegistrant> implements MeteredCache {
             return possibleKeys;
         }
 
-        HashSet<String> m = new HashSet<>();
-        for (File i : files) {
-            for (File j : matchAllFiles(i, (f) -> f.getName().endsWith(fileExtension()))) {
-                String path = i.toURI().relativize(j.toURI()).getPath();
-                m.add(path.substring(0, path.length() - fileExtension().length()));
-            }
+        HashSet<String> keys = new HashSet<>();
+        for (File folder : files) {
+            collectKeys(folder, "", fileExtension(), keys, new HashSet<>());
         }
-
-        possibleKeys = m.toArray(new String[0]);
+        possibleKeys = keys.toArray(new String[0]);
         return possibleKeys;
     }
 
@@ -611,11 +592,9 @@ public class ResourceLoader<T extends IrisRegistrant> implements MeteredCache {
             }
 
             for (File i : files) {
-                if (i.isDirectory()) {
-                    if (i.getName().equals(folderName)) {
-                        fc.add(i);
-                        break;
-                    }
+                if (i.getName().equals(folderName) && i.isDirectory()) {
+                    fc.add(i);
+                    break;
                 }
             }
             return fc;

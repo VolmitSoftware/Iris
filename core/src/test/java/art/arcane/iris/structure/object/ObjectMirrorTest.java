@@ -38,6 +38,7 @@ import java.util.Map;
 import java.util.Set;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -121,6 +122,22 @@ public class ObjectMirrorTest {
             object.getBlocks().put(object.getSigned(x, 0, 0), block(x == 0 ? "minecraft:barrel[facing=west]" : "minecraft:stone"));
         }
         return object;
+    }
+
+    @Test
+    public void changingOrReclaimingAnObjectDropsItsOldMirror() {
+        IrisObject source = wide(5);
+        IrisObject original = MirrorImages.of(source);
+        source.mirror.clear();
+        IrisObject recreated = MirrorImages.of(source);
+        assertNotSame(original, recreated);
+        source.setUnsigned(0, 0, 0, block("minecraft:stone"));
+        IrisObject edited = MirrorImages.of(source);
+        assertNotSame(recreated, edited);
+        assertEquals("minecraft:stone", edited.getBlocks().get(source.getSigned(4, 0, 0)).key());
+        assertSame(edited, MirrorImages.of(source));
+        source.getBlocks().remove(source.getSigned(0, 0, 0));
+        assertNotSame(edited, MirrorImages.of(source));
     }
 
     @Test

@@ -329,9 +329,7 @@ final class IrisObjectTransforms {
             }
 
             self.blocks = b;
-            self.surfaceSupportOffsets.reset();
-            self.standingParts.reset();
-            self.floatingFootprint.reset();
+            self.resetShapeCaches();
         } finally {
             self.writeLock.unlock();
         }
@@ -367,9 +365,7 @@ final class IrisObjectTransforms {
             }
 
             self.blocks = b;
-            self.surfaceSupportOffsets.reset();
-            self.standingParts.reset();
-            self.floatingFootprint.reset();
+            self.resetShapeCaches();
         } finally {
             self.writeLock.unlock();
         }
@@ -409,9 +405,7 @@ final class IrisObjectTransforms {
             }
 
             self.blocks = b;
-            self.surfaceSupportOffsets.reset();
-            self.standingParts.reset();
-            self.floatingFootprint.reset();
+            self.resetShapeCaches();
         } finally {
             self.writeLock.unlock();
         }

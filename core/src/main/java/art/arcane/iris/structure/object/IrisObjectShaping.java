@@ -284,9 +284,7 @@ final class IrisObjectShaping {
         if (self.getDetails() != null) {
             self.setDetails(self.getDetails().moved(shift));
         }
-        self.surfaceSupportOffsets.reset();
-        self.standingParts.reset();
-        self.floatingFootprint.reset();
+        self.resetShapeCaches();
     }
 
     static boolean isStiltLayerBlock(NativeBlockState state) {

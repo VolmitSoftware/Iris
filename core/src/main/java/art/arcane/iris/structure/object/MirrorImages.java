@@ -24,9 +24,8 @@ import art.arcane.iris.generation.geometry.IrisBlockVector;
 import art.arcane.iris.generation.procedural.BlockFace;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.collection.KMap;
-import com.github.benmanes.caffeine.cache.Cache;
-import com.github.benmanes.caffeine.cache.Caffeine;
 
+import java.lang.ref.SoftReference;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -63,14 +62,50 @@ public final class MirrorImages {
     private static final String HANGING = "hanging";
     /** Redstone calls a side it climbs {@code up}. */
     private static final Set<String> SIDES = Set.of("north", "east", "south", "west");
-    private static final Cache<IrisObject, IrisObject> IMAGES = Caffeine.newBuilder().weakKeys().softValues().build();
 
     private MirrorImages() {
     }
 
-    /** The mirror image of {@code object}, made once and shared. */
+    /** Direct edits through the block and tile maps also invalidate an image. */
+    static final class CachedImage extends SoftReference<IrisObject> {
+        private final long blocks;
+        private final long tiles;
+
+        private CachedImage(IrisObject image, long blocks, long tiles) {
+            super(image);
+            this.blocks = blocks;
+            this.tiles = tiles;
+        }
+
+        IrisObject get(IrisObject source) {
+            return blocks == source.blocks.modificationRevision() && tiles == source.states.modificationRevision()
+                    ? get() : null;
+        }
+    }
+
+    /** The mirror image of {@code object}, shared while the source is unchanged. */
     public static IrisObject of(IrisObject object) {
-        return IMAGES.get(object, MirrorImages::flipped);
+        // The image points back to its pack. Keep its soft reference on the source
+        // so unloading the source releases the image without waiting for heap pressure.
+        CachedImage ref = object.mirror;
+        IrisObject image = ref == null ? null : ref.get(object);
+        if (image != null) return image;
+        object.readLock.lock();
+        try {
+            synchronized (object) {
+                ref = object.mirror;
+                image = ref == null ? null : ref.get(object);
+                if (image == null) {
+                    long blocks = object.blocks.modificationRevision();
+                    long tiles = object.states.modificationRevision();
+                    image = flipped(object);
+                    object.mirror = new CachedImage(image, blocks, tiles);
+                }
+                return image;
+            }
+        } finally {
+            object.readLock.unlock();
+        }
     }
 
     private static IrisObject flipped(IrisObject object) {

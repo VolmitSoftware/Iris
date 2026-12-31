@@ -47,6 +47,8 @@ public final class CaveCarver {
     private final ValueField surfaceClearance;
     private final ValueField ceilingFade;
     private final boolean opensToSurface;
+    private final double[] fixedFade;
+    private final double[] fixedCeilingFade;
 
     /**
      * @param seed          the seed of this cave in this world; two caves with the same settings and seed carve the same
@@ -69,6 +71,8 @@ public final class CaveCarver {
         this.surfaceClearance = caveValue(cave.surfaceClearance(), caveNoise, "surfaceClearance");
         this.ceilingFade = caveValue(cave.ceilingFade(), caveNoise, "ceilingFade");
         this.opensToSurface = cave.opensToSurface();
+        this.fixedFade = fixedBlocks(fade);
+        this.fixedCeilingFade = fixedBlocks(ceilingFade);
         cave.tunnel().ifPresent(tunnel -> shapes.add(new TunnelShape(caveNoise, tunnel)));
         cave.cavern().ifPresent(cavern -> shapes.add(new CavernShape(caveNoise, cavern, new DepthHeights())));
     }
@@ -146,18 +150,25 @@ public final class CaveCarver {
     }
 
     private CaveLimits limitsOf(int originX, int originZ, ChunkColumns chunk, HeightBand band) {
-        Columns columns = Columns.of(chunk.weight());
-        fillBlocks(fade, originX, originZ, columns.fadeBlocks());
-        fillBlocks(ceilingFade, originX, originZ, columns.ceilingFadeBlocks());
+        Columns columns = new Columns(new int[CaveLimits.CHUNK_COLUMNS], new int[CaveLimits.CHUNK_COLUMNS],
+                blocks(fade, fixedFade, originX, originZ), new int[CaveLimits.CHUNK_COLUMNS], new boolean[CaveLimits.CHUNK_COLUMNS],
+                blocks(ceilingFade, fixedCeilingFade, originX, originZ), chunk.weight());
         boolean depthVaries = depthMin.varies() || depthMax.varies();
-        int constantClearance = surfaceClearanceAt(originX, originZ);
-        int constantDepthMinY = depthMinYAt(originX, originZ);
-        int constantDepthMaxY = depthMaxYAt(originX, originZ);
+        int constantClearance = surfaceClearance.varies() ? 0 : surfaceClearanceAt(originX, originZ);
+        int constantDepthMinY = depthVaries ? 0 : depthMinYAt(originX, originZ);
+        int constantDepthMaxY = depthVaries ? 0 : depthMaxYAt(originX, originZ);
         for (int column = 0; column < CaveLimits.CHUNK_COLUMNS; column++) {
             double x = originX + (column >> 4);
             double z = originZ + (column & 15);
-            columns.depthMinY()[column] = depthVaries ? depthMinYAt(x, z) : constantDepthMinY;
-            columns.depthMaxY()[column] = depthVaries ? depthMaxYAt(x, z) : constantDepthMaxY;
+            if (depthVaries) {
+                double a = depthMin.at(x, z);
+                double b = depthMax.at(x, z);
+                columns.depthMinY()[column] = lowest(a, b);
+                columns.depthMaxY()[column] = highest(a, b);
+            } else {
+                columns.depthMinY()[column] = constantDepthMinY;
+                columns.depthMaxY()[column] = constantDepthMaxY;
+            }
             if (chunk.bandFloorY() != null) columns.depthMinY()[column] = Math.max(columns.depthMinY()[column], chunk.bandFloorY()[column]);
             if (chunk.bandRoofY() != null) columns.depthMaxY()[column] = Math.min(columns.depthMaxY()[column], chunk.bandRoofY()[column]);
             int clearance = surfaceClearance.varies() ? surfaceClearanceAt(x, z) : constantClearance;
@@ -173,15 +184,21 @@ public final class CaveCarver {
         return new CaveLimits(columns, band, wallRelief, chunk.corridor(), originX, originZ);
     }
 
-    /** Fills {@code blocks} with the value in each column of the chunk, at least 0. */
-    private static void fillBlocks(ValueField value, int originX, int originZ, double[] blocks) {
-        if (!value.varies()) {
-            Arrays.fill(blocks, Math.max(0D, value.min()));
-            return;
-        }
+    // Limits only read these arrays. Constant fades can serve every band and chunk of this cave.
+    private static double[] fixedBlocks(ValueField value) {
+        if (value.varies()) return null;
+        double[] blocks = new double[CaveLimits.CHUNK_COLUMNS];
+        Arrays.fill(blocks, Math.max(0D, value.min()));
+        return blocks;
+    }
+
+    private static double[] blocks(ValueField value, double[] fixed, int originX, int originZ) {
+        if (fixed != null) return fixed;
+        double[] blocks = new double[CaveLimits.CHUNK_COLUMNS];
         for (int column = 0; column < CaveLimits.CHUNK_COLUMNS; column++) {
             blocks[column] = Math.max(0D, value.at(originX + (column >> 4), originZ + (column & 15)));
         }
+        return blocks;
     }
 
     private final class DepthHeights implements PillarStands.Heights {
@@ -203,12 +220,20 @@ public final class CaveCarver {
     }
 
     private int depthMinYAt(double x, double z) {
-        double lowest = Math.min(depthMin.at(x, z), depthMax.at(x, z));
+        return lowest(depthMin.at(x, z), depthMax.at(x, z));
+    }
+
+    private int lowest(double a, double b) {
+        double lowest = Math.min(a, b);
         return Math.max(ROCK_KEPT_ABOVE_BOTTOM_BLOCKS, (int) Math.floor(lowest) - worldBottomY);
     }
 
     private int depthMaxYAt(double x, double z) {
-        double highest = Math.max(depthMin.at(x, z), depthMax.at(x, z));
+        return highest(depthMin.at(x, z), depthMax.at(x, z));
+    }
+
+    private int highest(double a, double b) {
+        double highest = Math.max(a, b);
         return Math.min(worldHeight - 1, (int) Math.ceil(highest) - worldBottomY);
     }
 

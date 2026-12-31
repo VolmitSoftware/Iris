@@ -40,6 +40,8 @@ import java.util.concurrent.atomic.AtomicLong;
  */
 public final class ExpressionRuntime {
     private static final int SEED_CAPACITY = 8;
+    // A palette expression can alternate between depth seeds on every column.
+    private static final int RECENT_SEEDS = 8;
     private static final int MAX_RETAINED_EVALUATION_DEPTH = 8;
     private static final int MAX_RETAINED_ARGUMENTS = 256;
     private static final ThreadLocal<EvaluationScratch> EVALUATION_SCRATCH =
@@ -163,7 +165,7 @@ public final class ExpressionRuntime {
         private FunctionRuntime(IrisExpressionFunction function, NoiseRuntime runtime) {
             this.function = function;
             this.runtime = runtime;
-            this.providers = new SeedTable<>(SEED_CAPACITY, this::createProvider);
+            this.providers = new SeedTable<>(SEED_CAPACITY, RECENT_SEEDS, this::createProvider);
         }
 
         @Override
@@ -216,7 +218,7 @@ public final class ExpressionRuntime {
         private VariableRuntime(IrisExpressionLoad variable, NoiseRuntime runtime) {
             this.variable = variable;
             this.runtime = runtime;
-            this.styles = new SeedTable<>(SEED_CAPACITY,
+            this.styles = new SeedTable<>(SEED_CAPACITY, RECENT_SEEDS,
                     seed -> variable.getStyleValue().createNoCache(new RNG(seed), runtime));
         }
 

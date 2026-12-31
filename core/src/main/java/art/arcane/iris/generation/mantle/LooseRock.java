@@ -1,5 +1,6 @@
 package art.arcane.iris.generation.mantle;
 
+import art.arcane.iris.generation.runtime.ScratchPool;
 import art.arcane.volmlib.util.matter.MatterCavern;
 
 import java.util.Arrays;
@@ -12,6 +13,8 @@ import java.util.Arrays;
 final class LooseRock {
     static final int WIDTH = 16;
     private static final int SPAN = 3 * WIDTH;
+    // A sweep owns the buffers until its final write. Only primitive data remains between sweeps.
+    private static final ScratchPool<Column[]> STORAGE = new ScratchPool<>(() -> new Column[SPAN * SPAN]);
     private static final int[] STEP_X = {1, -1, 0, 0};
     private static final int[] STEP_Z = {0, 0, 1, -1};
     private static final int RUN_BITS = 12;
@@ -43,16 +46,21 @@ final class LooseRock {
 
     /** The stretches of rock in one column, from the ground up. */
     private static final class Column {
-        private final int top;
-        private final int[] low;
-        private final int[] high;
-        private final byte[] states;
+        private int top;
+        private int runs;
+        private int[] low = new int[4];
+        private int[] high = new int[4];
+        private byte[] states = new byte[4];
 
-        private Column(int top, int[] low, int[] high) {
-            this.top = top;
-            this.low = low;
-            this.high = high;
-            this.states = new byte[low.length];
+        private void append(int bottom, int end) {
+            if (runs == low.length) {
+                low = Arrays.copyOf(low, runs * 2);
+                high = Arrays.copyOf(high, runs * 2);
+                states = Arrays.copyOf(states, runs * 2);
+            }
+            low[runs] = bottom;
+            high[runs] = end;
+            states[runs++] = UNSEEN;
         }
     }
 
@@ -60,10 +68,8 @@ final class LooseRock {
     private final int originX;
     private final int originZ;
     private final Terrain terrain;
-    private final Column[] columns = new Column[SPAN * SPAN];
-    /** The stretches of the column being read. */
-    private int[] low = new int[8];
-    private int[] high = new int[8];
+    private final long[] visited = new long[(SPAN * SPAN + Long.SIZE - 1) / Long.SIZE];
+    private Column[] columns;
     private int[] piece = new int[64];
     private int pieceSize;
 
@@ -76,10 +82,21 @@ final class LooseRock {
     }
 
     void sweep(Opened opened) {
+        columns = STORAGE.borrow();
+        Arrays.fill(visited, 0L);
+        try {
+            sweepColumns(opened);
+        } finally {
+            STORAGE.release(columns);
+            columns = null;
+        }
+    }
+
+    private void sweepColumns(Opened opened) {
         for (int x = WIDTH; x < 2 * WIDTH; x++) {
             for (int z = WIDTH; z < 2 * WIDTH; z++) {
                 Column column = column(x, z);
-                for (int run = 1; run < column.low.length; run++) {
+                for (int run = 1; run < column.runs; run++) {
                     if (column.states[run] == UNSEEN && gather(x, z, run)) {
                         open(opened);
                     }
@@ -127,7 +144,7 @@ final class LooseRock {
             if (high > beside.top) {
                 return true;
             }
-            for (int touching = 0; touching < beside.low.length && beside.low[touching] <= high; touching++) {
+            for (int touching = 0; touching < beside.runs && beside.low[touching] <= high; touching++) {
                 if (beside.high[touching] < low) {
                     continue;
                 }
@@ -216,30 +233,33 @@ final class LooseRock {
 
     private Column column(int x, int z) {
         int index = x * SPAN + z;
+        int word = index / Long.SIZE;
+        long bit = 1L << index;
         Column column = columns[index];
-        if (column == null) {
-            column = read(originX + x, originZ + z);
-            columns[index] = column;
+        if ((visited[word] & bit) == 0L) {
+            if (column == null) {
+                column = new Column();
+                columns[index] = column;
+            }
+            read(column, originX + x, originZ + z);
+            visited[word] |= bit;
         }
         return column;
     }
 
-    private Column read(int x, int z) {
+    private void read(Column column, int x, int z) {
         int top = Math.min(height - 1, terrain.top(x, z));
+        column.top = top;
+        column.runs = 0;
         if (top < 1) {
-            return new Column(top, new int[1], new int[1]);
+            column.append(0, 0);
+            return;
         }
-        high[0] = Math.min(top, terrain.carvedFrom(x, 1, z) - 1);
-        int runs = 1;
-        for (int y = terrain.rockFrom(x, high[0] + 1, z); y <= top; y = terrain.rockFrom(x, high[runs - 1] + 1, z)) {
-            if (runs == low.length) {
-                low = Arrays.copyOf(low, runs * 2);
-                high = Arrays.copyOf(high, runs * 2);
-            }
-            low[runs] = y;
-            high[runs] = Math.min(top, terrain.carvedFrom(x, y, z) - 1);
-            runs++;
+        int end = Math.min(top, terrain.carvedFrom(x, 1, z) - 1);
+        column.append(0, end);
+        for (int y = terrain.rockFrom(x, end + 1, z); y <= top; y = terrain.rockFrom(x, end + 1, z)) {
+            end = Math.min(top, terrain.carvedFrom(x, y, z) - 1);
+            column.append(y, end);
         }
-        return new Column(top, Arrays.copyOf(low, runs), Arrays.copyOf(high, runs));
     }
 }

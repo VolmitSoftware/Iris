@@ -29,6 +29,19 @@ public class LooseRockTest {
     }
 
     @Test
+    public void reusedColumnsReadAllRunsOfEachSweep() {
+        for (int count : new int[]{12, 1, 0, 5}) {
+            World world = new World().hollow(2, 20, 2, 13, 60, 13);
+            for (int i = 0; i < count; i++) {
+                int y = 22 + 3 * i;
+                world.rock(5, y, 5, 5, y, 5);
+            }
+            world.sweep(0, 0);
+            assertEquals(count, world.removed.size());
+        }
+    }
+
+    @Test
     public void rockTouchingAnyWallStays() {
         assertKept(new World().hollow(2, 20, 2, 13, 40, 13).rock(5, 20, 5, 7, 30, 8));
         assertKept(new World().hollow(2, 20, 2, 13, 40, 13).rock(5, 30, 5, 7, 40, 8));

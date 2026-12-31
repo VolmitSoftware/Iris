@@ -20,6 +20,7 @@ final class CarvedMask {
     private final int height;
     private final int wordsPerColumn;
     private final long[] carved;
+    private final long[] marks = new long[SECTION_WORDS];
 
     private CarvedMask(int height) {
         this.height = height;
@@ -28,9 +29,20 @@ final class CarvedMask {
     }
 
     static CarvedMask of(MantleChunk<Matter> chunk, int height) {
-        CarvedMask mask = new CarvedMask(height);
+        return snapshot(chunk, height, null);
+    }
+
+    /** Reuse only the storage. Neighbouring sweeps can change the rock between snapshots. */
+    static CarvedMask snapshot(MantleChunk<Matter> chunk, int height, CarvedMask previous) {
+        CarvedMask mask;
+        if (previous == null || previous.height != height) {
+            mask = new CarvedMask(height);
+        } else {
+            mask = previous;
+            Arrays.fill(mask.carved, 0L);
+        }
         int sections = Math.min(chunk.sectionCount(), (height + SECTION_BLOCKS - 1) / SECTION_BLOCKS);
-        long[] marks = new long[SECTION_WORDS];
+        long[] marks = mask.marks;
         synchronized (chunk) {
             for (int section = 0; section < sections; section++) {
                 Matter matter = chunk.exists(section) ? chunk.get(section) : null;

@@ -431,6 +431,7 @@ public final class GenerationHistoryRuntimeRouterRoutingTest extends GenerationH
         verify(engine, times(2)).openGenerationRuntimeScope(first);
 
         when(engine.hasGenerationRuntimeScope()).thenReturn(true);
+        assertTrue(router.canBorrowReadScope(31, 47));
         try (GenerationHistoryRuntimeRouter.CoordinateScope bypassed = router.openCoordinateScope(31, 47)) {
             assertEquals(1, bypassed.chunkX());
             assertEquals(2, bypassed.chunkZ());
@@ -461,6 +462,8 @@ public final class GenerationHistoryRuntimeRouterRoutingTest extends GenerationH
 
         try (GenerationHistoryRuntimeRouter.RuntimeRoute route = router.openRoute(-1, -2);
              GenerationHistoryRuntimeRouter.RuntimeRoute.RuntimeScope ignored = route.openRuntimeScope()) {
+            assertTrue(router.canBorrowReadScope(-1, -17));
+            assertTrue(router.canBorrowReadScope(16, 0));
             try (GenerationHistoryRuntimeRouter.CoordinateScope same = router.openReadScope(-1, -17)) {
                 assertSame(route.activation(), same.activation());
             }
@@ -473,11 +476,16 @@ public final class GenerationHistoryRuntimeRouterRoutingTest extends GenerationH
             verify(engine, times(1)).openGenerationRuntimeScope(first);
 
             scoped.set(runtimes.binding(history, history.activeActivation()));
+            assertTrue(router.canBorrowReadScope(-1, -17));
+            assertFalse(router.canBorrowReadScope(0, -17));
+            assertFalse(router.canBorrowReadScope(-1, -16));
+            assertFalse(router.canBorrowReadScope(16, 0));
             try (GenerationHistoryRuntimeRouter.CoordinateScope rebound = router.openReadScope(16, 0)) {
                 assertSame(route.activation(), rebound.activation());
             }
             verify(engine, times(2)).openGenerationRuntimeScope(first);
         }
+        assertFalse(router.canBorrowReadScope(-1, -17));
         router.close();
     }
 }

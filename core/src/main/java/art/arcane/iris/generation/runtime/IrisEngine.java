@@ -1239,9 +1239,10 @@ public class IrisEngine implements Engine {
     ) {
         try {
             GenerationHistoryRuntimeRouter router = generationHistoryRuntimeRouter;
-            return router == null
-                    ? openGenerationHistoryCoordinateScope(blockX, blockZ)
-                    : router.openReadScope(blockX, blockZ);
+            if (router == null) {
+                return openGenerationHistoryCoordinateScope(blockX, blockZ);
+            }
+            return router.canBorrowReadScope(blockX, blockZ) ? null : router.openReadScope(blockX, blockZ);
         } catch (IOException failure) {
             throw new IllegalStateException("Unable to " + operation + " through Iris generation history at "
                     + blockX + "," + blockZ + ".", failure);

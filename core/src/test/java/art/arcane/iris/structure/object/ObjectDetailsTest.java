@@ -43,11 +43,14 @@ public class ObjectDetailsTest {
     @Test
     public void unrepresentableCoordinatesRemainExactOnEveryAxis() {
         for (double value : new double[]{-0.0, -0.25, -32769, 32768, 1e11, Double.NaN}) {
-            var original = List.of(new IrisBlockVector(3, 1, 8), new IrisBlockVector(value, value, value));
-            IrisBlockVector last = ObjectDetails.baked(null, Map.of(), original, List.of(), false).cleared().getLast();
-            assertEquals(Double.doubleToLongBits(value), Double.doubleToLongBits(last.getX()));
-            assertEquals(Double.doubleToLongBits(value), Double.doubleToLongBits(last.getY()));
-            assertEquals(Double.doubleToLongBits(value), Double.doubleToLongBits(last.getZ()));
+            for (IrisBlockVector cell : List.of(new IrisBlockVector(value, 1, 8),
+                    new IrisBlockVector(3, value, 8), new IrisBlockVector(3, 1, value))) {
+                var original = List.of(new IrisBlockVector(3, 1, 8), cell);
+                IrisBlockVector last = ObjectDetails.baked(null, Map.of(), original, List.of(), false).cleared().getLast();
+                assertEquals(Double.doubleToLongBits(cell.getX()), Double.doubleToLongBits(last.getX()));
+                assertEquals(Double.doubleToLongBits(cell.getY()), Double.doubleToLongBits(last.getY()));
+                assertEquals(Double.doubleToLongBits(cell.getZ()), Double.doubleToLongBits(last.getZ()));
+            }
         }
     }
 }

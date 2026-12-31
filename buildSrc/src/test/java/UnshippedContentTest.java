@@ -5,6 +5,7 @@ import org.junit.rules.TemporaryFolder;
 import org.objectweb.asm.ClassWriter;
 import org.objectweb.asm.Opcodes;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -36,6 +37,13 @@ public class UnshippedContentTest {
         for (String path : List.of(
                 "iris/icons/views/biome.svg",
                 "iris/studio/minecraft-blocks.zip",
+                "studio-assets/registry.json",
+                "assets/minecraft/textures/block/stone.png",
+                "assets/minecraft/atlases/blocks.json",
+                "assets/minecraft/models/block/oak_log.json",
+                "art/arcane/iris/studio/map/BlockTextures.class",
+                "art/arcane/iris/generation/mantle/CaveDesign.class",
+                "art/arcane/iris/generation/datapack/pack/PackVersions.class",
                 "iris/vanilla/26.3.zip")) {
             assertRejected(path, Map.of(path, new byte[]{1}));
         }
@@ -63,6 +71,32 @@ public class UnshippedContentTest {
     public void rejectsOwnClassesThatUseSwing() throws Exception {
         String name = "art/arcane/iris/world/pregen/PregenWindow";
         assertRejected(name, Map.of(name + ".class", classExtending(name, "javax/swing/JFrame")));
+    }
+
+    @Test
+    public void checksNestedArchivesAndDecodedBukkitEntries() throws Exception {
+        String asset = "assets/minecraft/textures/block/stone.png";
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        try (JarOutputStream nested = new JarOutputStream(bytes)) {
+            nested.putNextEntry(new JarEntry(asset));
+            nested.write(1);
+            nested.closeEntry();
+        }
+        String path = "META-INF/jars/extra.jar";
+        assertRejected(path + "!/" + asset, Map.of(path, bytes.toByteArray()));
+        GradleException failure = assertThrows(GradleException.class, () ->
+                UnshippedContent.verify(new File("Iris.jar"), Map.of(path, bytes.toByteArray())));
+        assertTrue(failure.getMessage(), failure.getMessage().contains(path + "!/" + asset));
+    }
+
+    @Test
+    public void rejectsTheOldZipLibraryInAllDistributionForms() {
+        for (String path : List.of("art/arcane/iris/shadow/ztzip/ZipUtil.class", "org/zeroturnaround/zip/ZipUtil.class")) {
+            assertRejected(path, Map.of(path, new byte[]{1}));
+        }
+        for (String manifest : List.of("slimjar.dat", "slimjar-resolutions.dat")) {
+            assertRejected(manifest, Map.of(manifest, text("org.zeroturnaround:zt-zip")));
+        }
     }
 
     private void assertRejected(String expected, Map<String, byte[]> entries) {

@@ -69,7 +69,6 @@ import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.doNothing;
-import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
@@ -982,11 +981,9 @@ public class EngineShutdownDrainTest {
             when(generation.runtimeKernel()).thenReturn(kernel);
             GenerationRuntime nextGeneration = generation(target, mantle);
             when(nextGeneration.complex()).thenReturn(replacement);
-            when(generation.withComplex(anyInt(), same(replacement), any(), isNull(), isNull(), any()))
+            when(generation.withComplex(anyInt(), same(replacement), any(), isNull(), isNull()))
                     .thenReturn(nextGeneration);
-            EngineRuntimeBuilder builder = spy(new EngineRuntimeBuilder(engine));
-            doReturn(new GenerationRuntime.BiomeMaxes(0D, 0D, 0D)).when(builder).computeBiomeMaxes();
-            setField(engine, "runtimeBuilder", builder);
+            setField(engine, "runtimeBuilder", new EngineRuntimeBuilder(engine));
             when(engine.getGenerationHistoryRuntimeRouter()).thenReturn(Optional.empty());
             return kernel;
         }

@@ -27,6 +27,7 @@ import java.util.zip.ZipInputStream;
 public final class NativeRuntimeArtifacts {
     public static final String MANIFEST = "META-INF/iris/native-runtime.properties";
     public static final String RESOURCES = "META-INF/iris/native/";
+    static final String RUNTIME_ROOTS = "META-INF/volmit/runtime-roots.list";
     private static final String GROUP = "com.github.VolmitSoftware.VolmLib";
     private static final String NATIVE = "art/arcane/volmlib/nativelib/";
 
@@ -65,7 +66,7 @@ public final class NativeRuntimeArtifacts {
         File manifestFile = new File(output, MANIFEST);
         Files.createDirectories(manifestFile.toPath().getParent());
         Files.write(manifestFile.toPath(), manifest, StandardCharsets.UTF_8);
-        Path runtimeRoots = output.toPath().resolve("META-INF/volmit/runtime-roots.list");
+        Path runtimeRoots = output.toPath().resolve(RUNTIME_ROOTS);
         Files.createDirectories(runtimeRoots.getParent());
         Files.write(runtimeRoots, retained, StandardCharsets.UTF_8);
         List<String> keep = new ArrayList<>();
@@ -109,6 +110,15 @@ public final class NativeRuntimeArtifacts {
             throw new GradleException("Packed native runtime manifests differ");
         }
         verifyManifest(manifest, natives);
+        byte[] roots = runtime.get(RUNTIME_ROOTS);
+        if (roots == null) {
+            throw new GradleException("Missing native provider class list: " + RUNTIME_ROOTS);
+        }
+        for (String type : new String(roots, StandardCharsets.UTF_8).lines().toList()) {
+            if (!type.isBlank() && !runtime.containsKey(type + ".class")) {
+                throw new GradleException("Embedded native provider requires missing class: " + type);
+            }
+        }
         for (String module : natives.keySet()) {
             byte[] provider = runtime.get(RESOURCES + module + ".jar");
             if (provider == null) {

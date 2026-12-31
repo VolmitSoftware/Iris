@@ -33,10 +33,11 @@ import art.arcane.iris.probe.StudioBlocks;
 import art.arcane.volmlib.util.io.IO;
 import com.google.gson.Gson;
 import com.google.gson.JsonParser;
-import org.zeroturnaround.zip.ZipUtil;
 
+import java.io.BufferedOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
@@ -54,6 +55,7 @@ import java.util.TreeMap;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
+import java.util.zip.ZipOutputStream;
 
 /**
  * Validates, packages or converts the pack in {@code input} for Iris Studio. One process per export.
@@ -163,32 +165,43 @@ public final class StudioExport {
     }
 
     private void compile(Path source, String key, boolean minify) throws IOException {
-        Path stage = Files.createDirectory(root.resolve("stage"));
         StringBuilder hashes = new StringBuilder();
         Map<String, Object> metadata = new LinkedHashMap<>();
         metadata.put("version", checkedDimensionVersion(source, key));
-        try (Stream<Path> files = Files.walk(source)) {
+        Set<Path> directories = new HashSet<>();
+        try (Stream<Path> files = Files.walk(source);
+             ZipOutputStream zip = new ZipOutputStream(new BufferedOutputStream(Files.newOutputStream(output)))) {
+            zip.setLevel(COMPRESSION_LEVEL);
             for (Path input : files.filter(Files::isRegularFile).sorted().toList()) {
                 Path relative = source.relativize(input);
                 if (relative.getNameCount() < 2 || relative.toString().startsWith(".")) {
                     continue;
                 }
-                Path target = stage.resolve(relative);
-                Files.createDirectories(target.getParent());
+                // Preserve the directory entries counted by the Studio export report.
+                for (int depth = 1; depth < relative.getNameCount(); depth++) {
+                    Path parent = relative.subpath(0, depth);
+                    if (directories.add(parent)) {
+                        zip.putNextEntry(new ZipEntry(parent.toString().replace('\\', '/') + "/"));
+                        zip.closeEntry();
+                    }
+                }
+                zip.putNextEntry(new ZipEntry(relative.toString().replace('\\', '/')));
                 if (minify && input.toString().endsWith(".json")) {
                     String json = JsonParser.parseString(Files.readString(input)).toString();
-                    Files.writeString(target, json);
+                    zip.write(json.getBytes(StandardCharsets.UTF_8));
                     hashes.append(IO.hash(json));
                 } else {
-                    Files.copy(input, target);
-                    hashes.append(IO.hash(target.toFile()));
+                    Files.copy(input, zip);
+                    hashes.append(IO.hash(input.toFile()));
                 }
+                zip.closeEntry();
             }
+            metadata.put("hash", IO.hash(hashes.toString()));
+            metadata.put("time", System.currentTimeMillis());
+            zip.putNextEntry(new ZipEntry("package.json"));
+            zip.write(new Gson().toJson(metadata).getBytes(StandardCharsets.UTF_8));
+            zip.closeEntry();
         }
-        metadata.put("hash", IO.hash(hashes.toString()));
-        metadata.put("time", System.currentTimeMillis());
-        Files.writeString(stage.resolve("package.json"), new Gson().toJson(metadata));
-        ZipUtil.pack(stage.toFile(), output.toFile(), COMPRESSION_LEVEL);
     }
 
     private static int checkedDimensionVersion(Path source, String key) throws IOException {

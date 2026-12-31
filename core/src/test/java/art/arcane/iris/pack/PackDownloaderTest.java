@@ -717,6 +717,25 @@ public class PackDownloaderTest {
     }
 
     @Test
+    public void plainImportRejectsLinksInTheSourceAndClearsStaging() throws Exception {
+        File packs = temp.newFolder("plain-import");
+        File extracted = writePack(temp.newFolder("linked-source").toPath(), "example", "new");
+        Path outside = temp.newFile("outside.txt").toPath();
+        try {
+            Files.createSymbolicLink(extracted.toPath().resolve("link.txt"), outside);
+        } catch (IOException | UnsupportedOperationException exception) {
+            Assume.assumeNoException(exception);
+        }
+
+        IOException failure = assertThrows(IOException.class, () ->
+                PackDownloader.installExtractedPack(packs, extracted, false, "example", null));
+        assertTrue(failure.getMessage(), failure.getMessage().contains("symbolic link"));
+        assertFalse(new File(packs, "example").exists());
+        assertTrue(Files.exists(outside));
+        assertTransactionStateClean(packs);
+    }
+
+    @Test
     public void invalidStagedPackPreservesExistingTarget() throws Exception {
         File packsFolder = temp.newFolder("invalid-packs");
         File target = writePack(packsFolder.toPath().resolve("protected_pack"), "protected_pack", "old");

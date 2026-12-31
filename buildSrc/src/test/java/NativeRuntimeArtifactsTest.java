@@ -101,6 +101,16 @@ public class NativeRuntimeArtifactsTest {
     }
 
     @Test
+    public void rejectsRemovalOfAClassOnlyUsedInsideAnEmbeddedProvider() throws Exception {
+        Map<String, File> natives = natives();
+        Map<String, byte[]> runtime = runtime(natives, natives);
+        runtime.remove("art/arcane/volmlib/util/collection/KList.class");
+        GradleException error = assertThrows(GradleException.class, () ->
+                NativeRuntimeArtifacts.verifyPacked(runtime, null, MODULES, natives));
+        assertTrue(error.getMessage(), error.getMessage().contains("KList"));
+    }
+
+    @Test
     public void rejectsAnOuterManifestThatDiffersFromTheRuntimeOne() throws Exception {
         Map<String, File> natives = natives();
         Map<String, byte[]> runtime = runtime(natives, natives);
@@ -149,6 +159,9 @@ public class NativeRuntimeArtifactsTest {
         Map<String, byte[]> contents = new TreeMap<>();
         contents.put(NativeRuntimeArtifacts.MANIFEST,
                 Files.readAllBytes(generated.toPath().resolve(NativeRuntimeArtifacts.MANIFEST)));
+        contents.put(NativeRuntimeArtifacts.RUNTIME_ROOTS,
+                Files.readAllBytes(generated.toPath().resolve(NativeRuntimeArtifacts.RUNTIME_ROOTS)));
+        contents.put("art/arcane/volmlib/util/collection/KList.class", new byte[0]);
         for (Map.Entry<String, File> provider : embedded.entrySet()) {
             contents.put(NativeRuntimeArtifacts.RESOURCES + provider.getKey() + ".jar",
                     Files.readAllBytes(provider.getValue().toPath()));

@@ -212,6 +212,7 @@ tasks.named('jar', Jar).configure {
     }
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     includeEmptyDirs = false
+    // Only Bukkit installs the Java agent. Keep it out of the shared engine and mods.
     from(jarJar)
     from(provider { included.resolve().collect { zipTree(it) } }) {
         exclude('META-INF/INDEX.LIST')
@@ -262,6 +263,7 @@ List<Object> moddedSharedInputs = []
     'gradle/runtime-cache.settings.gradle',
     'gradle/nested-build.init.gradle',
     'gradle/modded-version-sources.gradle',
+    'gradle/modded-packaging.gradle',
     'gradle/wrapper/gradle-wrapper.properties',
     'gradle/wrapper/gradle-wrapper.jar',
     'gradlew',
@@ -287,7 +289,6 @@ Closure<Void> declareVolmLibInputs = { IrisModdedBuild task ->
 }
 
 List<String> commonModdedArtifactEntries = [
-    'agent.jar',
     'pack.mcmeta',
     'com/fulcrumgenomics/jlibdeflate/LibdeflateDecompressor.class',
     'com/fulcrumgenomics/jlibdeflate/LibdeflateException.class',
@@ -316,9 +317,8 @@ List<String> commonModdedArtifactEntries = [
     'assets/irisworldgen/icon.png'
 ]
 
-// The modded jars ship the Bukkit-only code paths inert - excluding them means chasing the whole core
-// reference graph. What must not slip in is new Bukkit coupling in core, which core already declares
-// in purity-allowlist.txt, so the baseline is read from there instead of frozen by hand.
+// Some classes shared with mods still have Bukkit-only branches. Track their permitted
+// coupling from the core ratchet, even when a loader prunes an entire unused class.
 File bukkitPurityAllowlist = layout.projectDirectory.file('core/purity-allowlist.txt').asFile
 Set<String> bukkitCoupledCoreClasses = bukkitPurityAllowlist.readLines()
     .findAll { String line -> !line.isBlank() }
@@ -501,7 +501,7 @@ tasks.register('checkAll') {
 // instrumentation agent, the JarScanner-driven command and service discovery, the Matter codec - plus
 // the two plugin descriptors and the slimjar manifests. Nothing in the reference graph points at
 // them, so a shadowJar exclude that drops one is silent until a server hits that path.
-File commandSourceRoot = layout.projectDirectory.dir('core/src/main/java').asFile
+File commandSourceRoot = layout.projectDirectory.dir('adapters/bukkit/plugin/src/main/java').asFile
 FileTree commandHandlerSources = fileTree(commandSourceRoot) {
     include('art/arcane/iris/command/handlers/**/*.java')
     include('art/arcane/iris/command/context/**/*.java')
@@ -511,13 +511,14 @@ List<String> requiredCommandHandlerEntries = commandHandlerSources.files.collect
     commandSourceRoot.toPath().relativize(source.toPath()).toString()
         .replace(File.separator, '/').replaceAll(/\.java$/, '.class')
 }.sort()
-FileTree mantleComponentSources = fileTree(commandSourceRoot) {
+File coreSourceRoot = layout.projectDirectory.dir('core/src/main/java').asFile
+FileTree mantleComponentSources = fileTree(coreSourceRoot) {
     include('art/arcane/iris/generation/mantle/**/*.java')
 }
 List<String> requiredMantleComponentEntries = mantleComponentSources.files.findAll { File source ->
     source.getText('UTF-8') =~ /(?m)^\s*@ComponentFlag\b/
 }.collect { File source ->
-    commandSourceRoot.toPath().relativize(source.toPath()).toString()
+    coreSourceRoot.toPath().relativize(source.toPath()).toString()
         .replace(File.separator, '/').replaceAll(/\.java$/, '.class')
 }.sort()
 List<String> requiredBukkitArtifactEntries = [
@@ -774,12 +775,18 @@ pluginPackaging {
         create('distribution') {
             taskName = 'jar'
             policyName = 'Iris Bukkit'
+            // Iris calls the runtime builder directly. VolmLib 1.1.0.10 still names the Spigot helper.
+            requiredEntries = requiredEntries.collect { String entry ->
+                entry.replace('/SpigotApplicationBuilder.class', '/ApplicationBuilder.class')
+            }
             packed = true
             packedJarAccessors = ['art/arcane/iris/platform/bukkit/plugin/VolmitPlugin#getJarFile']
             packedPayloadOnlyPrefixes = ['iris-language-guides/', 'META-INF/iris/generation-kernels/abi-', 'iris/datapack/']
             packedMaximumBootstrapClasses = 90
             prunePrefixes = ['art/arcane/volmlib/']
-            keepPrefixes = ['art/arcane/volmlib/util/matter/slices/', 'art/arcane/volmlib/nativelib/']
+            // NativeRuntimeArtifacts lists the shared classes reached from embedded providers.
+            // Only saved Matter payloads need their entire family kept by name.
+            keepPrefixes = ['art/arcane/volmlib/util/matter/slices/']
             shrinkRules = [file('packaging/shrink.pro'), nativeRuntimeRules.get().asFile]
             shrinkDontwarn = [
                 'java.lang.invoke.MethodHandle',
@@ -1075,6 +1082,10 @@ tasks.withType(PackedJar).configureEach {
         Map<String, byte[]> outer = NativeRuntimeArtifacts.entries(artifact)
         Map<String, byte[]> runtime = outer.containsKey('META-INF/volmit/runtime.properties')
                 ? PackedJar.readRuntime(artifact.toPath()) : outer
+        UnshippedContent.verify(artifact, outer)
+        if (!runtime.is(outer)) {
+            UnshippedContent.verify(artifact, runtime)
+        }
         NativeRuntimeArtifacts.verifyPacked(runtime, outer.get(NativeRuntimeArtifacts.MANIFEST), nativeRuntimeModules,
                 embeddedNatives())
     }

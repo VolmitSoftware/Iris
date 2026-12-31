@@ -7,7 +7,7 @@ import art.arcane.iris.generation.hydrology.engine.HydrologyRuntime;
 import art.arcane.iris.generation.hydrology.raster.ChunkWaterRaster;
 import art.arcane.iris.generation.terrain.InferredType;
 import art.arcane.volmlib.util.stream.interpolation.Interpolated;
-import art.arcane.iris.generation.runtime.GenerationRuntime.BiomeMaxes;
+import art.arcane.volmlib.util.cache.AtomicCache;
 import art.arcane.iris.world.history.SavedBiomeRuntime;
 import art.arcane.iris.world.history.SavedBiomeUnavailableException;
 import art.arcane.iris.generation.terrain.IrisRegion;
@@ -87,9 +87,9 @@ public class IrisEngineGenerationRuntimeScopeTest {
 
     @Test(timeout = 180_000L)
     public void hydrologyWorkersPlanAHistoricalComplexFromItsOwnPack() throws Exception {
-        RuntimeFixture active = runtime(1, 1D, 1D, 1D);
+        RuntimeFixture active = runtime(1);
         IrisComplex historicalComplex = mock(IrisComplex.class, withSettings().stubOnly());
-        RuntimeFixture historical = runtime(2, 2D, 2D, 2D, runtimeKernel(GenerationKernelRegistry.standard().current()), historicalComplex);
+        RuntimeFixture historical = runtime(2, runtimeKernel(GenerationKernelRegistry.standard().current()), historicalComplex);
         IrisEngine engine = engine(active.runtime, mock(EngineEffects.class), mock(EngineWorldManager.class));
         setField(engine, "runtimeBuilder", new EngineRuntimeBuilder(engine));
         AtomicBoolean main = new AtomicBoolean();
@@ -178,9 +178,9 @@ public class IrisEngineGenerationRuntimeScopeTest {
 
     @Test
     public void carvingResolverRestoresNestedRuntimeDefinitions() throws Exception {
-        RuntimeFixture active = runtime(1, 1D, 1D, 1D);
-        RuntimeFixture first = runtime(2, 2D, 2D, 2D);
-        RuntimeFixture second = runtime(3, 3D, 3D, 3D);
+        RuntimeFixture active = runtime(1);
+        RuntimeFixture first = runtime(2);
+        RuntimeFixture second = runtime(3);
         IrisEngine engine = engine(active.runtime, mock(EngineEffects.class), mock(EngineWorldManager.class));
         IrisDimensionCarvingEntry root = mock(IrisDimensionCarvingEntry.class);
         IrisDimensionCarvingEntry child = mock(IrisDimensionCarvingEntry.class);
@@ -224,8 +224,8 @@ public class IrisEngineGenerationRuntimeScopeTest {
     @Test
     @SuppressWarnings("unchecked")
     public void naturalCaveSamplesKeepSelectedRuntimeAcrossChunkEdges() throws Exception {
-        RuntimeFixture active = runtime(1, 1D, 1D, 1D);
-        RuntimeFixture selected = runtime(2, 2D, 2D, 2D);
+        RuntimeFixture active = runtime(1);
+        RuntimeFixture selected = runtime(2);
         IrisEngine engine = engine(active.runtime, mock(EngineEffects.class), mock(EngineWorldManager.class));
         IrisEngine.GenerationRuntimeBinding binding = detachedBinding(engine, selected.runtime);
         GenerationHistoryRuntimeRouter router = mock(GenerationHistoryRuntimeRouter.class);
@@ -269,8 +269,8 @@ public class IrisEngineGenerationRuntimeScopeTest {
     @Test
     @SuppressWarnings("unchecked")
     public void mismatchedAndUnboundNaturalContextsKeepCoordinateRouting() throws Exception {
-        RuntimeFixture active = runtime(1, 1D, 1D, 1D);
-        RuntimeFixture selected = runtime(2, 2D, 2D, 2D);
+        RuntimeFixture active = runtime(1);
+        RuntimeFixture selected = runtime(2);
         IrisEngine engine = engine(active.runtime, mock(EngineEffects.class), mock(EngineWorldManager.class));
         GenerationHistoryRuntimeRouter router = mock(GenerationHistoryRuntimeRouter.class);
         when(router.biomes()).thenReturn(mock(SavedBiomeRuntime.class));
@@ -301,8 +301,8 @@ public class IrisEngineGenerationRuntimeScopeTest {
     @Test
     @SuppressWarnings("unchecked")
     public void unboundContentContextSkipsSavedBiomesAndSelectsTheCoordinateRuntime() throws Exception {
-        RuntimeFixture active = runtime(1, 1D, 1D, 1D);
-        RuntimeFixture selected = runtime(2, 2D, 2D, 2D);
+        RuntimeFixture active = runtime(1);
+        RuntimeFixture selected = runtime(2);
         IrisEngine engine = engine(active.runtime, mock(EngineEffects.class), mock(EngineWorldManager.class));
         IrisEngine.GenerationRuntimeBinding binding = detachedBinding(engine, selected.runtime);
         GenerationHistoryRuntimeRouter router = mock(GenerationHistoryRuntimeRouter.class);
@@ -352,7 +352,7 @@ public class IrisEngineGenerationRuntimeScopeTest {
 
     @Test
     public void gameplayContextWithoutAChunkStillReadsSavedBiomes() throws Exception {
-        RuntimeFixture active = runtime(1, 1D, 1D, 1D);
+        RuntimeFixture active = runtime(1);
         IrisEngine engine = engine(active.runtime, mock(EngineEffects.class), mock(EngineWorldManager.class));
         when(active.target.getWorld().minHeight()).thenReturn(-64);
         GenerationHistoryRuntimeRouter router = mock(GenerationHistoryRuntimeRouter.class);
@@ -377,8 +377,13 @@ public class IrisEngineGenerationRuntimeScopeTest {
 
     @Test
     public void scopedGettersResolveDetachedGenerationStateAndWorldServicesStayActive() throws Exception {
-        RuntimeFixture active = runtime(1, 1D, 2D, 3D);
-        RuntimeFixture detached = runtime(2, 4D, 5D, 6D);
+        RuntimeFixture active = runtime(1);
+        RuntimeFixture detached = runtime(2);
+        IrisBiome biome = mock(IrisBiome.class);
+        when(biome.objectLoad()).thenReturn(4D);
+        when(biome.decoratorLoad()).thenReturn(6D);
+        when(biome.getLayers()).thenReturn(new KList<>(Collections.nCopies(5, null)));
+        when(detached.dimension.getReachableBiomes(any())).thenReturn(new KList<>(biome));
         EngineEffects effects = mock(EngineEffects.class);
         EngineWorldManager worldManager = mock(EngineWorldManager.class);
         IrisEngine engine = engine(active.runtime, effects, worldManager);
@@ -396,9 +401,12 @@ public class IrisEngineGenerationRuntimeScopeTest {
             assertSame(detached.mantle, engine.getMantle());
             assertSame(detached.hash32, engine.getHash32());
             assertEquals(2, engine.getCacheID());
+            assertNull(detached.runtime.mapDensities().getIfPresent());
             assertEquals(4D, engine.getMaxBiomeObjectDensity(), 0D);
             assertEquals(5D, engine.getMaxBiomeLayerDensity(), 0D);
             assertEquals(6D, engine.getMaxBiomeDecoratorDensity(), 0D);
+            verify(detached.dimension).getReachableBiomes(any());
+            assertNull(active.runtime.mapDensities().getIfPresent());
             assertSame(effects, engine.getEffects());
             assertSame(worldManager, engine.getWorldManager());
         }
@@ -414,8 +422,8 @@ public class IrisEngineGenerationRuntimeScopeTest {
     public void scopedKernelVersionProvidesTheAlgorithmDispatchKey() throws Exception {
         GenerationKernelRegistry.Version activeVersion = new GenerationKernelRegistry.Version(1, 1, 1);
         GenerationKernelRegistry.Version historicalVersion = new GenerationKernelRegistry.Version(2, 3, 4);
-        RuntimeFixture active = runtime(1, 1D, 1D, 1D, activeVersion);
-        RuntimeFixture historical = runtime(2, 1D, 1D, 1D, historicalVersion);
+        RuntimeFixture active = runtime(1, activeVersion);
+        RuntimeFixture historical = runtime(2, historicalVersion);
         IrisEngine engine = engine(active.runtime, mock(EngineEffects.class), mock(EngineWorldManager.class));
         IrisEngine.GenerationRuntimeBinding binding = detachedBinding(engine, historical.runtime);
 
@@ -462,9 +470,9 @@ public class IrisEngineGenerationRuntimeScopeTest {
         GenerationKernelRegistry.RuntimeKernel kernelTwo = kernels.select(versionTwo);
         IrisEngine factoryContext = mock(IrisEngine.class);
         RuntimeFixture first = runtime(
-                1, 1D, 1D, 1D, kernelOne, kernelOne.createComplex(factoryContext, null));
+                1, kernelOne, kernelOne.createComplex(factoryContext, null));
         RuntimeFixture second = runtime(
-                2, 1D, 1D, 1D, kernelTwo, kernelTwo.createComplex(factoryContext, null));
+                2, kernelTwo, kernelTwo.createComplex(factoryContext, null));
         IrisEngine engine = engine(first.runtime, mock(EngineEffects.class), mock(EngineWorldManager.class));
         IrisEngine.GenerationRuntimeBinding firstBinding = new IrisEngine.GenerationRuntimeBinding(
                 engine, first.runtime);
@@ -481,8 +489,8 @@ public class IrisEngineGenerationRuntimeScopeTest {
 
     @Test
     public void burstWorkerReopensCapturedGenerationRuntimeScope() throws Exception {
-        RuntimeFixture active = runtime(1, 1D, 1D, 1D);
-        RuntimeFixture detached = runtime(2, 2D, 2D, 2D);
+        RuntimeFixture active = runtime(1);
+        RuntimeFixture detached = runtime(2);
         IrisEngine engine = engine(active.runtime, mock(EngineEffects.class), mock(EngineWorldManager.class));
         IrisEngine.GenerationRuntimeBinding binding = detachedBinding(engine, detached.runtime);
         EngineMode mode = new IrisEngineMode(engine) {
@@ -523,9 +531,9 @@ public class IrisEngineGenerationRuntimeScopeTest {
 
     @Test
     public void scopeRejectsForeignClosedAndOutOfOrderBindings() throws Exception {
-        RuntimeFixture active = runtime(1, 1D, 1D, 1D);
-        RuntimeFixture first = runtime(2, 2D, 2D, 2D);
-        RuntimeFixture second = runtime(3, 3D, 3D, 3D);
+        RuntimeFixture active = runtime(1);
+        RuntimeFixture first = runtime(2);
+        RuntimeFixture second = runtime(3);
         IrisEngine engine = engine(active.runtime, mock(EngineEffects.class), mock(EngineWorldManager.class));
         IrisEngine other = engine(active.runtime, mock(EngineEffects.class), mock(EngineWorldManager.class));
         IrisEngine.GenerationRuntimeBinding foreign = new IrisEngine.GenerationRuntimeBinding(other, first.runtime);
@@ -546,8 +554,8 @@ public class IrisEngineGenerationRuntimeScopeTest {
 
     @Test
     public void closingDetachedRuntimeReleasesGenerationTargetAndData() throws Exception {
-        RuntimeFixture active = runtime(1, 1D, 1D, 1D);
-        RuntimeFixture detached = runtime(2, 2D, 2D, 2D);
+        RuntimeFixture active = runtime(1);
+        RuntimeFixture detached = runtime(2);
         IrisEngine engine = engine(active.runtime, mock(EngineEffects.class), mock(EngineWorldManager.class));
         IrisEngine.GenerationRuntimeBinding binding = detachedBinding(engine, detached.runtime);
         doAnswer(invocation -> {
@@ -570,8 +578,8 @@ public class IrisEngineGenerationRuntimeScopeTest {
 
     @Test
     public void detachedRuntimeRetirementEvictsCachesOutsideLifecycleLock() throws Exception {
-        RuntimeFixture active = runtime(1, 1D, 1D, 1D);
-        RuntimeFixture detached = runtime(2, 2D, 2D, 2D);
+        RuntimeFixture active = runtime(1);
+        RuntimeFixture detached = runtime(2);
         IrisEngine engine = engine(active.runtime, mock(EngineEffects.class), mock(EngineWorldManager.class));
         IrisEngine.GenerationRuntimeBinding binding = detachedBinding(engine, detached.runtime);
         AtomicInteger retiredRuntime = new AtomicInteger(-1);
@@ -594,8 +602,8 @@ public class IrisEngineGenerationRuntimeScopeTest {
 
     @Test
     public void detachedRuntimeRejectsNewScopesAfterRetirementBegins() throws Exception {
-        RuntimeFixture active = runtime(1, 1D, 1D, 1D);
-        RuntimeFixture detached = runtime(2, 2D, 2D, 2D);
+        RuntimeFixture active = runtime(1);
+        RuntimeFixture detached = runtime(2);
         IrisEngine engine = engine(active.runtime, mock(EngineEffects.class), mock(EngineWorldManager.class));
         IrisEngine.GenerationRuntimeBinding binding = detachedBinding(engine, detached.runtime);
         AtomicReference<Throwable> rejected = new AtomicReference<>();
@@ -615,8 +623,8 @@ public class IrisEngineGenerationRuntimeScopeTest {
 
     @Test
     public void closedDetachedScopeFallsBackToTheBaseRuntime() throws Exception {
-        RuntimeFixture active = runtime(1, 1D, 1D, 1D);
-        RuntimeFixture detached = runtime(2, 2D, 2D, 2D);
+        RuntimeFixture active = runtime(1);
+        RuntimeFixture detached = runtime(2);
         IrisEngine engine = engine(active.runtime, mock(EngineEffects.class), mock(EngineWorldManager.class));
         IrisEngine.GenerationRuntimeBinding binding = detachedBinding(engine, detached.runtime);
 
@@ -630,8 +638,8 @@ public class IrisEngineGenerationRuntimeScopeTest {
 
     @Test
     public void defaultRuntimeSelectionMovesPlanPersistenceWithTheRole() throws Exception {
-        RuntimeFixture active = runtime(1, 1D, 1D, 1D);
-        RuntimeFixture detached = runtime(2, 2D, 2D, 2D);
+        RuntimeFixture active = runtime(1);
+        RuntimeFixture detached = runtime(2);
         IrisEngine engine = engine(active.runtime, mock(EngineEffects.class), mock(EngineWorldManager.class));
         IrisEngine.GenerationRuntimeBinding activeBinding = new IrisEngine.GenerationRuntimeBinding(engine, active.runtime);
         IrisEngine.GenerationRuntimeBinding detachedRuntimeBinding = detachedBinding(engine, detached.runtime);
@@ -649,8 +657,8 @@ public class IrisEngineGenerationRuntimeScopeTest {
 
     @Test
     public void defaultRuntimeSelectionKeepsThePreviousRuntimeRoutable() throws Exception {
-        RuntimeFixture active = runtime(1, 1D, 1D, 1D);
-        RuntimeFixture detached = runtime(2, 2D, 2D, 2D);
+        RuntimeFixture active = runtime(1);
+        RuntimeFixture detached = runtime(2);
         IrisEngine engine = engine(active.runtime, mock(EngineEffects.class), mock(EngineWorldManager.class));
         IrisEngine.GenerationRuntimeBinding activeBinding = new IrisEngine.GenerationRuntimeBinding(
                 engine,
@@ -681,7 +689,7 @@ public class IrisEngineGenerationRuntimeScopeTest {
 
     @Test
     public void attachedHistoryRouterIsClearedWhenEngineShutdownBegins() throws Exception {
-        RuntimeFixture active = runtime(1, 1D, 1D, 1D);
+        RuntimeFixture active = runtime(1);
         IrisEngine engine = engine(active.runtime, mock(EngineEffects.class), mock(EngineWorldManager.class));
         GenerationHistoryRuntimeRouter router = historyRouter(engine);
         engine.attachGenerationHistoryRuntimeRouter(router);
@@ -695,7 +703,7 @@ public class IrisEngineGenerationRuntimeScopeTest {
 
     @Test
     public void attachedHistoryRejectsGenerationRuntimeHotload() throws Exception {
-        RuntimeFixture active = runtime(1, 1D, 1D, 1D);
+        RuntimeFixture active = runtime(1);
         IrisEngine engine = engine(active.runtime, mock(EngineEffects.class), mock(EngineWorldManager.class));
         GenerationHistoryRuntimeRouter router = historyRouter(engine);
         engine.attachGenerationHistoryRuntimeRouter(router);
@@ -709,7 +717,7 @@ public class IrisEngineGenerationRuntimeScopeTest {
 
     @Test
     public void detachedHistoryCannotFallBackToTheDefaultGenerationRuntime() throws Exception {
-        RuntimeFixture active = runtime(1, 1D, 1D, 1D);
+        RuntimeFixture active = runtime(1);
         IrisEngine engine = engine(active.runtime, mock(EngineEffects.class), mock(EngineWorldManager.class));
         assertNull(engine.openGenerationHistoryCoordinateScope(0, 0));
         GenerationHistoryRuntimeRouter router = historyRouter(engine);
@@ -722,7 +730,7 @@ public class IrisEngineGenerationRuntimeScopeTest {
 
     @Test
     public void publishedRouterLookupDoesNotWaitForTheAttachmentMonitor() throws Exception {
-        RuntimeFixture active = runtime(1, 1D, 1D, 1D);
+        RuntimeFixture active = runtime(1);
         IrisEngine engine = engine(active.runtime, mock(EngineEffects.class), mock(EngineWorldManager.class));
         GenerationHistoryRuntimeRouter router = historyRouter(engine);
         engine.attachGenerationHistoryRuntimeRouter(router);
@@ -742,7 +750,7 @@ public class IrisEngineGenerationRuntimeScopeTest {
 
     @Test
     public void publishedCoordinateReadDoesNotWaitForTheAttachmentMonitor() throws Exception {
-        RuntimeFixture active = runtime(1, 1D, 1D, 1D);
+        RuntimeFixture active = runtime(1);
         IrisEngine engine = engine(active.runtime, mock(EngineEffects.class), mock(EngineWorldManager.class));
         GenerationHistoryRuntimeRouter router = historyRouter(engine);
         engine.attachGenerationHistoryRuntimeRouter(router);
@@ -766,7 +774,7 @@ public class IrisEngineGenerationRuntimeScopeTest {
 
     @Test
     public void missingRouterReadsDoNotWaitForTheAttachmentMonitor() throws Exception {
-        RuntimeFixture active = runtime(1, 1D, 1D, 1D);
+        RuntimeFixture active = runtime(1);
         IrisEngine engine = engine(active.runtime, mock(EngineEffects.class), mock(EngineWorldManager.class));
         ExecutorService reader = Executors.newSingleThreadExecutor();
         try {
@@ -783,7 +791,7 @@ public class IrisEngineGenerationRuntimeScopeTest {
 
     @Test
     public void detachedRouterReadRemainsFailClosedAcrossThreads() throws Exception {
-        RuntimeFixture active = runtime(1, 1D, 1D, 1D);
+        RuntimeFixture active = runtime(1);
         IrisEngine engine = engine(active.runtime, mock(EngineEffects.class), mock(EngineWorldManager.class));
         GenerationHistoryRuntimeRouter router = historyRouter(engine);
         engine.attachGenerationHistoryRuntimeRouter(router);
@@ -806,7 +814,7 @@ public class IrisEngineGenerationRuntimeScopeTest {
 
     @Test
     public void transferredMantleIsNotClosedWithTheRetiredRuntime() throws Exception {
-        RuntimeFixture active = runtime(1, 1D, 1D, 1D);
+        RuntimeFixture active = runtime(1);
         IrisEngine engine = engine(active.runtime, mock(EngineEffects.class), mock(EngineWorldManager.class));
         EngineShutdownSequence shutdownSequence = new EngineShutdownSequence(engine);
 
@@ -819,7 +827,7 @@ public class IrisEngineGenerationRuntimeScopeTest {
 
     @Test
     public void ownedAssemblyMantleIsSavedAndClosedOnlyOnce() throws Exception {
-        RuntimeFixture active = runtime(1, 1D, 1D, 1D);
+        RuntimeFixture active = runtime(1);
         IrisEngine engine = engine(active.runtime, mock(EngineEffects.class), mock(EngineWorldManager.class));
         EngineRuntimeBuilder.RuntimeAssembly assembly = new EngineRuntimeBuilder.RuntimeAssembly(
                 engine,
@@ -839,8 +847,8 @@ public class IrisEngineGenerationRuntimeScopeTest {
 
     @Test
     public void detachedRuntimeRejectsTheActiveMantleDirectory() throws Exception {
-        RuntimeFixture active = runtime(1, 1D, 1D, 1D);
-        RuntimeFixture detached = runtime(2, 2D, 2D, 2D);
+        RuntimeFixture active = runtime(1);
+        RuntimeFixture detached = runtime(2);
         IrisEngine engine = engine(active.runtime, mock(EngineEffects.class), mock(EngineWorldManager.class));
         IrisWorld activeWorld = active.target.getWorld();
         when(detached.target.getWorld()).thenReturn(activeWorld);
@@ -856,8 +864,8 @@ public class IrisEngineGenerationRuntimeScopeTest {
 
     @Test
     public void failedDetachedBuildReleasesTransferredTargetOwnership() throws Exception {
-        RuntimeFixture active = runtime(1, 1D, 1D, 1D);
-        RuntimeFixture detached = runtime(2, 2D, 2D, 2D);
+        RuntimeFixture active = runtime(1);
+        RuntimeFixture detached = runtime(2);
         IrisEngine engine = engine(active.runtime, mock(EngineEffects.class), mock(EngineWorldManager.class));
         IrisWorld activeWorld = active.target.getWorld();
         when(detached.target.getWorld()).thenReturn(activeWorld);
@@ -882,7 +890,7 @@ public class IrisEngineGenerationRuntimeScopeTest {
 
     @Test
     public void savedBiomesAnswerWithoutOpeningGenerationRoutes() throws Exception {
-        RuntimeFixture active = runtime(1, 1D, 1D, 1D);
+        RuntimeFixture active = runtime(1);
         IrisEngine engine = engine(active.runtime, mock(EngineEffects.class), mock(EngineWorldManager.class));
         when(active.target.getWorld().minHeight()).thenReturn(-64);
         GenerationHistoryRuntimeRouter router = mock(GenerationHistoryRuntimeRouter.class);
@@ -911,7 +919,7 @@ public class IrisEngineGenerationRuntimeScopeTest {
 
     @Test
     public void unavailableSavedBiomesNeverUseTheActiveGenerator() throws Exception {
-        RuntimeFixture active = runtime(1, 1D, 1D, 1D);
+        RuntimeFixture active = runtime(1);
         IrisEngine engine = engine(active.runtime, mock(EngineEffects.class), mock(EngineWorldManager.class));
         GenerationHistoryRuntimeRouter router = mock(GenerationHistoryRuntimeRouter.class);
         SavedBiomeRuntime saved = mock(SavedBiomeRuntime.class);
@@ -927,8 +935,8 @@ public class IrisEngineGenerationRuntimeScopeTest {
 
     @Test
     public void definitionScopesRestoreAndLeaveGenerationRuntimeUnchanged() throws Exception {
-        RuntimeFixture active = runtime(1, 1D, 1D, 1D);
-        RuntimeFixture selected = runtime(2, 2D, 2D, 2D);
+        RuntimeFixture active = runtime(1);
+        RuntimeFixture selected = runtime(2);
         IrisEngine engine = engine(active.runtime, mock(EngineEffects.class), mock(EngineWorldManager.class));
         BiomeEnvironment first = new BiomeEnvironment(4L, mock(IrisBiome.class),
                 mock(IrisRegion.class), mock(IrisDimension.class), mock(IrisData.class));
@@ -1015,34 +1023,17 @@ public class IrisEngineGenerationRuntimeScopeTest {
         return new IrisEngine.GenerationRuntimeBinding(engine, runtime);
     }
 
-    private static RuntimeFixture runtime(
-            int cacheId,
-            double objectDensity,
-            double layerDensity,
-            double decoratorDensity
-    ) throws IOException {
-        return runtime(
-                cacheId,
-                objectDensity,
-                layerDensity,
-                decoratorDensity,
-                GenerationKernelRegistry.standard().current()
-        );
+    private static RuntimeFixture runtime(int cacheId) throws IOException {
+        return runtime(cacheId, GenerationKernelRegistry.standard().current());
     }
 
     private static RuntimeFixture runtime(
             int cacheId,
-            double objectDensity,
-            double layerDensity,
-            double decoratorDensity,
             GenerationKernelRegistry.Version kernelVersion
     ) throws IOException {
         GenerationKernelRegistry.RuntimeKernel runtimeKernel = runtimeKernel(kernelVersion);
         return runtime(
                 cacheId,
-                objectDensity,
-                layerDensity,
-                decoratorDensity,
                 runtimeKernel,
                 mock(IrisComplex.class)
         );
@@ -1050,9 +1041,6 @@ public class IrisEngineGenerationRuntimeScopeTest {
 
     private static RuntimeFixture runtime(
             int cacheId,
-            double objectDensity,
-            double layerDensity,
-            double decoratorDensity,
             GenerationKernelRegistry.RuntimeKernel runtimeKernel,
             IrisComplex complex
     ) {
@@ -1087,7 +1075,7 @@ public class IrisEngineGenerationRuntimeScopeTest {
                 mantle,
                 mantleStorageDirectory,
                 hash32,
-                new BiomeMaxes(objectDensity, layerDensity, decoratorDensity));
+                new AtomicCache<>());
         return new RuntimeFixture(
                 runtime,
                 target,

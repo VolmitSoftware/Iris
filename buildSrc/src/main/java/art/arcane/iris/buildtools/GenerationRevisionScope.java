@@ -31,7 +31,6 @@ public final class GenerationRevisionScope {
             "core/src/main/java/art/arcane/iris/world/safeguard/Task.java",
             "core/src/main/java/art/arcane/iris/world/safeguard/Tasks.java",
             "core/src/main/java/art/arcane/iris/world/safeguard/Diagnostic.java",
-            "core/src/main/java/art/arcane/iris/world/safeguard/ValueWithDiagnostics.java",
             "core/src/main/java/art/arcane/iris/diagnostics/splash/IrisSplashRenderer.java",
             "core/src/main/java/art/arcane/iris/diagnostics/splash/IrisSplashComposer.java",
             "core/src/main/java/art/arcane/iris/diagnostics/splash/IrisSplashPackScanner.java",

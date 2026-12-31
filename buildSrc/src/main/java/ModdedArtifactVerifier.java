@@ -29,6 +29,10 @@ public final class ModdedArtifactVerifier {
             "art/arcane/iris/platform/bootstrap/SlimJar",
             "art/arcane/iris/platform/bootstrap/NativeRuntimeLibraries"
     );
+    private static final List<String> BUKKIT_COMMAND_PREFIXES = List.of(
+            "art/arcane/iris/command/Director", "art/arcane/iris/command/context/",
+            "art/arcane/iris/command/handlers/", "art/arcane/iris/command/specialhandlers/"
+    );
     private static final List<String> BUNDLED_RUNTIME_PREFIXES = List.of(
             "net/jpountz/",
             "oshi/",
@@ -51,6 +55,10 @@ public final class ModdedArtifactVerifier {
     private static final String BUKKIT_PLATFORM_PREFIX = "art/arcane/iris/platform/bukkit/";
     // VolmLib is a separate library with its own build; Iris' core purity ratchet does not govern it.
     private static final String SHARED_LIBRARY_PREFIX = "art/arcane/volmlib/";
+    private static final List<String> SHIPPED_PREFIXES = List.of(
+            "art/arcane/iris/", SHARED_LIBRARY_PREFIX,
+            "com/fulcrumgenomics/jlibdeflate/", "com/fren_gor/ultimateAdvancementAPI/", "com/moandjiezana/toml/"
+    );
     private static final String BUKKIT_TYPE_PREFIX = "org/bukkit/";
     private static final String FABRIC_METADATA = "fabric.mod.json";
     private static final String NEOFORGE_METADATA = "META-INF/neoforge.mods.toml";
@@ -108,6 +116,7 @@ public final class ModdedArtifactVerifier {
             Set<String> bundledRuntimeEntries = new LinkedHashSet<>();
             Set<String> privateReferenceClasses = new LinkedHashSet<>();
             Set<String> codecReferences = new LinkedHashSet<>();
+            Set<String> dangling = new LinkedHashSet<>();
             Set<String> asmEntries = new LinkedHashSet<>();
             Set<String> shippedNestedJars = new LinkedHashSet<>();
             Set<String> bukkitSupertypeClasses = new LinkedHashSet<>();
@@ -121,6 +130,9 @@ public final class ModdedArtifactVerifier {
                 }
 
                 String name = entry.getName();
+                if (name.equals("agent.jar") || startsWithAny(name, BUKKIT_COMMAND_PREFIXES)) {
+                    throw new GradleException(artifact.getName() + " ships a Bukkit-only entry: " + name);
+                }
                 if (name.toLowerCase(Locale.ROOT).endsWith(".exe")) {
                     executableEntries.add(name);
                 }
@@ -141,6 +153,14 @@ public final class ModdedArtifactVerifier {
                 }
 
                 byte[] classFile = readEntryBytes(jar, entry);
+                // A Bukkit branch may refer to an absent platform binding. References into the
+                // bundled libraries, including method descriptors, must resolve after pruning.
+                for (String type : ClassReferences.read(classFile)) {
+                    if (startsWithAny(type, SHIPPED_PREFIXES) && !type.startsWith(BUKKIT_PLATFORM_PREFIX)
+                            && jar.getJarEntry(type + ".class") == null) {
+                        dangling.add(name + " -> " + type);
+                    }
+                }
                 String bytecode = new String(classFile, StandardCharsets.ISO_8859_1);
                 inspectDependencyBootstrap(name, name, bytecode, dependencyBootstrapViolations);
                 if (containsAny(bytecode, PRIVATE_REFERENCE_PREFIXES)) {
@@ -188,6 +208,9 @@ public final class ModdedArtifactVerifier {
                         + " core/purity-allowlist.txt: " + preview(bukkitSupertypeClasses));
             }
 
+            if (!dangling.isEmpty()) {
+                throw new GradleException(artifact.getName() + " references missing bundled classes: " + preview(dangling));
+            }
             UnshippedContent.verify(artifact, jar);
             verifyNestedJarDeclarations(artifact, jar, shippedNestedJars);
             verifyMixinCompatibilityLevels(artifact, jar);

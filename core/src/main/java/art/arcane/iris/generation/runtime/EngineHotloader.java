@@ -29,7 +29,6 @@ import java.nio.file.Path;
 import java.util.List;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.platform.protocol.IrisProtocolServer;
-import art.arcane.iris.generation.runtime.GenerationRuntime.BiomeMaxes;
 import art.arcane.iris.generation.runtime.EngineRuntimeBuilder.RuntimeAssembly;
 import art.arcane.iris.generation.runtime.IrisEngine.LifecycleState;
 import art.arcane.iris.structure.placement.IrisStructureLocator;
@@ -97,15 +96,13 @@ final class EngineHotloader {
                     assembly.complex = assembly.runtimeKernel.createComplex(engine, assembly.transitionPlan);
                     assembly.dimensionStackContext = assembly.runtimeKernel.createDimensionStackContext(engine);
                     assembly.upperContext = assembly.runtimeKernel.createUpperContext(engine);
-                    BiomeMaxes biomeMaxes = engine.runtimeBuilder.computeBiomeMaxes();
                     EngineRuntimeBuilder.enablePreparedCache(assembly, cacheIdentity);
                     GenerationRuntime nextGeneration = previousGeneration.withComplex(
                             assembly.cacheId,
                             assembly.complex,
                             assembly.packRuntime,
                             assembly.upperContext,
-                            assembly.dimensionStackContext,
-                            biomeMaxes);
+                            assembly.dimensionStackContext);
                     next = previous.withGeneration(nextGeneration);
                 } finally {
                     engine.threadState.setAssembly(null);

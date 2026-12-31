@@ -16,6 +16,7 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.CompletionStage;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /** Answers that take their time. After five seconds the caller hears that it works, and asks the same again for the result. */
 final class EditorWork {
@@ -72,16 +73,23 @@ final class EditorWork {
         }
         Running joined = work;
         CompletableFuture<EditorResponse> answer = new CompletableFuture<>();
+        AtomicBoolean sent = new AtomicBoolean();
         joined.answer.thenAccept(response -> {
-            if (answer.complete(response)) {
+            if (sent.compareAndSet(false, true)) {
+                // A completion callback can immediately ask again. Retire this result first.
                 synchronized (running) {
                     running.remove(key, joined);
                 }
+                answer.complete(response);
             }
         });
-        if (!answer.isDone()) {
-            // Completing the answer may write to a socket, which the timer thread must not wait for.
-            context.later(SLOW, () -> Thread.ofVirtual().start(() -> answer.complete(working(joined.count))));
+        if (!sent.get()) {
+            context.later(SLOW, () -> {
+                if (sent.compareAndSet(false, true)) {
+                    // The timer must stay free while the response is written to a socket.
+                    Thread.ofVirtual().start(() -> answer.complete(working(joined.count)));
+                }
+            });
         }
         return answer;
     }

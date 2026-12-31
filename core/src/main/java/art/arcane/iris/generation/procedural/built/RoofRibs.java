@@ -28,10 +28,6 @@ record RoofRibs(double middleX, double middleZ, double reach, double fromY, doub
     /** Closer to the tip stripes would only be specks. */
     private static final double TIP = 1.2;
 
-    boolean covers(int x, int z) {
-        return awayFrom(x, z) <= reach;
-    }
-
     double awayFrom(int x, int z) {
         return Math.hypot(x + 0.5 - middleX, z + 0.5 - middleZ);
     }

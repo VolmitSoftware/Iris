@@ -20,12 +20,11 @@ package art.arcane.iris.generation.runtime;
 
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.loading.ResourceLoader;
-import art.arcane.iris.generation.runtime.GenerationRuntime.BiomeMaxes;
 import art.arcane.iris.generation.runtime.IrisEngine.LifecycleState;
 import art.arcane.iris.generation.mantle.EngineMantle;
 import art.arcane.iris.world.history.TransitionGenerationPlan;
 import art.arcane.iris.world.history.GenerationKernelRegistry;
-import art.arcane.iris.generation.biome.IrisBiome;
+import art.arcane.volmlib.util.cache.AtomicCache;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisServices;
 import art.arcane.iris.generation.context.IrisContext;
@@ -136,9 +135,8 @@ final class EngineRuntimeBuilder {
                 throw new IllegalStateException("Engine world manager provider returned null");
             }
             IrisLogging.debug("[IrisEngine timing] IrisWorldManager=" + (M.ms() - started) + "ms");
-            BiomeMaxes biomeMaxes = computeBiomeMaxes();
             enablePreparedCache(assembly, cacheIdentity);
-            return assembly.freezeRuntime(biomeMaxes);
+            return assembly.freezeRuntime();
         } catch (Throwable e) {
             Throwable cleanupFailure = engine.shutdownSequence.closeAssembly(assembly, e);
             if (cleanupFailure != e) {
@@ -190,9 +188,8 @@ final class EngineRuntimeBuilder {
                     assembly.mode,
                     assembly.dimensionStackContext
             );
-            BiomeMaxes biomeMaxes = computeBiomeMaxes();
             enablePreparedCache(assembly, cacheIdentity);
-            return assembly.freezeGeneration(biomeMaxes);
+            return assembly.freezeGeneration();
         } catch (Throwable e) {
             Throwable cleanupFailure = engine.shutdownSequence.closeAssembly(assembly, e);
             if (cleanupFailure != e) {
@@ -337,18 +334,6 @@ final class EngineRuntimeBuilder {
         return IO.hashRecursiveMeta(roots);
     }
 
-    BiomeMaxes computeBiomeMaxes() {
-        double objectDensity = 0D;
-        double layerDensity = 0D;
-        double decoratorDensity = 0D;
-        for (IrisBiome i : engine.getDimension().getReachableBiomes(engine)) {
-            objectDensity = Math.max(objectDensity, i.objectLoad());
-            decoratorDensity = Math.max(decoratorDensity, i.decoratorLoad());
-            layerDensity = Math.max(layerDensity, i.getLayers().size());
-        }
-        return new BiomeMaxes(objectDensity, layerDensity, decoratorDensity);
-    }
-
     void restoreRuntimeAfterFailedTransition(EngineRuntime previous) {
         engine.runtime = previous;
         if (engine.getGenerationSessions().activeLeases() == 0) {
@@ -446,7 +431,7 @@ final class EngineRuntimeBuilder {
             this.packRuntime = PackRuntime.forEngine(engine, target.getData());
         }
 
-        GenerationRuntime freezeGeneration(BiomeMaxes biomeMaxes) {
+        GenerationRuntime freezeGeneration() {
             if (complex == null || mode == null || mantle == null || mantleStorageDirectory == null || hash32 == null) {
                 throw new IllegalStateException("Cannot publish an incomplete Iris generation runtime.");
             }
@@ -467,14 +452,14 @@ final class EngineRuntimeBuilder {
                     mantle,
                     mantleStorageDirectory,
                     hash32,
-                    biomeMaxes);
+                    new AtomicCache<>());
         }
 
-        EngineRuntime freezeRuntime(BiomeMaxes biomeMaxes) {
+        EngineRuntime freezeRuntime() {
             if (effects == null || worldManager == null) {
                 throw new IllegalStateException("Cannot publish an incomplete Iris engine runtime.");
             }
-            return new EngineRuntime(freezeGeneration(biomeMaxes), effects, worldManager);
+            return new EngineRuntime(freezeGeneration(), effects, worldManager);
         }
 
     }

@@ -22,6 +22,8 @@ dependencies {
     testImplementation(libs.mockito.core)
     testImplementation(libs.paper.api)
     testImplementation(libs.bstats)
+    // LinkedTerrainChunkTest exercises BukkitBiome outside the SlimJar bootstrap.
+    testRuntimeOnly(libs.caffeine)
     testImplementation(project(':core'))
     testImplementation(testFixtures(project(':core')))
     testImplementation("com.github.VolmitSoftware.VolmLib:volmlib-shared:${gradle.ext.volmLibVersion}") {
@@ -64,7 +66,4 @@ tasks.named('compileJava', JavaCompile).configure {
 
 tasks.named('jar', Jar).configure {
     archiveBaseName.set('iris-bukkit-plugin')
-}
-
-tasks.named('test').configure {
 }

@@ -1,17 +1,9 @@
-art/arcane/iris/command/DirectorExecutor.java
 art/arcane/iris/command/IrisCommandRegistry.java
-art/arcane/iris/command/context/VectorContextHandler.java
-art/arcane/iris/command/context/WorldContextHandler.java
-art/arcane/iris/command/handlers/PlayerHandler.java
-art/arcane/iris/command/handlers/VectorHandler.java
-art/arcane/iris/command/handlers/WorldHandler.java
-art/arcane/iris/command/specialhandlers/NullablePlayerHandler.java
 art/arcane/iris/generation/biome/IrisBiome.java
 art/arcane/iris/generation/biome/IrisBiomeDerivatives.java
 art/arcane/iris/generation/block/BlockDataMergeSupport.java
 art/arcane/iris/generation/block/IrisCustomData.java
 art/arcane/iris/generation/block/TileData.java
-art/arcane/iris/generation/chunk/ChunkDataHunkView.java
 art/arcane/iris/generation/chunk/ChunkDataOutput.java
 art/arcane/iris/generation/chunk/LinkedTerrainChunk.java
 art/arcane/iris/generation/chunk/TerrainChunk.java
@@ -32,7 +24,6 @@ art/arcane/iris/generation/runtime/WorldBlockDropRouter.java
 art/arcane/iris/generation/runtime/WorldChunkMaintenance.java
 art/arcane/iris/generation/runtime/WorldEntitySpawner.java
 art/arcane/iris/generation/runtime/WorldTeleportWarmup.java
-art/arcane/iris/generation/validation/GoldenHashScanner.java
 art/arcane/iris/integration/ExternalDataProvider.java
 art/arcane/iris/integration/ExternalDataSVC.java
 art/arcane/iris/integration/MultiverseCoreLink.java
@@ -102,9 +93,6 @@ art/arcane/iris/structure/object/IrisObjectRotation.java
 art/arcane/iris/studio/PackDownloadProgressReporter.java
 art/arcane/iris/studio/StudioSVC.java
 art/arcane/iris/studio/StudioOpenSounds.java
-art/arcane/iris/studio/edit/BlockSignal.java
-art/arcane/iris/studio/edit/DustRevealer.java
-art/arcane/iris/studio/object/ObjectSVC.java
 art/arcane/iris/studio/object/StudioOpenCoordinator.java
 art/arcane/iris/studio/workspace/IrisProject.java
 art/arcane/iris/studio/workspace/StudioOpenProgressReporter.java
@@ -148,9 +136,6 @@ art/arcane/iris/world/pregen/AsyncPregenMethod.java
 art/arcane/iris/world/pregen/HybridPregenMethod.java
 art/arcane/iris/world/pregen/MedievalPregenMethod.java
 art/arcane/iris/world/runtime/BukkitPublicRuntimeControlBackend.java
-art/arcane/iris/world/runtime/ChunkClearer.java
-art/arcane/iris/world/runtime/ChunkJobReporter.java
-art/arcane/iris/world/runtime/InPlaceChunkRegenerator.java
 art/arcane/iris/world/runtime/PaperLikeRuntimeControlBackend.java
 art/arcane/iris/world/runtime/WorldRuntimeControlBackend.java
 art/arcane/iris/world/runtime/WorldRuntimeControlService.java

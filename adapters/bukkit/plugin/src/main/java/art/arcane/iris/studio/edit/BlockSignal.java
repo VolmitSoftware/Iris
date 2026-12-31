@@ -19,7 +19,6 @@
 package art.arcane.iris.studio.edit;
 
 import art.arcane.iris.world.task.J;
-import art.arcane.volmlib.util.scheduling.SR;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -29,15 +28,11 @@ import org.bukkit.entity.FallingBlock;
 import org.bukkit.entity.Player;
 import org.bukkit.util.Vector;
 
-import java.util.concurrent.atomic.AtomicInteger;
+public final class BlockSignal {
+    private BlockSignal() {
+    }
 
-@SuppressWarnings("InstantiationOfUtilityClass")
-public class BlockSignal {
-    public static final AtomicInteger active = new AtomicInteger(0);
-
-    public BlockSignal(Block block, int ticks) {
-        // Count only after the entity actually exists, and release unconditionally: a refused
-        // Folia schedule or a spawn failure must not inflate the throttle counter forever.
+    private static void show(Block block, int ticks) {
         Location tg = block.getLocation().clone().add(0.5, 0, 0.5);
         FallingBlock e;
         try {
@@ -46,7 +41,6 @@ public class BlockSignal {
             sendBlockRefresh(block);
             throw spawnFailure;
         }
-        active.incrementAndGet();
         e.setGravity(false);
         e.setInvulnerable(true);
         e.setGlowing(true);
@@ -60,7 +54,6 @@ public class BlockSignal {
             if (!J.runEntity(e, e::remove) && !e.isDead()) {
                 e.remove();
             }
-            active.decrementAndGet();
             sendBlockRefresh(block);
         };
         boolean scheduled = J.runAt(blockLocation, removeTask, ticks);
@@ -71,77 +64,18 @@ public class BlockSignal {
         }
     }
 
-    public static void of(Block block, int ticks) {
-        if (block == null) {
-            return;
-        }
-
-        of(block.getWorld(), block.getX(), block.getY(), block.getZ(), ticks);
-    }
-
-    public static void of(Block block) {
-        of(block, 100);
-    }
-
     public static void of(World world, int x, int y, int z, int ticks) {
         if (world == null) {
             return;
         }
 
         Location location = new Location(world, x, y, z);
-        Runnable createTask = () -> new BlockSignal(world.getBlockAt(x, y, z), ticks);
+        Runnable createTask = () -> show(world.getBlockAt(x, y, z), ticks);
         if (!J.runAt(location, createTask)) {
             if (!J.isFolia()) {
                 J.s(createTask);
             }
         }
-    }
-
-    public static void of(World world, int x, int y, int z) {
-        of(world, x, y, z, 100);
-    }
-
-    public static Runnable forever(Block block) {
-        Location tg = block.getLocation().clone().add(0.5, 0, 0.5).clone();
-        FallingBlock e = block.getWorld().spawnFallingBlock(tg.clone(), block.getBlockData());
-        e.setGravity(false);
-        e.setInvulnerable(true);
-        e.setGlowing(true);
-        e.teleport(tg.clone());
-        e.setDropItem(false);
-        e.setHurtEntities(false);
-        e.setSilent(true);
-        e.setTicksLived(1);
-        e.setVelocity(new Vector(0, 0, 0));
-
-        new SR(20) {
-            @Override
-            public void run() {
-                if (!J.runEntity(e, () -> {
-                    if (e.isDead()) {
-                        cancel();
-                        return;
-                    }
-
-                    e.setTicksLived(1);
-                    e.teleport(tg.clone());
-                    e.setVelocity(new Vector(0, 0, 0));
-                }, 0, this::cancel)) {
-                    cancel();
-                }
-            }
-        };
-
-        return () -> {
-            if (!J.runEntity(e, e::remove) && !e.isDead()) {
-                e.remove();
-            }
-            Location blockLocation = block.getLocation();
-            Runnable refreshTask = () -> sendBlockRefresh(block);
-            if (!J.runAt(blockLocation, refreshTask)) {
-                refreshTask.run();
-            }
-        };
     }
 
     private static void sendBlockRefresh(Block block) {

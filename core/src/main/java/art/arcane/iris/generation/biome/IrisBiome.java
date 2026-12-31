@@ -111,9 +111,6 @@ public class IrisBiome extends IrisRegistrant implements Rarity, CaveHost, Objec
     private final transient AtomicCache<KList<IrisObjectPlacement>> surfaceObjectsCache = new AtomicCache<>();
     private final transient AtomicCache<KList<IrisObjectPlacement>> carveObjectsCache = new AtomicCache<>();
     private final transient AtomicCache<Color> cacheColor = new AtomicCache<>();
-    private final transient AtomicCache<Color> cacheColorObjectDensity = new AtomicCache<>();
-    private final transient AtomicCache<Color> cacheColorDecoratorLoad = new AtomicCache<>();
-    private final transient AtomicCache<Color> cacheColorLayerLoad = new AtomicCache<>();
     private final transient AtomicCache<Integer> maxHeight = new AtomicCache<>();
     private final transient AtomicCache<Integer> maxWithObjectHeight = new AtomicCache<>();
     private final transient AtomicCache<KList<IrisBiome>> realChildren = new AtomicCache<>();

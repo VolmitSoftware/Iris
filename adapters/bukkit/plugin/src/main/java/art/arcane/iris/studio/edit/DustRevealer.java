@@ -34,6 +34,7 @@ import art.arcane.volmlib.util.math.BlockPosition;
 import art.arcane.volmlib.util.math.M;
 import art.arcane.volmlib.util.math.RNG;
 import art.arcane.volmlib.util.localization.MessageArgument;
+import art.arcane.iris.platform.bukkit.plugin.EditorChat;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.world.task.J;
 import art.arcane.iris.world.history.SavedBiomeUnavailableException;
@@ -42,10 +43,6 @@ import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.block.Biome;
 import org.bukkit.block.Block;
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.event.ClickEvent;
-import net.kyori.adventure.text.event.HoverEvent;
-import net.kyori.adventure.text.format.NamedTextColor;
 
 import java.util.ArrayDeque;
 import java.util.HashSet;
@@ -362,11 +359,8 @@ public class DustRevealer {
             return;
         }
         try {
-            Component button = Component.text(IrisLanguage.text(RuntimeUiMessages.DUST_COPY_BUTTON))
-                    .color(NamedTextColor.GREEN)
-                    .clickEvent(ClickEvent.copyToClipboard(payload))
-                    .hoverEvent(HoverEvent.showText(Component.text(IrisLanguage.text(RuntimeUiMessages.DUST_COPY_HOVER))));
-            sender.sendComponent(button);
+            EditorChat.copyButton(sender, IrisLanguage.text(RuntimeUiMessages.DUST_COPY_BUTTON),
+                    IrisLanguage.text(RuntimeUiMessages.DUST_COPY_HOVER), payload);
         } catch (Throwable e) {
             IrisLogging.reportError(e);
         }

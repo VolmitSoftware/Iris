@@ -459,10 +459,6 @@ public class VectorMap<T> implements Iterable<Map.Entry<IrisBlockVector, T>> {
             this.hashCode = 31 * (31 * x + y) + z;
         }
 
-        private IrisBlockVector resolve(int rX, int rY, int rZ) {
-            return new IrisBlockVector(rX + x, rY + y, rZ + z);
-        }
-
         @Override
         public int hashCode() {
             return hashCode;

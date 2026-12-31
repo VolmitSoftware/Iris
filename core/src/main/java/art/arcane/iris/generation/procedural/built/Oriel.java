@@ -82,10 +82,6 @@ record Oriel(List<Box> boxes, boolean roofed) {
         Box carriedBy(int rows) {
             return new Box(storey, run, start, end, wall, out, rows);
         }
-
-        Box reaching(int blocks) {
-            return new Box(storey, run, start, end, wall, blocks, under);
-        }
     }
 
     Box top() {

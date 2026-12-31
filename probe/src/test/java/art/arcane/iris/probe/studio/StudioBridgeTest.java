@@ -216,7 +216,7 @@ public final class StudioBridgeTest {
             assertPackageMetadata(unpacked, minify, started);
             assertPackLoads(unpacked);
 
-            deleteTree(folder.resolve("stage"));
+            assertFalse(Files.exists(folder.resolve("stage")));
             deleteTree(folder.resolve("verify"));
             Files.delete(folder.resolve("product"));
         }

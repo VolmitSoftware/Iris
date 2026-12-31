@@ -81,7 +81,7 @@ record VariantRecipe(ProceduralObject definition, PartOutline outline, Map<Strin
             themed.add(theme.materials().stream().filter(replacement -> replacement != null && replacement.role().equals(material.themeRole()))
                     .findFirst().map(replacement -> replacement.as(material.role())).orElse(material));
         }
-        if (definition.hasBuiltParts()) {
+        if (outline.hasBuiltParts()) {
             Set<String> written = definition.materials().stream().map(ProceduralMaterial::role).collect(Collectors.toSet());
             theme.materials().stream().filter(added -> added != null && BuildRole.of(added.role()) != null && !written.contains(added.role()))
                     .forEach(themed::add);

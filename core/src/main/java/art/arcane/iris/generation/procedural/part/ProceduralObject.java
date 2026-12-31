@@ -149,7 +149,14 @@ public final class ProceduralObject extends IrisRegistrant {
     }
 
     private boolean hasPart(Predicate<ProceduralPart> wanted) {
-        return parts().stream().flatMap(root -> ProceduralPart.withAllInside(root).stream()).anyMatch(wanted);
+        if (parts != null) {
+            for (ProceduralPart root : parts) {
+                if (root != null && root.containsPart(wanted)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     public List<ProceduralParam> params() {

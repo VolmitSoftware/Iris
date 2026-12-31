@@ -23,6 +23,7 @@ import art.arcane.iris.generation.procedural.built.BuildSite;
 import art.arcane.iris.pack.PackLimits;
 import art.arcane.volmlib.util.math.RNG;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
@@ -37,6 +38,7 @@ final class PartGrower {
     private final PartCanvas canvas;
     private final VariantRecipe recipe;
     private final EmbeddedObjects.Drawn objects;
+    private final List<ProceduralChoice> open = new ArrayList<>();
     private final Set<Integer> rolledChoices = new HashSet<>();
 
     PartGrower(PartCanvas canvas, VariantRecipe recipe, EmbeddedObjects.Drawn objects) {
@@ -138,14 +140,24 @@ final class PartGrower {
         if (part.object() != null) {
             return objects.place(part.object(), part.role(), spot, fill, rng);
         }
-        if (part.built() != null) {
+        var built = part.built();
+        if (built != null) {
             CanvasSite site = CanvasSite.at(spot, canvas, fill, place.parent().box(), recipe::holds);
             int quarters = part.quarterTurns();
             BuildSite turned = site.turned(quarters);
-            BuildBox box = part.mirror() ? part.built().build(turned.mirrored(), rng).mirrored() : part.built().build(turned, rng);
+            BuildBox box = part.mirror() ? built.build(turned.mirrored(), rng).mirrored() : built.build(turned, rng);
             return new BuiltShape(site.onCanvas(box.turned(quarters)));
         }
-        if (!part.choose().isEmpty()) {
+        List<ProceduralChoice> choices = part.choose();
+        if (!choices.isEmpty()) {
+            // Finish this draw before recursing. A nested draw can reuse the same scratch list.
+            open.clear();
+            for (ProceduralChoice choice : choices) {
+                ProceduralPart option = choice.part();
+                if (option != null && option.enabled() && recipe.holds(option.when())) {
+                    open.add(choice);
+                }
+            }
             return choose(part, place, Handed.by(fill), rng, nesting);
         }
         if (part.branches() != null) {
@@ -158,8 +170,6 @@ final class PartGrower {
 
     /** Grows one of the alternatives whose conditions hold. */
     private PartShape choose(ProceduralPart part, Place place, Handed handed, RNG rng, int nesting) {
-        List<ProceduralChoice> open = part.choose().stream()
-                .filter(choice -> choice.part() != null && choice.part().enabled() && recipe.holds(choice.part().when())).toList();
         double roll = rng.nextDouble();
         int partId = recipe.outline().idOf(part);
         if (rolledChoices.add(partId)) {

@@ -64,6 +64,24 @@ public class PartOutlineTest {
         assertEquals(2, outline.idOf(branching.children().getFirst()));
     }
 
+    @Test
+    public void traversalSkipsNullsKeepsBreadthFirstOrderAndStopsAtFirstMatch() {
+        ProceduralPart root = object("""
+                {"parts":[{"role":"root","children":[null,{"role":"child","children":[{"role":"leaf"}]}],
+                   "branches":{"part":{"role":"copy"}},"choose":[null,{},{"part":{"role":"choice"}}]}]}""")
+                .parts().getFirst();
+        assertEquals(java.util.List.of("root", "child", "copy", "choice", "leaf"),
+                ProceduralPart.withAllInside(root).stream().map(ProceduralPart::role).toList());
+        var visits = new java.util.ArrayList<String>();
+        org.junit.Assert.assertTrue(root.containsPart(part -> {
+            visits.add(part.role());
+            return "child".equals(part.role());
+        }));
+        assertEquals(java.util.List.of("root", "child"), visits);
+        assertEquals(2, root.choose().size());
+        org.junit.Assert.assertThrows(UnsupportedOperationException.class, () -> root.choose().clear());
+    }
+
     private static ProceduralObject object(String recipe) {
         return new Gson().fromJson(recipe, ProceduralObject.class);
     }

@@ -31,6 +31,6 @@ public enum SiteGround {
     @Description("Cuts and fills the whole site to one height.")
     LEVEL,
 
-    @Description("Leaves the land and its plants as they are and sets the objects into it, into water too. What is empty in an object stays land; cave air in an object and what a recipe clears dig the land out, so rooms and shafts stay open. Height, maxSlope, biome and caves are judged only where an object stands in the ground, so the rest of it may reach over cliffs, rivers and other biomes. Use it for single huge things, such as a colossus of rock, whose foot goes deep enough into the ground for the slope. It takes no path, floor, fence or doors, and only a site can have it.")
+    @Description("Leaves the land and its plants as they are and sets the objects into it, into water too. What is empty in an object stays land; cave air in an object and what a procedural object clears dig the land out, so rooms and shafts stay open. Height, maxSlope, biome and caves are judged only where an object stands in the ground, so the rest of it may reach over cliffs, rivers and other biomes. Use it for single huge things, such as a colossus of rock, whose foot goes deep enough into the ground for the slope. It takes no path, floor, fence or doors, and only a site can have it.")
     KEEP
 }

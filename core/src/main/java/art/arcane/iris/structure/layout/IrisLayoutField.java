@@ -17,11 +17,11 @@ import java.util.List;
 
 @Data
 @Accessors(chain = true)
-@Description("A number shared by recipes at a site. Use the same noise and seed across structures for a continuous map.")
+@Description("A number shared by the procedural objects at a site. Use the same noise and seed across structures for a continuous map.")
 public class IrisLayoutField {
     @FreeText
     @Required
-    @Description("A recipe param to set. Plot width, depth and cave room are reserved.")
+    @Description("A param of the procedural objects to set. Plot width, depth and cave room are reserved.")
     private String name = "";
 
     @Description("Noise sampled at the site center in world coordinates. Without a noise every site takes the low value.")

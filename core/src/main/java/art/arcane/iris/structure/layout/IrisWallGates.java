@@ -42,6 +42,6 @@ public class IrisWallGates {
     private boolean flanked = true;
 
     @ArrayType(type = IrisLayoutPiece.class)
-    @Description("Objects that stand in place of the generated gates, with the way through them in the middle. Their front faces out, and a recipe may read how high the walk is above the road from its param rampart.")
+    @Description("Objects that stand in place of the generated gates, with the way through them in the middle. Their front faces out, and a procedural object may read how high the walk is above the road from its param rampart.")
     private KList<IrisLayoutPiece> objects = new KList<>();
 }

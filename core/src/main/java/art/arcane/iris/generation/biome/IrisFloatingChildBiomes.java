@@ -292,7 +292,7 @@ public class IrisFloatingChildBiomes implements Rarity {
     @Description("When true, the target biome's decorators apply to the island's top surface.")
     private boolean inheritDecorators = true;
 
-    @Description("When true, the island's top places what the target biome places on its surface: the objects and the recipes of proceduralObjects.")
+    @Description("When true, the island's top places what the target biome places on its surface: the objects and those of proceduralObjects.")
     private boolean inheritObjects = true;
 
     @MinNumber(0.01)
@@ -312,14 +312,14 @@ public class IrisFloatingChildBiomes implements Rarity {
     @Description("Visualization color for this floating child in Iris Studio.")
     private String color = null;
 
-    @Description("Controls how topObjectOverrides are combined with the surface objects and recipes inherited from the target biome. INHERIT_ONLY (default) = only the inherited ones. MERGE = the inherited ones, then the overrides. REPLACE = only the overrides.")
+    @Description("Controls how topObjectOverrides are combined with the surface objects inherited from the target biome. INHERIT_ONLY (default) = only the inherited ones. MERGE = the inherited ones, then the overrides. REPLACE = only the overrides.")
     private OverrideMode topObjectMode = OverrideMode.INHERIT_ONLY;
 
     @Description("Controls how bottomObjectOverrides are combined. INHERIT_ONLY (default) = no bottom objects placed (there is no inherited bottom set). MERGE = same as REPLACE for bottom (no inherited source). REPLACE = uses bottomObjectOverrides list only.")
     private OverrideMode bottomObjectMode = OverrideMode.INHERIT_ONLY;
 
     @ArrayType(min = 1, type = IrisObjectPlacement.class)
-    @Description("Object placements that override or supplement the inherited surface objects and recipes on the island TOP. Behaviour depends on topObjectMode. INHERIT_ONLY = this list is ignored. MERGE = placed after the inherited ones. REPLACE = placed instead of the inherited ones.")
+    @Description("Object placements that override or supplement the inherited surface objects on the island TOP, procedural ones included. Behaviour depends on topObjectMode. INHERIT_ONLY = this list is ignored. MERGE = placed after the inherited ones. REPLACE = placed instead of the inherited ones.")
     private KList<IrisObjectPlacement> topObjectOverrides = new KList<>();
 
     @ArrayType(min = 1, type = IrisObjectPlacement.class)

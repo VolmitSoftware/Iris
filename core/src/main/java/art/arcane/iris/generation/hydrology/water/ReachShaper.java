@@ -28,6 +28,7 @@ public final class ReachShaper {
     private static final long SALT_COARSE_START = 0x434f4152534553L;
     private static final long SALT_COARSE_END = 0x434f415253454eL;
     private static final long SALT_SHAPE = 0x5348415045L;
+    private static final long SALT_SPRING = 0x535052494e47L;
 
     private final HydrologySettings settings;
     private final DeltaPlanner deltas;
@@ -527,7 +528,11 @@ public final class ReachShaper {
     static void widths(ReachDraft draft, float upstream, float feederEnd, long seed) {
         int count = draft.xs.length;
         boolean flare = draft.incoming.length > 0 && !draft.outlet;
-        boolean taper = !flare && !draft.outlet;
+        boolean head = draft.incoming.length == 0 && !draft.outlet;
+        HydrologyTier.Form form = draft.tier.form();
+        int growth = form.source().growth();
+        double springShape = head ? CellHash.unit(CellHash.mix(seed, SALT_SPRING, Math.round(draft.xs[0]), Math.round(draft.zs[0]))) : 0.0;
+        float waterShare = form.hasRiverbed() ? form.riverbed().water() : 1f;
         float[] distance = distances(draft.xs, draft.zs);
         Opening estuary = draft.chain.end() == ReachTracer.End.OCEAN ? estuaryOpening(draft.tier.estuary(), draft.ocean, distance)
                 : Opening.closed(count);
@@ -542,15 +547,20 @@ public final class ReachShaper {
             float law = draft.tier.halfWidth(draft.catchments[point]) * swing;
             if (flare) {
                 law = LinkBlend.blend(feederEnd, law * grownPastJoins(draft, distance[point]), distance[point]);
-            } else if (taper) {
-                law *= Math.min(1f, distance[point] / draft.tier.form().source().growth());
+            } else if (head) {
+                law *= Math.min(1f, distance[point] / growth);
             }
             float lip = draft.held != null && draft.held[point] ? LIP_HALF_WIDTH : 0f;
             float channel = Math.max(Math.max(law, WAIST * running), lip);
+            // A local spring, like a plunge pool, must not widen all the reaches below it.
+            running = Math.max(running, channel);
+            if (head && !draft.ocean[point] && distance[point] < growth) {
+                float minimum = (float) SpringProfile.minimumHalfWidth(distance[point], growth, springShape, waterShare, draft.tier.maxHalfWidth());
+                channel = Math.max(channel, minimum);
+            }
             float flared = Math.max(channel, Math.min(draft.tier.maxHalfWidth(), channel * (1f + plunge[point])));
             float progress = estuary.progress()[point];
             draft.halfWidth[point] = Math.min(HydrologySettings.MAX_HALF_WIDTH, flared * (1f + widening * progress));
-            running = Math.max(running, channel);
             float depth = draft.tier.depth(flared / swing);
             draft.depth[point] = depth + (HydrologyTier.MINIMUM_DEPTH - depth) * progress;
         }

@@ -14,7 +14,7 @@ import lombok.experimental.Accessors;
 public class IrisHydrologySource {
     @MinNumber(8)
     @MaxNumber(320)
-    @Description("Blocks over which a channel grows from nothing to its full width. Above 24 it keeps growing past the places where smaller channels join it.")
+    @Description("Blocks over which a channel grows to its full width after starting in a small spring pool. Above 24 it keeps growing past the places where smaller channels join it.")
     private int growth = 24;
 
     @MinNumber(0)

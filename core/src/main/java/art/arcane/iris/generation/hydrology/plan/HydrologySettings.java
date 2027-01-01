@@ -933,8 +933,8 @@ public final class HydrologySettings {
     }
 
     private long computeFingerprint() {
-        // Cached drainage plans depend on the shape of the seeded basins and shores.
-        Fingerprint hash = new Fingerprint().add(2).add(seed).add(seaLevel).add(minY).add(maxY).add(enabled).add(density);
+        // Cached drainage plans store channel widths, including the shape of each spring.
+        Fingerprint hash = new Fingerprint().add(3).add(seed).add(seaLevel).add(minY).add(maxY).add(enabled).add(density);
         addClimate(hash);
         addDrainage(hash);
         addTiers(hash);

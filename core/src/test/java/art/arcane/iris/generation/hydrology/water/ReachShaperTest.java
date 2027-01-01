@@ -19,6 +19,7 @@ import art.arcane.iris.generation.hydrology.plan.WindowKey;
 import art.arcane.iris.generation.hydrology.raster.PondChannelSettlement;
 import art.arcane.iris.testsupport.DeltaCoast;
 import art.arcane.iris.testsupport.SeaCells;
+import art.arcane.iris.testsupport.WaterScene;
 import art.arcane.volmlib.util.collection.KList;
 import org.junit.Test;
 
@@ -750,6 +751,81 @@ public class ReachShaperTest {
     }
 
     @Test
+    public void aSpringFeedsTheFirstWaterfallAcrossChunkBorders() {
+        for (IrisChannelEdge edge : IrisChannelEdge.values()) {
+            IrisHydrologyTier stream = new IrisHydrologyTier().setHalfWidth(new KList<>(2D, 4D)).setEdge(edge).setStepHeight(1);
+            stream.getSource().setGrowth(160);
+            IrisHydrology config = new IrisHydrology().setEnabled(true).setTiers(new KList<>(stream));
+            HydrologyTier tier = HydrologySettings.compile(config, SEED, SEA_LEVEL, MIN_Y, MAX_Y).tiers().get(0);
+            ReachDraft draft = spring(tier);
+            ReachShaper.widths(draft, 0f, 0f, SEED);
+            Reach reach = new Reach(1L, tier, 0L, draft.xs, draft.zs, draft.grade, draft.halfWidth, draft.depth, draft.style, draft.catchment);
+            WaterScene scene = new WaterScene(config, (x, z) -> x < 24 ? 91 : 79).reach(reach);
+            // The channel starts at (16,16) and runs east. Its rounded back and sides lie in other chunks.
+            assertEquals(edge.name(), 90, scene.head(15, 16));
+            for (int z = 15; z <= 17; z++) {
+                assertEquals(edge.name(), 90, scene.head(16, z));
+                assertEquals(edge.name(), 90, scene.head(17, z));
+            }
+            assertTrue(draft.halfWidth[0] > draft.halfWidth[6]);
+            assertTrue(draft.halfWidth[6] > 1f);
+            assertTrue("spring stays local", !scene.water(16, 21));
+            for (int x = 16; x <= 32; x++) {
+                assertTrue(edge + " at " + x, scene.water(x, 16));
+            }
+            assertEquals(78, scene.head(32, 16));
+            assertEquals(tier.halfWidth(1500f), draft.halfWidth[160], 0f);
+        }
+    }
+
+    @Test
+    public void onlyUnfedChannelsGetASpringAndItRespectsTheWidthLimit() {
+        HydrologyTier tier = settings(config -> config.setTiers(new KList<>(new IrisHydrologyTier()
+                .setHalfWidth(new KList<>(0.5D, 1.5D))))).tiers().get(0);
+        ReachDraft draft = spring(tier);
+        ReachShaper.widths(draft, 0f, 0f, SEED);
+        assertEquals(1.5f, draft.halfWidth[0], 0f);
+        draft.outlet = true;
+        ReachShaper.widths(draft, 0f, 0f, SEED);
+        assertEquals(tier.halfWidth(1500f), draft.halfWidth[0], 0f);
+        draft.outlet = false;
+        draft.incoming = new int[]{1};
+        ReachShaper.widths(draft, 0f, 0.8f, SEED);
+        assertEquals(0.8f, draft.halfWidth[0], 0f);
+    }
+
+    @Test
+    public void springsVaryBySeedWithoutChangingTheFullyGrownChannel() {
+        HydrologyTier tier = settings(config -> config.setTiers(new KList<>(new IrisHydrologyTier()
+                .setHalfWidth(new KList<>(2D, 4D))))).tiers().get(0);
+        ReachDraft draft = spring(tier);
+        ReachShaper.widths(draft, 0f, 0f, SEED);
+        float[] first = draft.halfWidth;
+        ReachShaper.widths(draft, 0f, 0f, SEED + 1);
+        assertTrue(first[0] != draft.halfWidth[0]);
+        for (int i = tier.form().source().growth(); i < first.length; i++) {
+            assertEquals(first[i], draft.halfWidth[i], 0f);
+        }
+        ReachShaper.widths(draft, 0f, 0f, SEED);
+        assertTrue(Arrays.equals(first, draft.halfWidth));
+    }
+
+    private static ReachDraft spring(HydrologyTier tier) {
+        int count = 161;
+        ReachDraft draft = draft(tier, new float[count]);
+        draft.grade = new int[count];
+        for (int i = 0; i < count; i++) {
+            draft.xs[i] = 16 + i;
+            draft.zs[i] = 16;
+            draft.grade[i] = i < 8 ? 90 : 78;
+            draft.catchments[i] = 1500f;
+        }
+        draft.outletZone = new boolean[count];
+        draft.style = ReachShaper.styles(draft.grade, draft.ocean, draft.outletZone, tier.waterfallMinDrop(), SEA_LEVEL, tier.stepHeight());
+        return draft;
+    }
+
+    @Test
     public void aLongGrowthCarriesOnPastTheFirstJoin() {
         for (int growth : new int[]{24, 160}) {
             HydrologySettings settings = settings(config -> config.getTiers().forEach(tier -> tier.setHalfWidth(new KList<>(2D, 32D)).getSource().setGrowth(growth)));
@@ -1026,7 +1102,7 @@ public class ReachShaperTest {
         Map<Long, Reach> widerById = byId(wider.reaches());
         Map<Long, Integer> incoming = incoming(shaped.reaches());
         int compared = 0;
-        int tapered = 0;
+        int springs = 0;
         for (Reach reach : shaped.reaches()) {
             int last = reach.xs().length - 1;
             for (int index = 0; index <= last; index++) {
@@ -1045,12 +1121,12 @@ public class ReachShaperTest {
             assertEquals(reach.toString(), 2f, growth, 1e-3f);
             compared++;
             if (head) {
-                assertTrue(reach.toString(), reach.halfWidth()[0] < 0.5f * reach.halfWidth()[firstBeyond(reach, 24f)]);
-                tapered++;
+                assertTrue(reach.toString(), reach.halfWidth()[0] >= 1.9f && reach.halfWidth()[0] <= 2.4f);
+                springs++;
             }
         }
         assertTrue("compared " + compared, compared >= 20);
-        assertTrue("tapered heads " + tapered, tapered >= 5);
+        assertTrue("spring heads " + springs, springs >= 5);
     }
 
     @Test

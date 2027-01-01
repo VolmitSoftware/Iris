@@ -23,6 +23,7 @@ import art.arcane.iris.generation.cave.field.PillarSamples;
 import art.arcane.iris.generation.decoration.IrisHeadroom;
 import art.arcane.iris.generation.decoration.IrisWallBand;
 import art.arcane.iris.generation.hydrology.underground.CaveWaterParts;
+import art.arcane.iris.generation.hydrology.water.SpringProfile;
 import art.arcane.iris.generation.mantle.MantleObjectComponent;
 import art.arcane.iris.generation.procedural.part.FormRules;
 import art.arcane.iris.generation.procedural.part.MaterialSite;
@@ -66,7 +67,8 @@ final class StudioEngine {
         parts.add(StudioDart.of(MaterialSite.class));
         parts.add(StudioDart.of(WarpRegion.class));
         parts.add(StudioDart.of(ParamOperation.class));
-        for (Class<?> owner : List.of(PillarSamples.STAND, IrisWallBand.class, IrisHeadroom.class, WarpStep.class, ModifierMath.class, ParamMath.class, FormRules.class, CrownInfluence.class)) {
+        for (Class<?> owner : List.of(PillarSamples.STAND, IrisWallBand.class, IrisHeadroom.class, WarpStep.class, ModifierMath.class,
+                ParamMath.class, FormRules.class, CrownInfluence.class, SpringProfile.class)) {
             parts.add(StudioDart.of(Files.readString(coreSources.resolve(owner.getName().replace('.', '/') + ".java"))));
         }
         parts.add(StudioDart.constants(PillarSamples.PLACING, "UNEVENNESS_BLOCKS"));

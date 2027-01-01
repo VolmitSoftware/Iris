@@ -25,17 +25,32 @@ import art.arcane.volmlib.util.documentation.BlockCoordinates;
 import art.arcane.volmlib.util.math.RNG;
 import lombok.Getter;
 
+import java.util.Set;
+
 public abstract class IrisEngineDecorator extends EngineAssignedComponent implements EngineDecorator {
     @Getter
     private final IrisDecorationPart part;
+    private final boolean defersRNG;
 
     public IrisEngineDecorator(Engine engine, String name, IrisDecorationPart part) {
         super(engine, name + " Decorator");
         this.part = part;
+        this.defersRNG = Set.of(IrisSurfaceDecorator.class, IrisCeilingDecorator.class, IrisShoreLineDecorator.class,
+                IrisSeaSurfaceDecorator.class, IrisSeaFloorDecorator.class).contains(getClass());
     }
 
     public static long seedForPart(long baseSeed, IrisDecorationPart part) {
         return DecoratorCore.partSeed(baseSeed, part);
+    }
+
+    /** Whether the RNG of a column can wait for its first draw. A subclass may keep state in its own getRNG, or fail there. */
+    boolean defersRNG() {
+        return defersRNG;
+    }
+
+    /** The RNG of the column, or null where it is made at the first draw. */
+    RNG columnRNG(int x, int z) {
+        return defersRNG ? null : getRNG(x, z);
     }
 
     @BlockCoordinates

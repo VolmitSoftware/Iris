@@ -1188,6 +1188,61 @@ public class ChunkWaterRasterTest {
     }
 
     @Test
+    public void terracesOnLevelGroundHaveOffsetsThatAreAllZero() {
+        int[] terraces = {71, 71, 74, 74, 74, 77, 77, 77, 77, 77, 80, 80, 80, 80, 80, 80};
+        ChunkWaterRaster raster = besideRiver(IrisBankStyle.TERRACED, 16, 80D);
+        for (int z = 0; z < 16; z++) {
+            for (int x = 0; x < 16; x++) {
+                assertEquals("terrace at " + x + "," + z, terraces[z], raster.terrainHeight(x, z));
+                assertEquals("offset at " + x + "," + z, 0D, raster.bankOffset(x, z), 0D);
+            }
+        }
+        assertOffsetBounds(raster, true);
+    }
+
+    @Test
+    public void cliffsOnFractionalGroundKeepTheirOffsets() {
+        int[] cliff = {68, 68, 68, 71, 75, 79, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80};
+        int[] offsets = {0, 0, 0, 110, 93, 76, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+        ChunkWaterRaster raster = besideRiver(IrisBankStyle.CLIFF, 16, 80.37D);
+        for (int z = 0; z < 16; z++) {
+            for (int x = 0; x < 16; x++) {
+                assertEquals("cliff at " + x + "," + z, cliff[z], raster.terrainHeight(x, z));
+                assertEquals("offset at " + x + "," + z, offsets[z] / ChunkWaterRaster.SHAPED_OFFSET_SCALE, raster.bankOffset(x, z), 0D);
+            }
+        }
+        assertOffsetBounds(raster, true);
+    }
+
+    @Test
+    public void groundPastTheBankHasNoOffsets() {
+        ChunkWaterRaster raster = besideRiver(IrisBankStyle.TERRACED, 4, 80D);
+        assertFalse(raster.empty());
+        assertEquals(6, raster.shoreDistance(0, 0));
+        assertEquals(80, raster.terrainHeight(0, 0));
+        assertEquals(0D, raster.bankOffset(0, 0), 0D);
+        assertOffsetBounds(raster, false);
+    }
+
+    private static ChunkWaterRaster besideRiver(IrisBankStyle style, int bankBand, double ground) {
+        IrisHydrology config = new IrisHydrology();
+        config.getDeformation().setBankSlope(0D).setBankSteepFactor(0D).setBankNoise(0D);
+        return Scene.onSlope(settings(config), (x, z) -> ground)
+                .reach(line(90L, tier("river", 2f, 0.5f, bankBand, style), 0L, -48f, 8f, 64f, 8f, (x, z) -> 69))
+                .raster(0, 1);
+    }
+
+    private static void assertOffsetBounds(ChunkWaterRaster raster, boolean checked) {
+        for (int[] outside : new int[][]{{-1, 0}, {0, -1}, {16, 0}, {0, 16}}) {
+            if (checked) {
+                assertThrows(IndexOutOfBoundsException.class, () -> raster.bankOffset(outside[0], outside[1]));
+            } else {
+                assertEquals(0D, raster.bankOffset(outside[0], outside[1]), 0D);
+            }
+        }
+    }
+
+    @Test
     public void everyBankStyleRasterizes() {
         IrisHydrology config = new IrisHydrology();
         config.getDeformation().setBankSlope(0D).setBankSteepFactor(0D).setBankNoise(0D);

@@ -1,9 +1,7 @@
 package art.arcane.iris.generation.mantle;
 
-import art.arcane.iris.integration.Identifier;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.generation.runtime.Engine;
-import art.arcane.iris.generation.decoration.tree.TreeBlockMaterial;
 import art.arcane.iris.generation.hydrology.cave.HydrologyCaveCell;
 import art.arcane.iris.generation.subterrain.SubterrainRasterizer;
 import art.arcane.iris.generation.block.TileData;
@@ -16,28 +14,23 @@ import art.arcane.iris.generation.block.B;
 import art.arcane.iris.world.storage.matter.TileWrapper;
 import art.arcane.volmlib.util.matter.MatterCavern;
 import org.jetbrains.annotations.Nullable;
-import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
-import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
-import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
-import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap;
-import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 final class ObjectDestinationTransaction implements ObjectPassPlacer {
-    private static final Object CLEARED = new Object();
+    private static final byte CARVED = 1;
+    private static final byte CLOSED = 0;
+    private static final byte UNTOUCHED = -1;
 
     private final MantleWriter writer;
     private final int destinationChunkX;
     private final int destinationChunkZ;
     private final int worldHeight;
     private final MutationLog log = new MutationLog();
+    private final PlacementOverlay overlay = new PlacementOverlay(log);
     private final List<PlacementRange> placements = new ArrayList<>();
-    private final Long2ObjectOpenHashMap<Int2ObjectOpenHashMap<OverlayCell>> overlay;
     private final Long2ObjectOpenHashMap<List<StructureWork>> structures = new Long2ObjectOpenHashMap<>(4);
     private LayoutTerrain structureTerrain;
     private BlockPosition canopyPosition;
@@ -54,7 +47,6 @@ final class ObjectDestinationTransaction implements ObjectPassPlacer {
         this.destinationChunkX = destinationChunkX;
         this.destinationChunkZ = destinationChunkZ;
         this.worldHeight = writer.getMantle().getWorldHeight();
-        this.overlay = new Long2ObjectOpenHashMap<>();
     }
 
     void commit() {
@@ -90,7 +82,7 @@ final class ObjectDestinationTransaction implements ObjectPassPlacer {
             return;
         }
         if (isInTheWay(checkpoint)) {
-            takeBack(checkpoint);
+            overlay.rollBack(checkpoint);
         } else {
             placements.add(new PlacementRange(checkpoint, log.size()));
         }
@@ -140,30 +132,15 @@ final class ObjectDestinationTransaction implements ObjectPassPlacer {
     /** Whether any of its own blocks is a log, a leaf or a part of a giant mushroom or cactus. */
     private boolean isTree(int checkpoint) {
         for (int index = checkpoint; index < log.size(); index++) {
-            if (log.value(index) instanceof String
-                    && overlayCell(log.x(index), log.y(index), log.z(index)).block instanceof NativeBlockState state && B.isSolidPlant(state)) {
+            if (!(log.value(index) instanceof String)) {
+                continue;
+            }
+            NativeBlockState state = overlay.find(overlay.last(log.x(index), log.y(index), log.z(index)), NativeBlockState.class);
+            if (state != null && B.isSolidPlant(state)) {
                 return true;
             }
         }
         return false;
-    }
-
-    /** Leaves no trace of what was written since, so that the next object neither leans on it nor gives way to it. */
-    private void takeBack(int checkpoint) {
-        ReferenceOpenHashSet<OverlayCell> taken = new ReferenceOpenHashSet<>();
-        for (int index = checkpoint; index < log.size(); index++) {
-            OverlayCell cell = overlayCell(log.x(index), log.y(index), log.z(index));
-            if (taken.add(cell)) {
-                cell.clear();
-            }
-        }
-        log.truncate(checkpoint);
-        for (int index = 0; index < checkpoint; index++) {
-            OverlayCell cell = overlayCell(log.x(index), log.y(index), log.z(index));
-            if (taken.contains(cell)) {
-                cell.write(log.value(index), log.custom(index));
-            }
-        }
     }
 
     @Override
@@ -205,39 +182,26 @@ final class ObjectDestinationTransaction implements ObjectPassPlacer {
     }
 
     private void commitFenced() {
-        CommitJournal journal = new CommitJournal();
+        if (log.size() == 0) {
+            return;
+        }
+        PlacementJournal journal = new PlacementJournal(writer, log, overlay);
         try {
-            for (int position = 0; position < log.size(); position++) {
-                int x = log.x(position);
-                int z = log.z(position);
+            for (int index = 0; index < log.size(); index++) {
+                int x = log.x(index);
+                int z = log.z(index);
                 if (!isDestination(x, z)) {
                     continue;
                 }
-                int y = log.y(position);
-                Object value = log.value(position);
-                boolean custom = log.custom(position);
-                Class<?> type = log.type(position);
-                if (!journal.captured(x, y, z, type)) {
-                    journal.capture(x, y, z, type, publishedOrCleared(x, y, z, type));
-                }
-                if (type == NativeBlockState.class) {
-                    captureCleared(journal, x, y, z, TileWrapper.class);
-                    captureCleared(journal, x, y, z, TreeBlockMaterial.class);
-                    if (!journal.captured(x, y, z, Identifier.class)) {
-                        Identifier identifier = writer.getDataIfPresent(x, y, z, Identifier.class);
-                        if (identifier != null || custom) {
-                            journal.capture(x, y, z, Identifier.class, identifier == null ? CLEARED : identifier);
-                        }
-                    }
-                }
-                if (custom) {
-                    writer.set(x, y, z, (NativeBlockState) value);
+                journal.capture(index);
+                if (log.custom(index)) {
+                    writer.set(x, log.y(index), z, (NativeBlockState) log.value(index));
                 } else {
-                    writer.setData(x, y, z, value);
+                    writer.setData(x, log.y(index), z, log.value(index));
                 }
             }
         } catch (Throwable failure) {
-            journal.rollback(failure);
+            journal.rollBack(failure);
             if (failure instanceof RuntimeException runtimeException) {
                 throw runtimeException;
             }
@@ -245,17 +209,6 @@ final class ObjectDestinationTransaction implements ObjectPassPlacer {
                 throw error;
             }
             throw new IllegalStateException("Object destination publication failed", failure);
-        }
-    }
-
-    /** Keeps what a block write is about to clear without naming it. */
-    private void captureCleared(CommitJournal journal, int x, int y, int z, Class<?> type) {
-        if (journal.captured(x, y, z, type)) {
-            return;
-        }
-        Object value = writer.getDataIfPresent(x, y, z, type);
-        if (value != null) {
-            journal.capture(x, y, z, type, value);
         }
     }
 
@@ -285,8 +238,7 @@ final class ObjectDestinationTransaction implements ObjectPassPlacer {
             if (!canSetBlock(x, y, z) || hydrologyKeeps(x, y, z, baseState.isSolid(), rule)) {
                 return;
             }
-            writableCell(x, y, z).write(state, true);
-            log.add(x, y, z, state, true, canopy, rule);
+            overlay.add(x, y, z, state, true, canopy, rule);
             return;
         }
         setData(x, y, z, state, canopy, rule);
@@ -322,14 +274,8 @@ final class ObjectDestinationTransaction implements ObjectPassPlacer {
 
     @Override
     public NativeBlockState get(int x, int y, int z) {
-        OverlayCell cell = overlayCell(x, y, z);
-        Object value = cell == null ? null : cell.block;
-        if (value == CLEARED) {
-            return EngineMantle.AIR.get();
-        }
-        return value instanceof NativeBlockState state
-                ? state
-                : writer.getPrerequisiteBlock(x, y, z);
+        NativeBlockState written = overlay.find(overlay.last(x, y, z), NativeBlockState.class);
+        return written == null ? writer.getPrerequisiteBlock(x, y, z) : written;
     }
 
     @Override
@@ -339,20 +285,24 @@ final class ObjectDestinationTransaction implements ObjectPassPlacer {
 
     @Override
     public boolean isCarved(int x, int y, int z) {
-        OverlayCell cell = overlayCell(x, y, z);
-        if (cell == null) {
-            return writer.isPrerequisiteCarved(x, y, z);
+        byte carving = carving(overlay.last(x, y, z));
+        return carving == UNTOUCHED ? writer.isPrerequisiteCarved(x, y, z) : carving == CARVED;
+    }
+
+    /** Whether the mutations up to this one open their position, {@link #UNTOUCHED} when they leave that alone. */
+    private byte carving(int last) {
+        if (last == PlacementOverlay.NONE) {
+            return UNTOUCHED;
         }
-        Object block = cell.block;
-        if (block instanceof NativeBlockState state && !state.isAir() && !state.isFluid()) {
-            return false;
+        NativeBlockState block = overlay.find(last, NativeBlockState.class);
+        if (block != null && !block.isAir() && !block.isFluid()) {
+            return CLOSED;
         }
-        Object hydrologyValue = cell.hydrology;
-        if (hydrologyValue instanceof HydrologyCaveCell hydrology) {
-            return hydrology.carves();
+        HydrologyCaveCell hydrology = overlay.find(last, HydrologyCaveCell.class);
+        if (hydrology != null) {
+            return hydrology.carves() ? CARVED : CLOSED;
         }
-        Object cavern = cell.cavern;
-        return cavern == null ? writer.isPrerequisiteCarved(x, y, z) : cavern != CLEARED;
+        return overlay.deciding(last, MatterCavern.class) == PlacementOverlay.NONE ? UNTOUCHED : CARVED;
     }
 
     @Override
@@ -403,21 +353,15 @@ final class ObjectDestinationTransaction implements ObjectPassPlacer {
         if (data instanceof MatterCavern && (hasProtectedHydrology(x, y, z) || hydrologyKeeps(x, y, z, false, rule))) {
             return;
         }
-        writableCell(x, y, z).write(data, false);
-        log.add(x, y, z, data, false, canopy, rule);
+        overlay.add(x, y, z, data, false, canopy, rule);
     }
 
     @Override
     public <T> @Nullable T getDataIfPresent(int x, int y, int z, Class<T> type) {
-        OverlayCell cell = overlayCell(x, y, z);
-        Object value = cell == null ? null : cell.get(type);
-        if (value == CLEARED) {
-            return null;
-        }
-        if (value != null) {
-            return type.cast(value);
-        }
-        return writer.getPrerequisiteDataIfPresent(x, y, z, type);
+        int deciding = overlay.deciding(overlay.last(x, y, z), type);
+        return deciding == PlacementOverlay.NONE
+                ? writer.getPrerequisiteDataIfPresent(x, y, z, type)
+                : type.cast(overlay.value(deciding, type));
     }
 
     @Override
@@ -431,22 +375,13 @@ final class ObjectDestinationTransaction implements ObjectPassPlacer {
         } else {
             carved = carved.clone();
         }
-        Int2ObjectOpenHashMap<OverlayCell> column = overlay.get(columnKey(x, z));
-        if (column == null) {
+        if (!overlay.mayHold(x, z)) {
             return carved;
         }
-        for (Int2ObjectMap.Entry<OverlayCell> entry : column.int2ObjectEntrySet()) {
-            int y = entry.getIntKey();
-            if (y >= cappedHeight) {
-                continue;
-            }
-            OverlayCell cell = entry.getValue();
-            if (cell.block instanceof NativeBlockState state && !state.isAir() && !state.isFluid()) {
-                carved[y] = 0;
-            } else if (cell.hydrology instanceof HydrologyCaveCell hydrology) {
-                carved[y] = hydrology.carves() ? (byte) 1 : 0;
-            } else if (cell.cavern != null) {
-                carved[y] = cell.cavern == CLEARED ? (byte) 0 : (byte) 1;
+        for (int y = 0; y < cappedHeight; y++) {
+            byte carving = carving(overlay.last(x, y, z));
+            if (carving != UNTOUCHED) {
+                carved[y] = carving;
             }
         }
         return carved;
@@ -459,31 +394,6 @@ final class ObjectDestinationTransaction implements ObjectPassPlacer {
 
     private static long columnKey(int x, int z) {
         return ((long) x << 32) | (z & 0xffffffffL);
-    }
-
-    private OverlayCell overlayCell(int x, int y, int z) {
-        Int2ObjectOpenHashMap<OverlayCell> column = overlay.get(columnKey(x, z));
-        return column == null ? null : column.get(y);
-    }
-
-    private OverlayCell writableCell(int x, int y, int z) {
-        long coordinate = columnKey(x, z);
-        Int2ObjectOpenHashMap<OverlayCell> column = overlay.get(coordinate);
-        if (column == null) {
-            column = new Int2ObjectOpenHashMap<>(4);
-            overlay.put(coordinate, column);
-        }
-        OverlayCell cell = column.get(y);
-        if (cell == null) {
-            cell = new OverlayCell();
-            column.put(y, cell);
-        }
-        return cell;
-    }
-
-    private Object publishedOrCleared(int x, int y, int z, Class<?> type) {
-        Object value = writer.getDataIfPresent(x, y, z, type);
-        return value == null ? CLEARED : value;
     }
 
     private boolean isDestination(int x, int z) {
@@ -524,123 +434,6 @@ final class ObjectDestinationTransaction implements ObjectPassPlacer {
 
     private boolean hasProtectedHydrology(int x, int y, int z) {
         return getDataIfPresent(x, y, z, HydrologyCaveCell.class) != null;
-    }
-
-    private final class CommitJournal {
-        private final Reference2IntOpenHashMap<Class<?>> typeIds = new Reference2IntOpenHashMap<>();
-        private final LongOpenHashSet keys = new LongOpenHashSet();
-        private final ArrayList<Original> originals = new ArrayList<>();
-
-        private long key(int x, int y, int z, Class<?> type) {
-            int typeId = typeIds.computeIfAbsent(type, (Class<?> ignored) -> typeIds.size());
-            return ((long) typeId << 32) | ((long) y << 8) | ((long) (z & 15) << 4) | (x & 15);
-        }
-
-        private boolean captured(int x, int y, int z, Class<?> type) {
-            return keys.contains(key(x, y, z, type));
-        }
-
-        private void capture(int x, int y, int z, Class<?> type, Object value) {
-            if (keys.add(key(x, y, z, type))) {
-                originals.add(new Original(x, y, z, type, value));
-            }
-        }
-
-        private void rollback(Throwable failure) {
-            for (int index = originals.size() - 1; index >= 0; index--) {
-                Original original = originals.get(index);
-                try {
-                    writer.restoreData(original.x(), original.y(), original.z(), original.type(),
-                            original.value() == CLEARED ? null : original.value());
-                } catch (Throwable rollbackFailure) {
-                    if (rollbackFailure != failure) {
-                        failure.addSuppressed(rollbackFailure);
-                    }
-                }
-            }
-        }
-    }
-
-    private record Original(int x, int y, int z, Class<?> type, Object value) {
-    }
-
-    private static final class OverlayCell {
-        private Object block;
-        private Object hydrology;
-        private Object cavern;
-        private Object identifier;
-        private Object tile;
-        private Object string;
-        private Object treeMaterial;
-        private Map<Class<?>, Object> other;
-
-        private Object get(Class<?> type) {
-            if (type == NativeBlockState.class) {
-                return block;
-            }
-            if (type == HydrologyCaveCell.class) {
-                return hydrology;
-            }
-            if (type == MatterCavern.class) {
-                return cavern;
-            }
-            if (type == Identifier.class) {
-                return identifier;
-            }
-            if (type == TileWrapper.class) {
-                return tile;
-            }
-            if (type == String.class) {
-                return string;
-            }
-            if (type == TreeBlockMaterial.class) {
-                return treeMaterial;
-            }
-            return other == null ? null : other.get(type);
-        }
-
-        private void write(Object value, boolean custom) {
-            if (value instanceof NativeBlockState state) {
-                block = custom ? state.placementBaseState() : state;
-                tile = CLEARED;
-                treeMaterial = CLEARED;
-                identifier = custom ? Identifier.fromString(state.deferredPlacementKey()) : CLEARED;
-            } else {
-                put(value.getClass(), value);
-            }
-        }
-
-        private void clear() {
-            block = null;
-            hydrology = null;
-            cavern = null;
-            identifier = null;
-            tile = null;
-            string = null;
-            treeMaterial = null;
-            other = null;
-        }
-
-        private void put(Class<?> type, Object value) {
-            if (type == HydrologyCaveCell.class) {
-                hydrology = value;
-            } else if (type == MatterCavern.class) {
-                cavern = value;
-            } else if (type == Identifier.class) {
-                identifier = value;
-            } else if (type == TileWrapper.class) {
-                tile = value;
-            } else if (type == String.class) {
-                string = value;
-            } else if (type == TreeBlockMaterial.class) {
-                treeMaterial = value;
-            } else {
-                if (other == null) {
-                    other = new HashMap<>();
-                }
-                other.put(type, value);
-            }
-        }
     }
 
     record PlacementRange(int start, int end) {

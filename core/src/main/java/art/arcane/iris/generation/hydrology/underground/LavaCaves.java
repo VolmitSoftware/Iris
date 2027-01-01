@@ -17,15 +17,33 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class LavaCaves {
     private static final int CHUNKS = 6;
     private static final int FLOODED_CHUNKS = 8;
+    private static final int WINDOWS = 3;
     private static final int KEPT = 64;
     private static final long SALT_SITE = 0x4c53495445L;
     private static final long SALT_CORNER = 0x4c434f524e4552L;
 
-    /** @param windows first chunks of the squares that are searched one after the other, as x and z in turn */
-    private record Site(long id, boolean flooded, int[] windows, int chunks) {
-        boolean holds(int x, int z) {
-            for (int window = 0; window < windows.length; window += 2) {
-                if (x >= windows[window] && x < windows[window] + chunks && z >= windows[window + 1] && z < windows[window + 1] + chunks) {
+    /**
+     * A place and the three squares of chunks that are searched for it one after the other.
+     *
+     * @param x       first chunk of the first and the third square
+     * @param z       first chunk of the first and the second square
+     * @param besideX first chunk of the second square
+     * @param besideZ first chunk of the third square
+     */
+    private record Site(long id, boolean flooded, int chunks, int x, int z, int besideX, int besideZ) {
+        int x(int window) {
+            return window == 1 ? besideX : x;
+        }
+
+        int z(int window) {
+            return window == 2 ? besideZ : z;
+        }
+
+        boolean touches(int minX, int minZ, int maxX, int maxZ) {
+            for (int window = 0; window < WINDOWS; window++) {
+                int left = x(window);
+                int top = z(window);
+                if (left <= maxX && left + chunks > minX && top <= maxZ && top + chunks > minZ) {
                     return true;
                 }
             }
@@ -57,13 +75,12 @@ public final class LavaCaves {
     public LavaCave at(int chunkX, int chunkZ) {
         int cellX = Math.floorDiv(chunkX, spacing);
         int cellZ = Math.floorDiv(chunkZ, spacing);
-        Site site = site(cellX, cellZ);
-        if (!site.holds(chunkX, chunkZ)) {
+        if (!searches(cellX, cellZ, chunkX, chunkZ)) {
             return LavaCave.DRY;
         }
         long key = (long) cellX << 32 | cellZ & 0xffffffffL;
         LavaCave cave = known.get(key);
-        return cave == null ? plan(key, site, true) : cave;
+        return cave == null ? plan(key, site(cellX, cellZ), true) : cave;
     }
 
     /** Each intersecting site has one owner, even where several of its search squares overlap the region. */
@@ -75,37 +92,69 @@ public final class LavaCaves {
                     continue;
                 }
                 Site site = site(x, z);
-                for (int i = 0; i < site.windows.length; i += 2) {
-                    int left = site.windows[i];
-                    int top = site.windows[i + 1];
-                    if (left <= maxX && left + site.chunks > minX && top <= maxZ && top + site.chunks > minZ) {
-                        pending.accept(() -> plan(key, site, false));
-                        break;
-                    }
+                if (site.touches(minX, minZ, maxX, maxZ)) {
+                    pending.accept(() -> plan(key, site, false));
                 }
             }
         }
     }
 
+    /** Whether a square of the cell's place holds the chunk. Asked for single blocks, so it makes no {@link Site}. */
+    private boolean searches(int cellX, int cellZ, int chunkX, int chunkZ) {
+        long id = id(cellX, cellZ);
+        int chunks = chunks(planner.floods(id));
+        long corner = corner(id);
+        boolean inX = within(chunkX, windowX(corner, cellX, chunks, false), chunks);
+        boolean inZ = within(chunkZ, windowZ(corner, cellZ, chunks, false), chunks);
+        return inX && (inZ || within(chunkZ, windowZ(corner, cellZ, chunks, true), chunks))
+                || inZ && within(chunkX, windowX(corner, cellX, chunks, true), chunks);
+    }
+
     private Site site(int cellX, int cellZ) {
-        long id = CellHash.mix(seed, SALT_SITE, cellX, cellZ);
+        long id = id(cellX, cellZ);
         boolean flooded = planner.floods(id);
-        int chunks = flooded ? FLOODED_CHUNKS : CHUNKS;
-        long corner = CellHash.mix(id, SALT_CORNER, 0, 0);
+        int chunks = chunks(flooded);
+        long corner = corner(id);
+        return new Site(id, flooded, chunks, windowX(corner, cellX, chunks, false), windowZ(corner, cellZ, chunks, false),
+                windowX(corner, cellX, chunks, true), windowZ(corner, cellZ, chunks, true));
+    }
+
+    private long id(int cellX, int cellZ) {
+        return CellHash.mix(seed, SALT_SITE, cellX, cellZ);
+    }
+
+    private static long corner(long id) {
+        return CellHash.mix(id, SALT_CORNER, 0, 0);
+    }
+
+    private static int chunks(boolean flooded) {
+        return flooded ? FLOODED_CHUNKS : CHUNKS;
+    }
+
+    private int windowX(long corner, int cellX, int chunks, boolean beside) {
+        return window(corner >>> 40, cellX, chunks, beside);
+    }
+
+    private int windowZ(long corner, int cellZ, int chunks, boolean beside) {
+        return window(corner >>> 8 & 0xffffffL, cellZ, chunks, beside);
+    }
+
+    /** First chunk of a square along one axis. The one beside it wraps around in the cell and overlaps it where the cell is narrow. */
+    private int window(long place, int cell, int chunks, boolean beside) {
         int room = spacing - chunks + 1;
-        int apart = Math.min(chunks, room / 2);
-        int x = (int) ((corner >>> 40) % room);
-        int z = (int) ((corner >>> 8 & 0xffffffL) % room);
-        int firstX = cellX * spacing;
-        int firstZ = cellZ * spacing;
-        return new Site(id, flooded, new int[]{firstX + x, firstZ + z, firstX + (x + apart) % room, firstZ + z, firstX + x, firstZ + (z + apart) % room}, chunks);
+        int offset = (int) (place % room);
+        return cell * spacing + (beside ? (offset + Math.min(chunks, room / 2)) % room : offset);
+    }
+
+    private static boolean within(int chunk, int first, int chunks) {
+        return chunk >= first && chunk < first + chunks;
     }
 
     /** The lava of the first square that takes some. A flooded cave is the largest one of all squares. */
     private LavaCave plan(Site site) {
         LavaCave best = LavaCave.DRY;
-        for (int window = 0; window < site.windows().length && (site.flooded() || best == LavaCave.DRY); window += 2) {
-            LavaCave cave = planner.plan(site.id(), site.windows()[window], site.windows()[window + 1], site.chunks());
+        for (int window = 0; window < WINDOWS && (site.flooded() || best == LavaCave.DRY); window++) {
+            LavaCave cave = planner.plan(site.id(), site.x(window), site.z(window), site.chunks());
             if (cave.surface() > best.surface()) {
                 best = cave;
             }
@@ -125,7 +174,7 @@ public final class LavaCaves {
                 GenerationWait.beforeJoin(running);
                 return running.join();
             } catch (CompletionException failure) {
-                throw new IllegalStateException("The lava caves at chunk " + site.windows()[0] + "," + site.windows()[1] + " could not be planned.", failure.getCause());
+                throw new IllegalStateException("The lava caves at chunk " + site.x() + "," + site.z() + " could not be planned.", failure.getCause());
             }
         }
         try {

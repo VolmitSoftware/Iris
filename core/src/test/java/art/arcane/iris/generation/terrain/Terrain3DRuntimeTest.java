@@ -1,6 +1,7 @@
 package art.arcane.iris.generation.terrain;
 
 import art.arcane.iris.generation.biome.IrisBiome;
+import art.arcane.iris.generation.cache.HeapBytes;
 import art.arcane.iris.generation.memory.MemoryBudget;
 import org.junit.Test;
 
@@ -359,6 +360,37 @@ public class Terrain3DRuntimeTest {
     }
 
     @Test
+    public void oneShapedCornerBlendsWithCornersThatShareAnAnchor() {
+        IrisBiome shaped = new IrisBiome().setTerrain3D(profile());
+        IrisBiome withoutStrength = new IrisBiome().setTerrain3D(profile().setFluidClearance(128));
+        for (IrisBiome other : new IrisBiome[]{null, withoutStrength}) {
+            for (int corner = 0; corner < 4; corner++) {
+                int cornerX = (corner & 1) * 4;
+                int cornerZ = (corner >> 1) * 4;
+                Terrain3DRuntime runtime = new Terrain3DRuntime(
+                        new Terrain3DRuntime.Sources((x, z) -> 96D, (x, z) -> x == cornerX && z == cornerZ ? shaped : other),
+                        options(true), (style, seed) -> (x, y, z) -> 1D);
+                for (int x = 0; x <= 4; x++) {
+                    for (int z = 0; z <= 4; z++) {
+                        int rise = 2 * (4 - Math.abs(x - cornerX)) * (4 - Math.abs(z - cornerZ));
+                        Terrain3DColumn column = runtime.column(x, z);
+                        assertEquals(x + "," + z, 96 + rise, column.topY());
+                        assertEquals(x + "," + z, rise > 0, column.shaped());
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    public void anchorsWithoutStrengthAddNoBytesOfTheirOwn() {
+        long omitted = anchorBytes(null);
+        assertEquals(omitted, anchorBytes(profile().setFluidClearance(128)));
+        long anchor = HeapBytes.object(2L * Integer.BYTES + 2L * Double.BYTES + HeapBytes.references(3L));
+        assertTrue(anchorBytes(profile()) > omitted + 25L * anchor);
+    }
+
+    @Test
     public void waterAndSlopeGatesKeepProtectedTerrainUnchanged() {
         IrisBiome biome = new IrisBiome().setTerrain3D(profile().setMinimumSlope(0.25D));
         Terrain3DRuntime flat = new Terrain3DRuntime(
@@ -655,6 +687,20 @@ public class Terrain3DRuntimeTest {
                 () -> runtime(profile().setVerticalScale(Double.NaN), (x, y, z) -> 0D).column(0, 0));
         assertThrows(IllegalStateException.class,
                 () -> runtime(profile(), (x, y, z) -> Double.NaN).column(0, 0));
+    }
+
+    /** What the cache weighs after one chunk, whose columns need 25 anchors in four blocks. */
+    private static long anchorBytes(IrisTerrain3D profile) {
+        IrisBiome biome = profile == null ? null : new IrisBiome().setTerrain3D(profile);
+        Terrain3DRuntime runtime = new Terrain3DRuntime(
+                new Terrain3DRuntime.Sources((x, z) -> 96D, (x, z) -> biome),
+                options(true), (style, seed) -> (x, y, z) -> 0D, budget(64L * 1024L * 1024L));
+        for (int x = 0; x < 16; x++) {
+            for (int z = 0; z < 16; z++) {
+                runtime.column(x, z);
+            }
+        }
+        return runtime.anchorParticipant().weightBytes();
     }
 
     private static Terrain3DRuntime runtime(IrisTerrain3D profile, Terrain3DRuntime.NoiseSource noise) {

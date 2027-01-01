@@ -73,9 +73,9 @@ public class IrisSurfaceDecorator extends IrisEngineDecorator {
             return;
         }
         boolean caveSkipFluid = skipsFluid(inferredType);
-        RNG rng = getRNG(realX, realZ);
+        RNG rng = columnRNG(realX, realZ);
         PackRuntime runtime = PackRuntime.of(getEngine(), getData());
-        IrisDecorator decorator = DecoratorCore.pickDecorator(biome, getPart(), partRNG, rng, runtime, realX, realZ, headroom);
+        IrisDecorator decorator = DecoratorCore.pickDecorator(biome, this, partRNG, rng, runtime, realX, realZ, headroom);
 
         if (decorator == null || !isSlopeValid(decorator, realX, height, realZ)) {
             return;

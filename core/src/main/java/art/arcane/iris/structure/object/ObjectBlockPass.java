@@ -12,7 +12,9 @@ import art.arcane.iris.generation.block.B;
 import art.arcane.volmlib.util.math.BlockPosition;
 import art.arcane.volmlib.util.matter.MatterMarker;
 
+import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.BiConsumer;
 
@@ -54,17 +56,17 @@ final class ObjectBlockPass {
         boolean hasEdits = !state.config.getEdit().isEmpty();
         double[] exact = warped || hasEdits ? bake.exact(context.self, state.spin) : null;
         int count = bake.count();
-        PlacementContents contents = bake.contents();
-        clear(contents, warp, state.config.isWaterloggable() || state.config.isUnderwater());
+        clear(warp, state.config.isWaterloggable() || state.config.isUnderwater());
 
-        var attachments = bake.attachments();
-        var delayed = attachments.isEmpty() ? null : attachments.keySet().iterator();
-        var written = attachments.isEmpty() ? null : new java.util.HashSet<BlockPosition>();
+        Map<Integer, ObjectFixture> fixtures = bake.fixtures();
+        Map<Integer, ObjectPlacementBake.Attachment> attachments = bake.attachments();
+        Iterator<Integer> delayed = attachments.isEmpty() ? null : attachments.keySet().iterator();
+        WrittenBlocks written = attachments.isEmpty() ? null : new WrittenBlocks();
         for (int pass = 0; pass < count + attachments.size(); pass++) {
             int index = pass < count ? pass : delayed.next();
             if (pass < count && delayed != null && attachments.containsKey(index)) continue;
             int entry = bake.paletteIndex(index);
-            ObjectFixture fixture = contents.fixtures().get(index);
+            ObjectFixture fixture = fixtures.isEmpty() ? null : fixtures.get(index);
             TileData tile = fixture == null || !fixture.single() ? bake.tile(index) : null;
 
             NativeBlockState data = palette.decayed(entry);
@@ -134,7 +136,7 @@ final class ObjectBlockPass {
                 if (!state.placer.isFree(xx, yy, zz, facts.waterloggable())) continue;
                 int sx = xx + attachment.dx(), sy = yy + attachment.dy(), sz = zz + attachment.dz();
                 if (attachment.ground() ? !state.placer.isSurfaceSolid(sx, sy, sz)
-                        : !written.contains(new BlockPosition(sx, sy, sz))) continue;
+                        : !written.contains(sx, sy, sz)) continue;
             }
 
             boolean canopy = bake.canopy(index);
@@ -169,7 +171,7 @@ final class ObjectBlockPass {
                     if (table != null && B.isStorageChest(data)) {
                         state.placer.setLoot(xx, yy, zz, context.self.getLoadKey(), table, context.rdata);
                     }
-                    if (written != null && !facts.air()) written.add(new BlockPosition(xx, yy, zz));
+                    if (written != null && !facts.air()) written.add(xx, yy, zz);
                     lifecycle.run(PlacementStage.BLOCK_WRITTEN, context, state, new PlacementBlockWrite(xx, yy, zz, data));
                     if (state.isRejected()) {
                         return;
@@ -184,12 +186,12 @@ final class ObjectBlockPass {
     }
 
     /** Empties the object's cleared positions, before its blocks so a warped wall still closes. */
-    private void clear(PlacementContents contents, PlacementWarp warp, boolean keepsWater) {
-        int[] cleared = contents.cleared();
-        for (int index = 0; index < cleared.length; index += 3) {
-            int offsetX = cleared[index];
-            int offsetY = cleared[index + 1];
-            int offsetZ = cleared[index + 2];
+    private void clear(PlacementWarp warp, boolean keepsWater) {
+        PackedOffsets cleared = bake.cleared();
+        for (int cell = 0; cell < cleared.count(); cell++) {
+            int offsetX = cleared.x(cell);
+            int offsetY = cleared.y(cell);
+            int offsetZ = cleared.z(cell);
             int x = context.x + offsetX;
             int y = state.y + offsetY;
             int z = context.z + offsetZ;

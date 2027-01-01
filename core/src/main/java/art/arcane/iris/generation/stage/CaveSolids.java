@@ -3,8 +3,11 @@ package art.arcane.iris.generation.stage;
 import art.arcane.iris.generation.block.B;
 import art.arcane.iris.generation.chunk.ColumnExtentListeningHunk;
 import art.arcane.iris.generation.chunk.SectionBuffer;
+import art.arcane.iris.generation.runtime.ScratchPool;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.hunk.Hunk;
+
+import java.util.Arrays;
 
 /**
  * Solid rows for the whole decoration pass. The first scan runs on the chunk palette,
@@ -12,7 +15,10 @@ import art.arcane.volmlib.util.hunk.Hunk;
  * including writes into columns we have yet to visit.
  */
 final class CaveSolids implements ColumnExtentListeningHunk.Listener<NativeBlockState> {
-    private final int[] rows;
+    private static final ScratchPool<int[]> ROWS = new ScratchPool<>(() -> new int[0]);
+
+    /** Null once they are released, so that no late read sees the rows of another chunk. */
+    private int[] rows;
 
     CaveSolids(int[] rows) {
         this.rows = rows;
@@ -30,11 +36,18 @@ final class CaveSolids implements ColumnExtentListeningHunk.Listener<NativeBlock
         for (int i = 0; i < sections.length; i++) {
             sections[i] = buffer.section(i);
         }
-        return new CaveSolids(scan(codes, sections));
+        int[] rows = ROWS.borrow();
+        // Keep the exact length of the chunk. A write above its sections has to fail here, before it reaches the blocks.
+        if (rows.length != sections.length * 256) {
+            rows = new int[sections.length * 256];
+        }
+        scan(codes, sections, rows);
+        return new CaveSolids(rows);
     }
 
-    static int[] scan(short[] codes, short[][] sections) {
-        int[] rows = new int[sections.length * 256];
+    /** @param rows 256 for each section; what they held before is overwritten */
+    static void scan(short[] codes, short[][] sections, int[] rows) {
+        Arrays.fill(rows, 0);
         for (int s = 0; s < sections.length; s++) {
             short[] blocks = sections[s];
             if (blocks == null) continue;
@@ -46,7 +59,16 @@ final class CaveSolids implements ColumnExtentListeningHunk.Listener<NativeBlock
                 }
             }
         }
-        return rows;
+    }
+
+    /** Lends the rows to the next chunk. A chunk that fails keeps them, and the collector takes both. */
+    void release() {
+        int[] released = rows;
+        if (released == null) {
+            return;
+        }
+        rows = null;
+        ROWS.release(released);
     }
 
     @Override

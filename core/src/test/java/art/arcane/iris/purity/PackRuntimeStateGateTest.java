@@ -348,6 +348,8 @@ public class PackRuntimeStateGateTest {
             holder("art.arcane.iris.generation.runtime.GenerationMeter", "track", Kind.SCRATCH, "times and object names of a speed test, no engine or pack reference"),
             holder("art.arcane.iris.generation.runtime.HeightScratch", "POOL", Kind.SCRATCH, "noise and height range buffers; the biome source is cleared after each blend"),
             holder("art.arcane.iris.generation.runtime.PaintedColumnRuns", "SCRATCH", Kind.SCRATCH, "primitive run buffers, no engine or pack reference"),
+            holder("art.arcane.iris.generation.stage.CaveSolids", "ROWS", Kind.SCRATCH, "weakly held primitive rows overwritten by each scan, no palette or chunk references"),
+            holder("art.arcane.iris.generation.stage.CaveWalls", "STORAGE", Kind.SCRATCH, "weakly held masks and packed columns cleared on release, no chunk or pack references"),
             holder("art.arcane.iris.generation.stage.BorderWalls", "BUFFERS", Kind.SCRATCH, "neighbour cave faces, emptied of every cavern before they are pooled"),
             holder("art.arcane.iris.generation.stage.IrisCarveModifier", "SCRATCH", Kind.SCRATCH, "carve masks, cavern and biome memos released when each chunk is carved"),
             holder("art.arcane.iris.generation.stream.ProvisionalSampling", "TRACKERS", Kind.SCRATCH, "a per-thread provisional revision counter, no engine or pack reference"),

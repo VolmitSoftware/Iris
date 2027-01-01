@@ -49,6 +49,9 @@ public final class CaveCarver {
     private final boolean opensToSurface;
     private final double[] fixedFade;
     private final double[] fixedCeilingFade;
+    /** The depth range of every column where neither end varies, null otherwise. Shared by all chunks, so never written to. */
+    private final int[] fixedDepthMinY;
+    private final int[] fixedDepthMaxY;
 
     /**
      * @param seed          the seed of this cave in this world; two caves with the same settings and seed carve the same
@@ -73,6 +76,9 @@ public final class CaveCarver {
         this.opensToSurface = cave.opensToSurface();
         this.fixedFade = fixedBlocks(fade);
         this.fixedCeilingFade = fixedBlocks(ceilingFade);
+        boolean depthVaries = depthMin.varies() || depthMax.varies();
+        this.fixedDepthMinY = depthVaries ? null : everywhere(depthMinYAt(0D, 0D));
+        this.fixedDepthMaxY = depthVaries ? null : everywhere(depthMaxYAt(0D, 0D));
         cave.tunnel().ifPresent(tunnel -> shapes.add(new TunnelShape(caveNoise, tunnel)));
         cave.cavern().ifPresent(cavern -> shapes.add(new CavernShape(caveNoise, cavern, new DepthHeights())));
     }
@@ -128,7 +134,7 @@ public final class CaveCarver {
 
     /** Capture only the selected caves and their actual height ranges. No block writes occur here. */
     public Plan prepare(int originX, int originZ, ChunkColumns columns, HeightBand band, boolean ahead) {
-        if (shapes.isEmpty()) return Plan.EMPTY;
+        if (shapes.isEmpty() || !mayReach(band)) return Plan.EMPTY;
         CaveLimits limits = limitsOf(originX, originZ, columns, band);
         if (limits.carvesNothing()) return Plan.EMPTY;
         int readsBelow = 0;
@@ -149,29 +155,33 @@ public final class CaveCarver {
         };
     }
 
+    /** Whether the depth range may meet the band. A range that varies has to be read column by column first. */
+    private boolean mayReach(HeightBand band) {
+        return fixedDepthMinY == null || (fixedDepthMinY[0] <= band.highestY() && fixedDepthMaxY[0] >= band.lowestY());
+    }
+
     private CaveLimits limitsOf(int originX, int originZ, ChunkColumns chunk, HeightBand band) {
-        Columns columns = new Columns(new int[CaveLimits.CHUNK_COLUMNS], new int[CaveLimits.CHUNK_COLUMNS],
-                blocks(fade, fixedFade, originX, originZ), new int[CaveLimits.CHUNK_COLUMNS], new boolean[CaveLimits.CHUNK_COLUMNS],
-                blocks(ceilingFade, fixedCeilingFade, originX, originZ), chunk.weight());
-        boolean depthVaries = depthMin.varies() || depthMax.varies();
-        int constantClearance = surfaceClearance.varies() ? 0 : surfaceClearanceAt(originX, originZ);
-        int constantDepthMinY = depthVaries ? 0 : depthMinYAt(originX, originZ);
-        int constantDepthMaxY = depthVaries ? 0 : depthMaxYAt(originX, originZ);
-        for (int column = 0; column < CaveLimits.CHUNK_COLUMNS; column++) {
-            double x = originX + (column >> 4);
-            double z = originZ + (column & 15);
-            if (depthVaries) {
+        int[] depthMinY = fixedDepthMinY;
+        int[] depthMaxY = fixedDepthMaxY;
+        if (depthMinY == null) {
+            depthMinY = new int[CaveLimits.CHUNK_COLUMNS];
+            depthMaxY = new int[CaveLimits.CHUNK_COLUMNS];
+            for (int column = 0; column < CaveLimits.CHUNK_COLUMNS; column++) {
+                double x = originX + (column >> 4);
+                double z = originZ + (column & 15);
                 double a = depthMin.at(x, z);
                 double b = depthMax.at(x, z);
-                columns.depthMinY()[column] = lowest(a, b);
-                columns.depthMaxY()[column] = highest(a, b);
-            } else {
-                columns.depthMinY()[column] = constantDepthMinY;
-                columns.depthMaxY()[column] = constantDepthMaxY;
+                depthMinY[column] = lowest(a, b);
+                depthMaxY[column] = highest(a, b);
             }
-            if (chunk.bandFloorY() != null) columns.depthMinY()[column] = Math.max(columns.depthMinY()[column], chunk.bandFloorY()[column]);
-            if (chunk.bandRoofY() != null) columns.depthMaxY()[column] = Math.min(columns.depthMaxY()[column], chunk.bandRoofY()[column]);
-            int clearance = surfaceClearance.varies() ? surfaceClearanceAt(x, z) : constantClearance;
+        }
+        Columns columns = new Columns(raisedTo(chunk.bandFloorY(), depthMinY), loweredTo(chunk.bandRoofY(), depthMaxY),
+                blocks(fade, fixedFade, originX, originZ), new int[CaveLimits.CHUNK_COLUMNS], new boolean[CaveLimits.CHUNK_COLUMNS],
+                blocks(ceilingFade, fixedCeilingFade, originX, originZ), chunk.weight());
+        int constantClearance = surfaceClearance.varies() ? 0 : surfaceClearanceAt(originX, originZ);
+        for (int column = 0; column < CaveLimits.CHUNK_COLUMNS; column++) {
+            int clearance = surfaceClearance.varies()
+                    ? surfaceClearanceAt(originX + (column >> 4), originZ + (column & 15)) : constantClearance;
             boolean opens = opensToSurface && !chunk.sealed()[column];
             int topY = opens ? chunk.surfaceY()[column] : chunk.surfaceY()[column] - clearance;
             if (chunk.topLimitY() != null && chunk.topLimitY()[column] < topY) {
@@ -182,6 +192,36 @@ public final class CaveCarver {
             columns.topY()[column] = topY;
         }
         return new CaveLimits(columns, band, wallRelief, chunk.corridor(), originX, originZ);
+    }
+
+    /** Copies the fixed heights before the first change; heights read for this chunk change in place. */
+    private int[] raisedTo(int[] floorY, int[] heights) {
+        if (floorY == null) return heights;
+        int[] raised = heights;
+        for (int column = 0; column < CaveLimits.CHUNK_COLUMNS; column++) {
+            if (floorY[column] <= raised[column]) continue;
+            if (raised == fixedDepthMinY) raised = fixedDepthMinY.clone();
+            raised[column] = floorY[column];
+        }
+        return raised;
+    }
+
+    /** {@link #raisedTo} for the upper end. */
+    private int[] loweredTo(int[] roofY, int[] heights) {
+        if (roofY == null) return heights;
+        int[] lowered = heights;
+        for (int column = 0; column < CaveLimits.CHUNK_COLUMNS; column++) {
+            if (roofY[column] >= lowered[column]) continue;
+            if (lowered == fixedDepthMaxY) lowered = fixedDepthMaxY.clone();
+            lowered[column] = roofY[column];
+        }
+        return lowered;
+    }
+
+    private static int[] everywhere(int height) {
+        int[] heights = new int[CaveLimits.CHUNK_COLUMNS];
+        Arrays.fill(heights, height);
+        return heights;
     }
 
     // Limits only read these arrays. Constant fades can serve every band and chunk of this cave.

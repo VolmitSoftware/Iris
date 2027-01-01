@@ -2,11 +2,7 @@ package art.arcane.iris.generation.terrain;
 
 import art.arcane.iris.generation.runtime.ThreadSlots;
 import art.arcane.iris.generation.hydrology.grid.GridCompute;
-import art.arcane.iris.generation.cache.ConcurrentClockCache;
 import art.arcane.iris.generation.cache.HeapBytes;
-import art.arcane.iris.generation.memory.CacheMeter;
-import art.arcane.iris.generation.memory.ChunksInFlight;
-import art.arcane.iris.generation.memory.ClockCacheParticipant;
 import art.arcane.iris.generation.memory.MemoryBudget;
 import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.generation.noise.IrisGeneratorStyle;
@@ -22,7 +18,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicReferenceArray;
 import java.util.concurrent.atomic.LongAdder;
-import java.util.function.ToLongFunction;
 
 public final class Terrain3DRuntime {
     private static final int STEP = 4;
@@ -38,11 +33,13 @@ public final class Terrain3DRuntime {
     private final Sources sources;
     private final Options options;
     private final NoiseFactory noiseFactory;
-    private final BlockCache<Terrain3DFragmentFilter.DensityColumn> columns;
-    private final BlockCache<Anchor> anchors;
+    private final TerrainBlockCache<Terrain3DFragmentFilter.Density> columns;
+    private final TerrainBlockCache<Anchor> anchors;
+    private final Anchor disabled;
     private final Terrain3DFragmentFilter fragments;
     private final Object profileLock = new Object();
-    private volatile Map<IrisTerrain3D, CompiledProfile> profiles = new IdentityHashMap<>();
+    // Each profile is kept by its anchor without strength. All places where the profile changes nothing share that one.
+    private volatile Map<IrisTerrain3D, Anchor> profiles = new IdentityHashMap<>();
     private final ThreadSlots<ColumnMemo> localColumn = new ThreadSlots<>(ColumnMemo::new);
     private volatile Object cacheGeneration = new Object();
     private volatile boolean projectionVerified;
@@ -64,9 +61,10 @@ public final class Terrain3DRuntime {
         this.sources = Objects.requireNonNull(sources, "Terrain sources");
         this.options = Objects.requireNonNull(options, "Terrain options");
         this.noiseFactory = Objects.requireNonNull(noiseFactory, "Terrain noise factory");
-        columns = new BlockCache<>("Terrain 3D columns", 0, Terrain3DFragmentFilter.DensityColumn::retainedBytes,
-                new Terrain3DFragmentFilter.DensityColumn(Terrain3DColumn.unshaped(0D, options.height())).retainedBytes(), budget);
-        anchors = new BlockCache<>("Terrain 3D anchors", 2, Anchor::retainedBytes, filledAnchorBytes(options.height()), budget);
+        disabled = withoutStrength(DISABLED);
+        columns = new TerrainBlockCache<>("Terrain 3D columns", 0, Terrain3DFragmentFilter::retainedBytes,
+                Terrain3DColumn.unshaped(0D, options.height()).retainedBytes(), budget);
+        anchors = new TerrainBlockCache<>("Terrain 3D anchors", 2, Anchor::retainedBytes, filledAnchorBytes(options.height()), budget);
         fragments = new Terrain3DFragmentFilter(this::rawColumn);
     }
 
@@ -163,8 +161,8 @@ public final class Terrain3DRuntime {
         columns.clear();
         anchors.clear();
         synchronized (profileLock) {
-            for (CompiledProfile profile : profiles.values()) {
-                if (profile.field != null) profile.field.close();
+            for (Anchor shared : profiles.values()) {
+                if (shared.profile.field != null) shared.profile.field.close();
             }
             profiles = new IdentityHashMap<>();
         }
@@ -177,22 +175,22 @@ public final class Terrain3DRuntime {
     }
 
     MemoryBudget.Participant columnParticipant() {
-        return columns.participant;
+        return columns.participant();
     }
 
     MemoryBudget.Participant anchorParticipant() {
-        return anchors.participant;
+        return anchors.participant();
     }
 
-    private Terrain3DFragmentFilter.DensityColumn rawColumn(int x, int z) {
-        Terrain3DFragmentFilter.DensityColumn cached = columns.get(x, z);
+    private Terrain3DFragmentFilter.Density rawColumn(int x, int z) {
+        Terrain3DFragmentFilter.Density cached = columns.get(x, z);
         if (cached != null) {
-            columns.meter.hit();
+            columns.meter().hit();
             return cached;
         }
         long started = System.nanoTime();
-        Terrain3DFragmentFilter.DensityColumn created = new Terrain3DFragmentFilter.DensityColumn(createColumn(x, z));
-        columns.meter.miss(System.nanoTime() - started);
+        Terrain3DFragmentFilter.Density created = Terrain3DFragmentFilter.density(createColumn(x, z));
+        columns.meter().miss(System.nanoTime() - started);
         return columns.putIfAbsent(x, z, created);
     }
 
@@ -225,10 +223,11 @@ public final class Terrain3DRuntime {
         int maximum = band.maximum;
         double densityHeight = band.densityHeight;
         double crackWidth = band.width;
-        int[] boundaries = new int[16];
+        int groundTop = 0;
+        int[] boundaries = null;
         int count = 1;
-        boundaries[0] = 0;
         boolean previousSolid = true;
+        boolean onLattice = x == gridX && z == gridZ;
         int firstGridY = Math.floorDiv(minimum, STEP) * STEP;
         boolean cracks = crackWidth > 0D;
         // The first plane seeds the band below the loop. Hydrology samples many columns
@@ -242,7 +241,8 @@ public final class Terrain3DRuntime {
             double upperDisplacement = nw.displacement;
             double upperCrack = nw.crackDistance;
             double upperDepth = nw.crackDepth;
-            if (southEast != northWest) {
+            // Places can share an anchor, so equal corners do not mean a column on the lattice.
+            if (!onLattice) {
                 NodeSample ne = northEast == northWest ? nw : northEast.sample(planeY);
                 NodeSample sw = southWest == northWest ? nw : southWest.sample(planeY);
                 NodeSample se = southEast == southWest ? sw : southEast == northEast ? ne : southEast.sample(planeY);
@@ -264,10 +264,13 @@ public final class Terrain3DRuntime {
                 }
                 boolean solid = densityHeight + 0.5D - y + displacement - fissure >= 0D;
                 if (solid != previousSolid) {
-                    if (count == boundaries.length) {
-                        boundaries = Arrays.copyOf(boundaries, count * 2);
+                    int boundary = solid ? y : y - 1;
+                    if (count == 1) {
+                        groundTop = boundary;
+                    } else {
+                        boundaries = append(boundaries, groundTop, count, boundary);
                     }
-                    boundaries[count++] = solid ? y : y - 1;
+                    count++;
                     previousSolid = solid;
                 }
             }
@@ -276,12 +279,15 @@ public final class Terrain3DRuntime {
             lowerDepth = upperDepth;
         }
         if (previousSolid) {
-            if (count == boundaries.length) {
-                boundaries = Arrays.copyOf(boundaries, count + 1);
+            if (count == 1) {
+                groundTop = maximum;
+            } else {
+                boundaries = append(boundaries, groundTop, count, maximum);
             }
-            boundaries[count++] = maximum;
+            count++;
         }
-        Terrain3DColumn column = new Terrain3DColumn(baseHeight, minimum, true, Arrays.copyOf(boundaries, count));
+        Terrain3DColumn column = boundaries == null ? new Terrain3DColumn(baseHeight, minimum, true, groundTop)
+                : new Terrain3DColumn(baseHeight, minimum, true, boundaries, count);
         // Check the first eligible mask against the full CPU span list before trusting this profile.
         if (projected != null) {
             if (projected.equals(column)) {
@@ -291,6 +297,19 @@ public final class Terrain3DRuntime {
             field.disable("device span check failed");
         }
         return column;
+    }
+
+    /** Adds a boundary after the first {@code count}. Most columns have only the ground, which needs no array. */
+    private static int[] append(int[] boundaries, int groundTop, int count, int boundary) {
+        int[] grown = boundaries;
+        if (grown == null) {
+            grown = new int[8];
+            grown[1] = groundTop;
+        } else if (count == grown.length) {
+            grown = Arrays.copyOf(grown, count * 2);
+        }
+        grown[count] = boundary;
+        return grown;
     }
 
     private record Band(double base, double densityHeight, double width, int minimum, int maximum) {}
@@ -431,14 +450,15 @@ public final class Terrain3DRuntime {
         projectedColumns.add(accepted);
         for (int i = 0; i < size; i++) {
             if (results[i] != null) {
-                columns.putIfAbsent(xs[ids[i]], zs[ids[i]], new Terrain3DFragmentFilter.DensityColumn(results[i]));
+                columns.putIfAbsent(xs[ids[i]], zs[ids[i]], Terrain3DFragmentFilter.density(results[i]));
             }
         }
     }
 
     // The second half of the output flags ambiguous comparisons and invalid sample ranges.
     static Terrain3DColumn unpack(double base, int lo, int hi, int[] masks, int offset, int words) {
-        int[] edges = new int[16];
+        int groundTop = 0;
+        int[] edges = null;
         int n = 1, prior = 1, start = lo & -STEP;
         for (int i = 0; i < words && start <= hi; i++, start += 32) {
             if (masks[masks.length / 2 + offset + i] != 0) return null;
@@ -448,26 +468,31 @@ public final class Terrain3DRuntime {
             int transitions = bits ^ ((bits << 1) | prior);
             for (; transitions != 0; transitions &= transitions - 1) {
                 int bit = Integer.numberOfTrailingZeros(transitions);
-                if (n == edges.length) edges = Arrays.copyOf(edges, 2 * n);
-                edges[n++] = start + bit - 1 + ((bits >>> bit) & 1);
+                int edge = start + bit - 1 + ((bits >>> bit) & 1);
+                if (n == 1) groundTop = edge;
+                else edges = append(edges, groundTop, n, edge);
+                n++;
             }
             prior = bits >>> 31;
         }
         if (prior != 0) {
-            if (n == edges.length) edges = Arrays.copyOf(edges, n + 1);
-            edges[n++] = hi;
+            if (n == 1) groundTop = hi;
+            else edges = append(edges, groundTop, n, hi);
+            n++;
         }
-        return new Terrain3DColumn(base, lo, true, Arrays.copyOf(edges, n));
+        return edges == null ? new Terrain3DColumn(base, lo, true, groundTop)
+                : new Terrain3DColumn(base, lo, true, edges, n);
     }
 
     private Anchor anchor(int x, int z) {
         Anchor cached = anchors.get(x, z);
         if (cached != null) {
-            anchors.meter.hit();
+            anchors.meter().hit();
             return cached;
         }
         long started = System.nanoTime();
-        CompiledProfile profile = profileAt(x, z);
+        Anchor shared = sharedAnchorAt(x, z);
+        CompiledProfile profile = shared.profile;
         double height = profile == DISABLED ? 0D : baseHeight(x, z);
         double strength = profile == DISABLED ? 0D : fluidStrength(profile, height);
         if (strength > 0D && profile.minimumSlope > 0D) {
@@ -477,14 +502,18 @@ public final class Terrain3DRuntime {
                 strength *= slopeStrength(profile, east, south);
             }
         }
-        Anchor result = anchors.putIfAbsent(x, z, new Anchor(x, z, profile, height, strength));
-        anchors.meter.miss(System.nanoTime() - started);
+        Anchor result = anchors.putIfAbsent(x, z, strength == 0D ? shared : new Anchor(x, z, profile, height, strength));
+        anchors.meter().miss(System.nanoTime() - started);
         return result;
     }
 
-    private CompiledProfile profileAt(int x, int z) {
+    private Anchor withoutStrength(CompiledProfile profile) {
+        return new Anchor(0, 0, profile, 0D, 0D);
+    }
+
+    private Anchor sharedAnchorAt(int x, int z) {
         IrisBiome biome = sources.biomes().sample(x, z);
-        return profile(biome == null ? null : biome.getTerrain3D());
+        return sharedAnchor(biome == null ? null : biome.getTerrain3D());
     }
 
     private double fluidStrength(CompiledProfile profile, double height) {
@@ -503,34 +532,34 @@ public final class Terrain3DRuntime {
     /** Compact the private coordinate arrays from prepare so only shaped anchors ask for heights. */
     private void createAnchors(int[] xs, int[] zs) {
         long started = System.nanoTime();
-        CompiledProfile[] profiles = new CompiledProfile[xs.length];
+        Anchor[] shared = new Anchor[xs.length];
         int count = 0;
         for (int index = 0; index < xs.length; index++) {
             int x = xs[index];
             int z = zs[index];
-            CompiledProfile profile = profileAt(x, z);
-            if (profile == DISABLED) {
-                anchors.putIfAbsent(x, z, new Anchor(x, z, profile, 0D, 0D));
+            Anchor anchor = sharedAnchorAt(x, z);
+            if (anchor == disabled) {
+                anchors.putIfAbsent(x, z, anchor);
             } else {
                 xs[count] = x;
                 zs[count] = z;
-                profiles[count++] = profile;
+                shared[count++] = anchor;
             }
         }
         if (count > 0) {
-            shapeAnchors(xs, zs, profiles, count);
+            shapeAnchors(xs, zs, shared, count);
         }
-        anchors.meter.misses(xs.length, System.nanoTime() - started);
+        anchors.meter().misses(xs.length, System.nanoTime() - started);
     }
 
-    private void shapeAnchors(int[] xs, int[] zs, CompiledProfile[] profiles, int count) {
+    private void shapeAnchors(int[] xs, int[] zs, Anchor[] shared, int count) {
         double[] heights = new double[count];
         sources.heights().sample(xs, zs, count, heights);
         double[] strengths = new double[count];
         int[] sloped = new int[count];
         int slopes = 0;
         for (int index = 0; index < count; index++) {
-            CompiledProfile profile = profiles[index];
+            CompiledProfile profile = shared[index].profile;
             strengths[index] = fluidStrength(profile, finite(heights[index], xs[index], zs[index]));
             if (strengths[index] > 0D && profile.minimumSlope > 0D) {
                 sloped[slopes++] = index;
@@ -540,7 +569,7 @@ public final class Terrain3DRuntime {
         int gentle = 0;
         // Where the ground is steep enough to the east alone, the south changes nothing.
         for (int position = 0; position < slopes; position++) {
-            CompiledProfile profile = profiles[sloped[position]];
+            CompiledProfile profile = shared[sloped[position]].profile;
             if (needsSouth(profile, east[position])) {
                 east[gentle] = east[position];
                 sloped[gentle++] = sloped[position];
@@ -548,12 +577,12 @@ public final class Terrain3DRuntime {
         }
         double[] south = rises(xs, zs, heights, sloped, gentle, 0, STEP);
         for (int position = 0; position < gentle; position++) {
-            CompiledProfile profile = profiles[sloped[position]];
+            CompiledProfile profile = shared[sloped[position]].profile;
             strengths[sloped[position]] *= slopeStrength(profile, east[position], south[position]);
         }
         for (int index = 0; index < count; index++) {
-            anchors.putIfAbsent(xs[index], zs[index],
-                    new Anchor(xs[index], zs[index], profiles[index], heights[index], strengths[index]));
+            anchors.putIfAbsent(xs[index], zs[index], strengths[index] == 0D ? shared[index]
+                    : new Anchor(xs[index], zs[index], shared[index].profile, heights[index], strengths[index]));
         }
     }
 
@@ -576,22 +605,23 @@ public final class Terrain3DRuntime {
         return rises;
     }
 
-    private CompiledProfile profile(IrisTerrain3D config) {
+    private Anchor sharedAnchor(IrisTerrain3D config) {
         if (config == null || !config.isEnabled()) {
-            return DISABLED;
+            return disabled;
         }
-        CompiledProfile cached = profiles.get(config);
+        Anchor cached = profiles.get(config);
         if (cached != null) {
             return cached;
         }
         synchronized (profileLock) {
-            CompiledProfile existing = profiles.get(config);
+            Anchor existing = profiles.get(config);
             if (existing != null) {
                 return existing;
             }
             // Compile once. Losing a race here would leave the unused profile holding a GPU lease.
-            CompiledProfile compiled = compile(config);
-            Map<IrisTerrain3D, CompiledProfile> updated = new IdentityHashMap<>(profiles);
+            CompiledProfile profile = compile(config);
+            Anchor compiled = profile == DISABLED ? disabled : withoutStrength(profile);
+            Map<IrisTerrain3D, Anchor> updated = new IdentityHashMap<>(profiles);
             updated.put(config, compiled);
             profiles = updated;
             return compiled;
@@ -730,7 +760,8 @@ public final class Terrain3DRuntime {
         }
 
         private long retainedBytes() {
-            if (pages == null) return SHELL_BYTES;
+            // Without pages it is the shared anchor of its profile, which no cell owns.
+            if (pages == null) return 0L;
             long bytes = SHELL_BYTES + referenceArrayBytes(pages.length());
             for (int p = 0; p < pages.length(); p++) {
                 var page = pages.getPlain(p);
@@ -800,121 +831,5 @@ public final class Terrain3DRuntime {
                                    double verticalFrequency, double crackFrequency,
                                    double minimumSlope, double slopeFade, double fluidClearance,
                                    double fluidFade, NoiseSource density, NoiseSource cracks, EndTerrain field) {
-    }
-
-    /**
-     * Groups the 16x16 block area of one chunk into a single cache entry, so neighbouring lookups share one
-     * lock-free set probe and a working set of whole chunks is evicted together.
-     */
-    private static final class BlockCache<T> {
-        private final ConcurrentClockCache<Block<T>> blocks = new ConcurrentClockCache<>(ConcurrentClockCache.WAYS);
-        private final CacheMeter meter = new CacheMeter();
-        private final ClockCacheParticipant<Block<T>> participant;
-        private final int cellShift;
-        private final int axisMask;
-        private final int axisBits;
-
-        private BlockCache(String name, int cellShift, ToLongFunction<T> weigher, long filledCellBytes, MemoryBudget budget) {
-            this.cellShift = cellShift;
-            axisBits = 4 - cellShift;
-            axisMask = (1 << axisBits) - 1;
-            int blockSize = 1 << (axisBits * 2);
-            long full = Block.EXPANDED_BYTES + HeapBytes.array(blockSize, HeapBytes.REFERENCE)
-                    + blockSize * filledCellBytes;
-            participant = new ClockCacheParticipant<>(name, blocks, block -> block.weight(weigher),
-                    full, ChunksInFlight.COUNT, meter);
-            budget.register(participant);
-        }
-
-        private T get(int x, int z) {
-            Block<T> block = blocks.get(blockKey(x, z));
-            return block == null ? null : block.get(slot(x, z));
-        }
-
-        private T putIfAbsent(int x, int z, T value) {
-            long key = blockKey(x, z);
-            int slot = slot(x, z);
-            Block<T> block = blocks.get(key);
-            if (block == null) {
-                block = blocks.putIfAbsent(key, new Block<>(slot, value));
-            }
-            return block.putIfAbsent(slot, value, 1 << (axisBits * 2));
-        }
-
-        private void clear() {
-            blocks.clear();
-        }
-
-        private int size() {
-            int[] size = new int[1];
-            blocks.forEach(block -> size[0] += block.size());
-            return size[0];
-        }
-
-        private static long blockKey(int x, int z) {
-            return pack(x >> 4, z >> 4);
-        }
-
-        private int slot(int x, int z) {
-            return ((x >> cellShift) & axisMask) << axisBits | ((z >> cellShift) & axisMask);
-        }
-
-        /** A sparse query needs just one cell. Allocate the remaining slots on the second distinct write. */
-        private static final class Block<T> {
-            private static final long SHELL_BYTES = HeapBytes.object(Integer.BYTES + HeapBytes.references(2));
-            private static final long EXPANDED_BYTES = SHELL_BYTES + HeapBytes.object(HeapBytes.REFERENCE);
-            private final int firstSlot;
-            private final T first;
-            private volatile AtomicReferenceArray<T> cells;
-
-            Block(int firstSlot, T first) {
-                this.firstSlot = firstSlot;
-                this.first = first;
-            }
-
-            T get(int slot) {
-                AtomicReferenceArray<T> values = cells;
-                if (values == null) return slot == firstSlot ? first : null;
-                return values.getAcquire(slot);
-            }
-
-            T putIfAbsent(int slot, T value, int capacity) {
-                if (slot == firstSlot) return first;
-                AtomicReferenceArray<T> values = cells;
-                if (values == null) values = expand(capacity);
-                T existing = values.compareAndExchange(slot, null, value);
-                return existing == null ? value : existing;
-            }
-
-            private synchronized AtomicReferenceArray<T> expand(int capacity) {
-                if (cells == null) {
-                    AtomicReferenceArray<T> values = new AtomicReferenceArray<>(capacity);
-                    values.setPlain(firstSlot, first);
-                    cells = values;
-                }
-                return cells;
-            }
-
-            int size() {
-                AtomicReferenceArray<T> values = cells;
-                if (values == null) return 1;
-                int count = 0;
-                for (int i = 0; i < values.length(); i++) {
-                    if (values.getAcquire(i) != null) count++;
-                }
-                return count;
-            }
-
-            long weight(ToLongFunction<T> weigher) {
-                AtomicReferenceArray<T> values = cells;
-                if (values == null) return SHELL_BYTES + weigher.applyAsLong(first);
-                long bytes = EXPANDED_BYTES + HeapBytes.array(values.length(), HeapBytes.REFERENCE);
-                for (int i = 0; i < values.length(); i++) {
-                    T value = values.getAcquire(i);
-                    if (value != null) bytes += weigher.applyAsLong(value);
-                }
-                return bytes;
-            }
-        }
     }
 }

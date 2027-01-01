@@ -840,8 +840,8 @@ final class RasterComposer {
         if (!affected) {
             return ChunkWaterRaster.EMPTY;
         }
-        int[] terrainOut = new int[columns];
-        int[] headOut = new int[columns];
+        ChunkWaterRaster.Heights terrainOut = new ChunkWaterRaster.Heights();
+        ChunkWaterRaster.Heads headOut = new ChunkWaterRaster.Heads();
         byte[] roleOut = new byte[columns];
         ChunkWaterRaster.Palette<HydrologyTier> tierOut = new ChunkWaterRaster.Palette<>(new HydrologyTier[columns]);
         ChunkWaterRaster.LongPalette featureOut = new ChunkWaterRaster.LongPalette();
@@ -852,8 +852,8 @@ final class RasterComposer {
             for (int lx = 0; lx < CHUNK; lx++) {
                 int cell = (lz + 1) * GRID + lx + 1;
                 int index = lz << 4 | lx;
-                terrainOut[index] = terrain[cell];
-                headOut[index] = head[cell];
+                terrainOut.set(index, terrain[cell]);
+                headOut.set(index, head[cell]);
                 roleOut[index] = (byte) role[cell].ordinal();
                 tierOut.set(index, tier[cell]);
                 featureOut.set(index, feature[cell]);

@@ -56,13 +56,11 @@ final class ObjectSourcePlan {
 
     ObjectSourcePlan(MutationLog log, int from, List<ObjectDestinationTransaction.PlacementRange> accepted) {
         int count = log.size() - from;
-        long[] mutationDestinations = new long[count];
         Long2IntOpenHashMap destinationSlots = new Long2IntOpenHashMap();
         destinationSlots.defaultReturnValue(-1);
         LongArrayList firstSeen = new LongArrayList();
         for (int index = 0; index < count; index++) {
-            long destination = destinationKey(log.x(from + index) >> 4, log.z(from + index) >> 4);
-            mutationDestinations[index] = destination;
+            long destination = destinationKey(log, from + index);
             if (destinationSlots.putIfAbsent(destination, firstSeen.size()) == -1) {
                 firstSeen.add(destination);
             }
@@ -74,7 +72,7 @@ final class ObjectSourcePlan {
         }
         offsets = new int[destinations.length + 1];
         for (int index = 0; index < count; index++) {
-            offsets[destinationSlots.get(mutationDestinations[index]) + 1]++;
+            offsets[destinationSlots.get(destinationKey(log, from + index)) + 1]++;
         }
         for (int slot = 0; slot < destinations.length; slot++) {
             offsets[slot + 1] += offsets[slot];
@@ -86,7 +84,7 @@ final class ObjectSourcePlan {
         ValueTable table = new ValueTable();
         for (int index = 0; index < count; index++) {
             int logged = from + index;
-            int position = cursor[destinationSlots.get(mutationDestinations[index])]++;
+            int position = cursor[destinationSlots.get(destinationKey(log, logged))]++;
             positions[index] = position;
             int y = log.y(logged);
             if (y < 0 || y > MAXIMUM_Y) {
@@ -101,7 +99,7 @@ final class ObjectSourcePlan {
         ArrayList<Placement> crossing = new ArrayList<>();
         for (int ordinal = 0; ordinal < accepted.size(); ordinal++) {
             ObjectDestinationTransaction.PlacementRange range = accepted.get(ordinal);
-            Placement placement = crossingPlacement(ordinal, range.start(), range.end(), log, from, mutationDestinations, destinationSlots, positions);
+            Placement placement = crossingPlacement(ordinal, range.start(), range.end(), log, from, destinationSlots, positions);
             if (placement != null) {
                 crossing.add(placement);
             }
@@ -139,16 +137,15 @@ final class ObjectSourcePlan {
             int end,
             MutationLog log,
             int from,
-            long[] mutationDestinations,
             Long2IntOpenHashMap destinationSlots,
             int[] positions
     ) {
         if (start < 0 || end > log.size() - from || start >= end) {
             throw new IllegalArgumentException("Object placement range is outside the plan");
         }
-        long first = mutationDestinations[start];
+        long first = destinationKey(log, from + start);
         int index = start + 1;
-        while (index < end && mutationDestinations[index] == first) {
+        while (index < end && destinationKey(log, from + index) == first) {
             index++;
         }
         if (index == end) {
@@ -169,7 +166,7 @@ final class ObjectSourcePlan {
             minimumZ = Math.min(minimumZ, mutationZ);
             maximumX = Math.max(maximumX, mutationX);
             maximumZ = Math.max(maximumZ, mutationZ);
-            long destination = mutationDestinations[mutationIndex];
+            long destination = destinationKey(mutationX >> 4, mutationZ >> 4);
             int touchedIndex = touchedIndexes.get(destination);
             if (touchedIndex < 0) {
                 touchedIndexes.put(destination, touched.size());
@@ -313,7 +310,7 @@ final class ObjectSourcePlan {
                         }
                     }
                     ObjectContinuationBundle.Fragment fragment = new ObjectContinuationBundle.Fragment(key, placement.bounds(), placement.touched(),
-                            encode(decode(target.x(), target.z(), runStart, runLength), writer.getMantle().getWorldHeight()));
+                            encode(runStart, runLength, writer.getMantle().getWorldHeight()));
                     writer.setData(x, 0, z, bundle == null ? new ObjectContinuationBundle(List.of(fragment)) : bundle.with(fragment));
                 });
             }
@@ -328,29 +325,38 @@ final class ObjectSourcePlan {
         return List.copyOf(decoded);
     }
 
+    /** @param mutations all in one chunk */
     static byte[] encode(List<ObjectDestinationTransaction.Mutation> mutations, int height) {
+        return new ObjectSourcePlan(mutations).encode(0, mutations.size(), height);
+    }
+
+    private byte[] encode(int start, int length, int height) {
         IrisMatterSupport.ensureRegistered();
         Matter payload = new IrisMatter(16, height, 16);
         boolean skipCanopy = false;
-        for (ObjectDestinationTransaction.Mutation mutation : mutations) {
-            ObjectDestinationTransaction.DataKey key = mutation.key();
-            int x = key.x() & 15;
-            int z = key.z() & 15;
-            if (key.type() == NativeBlockState.class) {
-                skipCanopy = !ObjectContinuationPersistence.beginBlock(payload, x, key.y(), z, mutation.canopy());
+        for (int index = start; index < start + length; index++) {
+            int cell = cells[index];
+            int x = cellX(cell);
+            int y = cellY(cell);
+            int z = cellZ(cell);
+            Object value = valueAt(index);
+            boolean canopy = isCanopy(cell);
+            if (value instanceof NativeBlockState) {
+                skipCanopy = !ObjectContinuationPersistence.beginBlock(payload, x, y, z, canopy);
             }
-            if (mutation.canopy() && skipCanopy) {
+            if (canopy && skipCanopy) {
                 continue;
             }
-            if (mutation instanceof ObjectDestinationTransaction.CustomBlockMutation custom) {
-                payload.slice(NativeBlockState.class).set(x, key.y(), z, custom.state().placementBaseState());
-                payload.slice(Identifier.class).set(x, key.y(), z, Identifier.fromString(custom.state().deferredPlacementKey()));
-            } else if (mutation instanceof ObjectDestinationTransaction.SetMutation set) {
-                if (key.type() == NativeBlockState.class) {
-                    payload.slice(Identifier.class).set(x, key.y(), z, null);
-                }
-                payload.slice(key.type()).set(x, key.y(), z, set.value());
+            if (isCustom(cell)) {
+                NativeBlockState state = (NativeBlockState) value;
+                MantleWriter.sliceOf(payload, NativeBlockState.class).set(x, y, z, state.placementBaseState());
+                MantleWriter.sliceOf(payload, Identifier.class).set(x, y, z, Identifier.fromString(state.deferredPlacementKey()));
+                continue;
             }
+            if (value instanceof NativeBlockState) {
+                MantleWriter.sliceOf(payload, Identifier.class).set(x, y, z, null);
+            }
+            MantleWriter.sliceOf(payload, typeOf(value)).set(x, y, z, value);
         }
         return ObjectContinuationBundle.encode(payload);
     }
@@ -361,6 +367,10 @@ final class ObjectSourcePlan {
 
     static Class<?> typeOf(Object value) {
         return value instanceof NativeBlockState ? NativeBlockState.class : value.getClass();
+    }
+
+    private static long destinationKey(MutationLog log, int index) {
+        return destinationKey(log.x(index) >> 4, log.z(index) >> 4);
     }
 
     static long destinationKey(int chunkX, int chunkZ) {

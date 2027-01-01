@@ -29,6 +29,8 @@ public final class PreObjectMatter extends MappedHunk<PreObjectMatterCell>
     private static final int HYDROLOGY_CAPTURED = 1 << 6;
     private static final int HYDROLOGY_PRESENT = 1 << 7;
     private static final HydrologyCaveMatter HYDROLOGY_CODEC = new HydrologyCaveMatter();
+    /** The boxed map keys of a 16x16x16 section, shared by every slice. */
+    private static final Integer[] SECTION_KEYS = sectionKeys();
 
     public PreObjectMatter() {
         this(1, 1, 1);
@@ -36,6 +38,33 @@ public final class PreObjectMatter extends MappedHunk<PreObjectMatterCell>
 
     public PreObjectMatter(int width, int height, int depth) {
         super(width, height, depth);
+    }
+
+    private static Integer[] sectionKeys() {
+        Integer[] keys = new Integer[16 * 16 * 16];
+        for (int index = 0; index < keys.length; index++) {
+            keys[index] = index;
+        }
+        return keys;
+    }
+
+    private Integer key(int x, int y, int z) {
+        int index = index(x, y, z);
+        return index >= 0 && index < SECTION_KEYS.length ? SECTION_KEYS[index] : Integer.valueOf(index);
+    }
+
+    @Override
+    public PreObjectMatterCell getRaw(int x, int y, int z) {
+        return getData().get(key(x, y, z));
+    }
+
+    @Override
+    public void setRaw(int x, int y, int z, PreObjectMatterCell value) {
+        if (value == null) {
+            getData().remove(key(x, y, z));
+            return;
+        }
+        getData().put(key(x, y, z), value);
     }
 
     @Override
@@ -120,7 +149,7 @@ public final class PreObjectMatter extends MappedHunk<PreObjectMatterCell>
                 ? null
                 : new MatterCavern(input.readBoolean(), input.readUTF(), input.readByte());
         HydrologyCaveCell hydrology = (flags & HYDROLOGY_PRESENT) == 0 ? null : HYDROLOGY_CODEC.readNode(input);
-        return new PreObjectMatterCell(
+        return PreObjectMatterCell.of(
                 (flags & BLOCK_CAPTURED) != 0,
                 block,
                 (flags & STRING_CAPTURED) != 0,

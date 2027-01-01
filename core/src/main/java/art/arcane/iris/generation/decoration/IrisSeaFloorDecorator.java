@@ -43,9 +43,9 @@ public class IrisSeaFloorDecorator extends IrisEngineDecorator {
         if (height < 0 || height >= limit) {
             return;
         }
-        RNG rng = getRNG(realX, realZ);
+        RNG rng = columnRNG(realX, realZ);
         PackRuntime runtime = PackRuntime.of(getEngine(), getData());
-        IrisDecorator decorator = DecoratorCore.pickDecorator(biome, getPart(), partRNG, rng, runtime, realX, realZ, DecoratorCore.NO_CEILING);
+        IrisDecorator decorator = DecoratorCore.pickDecorator(biome, this, partRNG, rng, runtime, realX, realZ, DecoratorCore.NO_CEILING);
 
         if (decorator == null) {
             return;

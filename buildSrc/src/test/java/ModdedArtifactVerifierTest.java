@@ -57,11 +57,48 @@ public class ModdedArtifactVerifierTest {
     }
 
     @Test
+    public void onlyTargetsWithoutMinecraftLz4CanBundleIt() throws Exception {
+        Map<String, byte[]> entries = validEntries();
+        List<String> required = new java.util.ArrayList<>(REQUIRED_ENTRIES);
+        required.addAll(ModdedArtifactVerifier.PRIVATE_LZ4_ENTRIES);
+        assertThrows(GradleException.class, () -> ModdedArtifactVerifier.verify(createArtifact(entries), required));
+        for (String path : ModdedArtifactVerifier.PRIVATE_LZ4_ENTRIES) {
+            entries.put(path, classExtending(path.substring(0, path.length() - 6), "java/lang/Object"));
+        }
+        entries.put(CODEC_CLASS, new String(INTERNAL_CODEC, java.nio.charset.StandardCharsets.ISO_8859_1)
+                .replace("net/jpountz/", "art/arcane/iris/shadow/compression/")
+                .getBytes(java.nio.charset.StandardCharsets.ISO_8859_1));
+        File artifact = createArtifact(entries);
+        ModdedArtifactVerifier.verify(artifact, required);
+        assertThrows(GradleException.class, () -> ModdedArtifactVerifier.verify(artifact, REQUIRED_ENTRIES));
+    }
+
+    @Test
     public void acceptsMinecraftRuntimeReferences() throws Exception {
         Map<String, byte[]> entries = validEntries();
         File artifact = createArtifact(entries);
 
         ModdedArtifactVerifier.verify(artifact, REQUIRED_ENTRIES);
+    }
+
+    @Test
+    public void keepsPackCommandsButRejectsBukkitCommandHandlersAndAgent() throws Exception {
+        Map<String, byte[]> shared = validEntries();
+        String command = "art/arcane/iris/command/";
+        for (String name : List.of("IrisCommand", "IrisCommandRegistry")) {
+            shared.put(command + name + ".class", classExtending(command + name, "java/lang/Object"));
+        }
+        ModdedArtifactVerifier.verify(createArtifact(shared), REQUIRED_ENTRIES);
+        for (String name : List.of("agent.jar", "art/arcane/iris/platform/agent/Agent.class",
+                "art/arcane/iris/integration/data/OraxenDataProvider.class", command + "DirectorSystem.class",
+                command + "context/VectorContextHandler.class", command + "handlers/WorldHandler.class",
+                command + "specialhandlers/StructureHandler.class")) {
+            Map<String, byte[]> entries = new LinkedHashMap<>(shared);
+            entries.put(name, new byte[0]);
+            GradleException failure = assertThrows(GradleException.class,
+                    () -> ModdedArtifactVerifier.verify(createArtifact(entries), REQUIRED_ENTRIES));
+            assertTrue(failure.getMessage(), failure.getMessage().contains(name));
+        }
     }
 
     @Test
@@ -438,15 +475,29 @@ public class ModdedArtifactVerifierTest {
     @Test
     public void rejectsBukkitSupertypeMissingFromThePurityAllowlist() throws Exception {
         Map<String, byte[]> entries = validEntries();
-        entries.put("art/arcane/iris/integration/data/OraxenDataProvider.class",
-                classImplementing("art/arcane/iris/integration/data/OraxenDataProvider",
+        entries.put("art/arcane/iris/integration/UnreviewedListener.class",
+                classImplementing("art/arcane/iris/integration/UnreviewedListener",
                         "org/bukkit/event/Listener"));
         File artifact = createArtifact(entries);
 
         GradleException failure = assertThrows(GradleException.class,
                 () -> ModdedArtifactVerifier.verify(artifact, REQUIRED_ENTRIES,
-                        Set.of("art/arcane/iris/integration/data/ItemAdderDataProvider")));
+                        Set.of("art/arcane/iris/integration/ReviewedListener")));
         assertTrue(failure.getMessage().contains("core/purity-allowlist.txt"));
+    }
+
+    @Test
+    public void rejectsMissingDependenciesAfterModPruning() throws Exception {
+        for (String missing : List.of("art/arcane/iris/world/lifecycle/StillRequired",
+                "art/arcane/volmlib/nativelib/Provider", "com/moandjiezana/toml/Toml")) {
+            Map<String, byte[]> entries = validEntries();
+            String name = "art/arcane/iris/modded/Live";
+            entries.put(name + ".class", classExtending(name, missing));
+            File artifact = createArtifact(entries);
+            GradleException failure = assertThrows(GradleException.class,
+                    () -> ModdedArtifactVerifier.verify(artifact, REQUIRED_ENTRIES));
+            assertTrue(failure.getMessage(), failure.getMessage().contains(missing));
+        }
     }
 
     private Map<String, byte[]> validEntries() {

@@ -85,10 +85,6 @@ public final class GenerationActivation {
         ));
     }
 
-    State state() {
-        return new State(activationId, epochId, parentActivationId, createdAtEpochMillis, transition);
-    }
-
     JsonObject toJson() {
         JsonObject json = new JsonObject();
         json.addProperty("activationId", activationId);

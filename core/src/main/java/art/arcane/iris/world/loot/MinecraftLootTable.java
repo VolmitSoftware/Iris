@@ -87,6 +87,10 @@ public final class MinecraftLootTable {
 
     /** The table without the items the game lacks. */
     public static JsonObject write(IrisLootTable table, Predicate<String> items) {
+        return write(table, items, key -> true);
+    }
+
+    public static JsonObject write(IrisLootTable table, Predicate<String> items, Predicate<String> enchantments) {
         List<IrisLoot> drawn = new ArrayList<>();
         List<String> names = new ArrayList<>();
         BigInteger common = BigInteger.ONE;
@@ -114,7 +118,7 @@ public final class MinecraftLootTable {
             JsonObject entry = typed("minecraft:item");
             entry.addProperty("name", names.get(index));
             entry.addProperty("weight", weights[index]);
-            List<JsonObject> functions = functions(drawn.get(index), names.get(index));
+            List<JsonObject> functions = functions(drawn.get(index), names.get(index), enchantments);
             if (!functions.isEmpty()) {
                 entry.add("modifier", array(functions));
             }
@@ -230,7 +234,7 @@ public final class MinecraftLootTable {
         return expected;
     }
 
-    private static List<JsonObject> functions(IrisLoot loot, String item) {
+    private static List<JsonObject> functions(IrisLoot loot, String item, Predicate<String> enchantments) {
         List<JsonObject> functions = new ArrayList<>();
         if (loot.getMinAmount() != 1 || loot.getMaxAmount() != 1) {
             JsonObject count = typed("minecraft:set_count");
@@ -262,7 +266,7 @@ public final class MinecraftLootTable {
         if (loot.isUnbreakable() || loot.getCustomModel() != null) {
             functions.add(components(loot));
         }
-        loot.getEnchantments().stream().filter(Objects::nonNull).map(MinecraftLootTable::enchantment)
+        loot.getEnchantments().stream().filter(Objects::nonNull).map(entry -> enchantment(entry, enchantments))
                 .flatMap(Optional::stream).forEach(functions::add);
         return functions;
     }
@@ -284,8 +288,8 @@ public final class MinecraftLootTable {
         return set;
     }
 
-    private static Optional<JsonObject> enchantment(IrisEnchantment enchantment) {
-        return identifier(enchantment.getEnchantment()).map(id -> {
+    private static Optional<JsonObject> enchantment(IrisEnchantment enchantment, Predicate<String> available) {
+        return identifier(enchantment.getEnchantment()).filter(available).map(id -> {
             JsonObject enchant = typed("minecraft:set_enchantments");
             JsonObject levels = new JsonObject();
             levels.add(id, range(enchantment.getMinLevel(), enchantment.getMaxLevel()));

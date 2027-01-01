@@ -77,6 +77,7 @@ final class StudioAssets {
         for (String pillar : new String[]{"purpur_pillar", "quartz_pillar"}) {
             alias(textures, pillar, pillar + "_side");
         }
+        alias(textures, "short_grass", "grass");
         alias(textures, "iron_chain", "chain");
         alias(textures, "chain", "iron_chain");
     }

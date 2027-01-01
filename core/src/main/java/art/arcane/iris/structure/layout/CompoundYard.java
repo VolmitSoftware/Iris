@@ -132,10 +132,6 @@ final class CompoundYard {
         return area.contains(x, z) ? uses[index(x, z)] : Use.OUTSIDE;
     }
 
-    int ward(int x, int z) {
-        return wards[index(x, z)];
-    }
-
     int natural(int x, int z) {
         return natural[index(Math.clamp(x, area.minX(), area.maxX()), Math.clamp(z, area.minZ(), area.maxZ()))];
     }
@@ -278,17 +274,6 @@ final class CompoundYard {
     void bar(int x, int z) {
         uses[index(x, z)] = Use.BARRED;
         ways = null;
-    }
-
-    boolean isOpen(LayoutBounds columns, int ward) {
-        for (int x = columns.minX(); x <= columns.maxX(); x++) {
-            for (int z = columns.minZ(); z <= columns.maxZ(); z++) {
-                if (use(x, z) != Use.OPEN || kept[index(x, z)] || wards[index(x, z)] != ward) {
-                    return false;
-                }
-            }
-        }
-        return true;
     }
 
     /** How far every column of a ward is from the nearest one that is taken or kept. */

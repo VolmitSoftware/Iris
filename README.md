@@ -25,11 +25,11 @@ Canonical English is defined in the typed Java catalogs under `core/src/main/jav
 | Paper / Purpur / Leaf / Canvas | plugin jar | 26.1.2 - 26.4.1 | Full feature set |
 | Folia | plugin jar | 26.1.2 - 26.3 | Region-safe scheduling throughout; Folia has no 26.4.1 build yet, and the same jar covers it once one exists |
 | Spigot / CraftBukkit | plugin jar | 26.1.2 - 26.4.1 | Managed `iris:*` creation and generation; exact vanilla-slot `/iris replace` is unavailable |
-| Fabric | mod jar | 1.21.1, 26.1.2, 26.2, 26.3, 26.4.1 | Server worldgen + client HUD; requires Fabric Loader 0.20.1+; the 26.4.1 target uses Fabric API 0.170.0+26.4.1 |
-| Forge | mod jar | 1.21.1, 26.1.2, 26.2, 26.3, 26.4.1 | Server worldgen + client HUD; current targets are Forge 26.3-66.1.11 and Forge 26.4.1-68.0.1 |
+| Fabric | mod jar | 1.20.1, 1.21.1, 26.1.2, 26.2, 26.3, 26.4.1 | Server worldgen + client HUD; requires Fabric Loader 0.20.1+; the 26.4.1 target uses Fabric API 0.170.0+26.4.1 |
+| Forge | mod jar | 1.20.1, 1.21.1, 26.1.2, 26.2, 26.3, 26.4.1 | Server worldgen + client HUD; current targets are Forge 26.3-66.1.11 and Forge 26.4.1-68.0.1 |
 | NeoForge | mod jar | 1.21.1, 26.1.2, 26.2, 26.3, 26.4.1 | Server worldgen + client HUD; current targets are NeoForge 26.3.0.119 and NeoForge 26.4.1.4-beta |
 
-Java 25 is required on every 26.x target. The 1.21.1 mod jars run on Java 21.
+Java 25 is required on every 26.x target. The 1.20.1 and 1.21.1 mod jars run on Java 21. For 1.20.1, use Fabric Loader 0.20.1+ or Forge 47.4.32.
 
 The modded feature set matches the plugin wherever the operation is not Bukkit-bound: worldgen
 from Iris packs, packs with mod blocks/items/entities (with validation suggestions), studio worlds
@@ -252,7 +252,7 @@ API is in `build/api/`, the SPI is in `spi/build/libs/`, and mod jars are in
 `adapters/<loader>/build/<minecraft>/libs/`.
 
 Use `./gradlew buildBukkit` for the plugin, or `verify<Loader><mc>` for one mod jar,
-for example `verifyFabric26_2` or `verifyNeoForge1_21_1`. `buildFabric`, `buildForge`
+for example `./gradlew verifyFabric1_20_1 verifyForge1_20_1` for both Minecraft 1.20.1 jars. `buildFabric`, `buildForge`
 and `buildNeoforge` select the `minecraftVersion` Gradle property. `./gradlew checkAll`
 runs every check plus the complete mod matrix. Forge 1.21.1 compiles its tests because
 Forge 52 cannot bootstrap Minecraft outside FML.

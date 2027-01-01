@@ -8,6 +8,7 @@ import art.arcane.iris.testsupport.KeyedBlockState;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.generation.geometry.IrisBlockVector;
 import art.arcane.volmlib.util.collection.KMap;
+import org.bukkit.command.CommandSender;
 import org.junit.BeforeClass;
 import org.junit.Rule;
 import org.junit.Test;
@@ -202,6 +203,32 @@ public class IrisObjectIoWriteLimitsTest {
     }
 
     @Test
+    public void progressSaveUsesTheSamePaletteBlocksAndTileEncodingAsTheStreamWriter() throws IOException {
+        IrisObject object = new IrisObject(3, 1, 1);
+        IrisBlockVector chest = new IrisBlockVector(-1, 0, 0);
+        object.blocks.put(chest, state("minecraft:chest"));
+        object.blocks.put(new IrisBlockVector(0, 0, 0), state("minecraft:stone"));
+        object.blocks.put(new IrisBlockVector(1, 0, 0), state("minecraft:stone"));
+        KMap<String, Object> properties = new KMap<>();
+        properties.put("CustomName", "Storage");
+        object.states.put(chest, new TileData("minecraft:chest", properties));
+
+        ByteArrayOutputStream encoded = new ByteArrayOutputStream();
+        IrisObjectIO.write(object, encoded);
+        File file = folder.newFile("progress.iob");
+        try (MockedStatic<J> scheduling = mockStatic(J.class)) {
+            scheduling.when(() -> J.afut(any(Runnable.class))).thenAnswer(invocation -> {
+                Runnable work = invocation.getArgument(0);
+                work.run();
+                return CompletableFuture.completedFuture(null);
+            });
+            IrisObjectIO.write(object, file, new VolmitSender(mock(CommandSender.class)));
+        }
+        assertArrayEquals(encoded.toByteArray(), Files.readAllBytes(file.toPath()));
+        assertOnlyDestinationExists(file);
+    }
+
+    @Test
     public void progressSerializationFailurePreservesExistingFileAndRemovesTemporaryFile() throws IOException {
         File file = folder.newFile("existing.iob");
         IrisObjectIO.write(objectWithDistinctStates(3), file);
@@ -213,7 +240,7 @@ public class IrisObjectIoWriteLimitsTest {
                 return CompletableFuture.completedFuture(null);
             });
             try {
-                IrisObjectIO.write(objectWithOversizedTilePayload(), file, mock(VolmitSender.class));
+                IrisObjectIO.write(objectWithOversizedTilePayload(), file, new VolmitSender(mock(CommandSender.class)));
                 fail("expected oversized tile payload serialization to fail");
             } catch (IOException expected) {
             }
@@ -239,7 +266,7 @@ public class IrisObjectIoWriteLimitsTest {
                 return CompletableFuture.completedFuture(null);
             });
             try {
-                IrisObjectIO.write(object, file, mock(VolmitSender.class));
+                IrisObjectIO.write(object, file, new VolmitSender(mock(CommandSender.class)));
                 fail("expected unchecked tile serialization failure");
             } catch (IllegalStateException expected) {
                 assertEquals("Tile serialization failed", expected.getMessage());
@@ -259,7 +286,7 @@ public class IrisObjectIoWriteLimitsTest {
             scheduling.when(() -> J.afut(any(Runnable.class))).thenReturn(
                     CompletableFuture.failedFuture(new RejectedExecutionException("Rejected object save")));
             try {
-                IrisObjectIO.write(objectWithDistinctStates(1), file, mock(VolmitSender.class));
+                IrisObjectIO.write(objectWithDistinctStates(1), file, new VolmitSender(mock(CommandSender.class)));
                 fail("expected rejected object-save scheduling");
             } catch (RejectedExecutionException expected) {
                 assertEquals("Rejected object save", expected.getMessage());

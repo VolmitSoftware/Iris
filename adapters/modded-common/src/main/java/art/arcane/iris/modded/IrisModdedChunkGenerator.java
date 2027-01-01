@@ -999,12 +999,6 @@ public final class IrisModdedChunkGenerator implements NativeGeneratorOwner, Nat
                 + "generation-history routing.");
     }
 
-    private static GenerationHistoryRuntimeRouter.RuntimeRoute.RuntimeScope openHistoryRuntimeScope(
-            GenerationHistoryRuntimeRouter.RuntimeRoute route
-    ) {
-        return route == null ? null : route.openRuntimeScope();
-    }
-
     GenerationSessionLease requireGenerationLease(Engine current, String operation) {
         try {
             return current.acquireGenerationLease(operation);

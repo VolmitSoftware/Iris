@@ -835,7 +835,7 @@ public final class IrisRuntime implements IrisPluginRuntime {
         private void report() {
             Set<String> waiting = pendingPacks();
             IrisLogging.notice("Iris %s (%s) | %s %s | Packs: %s",
-                    Iris.instance.getDescription().getVersion(), BuildFacts.revisionLabel(),
+                    Iris.instance.getDescription().getVersion(), BuildConstants.revisionLabel(),
                     Bukkit.getName(), IrisPlatforms.get().minecraftVersion(),
                     BuildFacts.packSummary(PackValidationRegistry.snapshot(), waiting));
             IrisLogging.notice("Enabled in %dms | %s",

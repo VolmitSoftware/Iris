@@ -56,7 +56,6 @@ import art.arcane.iris.localization.C;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.platform.reflect.KeyedType;
 import art.arcane.iris.world.task.J;
-import art.arcane.iris.world.task.jobs.SingleJob;
 import art.arcane.iris.world.storage.matter.TileWrapper;
 import art.arcane.iris.generation.context.IrisContext;
 import art.arcane.volmlib.util.collection.KList;
@@ -735,7 +734,11 @@ public final class EngineBukkitOps {
         LocateRequest request = new LocateRequest();
         LocateRequest previous = ACTIVE_LOCATE_REQUESTS.put(playerId, request);
         if (previous != null) previous.cancel();
-        new SingleJob(IrisLanguage.text(RuntimeUiMessages.JOB_SEARCHED_CHUNKS, MessageArgument.trusted("chunks", 0)), () -> {
+        new VolmitSender(player).runWithProgress(caveName != null,
+                () -> caveName != null ? caveName : IrisLanguage.text(
+                        RuntimeUiMessages.JOB_SEARCHED_CHUNKS,
+                        MessageArgument.trusted("chunks", Form.f(request.checked()))),
+                () -> (int) Math.min(M.ms() - ms, timeout - 1) / (double) (int) timeout, () -> {
             boolean resultDispatched = false;
             try {
                 request.start(engine, start, locators, timeout);
@@ -769,26 +772,7 @@ public final class EngineBukkitOps {
                 request.cancel();
                 if (!resultDispatched) ACTIVE_LOCATE_REQUESTS.remove(playerId, request);
             }
-        }) {
-            @Override
-            public String getName() {
-                if (caveName != null) return caveName;
-                return IrisLanguage.text(
-                        RuntimeUiMessages.JOB_SEARCHED_CHUNKS,
-                        MessageArgument.trusted("chunks", Form.f(request.checked()))
-                );
-            }
-
-            @Override
-            public int getTotalWork() {
-                return (int) timeout;
-            }
-
-            @Override
-            public int getWorkCompleted() {
-                return (int) Math.min(M.ms() - ms, timeout - 1);
-            }
-        }.execute(new VolmitSender(player), caveName != null, () -> {});
+        });
     }
 
     static CompletableFuture<Location> caveDestination(Engine engine, BiomeLocator locator, World world,

@@ -193,9 +193,7 @@ public final class ClassloadProbe {
 
     enum AllowanceCategory {
         BUKKIT_API,
-        PAPERLIB_API,
-        ADVENTURE_API,
-        MYTHICMOBS_API
+        PAPERLIB_API
     }
 
     record Allowance(AllowanceCategory category, String detail) {
@@ -203,8 +201,6 @@ public final class ClassloadProbe {
             return switch (category) {
                 case BUKKIT_API -> detail.startsWith("org.bukkit.") && failure.isMissingClassIn("org.bukkit.");
                 case PAPERLIB_API -> detail.startsWith("io.papermc.lib.") && failure.isMissingClassIn("io.papermc.lib.");
-                case ADVENTURE_API -> detail.startsWith("net.kyori.adventure.") && failure.isMissingClassIn("net.kyori.adventure.");
-                case MYTHICMOBS_API -> detail.startsWith("io.lumine.mythic.") && failure.isMissingClassIn("io.lumine.mythic.");
             };
         }
     }

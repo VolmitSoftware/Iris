@@ -18,6 +18,7 @@
 
 package art.arcane.iris.pack.loading;
 
+import art.arcane.iris.generation.concurrent.IrisClassLoader;
 import com.google.common.util.concurrent.AtomicDouble;
 import art.arcane.iris.generation.runtime.GenerationMeter;
 import art.arcane.iris.spi.IrisLogging;
@@ -419,13 +420,13 @@ public class ResourceLoader<T extends IrisRegistrant> implements MeteredCache {
         if (missing.size() < 2) {
             return;
         }
-        missing.parallelStream().forEach(key -> {
+        missing.parallelStream().forEach(key -> IrisClassLoader.run(() -> {
             try {
                 load(key);
             } catch (RuntimeException ignored) {
                 // The file fails again where it is asked for.
             }
-        });
+        }));
     }
 
     public T load(String name) {

@@ -84,6 +84,22 @@ public final class StudioBridgeTest {
     }
 
     @Test
+    public void standaloneEngineOmitsBukkitInstrumentation() throws IOException {
+        for (String entry : System.getProperty("iris.studio.engineClasspath").split(File.pathSeparator)) {
+            Path path = Path.of(entry);
+            if (Files.isDirectory(path)) {
+                assertFalse(entry, Files.exists(path.resolve("agent.jar")));
+            } else if (entry.endsWith(".jar")) {
+                try (ZipFile jar = new ZipFile(entry)) {
+                    assertNull(entry, jar.getEntry("agent.jar"));
+                    assertNull(entry, jar.getEntry("net/bytebuddy/ByteBuddy.class"));
+                    assertNull(entry, jar.getEntry("net/bytebuddy/agent/ByteBuddyAgent.class"));
+                }
+            }
+        }
+    }
+
+    @Test
     public void anObjectIsWrittenAsOneLinePerBlock() throws Exception {
         StudioPlatform.bind(folder.resolve("writer"));
         try {
@@ -216,7 +232,7 @@ public final class StudioBridgeTest {
             assertPackageMetadata(unpacked, minify, started);
             assertPackLoads(unpacked);
 
-            deleteTree(folder.resolve("stage"));
+            assertFalse(Files.exists(folder.resolve("stage")));
             deleteTree(folder.resolve("verify"));
             Files.delete(folder.resolve("product"));
         }

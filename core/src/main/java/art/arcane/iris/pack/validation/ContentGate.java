@@ -322,6 +322,13 @@ public final class ContentGate {
                 return null;
             }
             NativeBlockState substitute = lookup(fallback);
+            if (substitute == null) {
+                BlockResolution alias = resolveRename(fallback);
+                if (alias != null) {
+                    substitute = alias.state();
+                    fallback = alias.resolvedKey();
+                }
+            }
             if (substitute != null) {
                 return new BlockResolution(withPropertiesOf(missing, fallback, substitute), fallback, true, normalized, BlockResolution.Source.FALLBACK);
             }

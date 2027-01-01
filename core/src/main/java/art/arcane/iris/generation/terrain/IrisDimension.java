@@ -1373,7 +1373,7 @@ public class IrisDimension extends IrisRegistrant implements CaveHost {
                                 "max_format": %d
                             }
                         }
-                        """.formatted(maxFormat, minFormat, maxFormat, minFormat, maxFormat);
+                        """.formatted(height.packFormat(), minFormat, maxFormat, minFormat, maxFormat);
 
         for (File datapackRoot : datapackRoots) {
             File mcm = new File(datapackRoot, "pack.mcmeta");

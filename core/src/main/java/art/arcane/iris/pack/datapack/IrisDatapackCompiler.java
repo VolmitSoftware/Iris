@@ -1048,6 +1048,10 @@ public final class IrisDatapackCompiler {
             }
         }
 
+        public int packFormat() {
+            return fixer.packFormat();
+        }
+
         public void merge(IrisDimension dimension) {
             AtomicIntegerArray values = dimensions[dimension.getBaseDimension().ordinal()];
             values.updateAndGet(0, current -> Math.min(current, dimension.getMinHeight()));

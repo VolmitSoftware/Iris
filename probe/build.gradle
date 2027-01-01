@@ -20,7 +20,6 @@ dependencies {
     implementation(project(':probe:browser'))
     implementation(libs.gson)
     implementation(libs.paralithic)
-    implementation(libs.zip)
     compileOnly(libs.spigot)
     compileOnly(libs.lz4)
     testImplementation('junit:junit:4.13.2')
@@ -39,8 +38,6 @@ dependencies {
     runtimeOnly(libs.lz4)
     runtimeOnly('com.fulcrumgenomics:jlibdeflate:0.2.0')
     runtimeOnly(libs.guava)
-    runtimeOnly(libs.byteBuddy.core)
-    runtimeOnly(libs.byteBuddy.agent)
     studioProbeApi(libs.spigot) {
         transitive = false
     }

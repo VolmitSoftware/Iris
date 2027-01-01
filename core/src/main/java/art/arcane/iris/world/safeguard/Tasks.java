@@ -6,7 +6,7 @@ import art.arcane.iris.BuildConstants;
 import art.arcane.iris.platform.bukkit.BukkitPlatform;
 import art.arcane.iris.configuration.IrisSettings;
 import art.arcane.iris.world.IrisWorlds;
-import art.arcane.iris.world.runtime.RuntimeInjection;
+import art.arcane.iris.platform.bukkit.nms.RuntimeInjection;
 import art.arcane.iris.world.IrisWorldStorage;
 import art.arcane.iris.platform.bukkit.nms.INMS;
 import art.arcane.iris.platform.bukkit.nms.v1X.NMSBinding1X;

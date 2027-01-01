@@ -166,6 +166,16 @@ public class ContentGateTest {
     }
 
     @Test
+    public void grassAndFallbacksToGrassResolveOn1201() {
+        ContentGate gate = gate(CompatFixtures.registries("minecraft:short_grass", "minecraft:short_dry_grass"),
+                Map.of("minecraft:short_dry_grass", "minecraft:short_grass"));
+        assertEquals("minecraft:grass", gate.resolveBlock("minecraft:short_grass").resolvedKey());
+        BlockResolution result = gate.resolveBlock("minecraft:short_dry_grass");
+        assertEquals(Source.FALLBACK, result.source());
+        assertEquals("minecraft:grass", result.resolvedKey());
+    }
+
+    @Test
     public void renameRunsBeforeFallback() {
         ContentGate gate = gate(CompatFixtures.registries("minecraft:grass"), Map.of("minecraft:grass", "minecraft:sand"));
         BlockResolution resolution = gate.resolveBlock("minecraft:grass");

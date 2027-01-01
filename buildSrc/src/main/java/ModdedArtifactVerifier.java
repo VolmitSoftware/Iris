@@ -25,9 +25,17 @@ public final class ModdedArtifactVerifier {
             "net/jpountz/lz4/LZ4BlockInputStream",
             "net/jpountz/lz4/LZ4BlockOutputStream"
     );
+    private static final String PRIVATE_LZ4 = "art/arcane/iris/shadow/compression/";
+    public static final List<String> PRIVATE_LZ4_ENTRIES = INTERNAL_LZ4_REFERENCES.stream()
+            .map(name -> name.replace("net/jpountz/", PRIVATE_LZ4) + ".class").toList();
     private static final List<String> BUKKIT_DEPENDENCY_BOOTSTRAP_CLASSES = List.of(
             "art/arcane/iris/platform/bootstrap/SlimJar",
             "art/arcane/iris/platform/bootstrap/NativeRuntimeLibraries"
+    );
+    private static final List<String> BUKKIT_ONLY_PREFIXES = List.of(
+            "art/arcane/iris/platform/agent/", "art/arcane/iris/platform/bukkit/nms/RuntimeInjection",
+            "art/arcane/iris/command/Director", "art/arcane/iris/command/context/",
+            "art/arcane/iris/command/handlers/", "art/arcane/iris/command/specialhandlers/"
     );
     private static final List<String> BUNDLED_RUNTIME_PREFIXES = List.of(
             "net/jpountz/",
@@ -51,6 +59,10 @@ public final class ModdedArtifactVerifier {
     private static final String BUKKIT_PLATFORM_PREFIX = "art/arcane/iris/platform/bukkit/";
     // VolmLib is a separate library with its own build; Iris' core purity ratchet does not govern it.
     private static final String SHARED_LIBRARY_PREFIX = "art/arcane/volmlib/";
+    private static final List<String> SHIPPED_PREFIXES = List.of(
+            "art/arcane/iris/", SHARED_LIBRARY_PREFIX,
+            "com/fulcrumgenomics/jlibdeflate/", "com/fren_gor/ultimateAdvancementAPI/", "com/moandjiezana/toml/"
+    );
     private static final String BUKKIT_TYPE_PREFIX = "org/bukkit/";
     private static final String FABRIC_METADATA = "fabric.mod.json";
     private static final String NEOFORGE_METADATA = "META-INF/neoforge.mods.toml";
@@ -107,7 +119,11 @@ public final class ModdedArtifactVerifier {
 
             Set<String> bundledRuntimeEntries = new LinkedHashSet<>();
             Set<String> privateReferenceClasses = new LinkedHashSet<>();
+            boolean privateLz4 = requiredEntries.containsAll(PRIVATE_LZ4_ENTRIES);
+            List<String> storageTypes = privateLz4 ? PRIVATE_LZ4_ENTRIES.stream()
+                    .map(name -> name.substring(0, name.length() - ".class".length())).toList() : INTERNAL_LZ4_REFERENCES;
             Set<String> codecReferences = new LinkedHashSet<>();
+            Set<String> dangling = new LinkedHashSet<>();
             Set<String> asmEntries = new LinkedHashSet<>();
             Set<String> shippedNestedJars = new LinkedHashSet<>();
             Set<String> bukkitSupertypeClasses = new LinkedHashSet<>();
@@ -121,10 +137,14 @@ public final class ModdedArtifactVerifier {
                 }
 
                 String name = entry.getName();
+                if (name.equals("agent.jar") || startsWithAny(name, BUKKIT_ONLY_PREFIXES)
+                        || name.startsWith("art/arcane/iris/integration/data/") && name.endsWith("DataProvider.class")) {
+                    throw new GradleException(artifact.getName() + " ships a Bukkit-only entry: " + name);
+                }
                 if (name.toLowerCase(Locale.ROOT).endsWith(".exe")) {
                     executableEntries.add(name);
                 }
-                if (startsWithAny(name, BUNDLED_RUNTIME_PREFIXES)) {
+                if (startsWithAny(name, BUNDLED_RUNTIME_PREFIXES) || (!privateLz4 && name.startsWith(PRIVATE_LZ4))) {
                     bundledRuntimeEntries.add(name);
                 }
                 if (name.startsWith(ASM_PREFIX)) {
@@ -141,13 +161,21 @@ public final class ModdedArtifactVerifier {
                 }
 
                 byte[] classFile = readEntryBytes(jar, entry);
+                // A Bukkit branch may refer to an absent platform binding. References into the
+                // bundled libraries, including method descriptors, must resolve after pruning.
+                for (String type : ClassReferences.read(classFile)) {
+                    if (startsWithAny(type, SHIPPED_PREFIXES) && !type.startsWith(BUKKIT_PLATFORM_PREFIX)
+                            && jar.getJarEntry(type + ".class") == null) {
+                        dangling.add(name + " -> " + type);
+                    }
+                }
                 String bytecode = new String(classFile, StandardCharsets.ISO_8859_1);
                 inspectDependencyBootstrap(name, name, bytecode, dependencyBootstrapViolations);
                 if (containsAny(bytecode, PRIVATE_REFERENCE_PREFIXES)) {
                     privateReferenceClasses.add(name);
                 }
                 if (name.equals(CODEC_CLASS)) {
-                    for (String reference : INTERNAL_LZ4_REFERENCES) {
+                    for (String reference : storageTypes) {
                         if (bytecode.contains(reference)) {
                             codecReferences.add(reference);
                         }
@@ -176,8 +204,8 @@ public final class ModdedArtifactVerifier {
                 throw new GradleException(artifact.getName() + " contains unresolved Iris-private runtime references in: "
                         + preview(privateReferenceClasses));
             }
-            if (!codecReferences.containsAll(INTERNAL_LZ4_REFERENCES)) {
-                throw new GradleException(artifact.getName() + " does not link region storage to Minecraft's LZ4 runtime");
+            if (!codecReferences.containsAll(storageTypes)) {
+                throw new GradleException(artifact.getName() + " does not link region storage to the selected LZ4 runtime");
             }
             if (!asmEntries.isEmpty()) {
                 throw new GradleException(artifact.getName() + " ships unrelocated ASM: " + preview(asmEntries));
@@ -188,6 +216,9 @@ public final class ModdedArtifactVerifier {
                         + " core/purity-allowlist.txt: " + preview(bukkitSupertypeClasses));
             }
 
+            if (!dangling.isEmpty()) {
+                throw new GradleException(artifact.getName() + " references missing bundled classes: " + preview(dangling));
+            }
             UnshippedContent.verify(artifact, jar);
             verifyNestedJarDeclarations(artifact, jar, shippedNestedJars);
             verifyMixinCompatibilityLevels(artifact, jar);
@@ -438,7 +469,7 @@ public final class ModdedArtifactVerifier {
                 if (name.toLowerCase(Locale.ROOT).endsWith(".exe")) {
                     executableEntries.add(path);
                 }
-                if (startsWithAny(name, BUNDLED_RUNTIME_PREFIXES)) {
+                if (startsWithAny(name, BUNDLED_RUNTIME_PREFIXES) || name.startsWith(PRIVATE_LZ4)) {
                     bundledRuntimeEntries.add(path);
                 }
                 if (name.endsWith(".class")) {

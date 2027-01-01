@@ -18,6 +18,7 @@
 
 package art.arcane.iris.generation.runtime;
 
+import art.arcane.iris.generation.concurrent.IrisClassLoader;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.world.task.J;
 import art.arcane.iris.generation.context.IrisContext;
@@ -276,7 +277,7 @@ final class EngineBackgroundTasks {
                 return null;
             }
             try {
-                body.run();
+                IrisClassLoader.run(body);
                 completion.complete(null);
                 return null;
             } catch (Throwable exception) {

@@ -1,7 +1,7 @@
 package art.arcane.iris.world.lifecycle;
 
 import art.arcane.iris.pack.datapack.ServerConfigurator;
-import art.arcane.iris.world.runtime.RuntimeInjection;
+import art.arcane.iris.platform.bukkit.nms.RuntimeInjection;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.world.IrisToolbelt;
 import art.arcane.iris.world.task.J;

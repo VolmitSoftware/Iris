@@ -195,7 +195,7 @@ public class IrisDatapackCompilerTest {
         int minFormat = pack.getInt("min_format");
         int maxFormat = pack.getInt("max_format");
 
-        assertEquals(DataVersion.V1_21_1.getPackFormat(), minFormat);
+        assertEquals(DataVersion.V1_20_1.getPackFormat(), minFormat);
         assertEquals(DataVersion.V26_4.getPackFormat(), maxFormat);
         assertEquals(maxFormat, pack.getInt("pack_format"));
         assertEquals(minFormat, pack.getJSONArray("supported_formats").getInt(0));

@@ -141,6 +141,14 @@ public class LandCaptureTest {
     }
 
     @Test
+    public void capturesBlockTagsInTheMinecraft1201Folder() {
+        game.format = new LandFormat(15, 0);
+        LandCapture capture = capture();
+        assertTrue(capture.files().containsKey("data/minecraft/tags/blocks/overworld_carver_replaceables.json"));
+        assertFalse(capture.files().containsKey("data/minecraft/tags/block/overworld_carver_replaceables.json"));
+    }
+
+    @Test
     public void of_tagsThatOnlyCodeNames_areThoseOfTheGame() {
         game.put("worldgen/biome", "mod:sea", "{\"features\":[]}");
         game.tags.put("worldgen/biome#minecraft:is_ocean", List.of("mod:sea"));

@@ -63,6 +63,16 @@ public final class StudioLandsTest {
     }
 
     @Test
+    public void minecraft1201ReadsBlockTagsFromThePluralDirectory() throws IOException {
+        JsonObject mod = pack("Hills", null, Map.of("data/hills/tags/blocks/rock.json",
+                "{\"values\":[\"minecraft:stone\"]}"));
+        mod.addProperty("game", "1.20.1");
+        write("land/minecraft/overworld.land", pack("Minecraft", META, Map.of()), mod);
+        DataFiles files = new StudioLands(folder.getRoot().toPath()).files("minecraft:overworld");
+        assertEquals(Set.of("minecraft:stone"), files.tag("block", "hills:rock"));
+    }
+
+    @Test
     public void aModIsReadAsItsVersionOfTheGameWritesIt() throws IOException {
         JsonObject mod = pack("Hills", null, Map.of("data/hills/worldgen/configured_carver/a.json", "{\"type\": \"minecraft:cave\", \"config\": {}}"));
         mod.addProperty("game", "1.21.1");

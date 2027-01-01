@@ -68,7 +68,7 @@ String minecraftVersion = providers.gradleProperty('minecraftVersion').getOrElse
 String bukkitMinecraftRange = providers.gradleProperty('bukkitMinecraftRange').getOrElse('26.1.2-26.4.1')
 String fabricLoaderVersion = providers.gradleProperty('fabricLoaderVersion').getOrElse(irisModTarget.fabricLoader.toString())
 String forgeVersion = providers.gradleProperty('forgeVersion').getOrElse(irisModTarget.forge.toString())
-String neoForgeVersion = providers.gradleProperty('neoForgeVersion').getOrElse(irisModTarget.neoForge.toString())
+String neoForgeVersion = providers.gradleProperty('neoForgeVersion').orNull ?: irisModTarget.neoForge?.toString()
 String volmLibShared = "com.github.VolmitSoftware.VolmLib:volmlib-shared:${gradle.ext.volmLibVersion}"
 File localVolmLibCheckout = (File) gradle.extensions.extraProperties.get('volmLibDirectory')
 IncludedBuild localVolmLibBuild = localVolmLibCheckout == null ? null : gradle.includedBuilds.find { IncludedBuild includedBuild ->
@@ -212,6 +212,7 @@ tasks.named('jar', Jar).configure {
     }
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     includeEmptyDirs = false
+    // Only Bukkit installs the Java agent. Keep it out of the shared engine and mods.
     from(jarJar)
     from(provider { included.resolve().collect { zipTree(it) } }) {
         exclude('META-INF/INDEX.LIST')
@@ -262,6 +263,7 @@ List<Object> moddedSharedInputs = []
     'gradle/runtime-cache.settings.gradle',
     'gradle/nested-build.init.gradle',
     'gradle/modded-version-sources.gradle',
+    'gradle/modded-packaging.gradle',
     'gradle/wrapper/gradle-wrapper.properties',
     'gradle/wrapper/gradle-wrapper.jar',
     'gradlew',
@@ -287,7 +289,6 @@ Closure<Void> declareVolmLibInputs = { IrisModdedBuild task ->
 }
 
 List<String> commonModdedArtifactEntries = [
-    'agent.jar',
     'pack.mcmeta',
     'com/fulcrumgenomics/jlibdeflate/LibdeflateDecompressor.class',
     'com/fulcrumgenomics/jlibdeflate/LibdeflateException.class',
@@ -316,9 +317,8 @@ List<String> commonModdedArtifactEntries = [
     'assets/irisworldgen/icon.png'
 ]
 
-// The modded jars ship the Bukkit-only code paths inert - excluding them means chasing the whole core
-// reference graph. What must not slip in is new Bukkit coupling in core, which core already declares
-// in purity-allowlist.txt, so the baseline is read from there instead of frozen by hand.
+// Some classes shared with mods still have Bukkit-only branches. Track their permitted
+// coupling from the core ratchet, even when a loader prunes an entire unused class.
 File bukkitPurityAllowlist = layout.projectDirectory.file('core/purity-allowlist.txt').asFile
 Set<String> bukkitCoupledCoreClasses = bukkitPurityAllowlist.readLines()
     .findAll { String line -> !line.isBlank() }
@@ -378,6 +378,7 @@ irisModTargets.each { String targetMinecraft, Map<String, Object> target ->
     String suffix = targetMinecraft.replace('.', '_')
     boolean selected = targetMinecraft == minecraftVersion
     moddedLoaderLabels.each { String loader, String label ->
+        if (!target.containsKey(moddedLoaderPins[loader])) return
         String loaderPin = selected ? selectedLoaderVersions[loader] : target.get(moddedLoaderPins[loader]).toString()
         String displayedLoader = loaderPin.startsWith(targetMinecraft + '-')
                 ? loaderPin.substring(targetMinecraft.length() + 1) : loaderPin
@@ -393,7 +394,8 @@ irisModTargets.each { String targetMinecraft, Map<String, Object> target ->
             getLabel().set("${label} ${targetMinecraft}".toString())
             artifactFile.set(artifact)
             logFile.set(rootProject.layout.buildDirectory.file("reports/modded/${loader}-${targetMinecraft}.log"))
-            requiredEntries.set(commonModdedArtifactEntries + moddedLoaderEntries[loader])
+            List<String> storage = target.bundleLz4 ? ModdedArtifactVerifier.PRIVATE_LZ4_ENTRIES : []
+            requiredEntries.set(commonModdedArtifactEntries + moddedLoaderEntries[loader] + storage)
             forbiddenCoreClasses.set(bukkitCoupledCoreClasses)
             sourceRoots.from(sharedSourceRoots, [loader, 'modded-common', 'client-common'].collectMany { String adapter ->
                 ['main'].plus(((List<String>) target.overlays).collect { String overlay -> "versions/${overlay}".toString() })
@@ -462,8 +464,8 @@ tasks.register('prepareRelease', Sync) {
     description = 'Builds, verifies and stages one selected mod loader jar for publication.'
     Provider<IrisModdedBuild> releaseBuild = providers.provider {
         String releaseLoader = providers.gradleProperty('releaseLoader').orNull
-        if (!moddedLoaderLabels.containsKey(releaseLoader)) {
-            throw new GradleException('prepareRelease requires -PreleaseLoader=fabric, forge or neoforge')
+        if (!selectedModdedBuilds.containsKey(releaseLoader)) {
+            throw new GradleException("Minecraft ${minecraftVersion} requires -PreleaseLoader from ${selectedModdedBuilds.keySet()}")
         }
         return selectedModdedBuilds[releaseLoader].get()
     }
@@ -487,7 +489,11 @@ tasks.register('buildForge') {
 tasks.register('buildNeoforge') {
     group = 'iris'
     description = "Builds and verifies the NeoForge ${minecraftVersion} jar."
-    dependsOn(selectedModdedBuilds.neoforge)
+    if (selectedModdedBuilds.containsKey('neoforge')) {
+        dependsOn(selectedModdedBuilds.neoforge)
+    } else {
+        doFirst { throw new GradleException("No NeoForge target for Minecraft ${minecraftVersion}") }
+    }
 }
 
 tasks.register('checkAll') {
@@ -501,23 +507,25 @@ tasks.register('checkAll') {
 // instrumentation agent, the JarScanner-driven command and service discovery, the Matter codec - plus
 // the two plugin descriptors and the slimjar manifests. Nothing in the reference graph points at
 // them, so a shadowJar exclude that drops one is silent until a server hits that path.
-File commandSourceRoot = layout.projectDirectory.dir('core/src/main/java').asFile
-FileTree commandHandlerSources = fileTree(commandSourceRoot) {
+File pluginSourceRoot = layout.projectDirectory.dir('adapters/bukkit/plugin/src/main/java').asFile
+FileTree bukkitDiscoverySources = fileTree(pluginSourceRoot) {
+    include('art/arcane/iris/integration/data/*DataProvider.java')
     include('art/arcane/iris/command/handlers/**/*.java')
     include('art/arcane/iris/command/context/**/*.java')
     include('art/arcane/iris/command/specialhandlers/**/*.java')
 }
-List<String> requiredCommandHandlerEntries = commandHandlerSources.files.collect { File source ->
-    commandSourceRoot.toPath().relativize(source.toPath()).toString()
+List<String> requiredBukkitDiscoveryEntries = bukkitDiscoverySources.files.collect { File source ->
+    pluginSourceRoot.toPath().relativize(source.toPath()).toString()
         .replace(File.separator, '/').replaceAll(/\.java$/, '.class')
 }.sort()
-FileTree mantleComponentSources = fileTree(commandSourceRoot) {
+File coreSourceRoot = layout.projectDirectory.dir('core/src/main/java').asFile
+FileTree mantleComponentSources = fileTree(coreSourceRoot) {
     include('art/arcane/iris/generation/mantle/**/*.java')
 }
 List<String> requiredMantleComponentEntries = mantleComponentSources.files.findAll { File source ->
     source.getText('UTF-8') =~ /(?m)^\s*@ComponentFlag\b/
 }.collect { File source ->
-    commandSourceRoot.toPath().relativize(source.toPath()).toString()
+    coreSourceRoot.toPath().relativize(source.toPath()).toString()
         .replace(File.separator, '/').replaceAll(/\.java$/, '.class')
 }.sort()
 List<String> requiredBukkitArtifactEntries = [
@@ -558,7 +566,7 @@ List<String> requiredBukkitArtifactEntries = [
     'art/arcane/volmlib/util/director/runtime/DirectorRuntimeEngine.class',
     'art/arcane/volmlib/util/mantle/io/Lz4IOWorkerCodecSupport.class',
     'art/arcane/volmlib/util/matter/Matter.class'
-] + requiredCommandHandlerEntries + requiredMantleComponentEntries
+] + requiredBukkitDiscoveryEntries + requiredMantleComponentEntries
 
 tasks.register('verifyBukkitArtifact') {
     group = 'verification'
@@ -566,7 +574,7 @@ tasks.register('verifyBukkitArtifact') {
     Provider<RegularFile> artifact = tasks.named('jar', Jar).flatMap { Jar task -> task.archiveFile }
     inputs.file(artifact)
     inputs.files(nativeRuntime)
-    inputs.files(commandHandlerSources)
+    inputs.files(bukkitDiscoverySources)
     inputs.files(mantleComponentSources)
     List<File> sourceRoots = sharedSourceRoots + file('adapters/bukkit/plugin/src/main/java')
     inputs.files(sourceRoots)
@@ -774,12 +782,18 @@ pluginPackaging {
         create('distribution') {
             taskName = 'jar'
             policyName = 'Iris Bukkit'
+            // Iris calls the runtime builder directly. VolmLib 1.1.0.10 still names the Spigot helper.
+            requiredEntries = requiredEntries.collect { String entry ->
+                entry.replace('/SpigotApplicationBuilder.class', '/ApplicationBuilder.class')
+            }
             packed = true
             packedJarAccessors = ['art/arcane/iris/platform/bukkit/plugin/VolmitPlugin#getJarFile']
             packedPayloadOnlyPrefixes = ['iris-language-guides/', 'META-INF/iris/generation-kernels/abi-', 'iris/datapack/']
             packedMaximumBootstrapClasses = 90
             prunePrefixes = ['art/arcane/volmlib/']
-            keepPrefixes = ['art/arcane/volmlib/util/matter/slices/', 'art/arcane/volmlib/nativelib/']
+            // NativeRuntimeArtifacts lists the shared classes reached from embedded providers.
+            // Only saved Matter payloads need their entire family kept by name.
+            keepPrefixes = ['art/arcane/volmlib/util/matter/slices/']
             shrinkRules = [file('packaging/shrink.pro'), nativeRuntimeRules.get().asFile]
             shrinkDontwarn = [
                 'java.lang.invoke.MethodHandle',
@@ -1075,6 +1089,10 @@ tasks.withType(PackedJar).configureEach {
         Map<String, byte[]> outer = NativeRuntimeArtifacts.entries(artifact)
         Map<String, byte[]> runtime = outer.containsKey('META-INF/volmit/runtime.properties')
                 ? PackedJar.readRuntime(artifact.toPath()) : outer
+        UnshippedContent.verify(artifact, outer)
+        if (!runtime.is(outer)) {
+            UnshippedContent.verify(artifact, runtime)
+        }
         NativeRuntimeArtifacts.verifyPacked(runtime, outer.get(NativeRuntimeArtifacts.MANIFEST), nativeRuntimeModules,
                 embeddedNatives())
     }

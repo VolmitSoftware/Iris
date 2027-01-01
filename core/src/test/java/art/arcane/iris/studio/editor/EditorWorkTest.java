@@ -73,6 +73,21 @@ public class EditorWorkTest {
     }
 
     @Test
+    public void aRequestFromTheReplyCallbackStartsFreshWork() throws Exception {
+        CompletableFuture<EditorResponse> first = ask(this::slow);
+        CompletableFuture<EditorResponse> next = first.thenCompose(response -> {
+            try {
+                return ask(this::slow);
+            } catch (EditorError error) {
+                throw new CompletionException(error);
+            }
+        });
+        open.countDown();
+        assertEquals(200, answered(next).status());
+        assertEquals(2, runs.get());
+    }
+
+    @Test
     public void aResultNobodyTookStaysForAMinute() throws Exception {
         CompletableFuture<EditorResponse> first = ask(this::slow);
         desk.timers.removeFirst().run();

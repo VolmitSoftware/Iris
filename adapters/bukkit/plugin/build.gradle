@@ -22,6 +22,8 @@ dependencies {
     testImplementation(libs.mockito.core)
     testImplementation(libs.paper.api)
     testImplementation(libs.bstats)
+    // LinkedTerrainChunkTest exercises BukkitBiome outside the SlimJar bootstrap.
+    testRuntimeOnly(libs.caffeine)
     testImplementation(project(':core'))
     testImplementation(testFixtures(project(':core')))
     testImplementation("com.github.VolmitSoftware.VolmLib:volmlib-shared:${gradle.ext.volmLibVersion}") {
@@ -30,6 +32,25 @@ dependencies {
     testImplementation("com.github.VolmitSoftware.VolmLib:volmlib-editor-link:${gradle.ext.volmLibVersion}") {
         transitive = false
     }
+    // Third Party Integrations
+    compileOnly(libs.nexo)
+    compileOnly(libs.oraxen) {
+        transitive = false
+    }
+    compileOnly(libs.itemsadder)
+    compileOnly(libs.score)
+    compileOnly(libs.mmoitems)
+    compileOnly(libs.mythiclib)
+    compileOnly(libs.eco)
+    compileOnly(libs.mythic)
+    compileOnly(libs.mythicCrucible)
+    compileOnly(libs.kgenerators) {
+        transitive = false
+    }
+    compileOnly(libs.craftengine.core)
+    compileOnly(libs.craftengine.bukkit)
+
+    testImplementation(libs.mythic)
     compileOnly(libs.placeholderApi)
     testImplementation(libs.placeholderApi) {
         transitive = false
@@ -37,6 +58,46 @@ dependencies {
     testImplementation('net.luckperms:api:5.4') {
         transitive = false
     }
+}
+
+sourceSets {
+    externalProviderTest {
+        compileClasspath += sourceSets.test.compileClasspath + sourceSets.main.output
+        runtimeClasspath += sourceSets.test.runtimeClasspath + sourceSets.main.output
+    }
+}
+
+dependencies {
+    // CraftEngine resolves Log4j's Filter when its plugin class loads.
+    externalProviderTestRuntimeOnly(libs.log4j.core)
+    externalProviderTestImplementation(libs.craftengine.core) {
+        transitive = false
+    }
+    externalProviderTestImplementation(libs.craftengine.bukkit) {
+        transitive = false
+    }
+    externalProviderTestImplementation('net.momirealms:sparrow-nbt:0.22')
+    externalProviderTestImplementation('net.momirealms:sparrow-util:0.121')
+    externalProviderTestImplementation('net.momirealms:sparrow-reflection:0.33')
+    externalProviderTestImplementation('net.momirealms:sparrow-yaml:1.0.18')
+    externalProviderTestImplementation('net.momirealms:antigrieflib:1.0.17')
+    externalProviderTestImplementation('org.incendo:cloud-core:2.0.0')
+    externalProviderTestImplementation(libs.oraxen) {
+        transitive = false
+    }
+    externalProviderTestImplementation(libs.itemsadder) {
+        transitive = false
+    }
+}
+
+tasks.register('externalProviderTest', Test) {
+    testClassesDirs = sourceSets.externalProviderTest.output.classesDirs
+    classpath = sourceSets.externalProviderTest.runtimeClasspath
+    jvmArgs('--add-modules', 'jdk.incubator.vector')
+}
+
+tasks.named('check').configure {
+    dependsOn('externalProviderTest')
 }
 
 tasks.named('processResources').configure {
@@ -64,7 +125,4 @@ tasks.named('compileJava', JavaCompile).configure {
 
 tasks.named('jar', Jar).configure {
     archiveBaseName.set('iris-bukkit-plugin')
-}
-
-tasks.named('test').configure {
 }

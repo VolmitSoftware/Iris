@@ -1,5 +1,6 @@
 package art.arcane.iris.world.history;
 
+import art.arcane.iris.generation.concurrent.IrisClassLoader;
 import art.arcane.iris.pack.validation.ContentGate;
 import art.arcane.iris.pack.validation.PackCompatReport;
 import art.arcane.iris.pack.validation.KeyStatus;
@@ -1321,7 +1322,7 @@ public final class GenerationRegistryContractFactory {
         Set<String> blockStates = ConcurrentHashMap.newKeySet();
         try (Stream<Path> stream = Files.walk(packRoot)) {
             List<Path> files = stream.filter(path -> isVisibleRegularFile(packRoot, path)).toList();
-            files.parallelStream().forEach(file -> collectValues(file, values, blockStates));
+            files.parallelStream().forEach(file -> IrisClassLoader.run(() -> collectValues(file, values, blockStates)));
         } catch (RuntimeException exception) {
             throw new IOException("Unable to inspect Iris pack platform registry references.", exception);
         }
@@ -1340,7 +1341,7 @@ public final class GenerationRegistryContractFactory {
         try (Stream<Path> stream = Files.walk(packRoot)) {
             List<Path> files = stream.filter(path -> isVisibleRegularFile(packRoot, path)
                     && !excludedFolders.contains(packRoot.relativize(path).getName(0).toString())).toList();
-            files.parallelStream().forEach(file -> collectValues(file, values, values));
+            files.parallelStream().forEach(file -> IrisClassLoader.run(() -> collectValues(file, values, values)));
         } catch (RuntimeException exception) {
             throw new IOException("Unable to inspect Iris pack platform registry references.", exception);
         }

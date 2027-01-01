@@ -3,7 +3,7 @@ package art.arcane.iris.fixture;
 import art.arcane.iris.world.lifecycle.BukkitWorldConfiguration;
 import art.arcane.iris.IrisRuntime;
 import art.arcane.volmlib.nativelib.NativeAdapters;
-import art.arcane.iris.world.runtime.RuntimeInjection;
+import art.arcane.iris.platform.bukkit.nms.RuntimeInjection;
 import art.arcane.iris.generation.runtime.Engine;
 import art.arcane.iris.structure.placement.IrisStructureLocator;
 import art.arcane.iris.world.IrisCreator;

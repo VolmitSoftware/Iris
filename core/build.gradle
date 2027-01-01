@@ -1,6 +1,9 @@
 import groovy.json.JsonSlurper
 import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
+import io.github.slimjar.resolver.data.DependencyData
 import io.github.slimjar.resolver.data.Mirror
+import io.github.slimjar.resolver.reader.resolution.PreResolutionDataReader
+import io.github.slimjar.util.Serialization
 import org.gradle.api.attributes.java.TargetJvmVersion
 import org.gradle.api.file.FileTreeElement
 import org.gradle.api.tasks.Copy
@@ -113,27 +116,10 @@ dependencies {
     compileOnly(libs.log4j.core)
     compileOnly(libs.guava)
 
-    // Third Party Integrations
-    compileOnly(libs.nexo)
-    compileOnly(libs.oraxen) {
-        transitive = false
-    }
-    compileOnly(libs.itemsadder)
-    compileOnly(libs.score)
-    compileOnly(libs.mmoitems)
-    compileOnly(libs.mythiclib)
-    compileOnly(libs.eco)
-    compileOnly(libs.mythic)
-    compileOnly(libs.mythicCrucible)
-    compileOnly(libs.kgenerators) {
-        transitive = false
-    }
     compileOnly(libs.multiverseCore)
-    compileOnly(libs.craftengine.core)
-    compileOnly(libs.craftengine.bukkit)
 
     // Shaded
-    implementation('de.crazydev22.slimjar.helper:spigot:2.1.9')
+    implementation("de.crazydev22.slimjar:runtime:${libs.versions.slimjar.get()}")
     implementation("com.github.VolmitSoftware.VolmLib:volmlib-shared:${gradle.ext.volmLibVersion}") {
         transitive = false
     }
@@ -158,9 +144,6 @@ dependencies {
     slim(libs.lz4)
     slim('com.fulcrumgenomics:jlibdeflate:0.2.0')
     slim(libs.fastutil)
-    slim(libs.zip) {
-        exclude(group: 'org.slf4j', module: 'slf4j-api')
-    }
     slim(libs.asm)
     slim(libs.byteBuddy.core)
     slim(libs.byteBuddy.agent)
@@ -179,7 +162,6 @@ dependencies {
     testRuntimeOnly(libs.paper.api)
     testImplementation(libs.multiverseCore)
     testImplementation(libs.annotations)
-    testImplementation(libs.mythic)
 }
 
 // Minecraft 1.21.1 ships fastutil 8.5.12. Compiled against a newer one, the core can call what that server lacks.
@@ -213,19 +195,41 @@ slimJar {
     }
 }
 
-TaskProvider<Task> slimJarTask = tasks.named('slimJar')
+TaskProvider<Task> slimJarTask = tasks.named('slimJar') {
+    // SlimJar 2.1.9 merges every previous resolution into the new index. Keep cached URLs
+    // for the current dependency tree and drop old versions and removed libraries.
+    doLast { task ->
+        File index = new File(task.outputDirectory, 'slimjar-resolutions.dat')
+        if (!index.isFile()) {
+            return
+        }
+        def data = new File(task.outputDirectory, 'slimjar.dat').withDataInputStream { DependencyData.read(it) }
+        Set<String> active = new HashSet<>()
+        def pending = new ArrayDeque<>(data.dependencies())
+        while (!pending.isEmpty()) {
+            def dependency = pending.removeFirst()
+            active.add(dependency.toString())
+            pending.addAll(dependency.transitive())
+        }
+        Map resolutions = index.withInputStream { PreResolutionDataReader.DEFAULT.read(it) }
+        if (resolutions.keySet().retainAll(active)) {
+            index.withDataOutputStream { out ->
+                Serialization.writeList(resolutions.entrySet(), out, { entry, stream ->
+                    stream.writeUTF(entry.key)
+                    entry.value.write(stream)
+                } as Serialization.Serializer)
+            }
+        }
+    }
+}
 tasks.withType(ShadowJar).configureEach {
     dependsOn(slimJarTask)
 }
 
-def embeddedAgentJar = project(':core:agent').tasks.named('jar', Jar)
 tasks.named('processResources').configure { Task resources ->
     resources.setFinalizedBy(resources.finalizedBy.getDependencies(resources).findAll { Task finalizer ->
         finalizer != slimJarTask.get()
     })
-    from(embeddedAgentJar.map { it.archiveFile }) {
-        rename { String ignored -> 'agent.jar' }
-    }
 }
 def templateSource = file('src/main/templates')
 def templateDest = layout.buildDirectory.dir('generated/sources/templates')
@@ -316,6 +320,33 @@ def generateTemplates = tasks.register('generateTemplates', Copy) {
     expand(inputs.properties)
 }
 
+// Different Gradle workspaces can use the same variant output. A workspace only
+// removes files it previously produced. Refresh the output on source moves and
+// deletions while retaining incremental compilation for edits to existing files.
+sourceSets.matching { it.name in ['main', 'test'] }.configureEach { SourceSet sourceSet ->
+    def sourcePaths = providers.provider {
+        fileTree("src/${sourceSet.name}").files.collect { relativePath(it) }.sort()
+    }
+    def stamp = layout.buildDirectory.file("source-layout/${sourceSet.name}.txt")
+    def prepare = tasks.register(sourceSet.getTaskName('prepare', 'output')) {
+        inputs.property('paths', sourcePaths)
+        outputs.file(stamp)
+        doLast {
+            project.delete(sourceSet.java.destinationDirectory, sourceSet.output.resourcesDir)
+            stamp.get().asFile.setText(sourcePaths.get().join('\n'), 'UTF-8')
+        }
+    }
+    tasks.named(sourceSet.compileJavaTaskName).configure { dependsOn(prepare) }
+    tasks.named(sourceSet.processResourcesTaskName).configure { dependsOn(prepare) }
+}
+
+// Check the standalone engine too. The final plugin combines both modules, hiding a
+// stale core class when its source has moved to the Bukkit adapter.
+tasks.named('jar', Jar).configure {
+    inputs.files(sourceSets.main.java).withPathSensitivity(PathSensitivity.RELATIVE)
+    doLast { Jar jar -> OwnClassSources.verify(jar.archiveFile.get().asFile, sourceSets.main.java.srcDirs) }
+}
+
 tasks.named('compileJava', JavaCompile).configure {
     /**
      * We need parameter meta for the decree command system
@@ -384,7 +415,7 @@ List<String> unusedVolmLibPackages = [
     'art/arcane/volmlib/integration/VaultEconomy*.class'
 ]
 
-List<String> unusedVolmLibClasses = [
+List<String> unusedShadedClasses = [
     'art/arcane/volmlib/util/json/EnumType',
     'art/arcane/volmlib/util/hud/HudLocalLedger',
     'art/arcane/volmlib/util/hud/HudTitleClaim',
@@ -401,11 +432,11 @@ List<String> unusedVolmLibClasses = [
     'art/arcane/volmlib/util/bukkit/ChunkPositionSet',
     'art/arcane/volmlib/util/bukkit/Events',
     'art/arcane/volmlib/util/json/SingleCollectionTypeFactory',
-    'art/arcane/iris/util/slimjar/BuildConstants',
-    'art/arcane/iris/util/slimjar/relocation/meta/AttributeMetaMediator',
-    'art/arcane/iris/util/slimjar/relocation/meta/AttributeMetaMediatorFactory'
+    'io/github/slimjar/BuildConstants',
+    'io/github/slimjar/relocation/meta/AttributeMetaMediator',
+    'io/github/slimjar/relocation/meta/AttributeMetaMediatorFactory'
 ]
-List<String> unusedVolmLibClassEntries = unusedVolmLibClasses.collectMany { String classPath ->
+List<String> unusedShadedClassEntries = unusedShadedClasses.collectMany { String classPath ->
     [classPath + '.class', classPath + '$*.class']
 }
 
@@ -428,7 +459,6 @@ String languageTomlSupportClassPattern = 'art/arcane/volmlib/util/config/(?:Toml
 
 tasks.named('shadowJar', ShadowJar).configure {
     inputs.property('languageTomlSupportClassPattern', languageTomlSupportClassPattern)
-    dependsOn(embeddedAgentJar)
     mergeServiceFiles()
     if (providers.gradleProperty('irisRuntimeJava').getOrElse(rootProject.irisModTarget.java.toString()) == '21') {
         exclude(java21RuntimeExclusions)
@@ -447,7 +477,7 @@ tasks.named('shadowJar', ShadowJar).configure {
         !entry.isDirectory() && entry.path.startsWith('art/arcane/volmlib/util/config/')
                 && !entry.path.matches(languageTomlSupportClassPattern)
     }
-    exclude(unusedVolmLibClassEntries)
+    exclude(unusedShadedClassEntries)
     exclude(annotationOnlyArtifacts)
     exclude(dependencyBuildMetadata)
 }
@@ -466,41 +496,6 @@ sourceSets {
             srcDir("src/main/java${providers.gradleProperty('irisRuntimeJava').getOrElse(rootProject.irisModTarget.java.toString())}")
         }
     }
-    externalProviderTest {
-        compileClasspath += sourceSets.test.compileClasspath + sourceSets.main.output
-        runtimeClasspath += sourceSets.test.runtimeClasspath + sourceSets.main.output
-    }
-}
-
-dependencies {
-    externalProviderTestImplementation(libs.craftengine.core) {
-        transitive = false
-    }
-    externalProviderTestImplementation(libs.craftengine.bukkit) {
-        transitive = false
-    }
-    externalProviderTestImplementation('net.momirealms:sparrow-nbt:0.22')
-    externalProviderTestImplementation('net.momirealms:sparrow-util:0.121')
-    externalProviderTestImplementation('net.momirealms:sparrow-reflection:0.33')
-    externalProviderTestImplementation('net.momirealms:sparrow-yaml:1.0.18')
-    externalProviderTestImplementation('net.momirealms:antigrieflib:1.0.17')
-    externalProviderTestImplementation('org.incendo:cloud-core:2.0.0')
-    externalProviderTestImplementation(libs.oraxen) {
-        transitive = false
-    }
-    externalProviderTestImplementation(libs.itemsadder) {
-        transitive = false
-    }
-}
-
-tasks.register('externalProviderTest', Test) {
-    testClassesDirs = sourceSets.externalProviderTest.output.classesDirs
-    classpath = sourceSets.externalProviderTest.runtimeClasspath
-    jvmArgs('--add-modules', 'jdk.incubator.vector')
-}
-
-tasks.named('check').configure {
-    dependsOn('externalProviderTest')
 }
 
 Closure<Void> registerPurityRatchet = { String taskName, String label, String forbiddenPackage, String allowlistName ->

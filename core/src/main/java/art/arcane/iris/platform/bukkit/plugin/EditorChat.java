@@ -26,6 +26,12 @@ public final class EditorChat {
         sender.sendComponent(message);
     }
 
+    public static void copyButton(VolmitSender sender, String label, String hover, String payload) {
+        sender.sendComponent(Component.text(label, NamedTextColor.GREEN)
+                .clickEvent(ClickEvent.copyToClipboard(payload))
+                .hoverEvent(HoverEvent.showText(Component.text(hover))));
+    }
+
     /** A line that no command asked for. */
     public static void notice(VolmitSender sender, String line) {
         sender.sendComponent(Component.text("Iris: ", NamedTextColor.GREEN).append(Component.text(line, NamedTextColor.GRAY)));

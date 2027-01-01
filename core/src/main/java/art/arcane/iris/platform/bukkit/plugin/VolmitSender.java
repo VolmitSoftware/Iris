@@ -27,7 +27,12 @@ import art.arcane.volmlib.util.hud.HudSlot;
 import art.arcane.volmlib.util.plugin.ComponentMessenger;
 import art.arcane.volmlib.util.plugin.ComponentText;
 import art.arcane.iris.localization.C;
+import art.arcane.iris.localization.IrisLanguage;
 import art.arcane.iris.localization.ProgressBar;
+import art.arcane.iris.localization.RuntimeUiMessages;
+import art.arcane.iris.world.task.J;
+import art.arcane.volmlib.util.localization.MessageArgument;
+import art.arcane.volmlib.util.scheduling.PrecisionStopwatch;
 import art.arcane.volmlib.util.format.Form;
 import art.arcane.volmlib.util.math.M;
 import lombok.Getter;
@@ -46,7 +51,10 @@ import org.bukkit.plugin.Plugin;
 
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.DoubleSupplier;
+import java.util.function.Supplier;
 
 /**
  * Represents a volume sender. A command sender with extra crap in it
@@ -216,6 +224,45 @@ public class VolmitSender implements CommandSender {
 
     public void hr() {
         ComponentMessenger.sendLiteral(s, "========================================================");
+    }
+
+    public CompletableFuture<Void> runWithProgress(boolean silent, Supplier<String> title,
+                                                   DoubleSupplier progress, Runnable work) {
+        PrecisionStopwatch elapsed = PrecisionStopwatch.start();
+        CompletableFuture<Void> completion = J.afut(work);
+        Player player = isPlayer() ? player() : null;
+        String lane = "iris:job:" + UUID.randomUUID();
+        int ticker = J.ar(() -> {
+            if (player != null) {
+                J.runEntity(player, () -> {
+                    // Cancellation cannot recall a tick already queued on the player.
+                    if (completion.isDone() || !player.isOnline()) return;
+                    String name = title.get();
+                    double fraction = progress.getAsDouble();
+                    sendProgress(fraction, name);
+                    BukkitPlatform.showProgressLane(player, lane, name + " " + Form.pc(fraction, 0), fraction, 4000L);
+                });
+            } else if (!completion.isDone()) {
+                sendMessage(title.get() + ": " + Form.pc(progress.getAsDouble(), 0));
+            }
+        }, player == null ? 20 : 0);
+        completion.whenComplete((ignored, failure) -> {
+            J.car(ticker);
+            if (player != null) {
+                J.runEntity(player, () -> {
+                    BukkitPlatform.hudLanes().hide(player, lane);
+                    sendAction(" ");
+                });
+            }
+            if (!silent) {
+                sendMessage(C.AQUA + IrisLanguage.text(
+                        RuntimeUiMessages.JOB_COMPLETED,
+                        MessageArgument.untrusted("job", title.get()),
+                        MessageArgument.trusted("duration", Form.duration(elapsed.getMilliseconds(), 1))
+                ));
+            }
+        });
+        return completion;
     }
 
     public void sendProgress(double percent, String thing) {

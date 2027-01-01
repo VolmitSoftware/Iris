@@ -80,6 +80,18 @@ class PartCanvas {
     record CanvasAnchor(String name, long key, BlockFace facing) {
     }
 
+    // Minecraft 1.20.1 ships fastutil 8.5.9, where ensureCapacity is private.
+    private static final boolean CAN_RESERVE = canReserve();
+
+    private static boolean canReserve() {
+        try {
+            Long2ObjectOpenHashMap.class.getMethod("ensureCapacity", int.class);
+            return true;
+        } catch (NoSuchMethodException unavailable) {
+            return false;
+        }
+    }
+
     private final Long2ObjectOpenHashMap<Cell> cells = new Long2ObjectOpenHashMap<>();
     private final List<Tip> tips = new ArrayList<>();
     private final List<String> roles = new ArrayList<>();
@@ -102,6 +114,7 @@ class PartCanvas {
 
     /** Prepares for so many blocks at once. Blocks taken from one hash table into another that still has to grow collide. */
     void makeRoom(int blocks, boolean areJoined) {
+        if (!CAN_RESERVE) return;
         cells.ensureCapacity(cells.size() + blocks);
         if (areJoined) {
             joined.ensureCapacity(joined.size() + blocks);

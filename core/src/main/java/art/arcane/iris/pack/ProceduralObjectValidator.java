@@ -28,6 +28,8 @@ public final class ProceduralObjectValidator {
         Map<String, Integer> variants = new HashMap<>();
         Map<String, ProceduralObject> recipes = new TreeMap<>();
         Gson gson = new GsonBuilder().registerTypeAdapterFactory(new SnippetReferences(pack)).create();
+        // Gson 2.10 can expose an unfinished recursive adapter to another worker during first use.
+        gson.getAdapter(ProceduralObject.class);
         for (CheckedRecipe checked : PackValidationIo.inParallel(PackValidationIo.listJsonRecursive(folder), file -> check(pack, folder, gson, file))) {
             if (checked.recipe() == null) {
                 errors.add("procedural/" + checked.path() + ".json — " + checked.problem());

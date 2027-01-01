@@ -20,6 +20,7 @@ package art.arcane.iris.pack.datapack;
 
 import art.arcane.iris.generation.terrain.IrisDimension;
 import art.arcane.iris.pack.loading.IrisData;
+import art.arcane.iris.pack.validation.KeyStatus;
 import art.arcane.iris.world.loot.IrisLootTable;
 import art.arcane.iris.world.loot.MinecraftLootTable;
 
@@ -33,7 +34,7 @@ import java.util.function.Predicate;
 
 /** Puts the loot tables of a pack into the datapack, where containers find them by key. */
 public final class LootTableInstaller {
-    private static final Path FOLDER = Path.of("data", "iris", "loot_table");
+    private static final Path NAMESPACE = Path.of("data", "iris");
 
     private LootTableInstaller() {
     }
@@ -52,9 +53,10 @@ public final class LootTableInstaller {
             }
             String id = MinecraftLootTable.id(dimension.getLoadKey(), key);
             String json = MinecraftLootTable.obstacle(table, items) == null
-                    ? fixer.fixLootTable(MinecraftLootTable.write(table, items)).toString() : null;
+                    ? fixer.fixLootTable(MinecraftLootTable.write(table, items,
+                    name -> data.getContentGate().enchantment(name) != KeyStatus.MISSING)).toString() : null;
             for (File root : datapackRoots) {
-                Path output = output(root.toPath(), id);
+                Path output = output(root.toPath(), fixer.lootFolder(), id);
                 if (json == null) {
                     Files.deleteIfExists(output);
                     continue;
@@ -67,10 +69,10 @@ public final class LootTableInstaller {
 
     /** @param file a path inside a datapack */
     public static boolean isLootTable(Path file) {
-        return file.startsWith(FOLDER);
+        return file.startsWith(NAMESPACE.resolve("loot_table")) || file.startsWith(NAMESPACE.resolve("loot_tables"));
     }
 
-    private static Path output(Path datapackRoot, String id) {
-        return datapackRoot.resolve(FOLDER).resolve(id.substring(id.indexOf(':') + 1) + ".json");
+    private static Path output(Path datapackRoot, String folder, String id) {
+        return datapackRoot.resolve(NAMESPACE).resolve(folder).resolve(id.substring(id.indexOf(':') + 1) + ".json");
     }
 }

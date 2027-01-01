@@ -1,6 +1,6 @@
 package art.arcane.iris.diagnostics.splash;
 
-import art.arcane.iris.diagnostics.BuildFacts;
+import art.arcane.iris.BuildConstants;
 import art.arcane.iris.pack.BuiltInPackUpdates;
 
 import java.io.File;
@@ -28,7 +28,7 @@ public final class IrisSplashComposer {
                 prefix + style.label(" Web: ") + style.value("VolmitSoftware.com"),
                 prefix + style.label(" Server: ") + style.value(serverLine),
                 prefix + style.label(" Java: ") + style.value(javaVersion() < 0 ? "unknown" : String.valueOf(javaVersion())) + style.label(" | Date: ") + style.value(startupDate()),
-                prefix + style.label(" Revision: ") + style.value(BuildFacts.revisionLabel()),
+                prefix + style.label(" Revision: ") + style.value(BuildConstants.revisionLabel()),
                 "",
                 "",
                 ""

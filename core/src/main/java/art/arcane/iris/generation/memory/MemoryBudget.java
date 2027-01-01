@@ -262,6 +262,7 @@ public final class MemoryBudget {
             ExecutorService executor = Executors.newSingleThreadExecutor((Runnable runnable) -> {
                 Thread thread = new Thread(runnable, "Iris Memory Budget");
                 thread.setDaemon(true);
+                thread.setContextClassLoader(MemoryBudget.class.getClassLoader());
                 return thread;
             });
             AtomicBoolean scheduled = new AtomicBoolean();

@@ -27,7 +27,6 @@ import art.arcane.iris.spi.IrisPlatforms;
 import art.arcane.iris.platform.bootstrap.WebCache;
 import art.arcane.volmlib.util.io.IO;
 import art.arcane.volmlib.util.localization.MessageArgument;
-import org.zeroturnaround.zip.commons.FileUtils;
 
 import java.io.File;
 import java.io.IOException;
@@ -445,11 +444,7 @@ public final class PackDownloader {
         Path staging = packsRoot.resolve(".iris-import-" + UUID.randomUUID());
         try {
             checkpoint(cancellation);
-            if (cancellation == null) {
-                FileUtils.copyDirectory(extractedPack, staging.toFile());
-            } else {
-                copyDirectory(extractedPack.toPath(), staging, cancellation);
-            }
+            copyDirectory(extractedPack.toPath(), staging, cancellation);
             checkpoint(cancellation);
             sendProgress(progressListener, DownloadProgress.phase(DownloadPhase.VALIDATING));
             PreparedPack prepared = prepareStagedPack(staging.toFile(), expectedKey, feedback);
@@ -822,14 +817,14 @@ public final class PackDownloader {
 
             @Override
             public FileVisitResult preVisitDirectory(Path directory, BasicFileAttributes attributes) throws IOException {
-                cancellation.checkpoint();
+                checkpoint(cancellation);
                 Files.createDirectories(destinationRoot.resolve(sourceRoot.relativize(directory)));
                 return FileVisitResult.CONTINUE;
             }
 
             @Override
             public FileVisitResult visitFile(Path file, BasicFileAttributes attributes) throws IOException {
-                cancellation.checkpoint();
+                checkpoint(cancellation);
                 if (Files.isSymbolicLink(file)) {
                     throw new IOException("Downloaded pack contains an unsafe symbolic link: " + file);
                 }
@@ -842,7 +837,7 @@ public final class PackDownloader {
                      )) {
                     int read;
                     while ((read = input.read(buffer)) != -1) {
-                        cancellation.checkpoint();
+                        checkpoint(cancellation);
                         if (read > 0) {
                             output.write(buffer, 0, read);
                         }

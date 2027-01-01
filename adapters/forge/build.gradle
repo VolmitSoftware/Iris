@@ -17,6 +17,7 @@
  */
 
 import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
+import net.minecraftforge.renamer.gradle.RenameJar
 import net.minecraftforge.gradle.shadow.net.minecraftforge.gradleutils.shared.EnhancedPlugin
 import org.gradle.api.file.DeleteSpec
 import org.gradle.api.file.FileCopyDetails
@@ -41,6 +42,7 @@ buildscript {
 plugins {
     id 'java'
     id 'net.minecraftforge.gradle' version '7.0.41'
+    id 'net.minecraftforge.renamer' version '1.2.0' apply false
     alias(libs.plugins.shadow)
 }
 
@@ -172,10 +174,11 @@ configurations.testRuntimeClasspath.extendsFrom(configurations.runtimeClasspath,
     }
 }
 
-dependencies {
-    implementation(buildLane == null
+def forgeMinecraft = buildLane == null
         ? minecraft.dependency("net.minecraftforge:forge:${forgeVersion}")
-        : minecraft.dependency("iris-${buildLane}", "net.minecraftforge:forge:${forgeVersion}"))
+        : minecraft.dependency("iris-${buildLane}", "net.minecraftforge:forge:${forgeVersion}")
+dependencies {
+    implementation(forgeMinecraft)
     testImplementation('junit:junit:4.13.2')
     testImplementation(libs.mockito.core)
     testImplementation(testFixtures('art.arcane:core'))
@@ -202,15 +205,6 @@ dependencies {
         transitive = false
     }
     add('runBundle', "com.github.VolmitSoftware.VolmLib:volmlib-editor-link:${gradle.ext.volmLibVersion}") {
-        transitive = false
-    }
-    add('bundle', libs.zip) {
-        transitive = false
-    }
-    add('devBundle', libs.zip) {
-        transitive = false
-    }
-    add('runBundle', libs.zip) {
         transitive = false
     }
 
@@ -278,20 +272,7 @@ tasks.named('compileJava', JavaCompile).configure {
     options.release.set((int) irisModTarget.java)
 }
 
-// merge-source-sets puts classes and resources into one folder, and Gradle never cleans an output that
-// two tasks share. Without this, the classes of deleted sources end up in the jar.
-sourceSets.configureEach { SourceSet sourceSet ->
-    TaskProvider<Delete> emptyOutput = tasks.register(sourceSet.getTaskName('empty', 'output'), Delete) {
-        delete({ [sourceSet.java.destinationDirectory.get().asFile, sourceSet.output.resourcesDir] })
-    }
-    tasks.named(sourceSet.compileJavaTaskName).configure { dependsOn(emptyOutput) }
-    tasks.named(sourceSet.processResourcesTaskName).configure { dependsOn(emptyOutput) }
-}
-
 apply from: file('../../gradle/mockito-agent.gradle')
-
-tasks.named('test').configure {
-}
 
 processResources {
     inputs.property('version', irisVersion)
@@ -325,50 +306,6 @@ tasks.named('shadowJar', ShadowJar).configure {
     archiveFileName.set(irisArtifactName('Forge', "${minecraftVersion}+${loaderDisplayVersion(forgeVersion)}"))
     configurations = [project.configurations.named('bundle').get()]
     from(sourceSets.main.output)
-    mergeServiceFiles()
-    if ((int) irisModTarget.java == 21) {
-        exclude(java21RuntimeExclusions)
-    }
-    exclude('META-INF/proguard/**')
-    exclude('META-INF/*.SF')
-    exclude('META-INF/*.DSA')
-    exclude('META-INF/*.RSA')
-    // The only multi-release entry any bundled dependency contributes is an OSGi manifest. Keeping
-    // it forces `Multi-Release: true` onto the mod jar, which makes the loaders treat the whole
-    // archive as versioned and re-scan it per release directory for nothing.
-    exclude('META-INF/versions/**')
-    addMultiReleaseAttribute.set(false)
-    exclude('art/arcane/volmlib/util/localization/BukkitLanguageSwitcher*.class')
-    exclude('art/arcane/volmlib/util/localization/BukkitLanguageEditor*.class')
-    exclude('art/arcane/volmlib/util/localization/BukkitVolmitCommand*.class')
-    // Invalid package name on Java 9+ ('enum' is a keyword); a module-path scan chokes on it.
-    exclude('org/apache/commons/lang/enum/**')
-    // Compile-only annotation carriers. Shipping them duplicates packages other mods also ship.
-    exclude('org/jspecify/**')
-    exclude('com/google/errorprone/**')
-    exclude('com/google/j2objc/**')
-    exclude('org/checkerframework/**')
-    exclude('org/jetbrains/annotations/**')
-    exclude('org/intellij/lang/**')
-    // The Bukkit platform binding cannot load without org.bukkit on the classpath, which no mod
-    // loader has. Shipping it only adds dead classes that reference a missing package.
-    exclude('art/arcane/iris/platform/bukkit/**')
-    exclude('art/arcane/iris/platform/bootstrap/SlimJar*.class')
-    exclude('art/arcane/iris/platform/bootstrap/NoiseNatives*.class')
-    exclude('art/arcane/iris/platform/bootstrap/NativeRuntimeLibraries*.class')
-    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-    filesMatching('META-INF/services/**') { FileCopyDetails entry ->
-        entry.duplicatesStrategy = DuplicatesStrategy.INCLUDE
-    }
-    relocate('org.objectweb.asm', 'art.arcane.iris.shadow.asm')
-    // Split-package guard. A co-installed mod that ships any of these at their original coordinates
-    // puts two copies of the same package on one module layer, which the loaders reject at boot
-    // (Terra ships paralithic; caffeine is common in mod dependency trees). First-party
-    // art.arcane.volmlib is deliberately NOT relocated.
-    relocate('com.github.benmanes.caffeine', 'art.arcane.iris.shadow.caffeine')
-    relocate('com.googlecode.concurrentlinkedhashmap', 'art.arcane.iris.shadow.clhm')
-    relocate('com.dfsek.paralithic', 'art.arcane.iris.shadow.paralithic')
-    relocate('org.zeroturnaround.zip', 'art.arcane.iris.shadow.ztzip')
 }
 
 // The thin `jar` output carries valid mods.toml metadata plus the MixinConfigs manifest attribute
@@ -382,16 +319,85 @@ tasks.named('assemble').configure {
     dependsOn(tasks.named('shadowJar'))
 }
 
-pluginPackaging {
-    nativeBoundaryChecks = true
-    artifacts {
-        create('distribution') {
-            taskName = 'shadowJar'
-            policyName = 'Iris Forge'
-            prunePrefixes = ['art/arcane/volmlib/']
-            keepPrefixes = ['art/arcane/volmlib/util/matter/slices/']
+apply from: file('../../gradle/modded-packaging.gradle')
+apply from: file('../../gradle/modded-version-sources.gradle')
+
+if (irisModTarget.forgeRuntimeMappings == 'srg') {
+    apply plugin: 'net.minecraftforge.renamer'
+    // SRG-named servers resolve mixin targets through a refmap that the Mixin processor writes at compile time.
+    project.ext.mixinRefmap = 'iris.refmap.json'
+    dependencies {
+        annotationProcessor('org.spongepowered:mixin:0.8.5:processor')
+    }
+    // Mixin 0.8.5 on Forge 47 only recognises the earlier compatibility levels.
+    // The runtime and the shared engine still use Java 21.
+    tasks.named('processResources').configure {
+        filesMatching(['volmlib.entity.mixins.json', 'volmlib.client.mixins.json']) {
+            filter { String line ->
+                line.replace('"compatibilityLevel": "JAVA_21"', '"compatibilityLevel": "JAVA_17", "refmap": "iris.refmap.json"')
+            }
         }
     }
+    renamer.mappings(forgeMinecraft.toSrgFile)
+    renamer.enableMixinRefmaps { mixin ->
+        mixin.config('volmlib.entity.mixins.json')
+        mixin.config('volmlib.client.mixins.json')
+        mixin.source(sourceSets.main) { source -> source.refMap.set(project.ext.mixinRefmap) }
+        mixin.jar(tasks.named('shadowJar', Jar))
+    }
+    TaskProvider<Jar> developmentJar = tasks.named('shadowJar', Jar)
+    developmentJar.configure {
+        destinationDirectory.set(layout.buildDirectory.dir('devlibs'))
+    }
+    // The Mixin processor writes @Shadow SRG names as flat "owner member [desc] srg" lines that the
+    // merged map drops, so they are appended here as class blocks for the rename pass.
+    Provider<RegularFile> shadowSource = layout.buildDirectory.file('tmp/compileJava/compileJava-mappings.tsrg')
+    Provider<RegularFile> renameMap = layout.buildDirectory.file('mappings/reobfWithShadows.tsrg')
+    // The processor's side files are not compiler outputs Gradle knows about, so a compileJava restored from the
+    // build cache comes back without them unless they are declared here.
+    tasks.named('compileJava', JavaCompile).configure {
+        outputs.file(shadowSource).withPropertyName('mixinShadowMappings')
+        outputs.file(layout.buildDirectory.file('tmp/compileJava/compileJava-refmap.json')).withPropertyName('mixinRefmap')
+    }
+    renamer.mixin.generatedMappings.configure { dependsOn(tasks.named('compileJava')) }
+    TaskProvider<Task> shadowMappings = tasks.register('shadowMixinMappings') {
+        Provider<RegularFile> merged = renamer.mixin.generatedMappings.flatMap { task -> task.output }
+        dependsOn(tasks.named('compileJava'))
+        inputs.file(merged)
+        inputs.file(shadowSource)
+        outputs.file(renameMap)
+        doLast {
+            Map<String, List<String>> members = new LinkedHashMap<>()
+            shadowSource.get().asFile.eachLine { String line ->
+                String[] parts = line.trim().split(' ')
+                if (parts.length < 3) {
+                    return
+                }
+                String member = parts.length == 4 ? "${parts[1]} ${parts[2]} ${parts[3]}" : "${parts[1]} ${parts[2]}"
+                members.computeIfAbsent(parts[0]) { String key -> new ArrayList<String>() }.add(member)
+            }
+            File output = renameMap.get().asFile
+            output.parentFile.mkdirs()
+            output.text = merged.get().asFile.text
+            output.withWriterAppend { Writer writer ->
+                members.each { String owner, List<String> entries ->
+                    writer.write("\n${owner} ${owner}\n")
+                    entries.each { String entry -> writer.write("\t${entry}\n") }
+                }
+            }
+        }
+    }
+    TaskProvider<RenameJar> productionJar = renamer.classes('reobfShadowJar', developmentJar) {
+        dependsOn(shadowMappings)
+        javaLauncher.set(javaToolchains.launcherFor(java.toolchain))
+        map.setFrom(renameMap)
+        output.set(layout.buildDirectory.file(developmentJar.flatMap { Jar task -> task.archiveFileName }
+            .map { String filename -> "libs/${filename}" }))
+    }
+    tasks.named('assemble').configure { dependsOn(productionJar) }
+    ext.distributionJar = productionJar.flatMap { RenameJar task -> task.output }
+    pluginPackaging.artifacts.distribution {
+        taskName = 'reobfShadowJar'
+        outputJar = project.ext.distributionJar
+    }
 }
-
-apply from: file('../../gradle/modded-version-sources.gradle')

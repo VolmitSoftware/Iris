@@ -34,7 +34,7 @@ public class BootstrapDatapackProvisionerTest {
             Path dataDirectory = root.resolve("plugins/Iris");
             writePack(dataDirectory.resolve("packs/overworld"), "overworld", "runtime");
             BukkitStartupPaths startupPaths = BukkitStartupPaths.resolve(root, new String[0]);
-            for (DataVersion version : new DataVersion[]{DataVersion.V1_21_1, DataVersion.V26_1_2, DataVersion.V26_2, DataVersion.V26_3}) {
+            for (DataVersion version : new DataVersion[]{DataVersion.V1_20_1, DataVersion.V1_21_1, DataVersion.V26_1_2, DataVersion.V26_2, DataVersion.V26_3}) {
                 BootstrapDatapackProvisioner.ProvisionResult result = BootstrapDatapackProvisioner.provision(
                         new BootstrapDatapackProvisioner.BootstrapRequest(dataDirectory, ignored -> {}, startupPaths, version));
                 Path biomeRoot = result.datapackRoot().resolve("data/iris/worldgen/biome/biomes");

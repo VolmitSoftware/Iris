@@ -96,10 +96,6 @@ final class DeepCaves {
         return x >= MARGIN && x < span - MARGIN && z >= MARGIN && z < span - MARGIN;
     }
 
-    int index(int x, int y, int z) {
-        return (y * span + z) * span + x;
-    }
-
     int x(int index) {
         return index % span;
     }

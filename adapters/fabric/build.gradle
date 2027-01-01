@@ -211,12 +211,6 @@ dependencies {
     add('devBundle', "com.github.VolmitSoftware.VolmLib:volmlib-editor-link:${gradle.ext.volmLibVersion}") {
         transitive = false
     }
-    add('bundle', libs.zip) {
-        transitive = false
-    }
-    add('devBundle', libs.zip) {
-        transitive = false
-    }
 
     List<Object> shared = [
         "art.arcane:core:${irisVersion}".toString(),
@@ -249,6 +243,11 @@ apply from: file('../../gradle/mockito-agent.gradle')
 
 tasks.named('test').configure {
     systemProperty('iris.atlas.minecraftVersion', minecraftVersion)
+    if (minecraftVersion == '1.20.1') {
+        // Loom adds FabricRegistry to the mapped game during compilation. Its interface is
+        // required when plain JUnit loads the same classes without Fabric Loader.
+        classpath += configurations.testCompileClasspath.filter { it.name.startsWith('fabric-registry-sync-v0-') }
+    }
 }
 
 // Loom 1.17 cannot parse Mojang's patched LWJGL versions (3.4.3-mojang) in its Java 19 LWJGL
@@ -326,12 +325,6 @@ if (irisModTarget.fabricPermissions != null) {
 // Generate the loader declarations from the same filenames used by shadowJar.
 // Fabric's key mapping module requires the screen API on 26.3 and 26.4.1.
 processResources {
-    // Gradle copies into this folder but can leave a file that is gone from the sources, and the jar would ship it.
-    doFirst {
-        irisFileOperations.fileSystemOperations.delete { DeleteSpec spec ->
-            spec.delete(destinationDir)
-        }
-    }
     inputs.property('version', irisVersion)
     inputs.property('minecraftVersion', minecraftVersion)
     inputs.property('nestedJars', nestedFabricApiJars)
@@ -362,50 +355,6 @@ tasks.named('shadowJar', ShadowJar).configure {
     }
     archiveFileName.set(irisArtifactName('Fabric', "${minecraftVersion}+${fabricLoaderVersion}"))
     configurations = [project.configurations.named('bundle').get()]
-    mergeServiceFiles()
-    if ((int) irisModTarget.java == 21) {
-        exclude(java21RuntimeExclusions)
-    }
-    exclude('META-INF/proguard/**')
-    exclude('META-INF/*.SF')
-    exclude('META-INF/*.DSA')
-    exclude('META-INF/*.RSA')
-    // The only multi-release entry any bundled dependency contributes is an OSGi manifest. Keeping
-    // it forces `Multi-Release: true` onto the mod jar, which makes the loaders treat the whole
-    // archive as versioned and re-scan it per release directory for nothing.
-    exclude('META-INF/versions/**')
-    addMultiReleaseAttribute.set(false)
-    exclude('art/arcane/volmlib/util/localization/BukkitLanguageSwitcher*.class')
-    exclude('art/arcane/volmlib/util/localization/BukkitLanguageEditor*.class')
-    exclude('art/arcane/volmlib/util/localization/BukkitVolmitCommand*.class')
-    // Invalid package name on Java 9+ ('enum' is a keyword); a module-path scan chokes on it.
-    exclude('org/apache/commons/lang/enum/**')
-    // Compile-only annotation carriers. Shipping them duplicates packages other mods also ship.
-    exclude('org/jspecify/**')
-    exclude('com/google/errorprone/**')
-    exclude('com/google/j2objc/**')
-    exclude('org/checkerframework/**')
-    exclude('org/jetbrains/annotations/**')
-    exclude('org/intellij/lang/**')
-    // The Bukkit platform binding cannot load without org.bukkit on the classpath, which no mod
-    // loader has. Shipping it only adds dead classes that reference a missing package.
-    exclude('art/arcane/iris/platform/bukkit/**')
-    exclude('art/arcane/iris/platform/bootstrap/SlimJar*.class')
-    exclude('art/arcane/iris/platform/bootstrap/NoiseNatives*.class')
-    exclude('art/arcane/iris/platform/bootstrap/NativeRuntimeLibraries*.class')
-    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-    filesMatching('META-INF/services/**') { FileCopyDetails entry ->
-        entry.duplicatesStrategy = DuplicatesStrategy.INCLUDE
-    }
-    relocate('org.objectweb.asm', 'art.arcane.iris.shadow.asm')
-    // Split-package guard. A co-installed mod that ships any of these at their original coordinates
-    // puts two copies of the same package on one module layer, which the loaders reject at boot
-    // (Terra ships paralithic; caffeine is common in mod dependency trees). First-party
-    // art.arcane.volmlib is deliberately NOT relocated.
-    relocate('com.github.benmanes.caffeine', 'art.arcane.iris.shadow.caffeine')
-    relocate('com.googlecode.concurrentlinkedhashmap', 'art.arcane.iris.shadow.clhm')
-    relocate('com.dfsek.paralithic', 'art.arcane.iris.shadow.paralithic')
-    relocate('org.zeroturnaround.zip', 'art.arcane.iris.shadow.ztzip')
     from(project.configurations.named('jij')) {
         into('META-INF/jars')
         rename { String fileName ->
@@ -446,16 +395,5 @@ tasks.named('assemble').configure {
     dependsOn(tasks.named(irisModTarget.fabricRemap ? 'remapJar' : 'shadowJar'))
 }
 
-pluginPackaging {
-    nativeBoundaryChecks = true
-    artifacts {
-        create('distribution') {
-            taskName = irisModTarget.fabricRemap ? 'remapJar' : 'shadowJar'
-            policyName = 'Iris Fabric'
-            prunePrefixes = ['art/arcane/volmlib/']
-            keepPrefixes = ['art/arcane/volmlib/util/matter/slices/']
-        }
-    }
-}
-
+apply from: file('../../gradle/modded-packaging.gradle')
 apply from: file('../../gradle/modded-version-sources.gradle')

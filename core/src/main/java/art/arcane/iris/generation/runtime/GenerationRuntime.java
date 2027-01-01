@@ -18,7 +18,9 @@
 
 package art.arcane.iris.generation.runtime;
 
+import art.arcane.iris.generation.biome.IrisBiome;
 import art.arcane.iris.pack.loading.IrisData;
+import art.arcane.volmlib.util.cache.AtomicCache;
 import art.arcane.iris.world.history.TransitionGenerationPlan;
 import art.arcane.iris.world.history.GenerationKernelRegistry;
 import art.arcane.iris.generation.mantle.EngineMantle;
@@ -45,7 +47,7 @@ record GenerationRuntime(
         EngineMantle mantle,
         Path mantleStorageDirectory,
         CompletableFuture<Long> hash32,
-        BiomeMaxes biomeMaxes
+        AtomicCache<BiomeMaxes> mapDensities
 ) {
     GenerationRuntime {
         Objects.requireNonNull(target, "generation target");
@@ -63,7 +65,7 @@ record GenerationRuntime(
         Objects.requireNonNull(mantle, "generation mantle");
         mantleStorageDirectory = IrisEngineMantle.normalizeStorageDirectory(mantleStorageDirectory);
         Objects.requireNonNull(hash32, "generation pack hash");
-        Objects.requireNonNull(biomeMaxes, "generation biome maximums");
+        Objects.requireNonNull(mapDensities, "map densities");
         if (target.getData() != data || target.getDimension() != dimension) {
             throw new IllegalArgumentException("Generation target, data, and dimension must describe one runtime.");
         }
@@ -74,8 +76,7 @@ record GenerationRuntime(
             IrisComplex nextComplex,
             PackRuntime nextPackRuntime,
             UpperDimensionContext nextUpperContext,
-            DimensionStackContext nextDimensionStackContext,
-            BiomeMaxes nextBiomeMaxes
+            DimensionStackContext nextDimensionStackContext
     ) {
         return new GenerationRuntime(
                 nextCacheId,
@@ -94,7 +95,23 @@ record GenerationRuntime(
                 mantle,
                 mantleStorageDirectory,
                 hash32,
-                nextBiomeMaxes);
+                new AtomicCache<>());
+    }
+
+    // Only the Studio load overlays and callers of the public density getters need this scan.
+    // Resolve it against this generation even if another pack becomes active during a hotload.
+    BiomeMaxes biomeMaxes() {
+        return mapDensities.aquireOrThrow(() -> {
+            double objects = 0D;
+            double layers = 0D;
+            double decorators = 0D;
+            for (IrisBiome biome : dimension.getReachableBiomes(() -> data)) {
+                objects = Math.max(objects, biome.objectLoad());
+                layers = Math.max(layers, biome.getLayers().size());
+                decorators = Math.max(decorators, biome.decoratorLoad());
+            }
+            return new BiomeMaxes(objects, layers, decorators);
+        });
     }
 
     record BiomeMaxes(double objectDensity, double layerDensity, double decoratorDensity) {

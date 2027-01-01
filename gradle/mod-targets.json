@@ -1,4 +1,32 @@
 {
+  "1.20.1": {
+    "java": 21,
+    "fabricRemap": true,
+    "fabricLoader": "0.20.1",
+    "forge": "1.20.1-47.4.32",
+    "forgeRange": "[47,48)",
+    "forgeRuntimeMappings": "srg",
+    "bundleLz4": true,
+    "nativeAccess": "minecraft1_20_1",
+    "overlays": [
+      "26.3",
+      "1.21.1",
+      "1.20.1"
+    ],
+    "fabricModules": {
+      "fabric-api-base": "0.4.32+1802ada577",
+      "fabric-registry-sync-v0": "2.4.1+4c0a70e677",
+      "fabric-resource-loader-v0": "0.11.13+1252e76c77",
+      "fabric-lifecycle-events-v1": "2.2.23+1802ada577",
+      "fabric-command-api-v2": "2.2.14+1802ada577",
+      "fabric-events-interaction-v0": "0.6.6+13a40c6677",
+      "fabric-networking-api-v1": "1.3.15+0caff8d077",
+      "fabric-rendering-v1": "3.0.10+54550fb677",
+      "fabric-key-binding-api-v1": "1.0.38+1802ada577"
+    },
+    "fabricPermissions": "0.3.1",
+    "slf4j": "2.0.1"
+  },
   "1.21.1": {
     "java": 21,
     "fabricRemap": true,

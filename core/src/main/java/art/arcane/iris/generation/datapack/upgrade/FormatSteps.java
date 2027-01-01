@@ -14,7 +14,7 @@ import java.util.function.Consumer;
  * game and never bit for bit the same, because the game itself changed how it adds and interpolates.
  */
 public final class FormatSteps {
-    static final PackFormat OLDEST = PackFormat.of(48);
+    static final PackFormat OLDEST = PackFormat.of(15);
     /** Minecraft 26.3, which rewrote world generation. */
     public static final PackFormat REWRITE = PackFormat.of(121);
     private static final List<FormatStep> STEPS = List.of(new RewriteStep(), new UpscaleStep());
@@ -45,6 +45,8 @@ public final class FormatSteps {
             return registry;
         }
         return switch (registry) {
+            case "block", "fluid", "item", "entity_type", "game_event" ->
+                    format.before(PackFormat.of(48)) ? registry + "s" : registry;
             case "worldgen/feature" -> "worldgen/configured_feature";
             case "worldgen/carver" -> "worldgen/configured_carver";
             default -> registry;

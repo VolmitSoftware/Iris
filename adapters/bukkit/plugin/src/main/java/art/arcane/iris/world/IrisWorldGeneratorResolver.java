@@ -37,7 +37,7 @@ import art.arcane.iris.pack.PackValidationRegistry;
 import art.arcane.iris.pack.PackValidationResult;
 import art.arcane.iris.localization.ChatReport;
 import art.arcane.iris.pack.PackValidator;
-import art.arcane.iris.world.runtime.RuntimeInjection;
+import art.arcane.iris.platform.bukkit.nms.RuntimeInjection;
 import art.arcane.iris.integration.ExternalDataSVC;
 import art.arcane.iris.spi.IrisLogging;
 import art.arcane.iris.spi.IrisPlatforms;

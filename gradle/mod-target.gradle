@@ -11,6 +11,9 @@ if (target == null) {
 targets.each { String minecraft, Map<String, Object> candidate ->
     candidate.put('overlays', candidate.get('overlays') ?: [minecraft])
 }
+if (project.name == 'iris-neoforge' && !target.containsKey('neoForge')) {
+    throw new GradleException("No NeoForge target for Minecraft ${targetMinecraft}")
+}
 ext.irisModTarget = target
 ext.irisModTargets = targets
 if (project.name.startsWith('iris-')) {

@@ -59,11 +59,10 @@ final class IrisBiomeColorRenderer {
                     return new Color(new RandomColor(biome.getName().hashCode()).randomColor());
                 }
             });
-            case OBJECT_LOAD -> biome.getCacheColorObjectDensity().aquire(() ->
-                    Color.getHSBColor(0.225f, (float) (biome.objectLoad() / engine.getMaxBiomeObjectDensity()), 1f));
-            case DECORATOR_LOAD -> biome.getCacheColorDecoratorLoad().aquire(() ->
-                    Color.getHSBColor(0.41f, (float) (biome.decoratorLoad() / engine.getMaxBiomeDecoratorDensity()), 1f));
-            case LAYER_LOAD -> biome.getCacheColorLayerLoad().aquire(() -> Color.getHSBColor(0.625f, (float) (biome.getLayers().size() / engine.getMaxBiomeLayerDensity()), 1f));
+            // The map caches these by label and view. Each engine has its own density scale.
+            case OBJECT_LOAD -> Color.getHSBColor(0.225f, (float) (biome.objectLoad() / engine.getMaxBiomeObjectDensity()), 1f);
+            case DECORATOR_LOAD -> Color.getHSBColor(0.41f, (float) (biome.decoratorLoad() / engine.getMaxBiomeDecoratorDensity()), 1f);
+            case LAYER_LOAD -> Color.getHSBColor(0.625f, (float) (biome.getLayers().size() / engine.getMaxBiomeLayerDensity()), 1f);
         };
     }
 }

@@ -29,7 +29,6 @@ import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.iris.generation.block.B;
 import art.arcane.iris.generation.geometry.IrisBlockVector;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
-import art.arcane.iris.world.task.jobs.Job;
 import art.arcane.volmlib.util.collection.KList;
 
 import java.io.BufferedInputStream;
@@ -372,29 +371,47 @@ public final class IrisObjectIO {
 
     static void write(IrisObject self, OutputStream o) throws IOException {
         validateWritable(self);
-        writeValidated(self, o);
+        writeContents(self, o, null);
     }
 
-    private static void writeValidated(IrisObject self, OutputStream o) throws IOException {
-        DataOutputStream dos = new DataOutputStream(o);
+    private static final class WriteProgress {
+        private volatile int total;
+        private volatile int completed;
+
+        private WriteProgress(IrisObject self) {
+            total = self.blocks.size() * 3 + self.states.size();
+        }
+
+        private double fraction() {
+            return (double) completed / total;
+        }
+    }
+
+    private static void writeContents(IrisObject self, OutputStream out, WriteProgress progress) throws IOException {
+        DataOutputStream dos = new DataOutputStream(out);
         writeHeader(self, dos);
         Palette palette = buildPalette(self);
+        if (progress != null) {
+            progress.completed = self.blocks.size();
+            progress.total -= self.blocks.size() - palette.size();
+        }
 
         dos.writeShort(palette.size());
-
-        for (String i : palette.keys()) {
-            dos.writeUTF(i);
+        for (String key : palette.keys()) {
+            dos.writeUTF(key);
+            if (progress != null) progress.completed++;
         }
 
         dos.writeInt(self.blocks.size());
-
         for (Map.Entry<IrisBlockVector, NativeBlockState> entry : self.blocks) {
             writeBlock(dos, palette, entry);
+            if (progress != null) progress.completed++;
         }
 
         dos.writeInt(self.states.size());
         for (Map.Entry<IrisBlockVector, TileData> entry : self.states) {
             writeState(dos, entry);
+            if (progress != null) progress.completed++;
         }
     }
 
@@ -404,60 +421,16 @@ public final class IrisObjectIO {
     }
 
     private static void writeValidated(IrisObject self, OutputStream o, VolmitSender sender) throws IOException {
+        WriteProgress progress = new WriteProgress(self);
         AtomicReference<Throwable> ref = new AtomicReference<>();
-        CompletableFuture<Void> completion = new Job() {
-            private volatile int total = self.blocks.size() * 3 + self.states.size();
-            private volatile int c = 0;
-
-            @Override
-            public String getName() {
-                return IrisLanguage.text(RuntimeUiMessages.JOB_SAVING_OBJECT);
+        CompletableFuture<Void> completion = sender.runWithProgress(true,
+                () -> IrisLanguage.text(RuntimeUiMessages.JOB_SAVING_OBJECT), progress::fraction, () -> {
+            try {
+                writeContents(self, o, progress);
+            } catch (Throwable failure) {
+                ref.set(failure);
             }
-
-            @Override
-            public void execute() {
-                try {
-                    DataOutputStream dos = new DataOutputStream(o);
-                    writeHeader(self, dos);
-
-                    Palette palette = buildPalette(self);
-                    c += self.blocks.size();
-                    total -= self.blocks.size() - palette.size();
-
-                    dos.writeShort(palette.size());
-
-                    for (String i : palette.keys()) {
-                        dos.writeUTF(i);
-                        ++c;
-                    }
-
-                    dos.writeInt(self.blocks.size());
-
-                    for (Map.Entry<IrisBlockVector, NativeBlockState> entry : self.blocks) {
-                        writeBlock(dos, palette, entry);
-                        ++c;
-                    }
-
-                    dos.writeInt(self.states.size());
-                    for (Map.Entry<IrisBlockVector, TileData> entry : self.states) {
-                        writeState(dos, entry);
-                        ++c;
-                    }
-                } catch (Throwable failure) {
-                    ref.set(failure);
-                }
-            }
-
-            @Override
-            public int getTotalWork() {
-                return total;
-            }
-
-            @Override
-            public int getWorkCompleted() {
-                return c;
-            }
-        }.execute(sender, true, () -> {});
+        });
 
         try {
             completion.get();
@@ -514,7 +487,7 @@ public final class IrisObjectIO {
 
         // Validate before staging output: a rejected object must leave the existing .iob untouched.
         validateWritable(self);
-        writeAtomically(file, out -> writeValidated(self, out));
+        writeAtomically(file, out -> writeContents(self, out, null));
     }
 
     static void write(IrisObject self, File file, VolmitSender sender) throws IOException {

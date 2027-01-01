@@ -61,14 +61,14 @@ public final class FixtureTiles {
     }
 
     static KMap<String, Object> properties(ObjectFixture fixture, String table, long seed, DataVersion version, boolean fullbright) {
-        boolean oldest = version == DataVersion.V1_21_1;
+        boolean oldest = version == DataVersion.V1_20_1 || version == DataVersion.V1_21_1;
         KMap<String, Object> properties = new KMap<>();
         if (fixture.spawner() != null) {
             KMap<String, Object> entity = new KMap<>();
             entity.put("id", fixture.spawner());
             KMap<String, Object> spawn = new KMap<>();
             spawn.put("entity", entity);
-            // Light and darkness are one number in 1.21.1, so without rules of its own the spawner stays idle there.
+            // Light and darkness are one number in 1.20.1 and 1.21.1, so without rules of its own the spawner stays idle there.
             if (oldest && fullbright) {
                 spawn.put("custom_spawn_rules", new KMap<String, Object>()
                         .qput("block_light_limit", darkEnough()).qput("sky_light_limit", darkEnough()));
@@ -77,7 +77,7 @@ public final class FixtureTiles {
         }
         if (!fixture.sign().isEmpty()) {
             KMap<String, Object> text = new KMap<>();
-            // Minecraft 1.21.1 reads sign lines as JSON, later versions as plain text.
+            // Minecraft 1.20.1 and 1.21.1 read sign lines as JSON, later versions as plain text.
             text.put("messages", messages(fixture.sign(), oldest));
             properties.put("front_text", text);
         }

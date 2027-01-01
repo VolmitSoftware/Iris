@@ -2,6 +2,7 @@ package art.arcane.iris.studio.land;
 
 import art.arcane.iris.generation.datapack.pack.FixedNames;
 import art.arcane.iris.generation.datapack.pack.PackFormat;
+import art.arcane.iris.generation.datapack.upgrade.FormatSteps;
 import art.arcane.iris.spi.PlatformLand;
 import art.arcane.volmlib.nativelib.terrain.land.NativeLandDimension;
 import art.arcane.volmlib.nativelib.terrain.land.LandFormat;
@@ -59,6 +60,7 @@ public final class LandCapture {
 
     private final PlatformLand platform;
     private final NativeLand game;
+    private final PackFormat format;
     private final SortedMap<String, JsonElement> files = new TreeMap<>();
     private final Set<LandLoss> missing = new LinkedHashSet<>();
     private final SortedSet<String> biomes = new TreeSet<>();
@@ -79,6 +81,8 @@ public final class LandCapture {
     private LandCapture(PlatformLand platform) {
         this.platform = platform;
         this.game = platform.game();
+        LandFormat version = game.format();
+        this.format = new PackFormat(version.major(), version.minor());
     }
 
     /** Never fails for what a mod does: whatever cannot be read is named in {@link #missing()}. */
@@ -131,8 +135,7 @@ public final class LandCapture {
         if (terrain.json() != null) {
             // Badlands, icebergs and aquifers take their noises by name in code, so no file names them.
             keys.get(NOISE).stream().filter(noise -> noise.startsWith("minecraft:")).forEach(noise -> want(NOISE, noise));
-            LandFormat format = game.format();
-            need(BLOCK, FixedNames.blockTags(new PackFormat(format.major(), format.minor())));
+            need(BLOCK, FixedNames.blockTags(format));
             need(BIOME, FixedNames.biomeTags());
         }
         for (Entry entry = open.poll(); entry != null; entry = open.poll()) {
@@ -253,7 +256,7 @@ public final class LandCapture {
     private void need(String registry, List<String> tags) {
         for (String tag : tags) {
             write(registry, tag);
-            if (!files.containsKey(path("tags/" + registry, tag))) {
+            if (!files.containsKey(path("tags/" + FormatSteps.folder(format, registry), tag))) {
                 missing.add(new LandLoss("tags/" + registry + '/' + tag, "", "", "The game does not give this tag."));
             }
         }
@@ -270,7 +273,7 @@ public final class LandCapture {
         JsonObject json = new JsonObject();
         json.addProperty("replace", true);
         json.add("values", values);
-        files.put(path("tags/" + registry, tag), json);
+        files.put(path("tags/" + FormatSteps.folder(format, registry), tag), json);
         return members;
     }
 

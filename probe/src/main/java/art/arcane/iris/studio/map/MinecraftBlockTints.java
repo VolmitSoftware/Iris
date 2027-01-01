@@ -27,7 +27,7 @@ import java.util.Set;
 final class MinecraftBlockTints {
     static final int NO_TINT = 0xFFFFFF;
     private static final Set<String> GRASS_TINTED = Set.of(
-            "grass_block", "short_grass", "fern", "potted_fern", "bush", "tall_grass", "large_fern", "sugar_cane");
+            "grass_block", "grass", "short_grass", "fern", "potted_fern", "bush", "tall_grass", "large_fern", "sugar_cane");
     private static final Set<String> GRASS_TINTED_ON_SECOND_LAYER = Set.of("pink_petals", "wildflowers");
     private static final Set<String> FOLIAGE_TINTED = Set.of(
             "oak_leaves", "jungle_leaves", "acacia_leaves", "dark_oak_leaves", "vine", "mangrove_leaves");

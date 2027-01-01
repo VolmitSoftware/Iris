@@ -81,8 +81,4 @@ final class DungeonLine {
     List<Step> steps() {
         return steps;
     }
-
-    Step last() {
-        return steps.getLast();
-    }
 }

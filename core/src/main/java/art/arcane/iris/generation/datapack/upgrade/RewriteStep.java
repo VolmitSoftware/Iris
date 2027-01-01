@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 
-/** From any format since 1.21.1 to 26.3, which rewrote world generation and most of its files. */
+/** From any format since 1.20.1 to 26.3, which rewrote world generation and most of its files. */
 final class RewriteStep implements FormatStep {
     @Override
     public PackFormat until() {

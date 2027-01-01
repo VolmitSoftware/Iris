@@ -1,0 +1,104 @@
+// A version can be built in different Gradle workspaces sharing these output directories.
+// Stale classes and resources from deleted sources can otherwise reach the next jar. Forge
+// also merges its Java and resource outputs, so both tasks depend on the same cleanup.
+sourceSets.matching { it.name in ['main', 'test'] }.configureEach { SourceSet sourceSet ->
+    TaskProvider<Delete> emptyOutput = tasks.register(sourceSet.getTaskName('empty', 'output'), Delete) {
+        delete({ [sourceSet.java.destinationDirectory.get().asFile, sourceSet.output.resourcesDir] })
+    }
+    tasks.named(sourceSet.compileJavaTaskName).configure { dependsOn(emptyOutput) }
+    tasks.named(sourceSet.processResourcesTaskName).configure { dependsOn(emptyOutput) }
+}
+
+// 1.20.1 predates the LZ4 region codec. Keep our copy private on that game.
+if (irisModTarget.bundleLz4) {
+    dependencies.add('bundle', libs.lz4)
+    dependencies.add('devBundle', libs.lz4)
+    if (configurations.findByName('runBundle') != null) {
+        dependencies.add('runBundle', libs.lz4)
+    }
+}
+
+// Every loader shades the same runtime. Fabric adds its declared nested mods separately.
+tasks.named('shadowJar').configure {
+    mergeServiceFiles()
+    if ((int) irisModTarget.java == 21) {
+        exclude(java21RuntimeExclusions)
+    }
+    exclude('META-INF/proguard/**')
+    exclude('META-INF/*.SF')
+    exclude('META-INF/*.DSA')
+    exclude('META-INF/*.RSA')
+    // The only multi-release entry any bundled dependency contributes is an OSGi manifest. Keeping
+    // it forces `Multi-Release: true` onto the mod jar, which makes the loaders treat the whole
+    // archive as versioned and re-scan it per release directory for nothing.
+    exclude('META-INF/versions/**')
+    addMultiReleaseAttribute.set(false)
+    exclude('art/arcane/volmlib/util/localization/BukkitLanguageSwitcher*.class')
+    exclude('art/arcane/volmlib/util/localization/BukkitLanguageEditor*.class')
+    exclude('art/arcane/volmlib/util/localization/BukkitVolmitCommand*.class')
+    // Invalid package name on Java 9+ ('enum' is a keyword); a module-path scan chokes on it.
+    exclude('org/apache/commons/lang/enum/**')
+    // Compile-only annotation carriers. Shipping them duplicates packages other mods also ship.
+    exclude('org/jspecify/**')
+    exclude('com/google/errorprone/**')
+    exclude('com/google/j2objc/**')
+    exclude('org/checkerframework/**')
+    exclude('org/jetbrains/annotations/**')
+    exclude('org/intellij/lang/**')
+    // The Bukkit platform binding cannot load without org.bukkit on the classpath, which no mod
+    // loader has. Shipping it only adds dead classes that reference a missing package.
+    exclude('art/arcane/iris/platform/bukkit/**')
+    exclude('art/arcane/iris/platform/bootstrap/SlimJar*.class')
+    exclude('art/arcane/iris/platform/bootstrap/NoiseNatives*.class')
+    exclude('art/arcane/iris/platform/bootstrap/NativeRuntimeLibraries*.class')
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    filesMatching('META-INF/services/**') { FileCopyDetails entry ->
+        entry.duplicatesStrategy = DuplicatesStrategy.INCLUDE
+    }
+    if (irisModTarget.bundleLz4) {
+        relocate('net.jpountz', 'art.arcane.iris.shadow.compression')
+    }
+    relocate('org.objectweb.asm', 'art.arcane.iris.shadow.asm')
+    // Split-package guard. A co-installed mod that ships any of these at their original coordinates
+    // puts two copies of the same package on one module layer, which the loaders reject at boot
+    // (Terra ships paralithic; caffeine is common in mod dependency trees). First-party
+    // art.arcane.volmlib is deliberately NOT relocated.
+    relocate('com.github.benmanes.caffeine', 'art.arcane.iris.shadow.caffeine')
+    relocate('com.googlecode.concurrentlinkedhashmap', 'art.arcane.iris.shadow.clhm')
+    relocate('com.dfsek.paralithic', 'art.arcane.iris.shadow.paralithic')
+}
+
+// These are candidates for reachability analysis, never unconditional exclusions. Reference
+// edges, service files, provider bindings, mixins and whole class families keep live code.
+// Restrict the scope to reviewed packages. In particular the kernel factory is selected by a
+// name in the revision file and Caffeine computes implementation names at runtime.
+List<String> modCandidates = [
+    'art/arcane/volmlib/',
+    'art/arcane/iris/shadow/asm/signature/',
+    'com/fren_gor/ultimateAdvancementAPI/',
+    'com/fulcrumgenomics/jlibdeflate/LibdeflateBenchmark',
+    'com/fulcrumgenomics/jlibdeflate/Main',
+    'com/moandjiezana/toml/'
+] + [
+    'diagnostics/', 'generation/runtime/EnginePlayer',
+    'generation/runtime/EngineTelemetrySnapshot', 'generation/runtime/IrisEngineEffects',
+    'generation/runtime/PreservationSVC',
+    'integration/Multiverse', 'integration/WorldEditLink', 'platform/agent/', 'platform/bootstrap/Bindings',
+    'platform/registry/Materials',
+    'world/SnapshotDirectoryTreeDeleter', 'world/WorldRemovalPathPolicy',
+    'world/lifecycle/', 'world/safeguard/', 'world/tree/'
+].collect { String path -> 'art/arcane/iris/' + path }
+
+String loader = ['iris-fabric': 'Fabric', 'iris-forge': 'Forge', 'iris-neoforge': 'NeoForge'][project.name]
+boolean remap = loader == 'Fabric' && irisModTarget.fabricRemap
+pluginPackaging {
+    nativeBoundaryChecks = true
+    artifacts {
+        create('distribution') {
+            taskName = remap ? 'remapJar' : 'shadowJar'
+            policyName = "Iris ${loader}"
+            prunePrefixes = modCandidates
+            keepPrefixes = ['art/arcane/volmlib/util/matter/slices/']
+        }
+    }
+}

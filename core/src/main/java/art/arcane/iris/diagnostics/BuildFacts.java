@@ -87,13 +87,6 @@ public final class BuildFacts {
                 () -> packs(packStates(PackValidationRegistry.snapshot(), awaitingExternalContent))));
     }
 
-    public static String revisionLabel() {
-        String commit = BuildConstants.COMMIT;
-        int length = commit.startsWith("source-") ? 15 : 8;
-        return commit.substring(0, Math.min(commit.length(), length))
-                + ("dirty".equals(BuildConstants.WORKTREE) ? "+dirty" : "");
-    }
-
     public static String packSummary(Map<String, PackValidationResult> results, Set<String> waiting) {
         if (results.isEmpty()) {
             return "no validation results";

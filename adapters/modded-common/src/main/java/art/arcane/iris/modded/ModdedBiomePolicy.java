@@ -682,8 +682,8 @@ final class ModdedBiomePolicy<H, S> implements NativeModdedBiomePolicy<H, S> {
         if (nowhere != null) {
             return nowhere;
         }
-        BiomeResolution resolution = resolveStructureBiomeResolution(
-                engine, quartX, quartY, quartZ);
+        BiomeResolution resolution = resolveBiomeResolution(
+                engine, quartX, quartY, quartZ, false, null);
         if (resolution == null) {
             throw new IllegalStateException("Iris returned no structure biome at quart "
                     + quartX + "," + quartY + "," + quartZ);
@@ -791,30 +791,6 @@ final class ModdedBiomePolicy<H, S> implements NativeModdedBiomePolicy<H, S> {
 
     private static LandRuntime land(Engine engine) {
         return isReady(engine) ? engine.getComplex().getLand() : null;
-    }
-
-    private BiomeResolution resolveBiomeResolution(Engine engine, int quartX, int quartY, int quartZ) {
-        return resolveBiomeResolution(engine, quartX, quartY, quartZ, true);
-    }
-
-    private BiomeResolution resolveStructureBiomeResolution(
-            Engine engine,
-            int quartX,
-            int quartY,
-            int quartZ
-    ) {
-        return resolveBiomeResolution(engine, quartX, quartY, quartZ, false);
-    }
-
-    private BiomeResolution resolveBiomeResolution(
-            Engine engine,
-            int quartX,
-            int quartY,
-            int quartZ,
-            boolean includeDimensionStack
-    ) {
-        return resolveBiomeResolution(
-                engine, quartX, quartY, quartZ, includeDimensionStack, null);
     }
 
     private BiomeResolution resolveBiomeResolution(

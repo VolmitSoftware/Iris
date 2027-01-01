@@ -1,0 +1,158 @@
+{
+  "global": [
+    {
+      "pattern": "chunk\\.status\\.ChunkStatus",
+      "replacement": "chunk.ChunkStatus"
+    },
+    {
+      "pattern": "\\bResourceLocation\\.(?:parse|fromNamespaceAndPath)\\(",
+      "replacement": "new ResourceLocation("
+    },
+    {
+      "pattern": "\\.save(WithoutMetadata|WithFullMetadata)\\([^()\\n]+\\.registryAccess\\(\\)\\)",
+      "replacement": ".save$1()"
+    },
+    {
+      "pattern": "(?m)^import net\\.minecraft\\.(?:core\\.(?:RegistrationInfo|component\\.\\w+)|util\\.ProblemReporter|world\\.level\\.levelgen\\.structure\\.templatesystem\\.LiquidSettings|server\\.packs\\.PackLocationInfo);\\n",
+      "replacement": ""
+    },
+    {
+      "pattern": "ResourceLocation\\.withDefaultNamespace\\(",
+      "replacement": "new ResourceLocation("
+    },
+    {
+      "pattern": "RegistrationInfo\\.BUILT_IN",
+      "replacement": "com.mojang.serialization.Lifecycle.stable()"
+    },
+    {
+      "pattern": "net\\.minecraft\\.server\\.level\\.ChunkResult;",
+      "replacement": "com.mojang.datafixers.util.Either;"
+    },
+    {
+      "pattern": "ChunkResult<ChunkAccess>",
+      "replacement": "Either<ChunkAccess, net.minecraft.server.level.ChunkHolder.ChunkLoadingFailure>"
+    },
+    {
+      "pattern": "ChunkResult\\.of\\(",
+      "replacement": "Either.left("
+    },
+    {
+      "pattern": "HolderSet\\.(<Biome>)?empty\\(\\)",
+      "replacement": "HolderSet.$1direct(java.util.List.of())"
+    },
+    {
+      "pattern": ", LiquidSettings\\.APPLY_WATERLOGGING",
+      "replacement": ""
+    },
+    {
+      "pattern": "Blocks\\.SHORT_GRASS",
+      "replacement": "Blocks.GRASS"
+    },
+    {
+      "pattern": "MobSpawnType\\.TRIAL_SPAWNER",
+      "replacement": "MobSpawnType.SPAWNER"
+    },
+    {
+      "pattern": "\\.saveWithoutMetadata\\((?:registries|any\\(HolderLookup.Provider.class\\))\\)",
+      "replacement": ".saveWithoutMetadata()"
+    },
+    {
+      "pattern": "\\.loadWithComponents\\((.+), registries\\);",
+      "replacement": ".load($1);"
+    },
+    {
+      "pattern": "net\\.minecraft\\.world\\.RandomizableContainer;",
+      "replacement": "net.minecraft.world.level.block.entity.RandomizableContainer;"
+    },
+    {
+      "pattern": "\\bRandomizableContainer\\b",
+      "replacement": "RandomizableContainerBlockEntity"
+    },
+    {
+      "pattern": "getLootTable\\(\\)(?:\\.location\\(\\))?",
+      "replacement": "lootTable"
+    },
+    {
+      "pattern": "getLootTableSeed\\(\\)",
+      "replacement": "lootTableSeed"
+    },
+    {
+      "pattern": "setLootTable\\(null\\)",
+      "replacement": "setLootTable(null, 0L)"
+    },
+    {
+      "pattern": "Registries\\.elementsDirPath\\(data.key\\(\\)\\)",
+      "replacement": "data.key().location().getPath()"
+    },
+    {
+      "pattern": "StructureTemplatePool\\.Projection.RIGID, Optional.empty\\(\\)",
+      "replacement": "StructureTemplatePool.Projection.RIGID"
+    },
+    {
+      "pattern": "kept.save\\(new CompoundTag\\(\\), null\\), null",
+      "replacement": "kept.save(new CompoundTag())"
+    },
+    {
+      "pattern": "\\.createWorldDimensions\\(\\).dimensions\\(\\)",
+      "replacement": ".createWorldDimensions().dimensions().entrySet().stream().collect(java.util.stream.Collectors.toMap(java.util.Map.Entry::getKey, java.util.Map.Entry::getValue))"
+    },
+    {
+      "pattern": "new WorldDimensions\\(",
+      "replacement": "art.arcane.volmlib.nativelib.minecraft26_2.land.GameRegistries.dimensions("
+    },
+    {
+      "pattern": "new PackLocationInfo\\((name|\"land\"), Component.literal\\(\\1\\), PackSource.DEFAULT, Optional.empty\\(\\)\\),\\s*(.+)\\)\\);",
+      "replacement": "$1, $2, true));"
+    },
+    {
+      "pattern": "\\.getOrThrow\\(\\)",
+      "replacement": ".getOrThrow(false, message -> { throw new AssertionError(message); })"
+    },
+    {
+      "pattern": "new OceanMonumentStructure.StructureSettings\\(HolderSet.direct\\(java.util.List.of\\(\\)\\)\\)",
+      "replacement": "new OceanMonumentStructure.StructureSettings(HolderSet.direct(java.util.List.of()), java.util.Map.of(), net.minecraft.world.level.levelgen.GenerationStep.Decoration.SURFACE_STRUCTURES, net.minecraft.world.level.levelgen.structure.TerrainAdjustment.NONE)"
+    },
+    {
+      "pattern": "MapCodec<\\? extends BiomeModifier>",
+      "replacement": "com.mojang.serialization.Codec<? extends BiomeModifier>"
+    },
+    {
+      "pattern": "LevelStem.END, savedIris\\)",
+      "replacement": "LevelStem.END, new LevelStem(TYPE, mock(NativeModdedChunkGenerator.class)))"
+    },
+    {
+      "pattern": "import net\\.minecraft\\.server\\.Bootstrap;",
+      "replacement": "import art.arcane.iris.testsupport.Bootstrap;"
+    }
+  ],
+  "files": {
+    "art/arcane/volmlib/nativelib/minecraft26_2/forge/NativeForgeBiomeDefinitionTest.java": [
+      {
+        "pattern": "biome\\.value\\(\\)\\.getBaseTemperature\\(\\)",
+        "replacement": "biome.value().modifiableBiomeInfo().getModifiedBiomeInfo().climateSettings().temperature()"
+      },
+      {
+        "pattern": "biome\\.value\\(\\)\\.getWaterColor\\(\\)",
+        "replacement": "biome.value().modifiableBiomeInfo().getModifiedBiomeInfo().effects().getWaterColor()"
+      },
+      {
+        "pattern": "biome\\.value\\(\\)\\.getGenerationSettings\\(\\)",
+        "replacement": "biome.value().modifiableBiomeInfo().getModifiedBiomeInfo().generationSettings()"
+      },
+      {
+        "pattern": "biome\\.value\\(\\)\\.getMobSettings\\(\\)",
+        "replacement": "biome.value().modifiableBiomeInfo().getModifiedBiomeInfo().mobSpawnSettings()"
+      }
+    ],
+    "art/arcane/volmlib/nativelib/minecraft26_2/forge/NativeForgeSpawnPositionTest.java": [
+      {
+        "pattern": "MinecraftForge.EVENT_BUS.addListener\\(listener\\);",
+        "replacement": "new net.minecraftforge.event.entity.EntityEvent(mob).getListenerList();\n        new MobSpawnEvent.PositionCheck(mob, level, MobSpawnType.CHUNK_GENERATION, null).getListenerList();\n        MinecraftForge.EVENT_BUS.start();\n        MinecraftForge.EVENT_BUS.addListener(listener);"
+      },
+      {
+        "pattern": "MinecraftForge.EVENT_BUS.unregister\\(listener\\);",
+        "replacement": "MinecraftForge.EVENT_BUS.unregister(listener);\n            MinecraftForge.EVENT_BUS.shutdown();"
+      }
+    ]
+  }
+}

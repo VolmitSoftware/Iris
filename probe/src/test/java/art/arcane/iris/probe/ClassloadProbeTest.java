@@ -174,14 +174,14 @@ public final class ClassloadProbeTest {
     }
 
     @Test
-    public void acceptsMythicMobsApiNamespace() {
+    public void acceptsPaperLibApiNamespace() {
         ClassloadProbe.Failure failure = new ClassloadProbe.Failure(
                 "java.lang.ClassNotFoundException",
-                "io.lumine.mythic.api.skills.conditions.ILocationCondition"
+                "io.papermc.lib.PaperLib"
         );
         ClassloadProbe.Allowance allowance = new ClassloadProbe.Allowance(
-                ClassloadProbe.AllowanceCategory.MYTHICMOBS_API,
-                "io.lumine.mythic.api.skills.conditions.ILocationCondition"
+                ClassloadProbe.AllowanceCategory.PAPERLIB_API,
+                "io.papermc.lib.PaperLib"
         );
 
         assertTrue(allowance.matches(failure));

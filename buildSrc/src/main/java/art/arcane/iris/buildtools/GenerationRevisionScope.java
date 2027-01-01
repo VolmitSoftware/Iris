@@ -20,6 +20,7 @@ public final class GenerationRevisionScope {
             "adapters/neoforge/src/main/java",
             "adapters/forge/src/versions/1.21.1/java",
             "adapters/neoforge/src/versions/1.21.1/java",
+            "adapters/modded-common/src/versions/1.20.1/java",
             "adapters/modded-common/src/versions/1.21.1/java"
     );
     private static final List<String> OPERATIONAL_EXCLUSIONS = List.of(
@@ -31,7 +32,6 @@ public final class GenerationRevisionScope {
             "core/src/main/java/art/arcane/iris/world/safeguard/Task.java",
             "core/src/main/java/art/arcane/iris/world/safeguard/Tasks.java",
             "core/src/main/java/art/arcane/iris/world/safeguard/Diagnostic.java",
-            "core/src/main/java/art/arcane/iris/world/safeguard/ValueWithDiagnostics.java",
             "core/src/main/java/art/arcane/iris/diagnostics/splash/IrisSplashRenderer.java",
             "core/src/main/java/art/arcane/iris/diagnostics/splash/IrisSplashComposer.java",
             "core/src/main/java/art/arcane/iris/diagnostics/splash/IrisSplashPackScanner.java",

@@ -31,11 +31,6 @@ import art.arcane.iris.generation.procedural.BlockFace;
  * @param roadY  the height of the road they lead to
  */
 record TownPlot(LayoutBounds bounds, int x, int y, int z, BlockFace front, int doorX, int doorZ, int steps, int roadY) {
-    /** The same land levelled at another height. */
-    TownPlot at(int level) {
-        return new TownPlot(bounds, x, level, z, front, doorX, doorZ, steps, roadY);
-    }
-
     /** The column {@code away} blocks from the doorstep toward the road. */
     int pathX(int away) {
         return doorX + front.stepX() * away;

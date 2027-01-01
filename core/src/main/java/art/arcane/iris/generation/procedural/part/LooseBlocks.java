@@ -17,6 +17,7 @@
  */
 package art.arcane.iris.generation.procedural.part;
 
+import art.arcane.iris.generation.concurrent.IrisClassLoader;
 import art.arcane.iris.generation.decoration.IrisSpeleothems;
 import art.arcane.iris.generation.geometry.IrisBlockVector;
 import art.arcane.iris.generation.procedural.ProceduralBlocks;
@@ -80,7 +81,7 @@ public record LooseBlocks(List<IrisBlockVector> atEdges, List<IrisBlockVector> d
             return List.of();
         }
         return objects.procedural().definitionKeys().stream().filter(key -> key.startsWith(prefix)).sorted().toList().parallelStream()
-                .flatMap(key -> checked(objects.procedural(), key).stream()).toList();
+                .flatMap(key -> IrisClassLoader.call(() -> checked(objects.procedural(), key)).stream()).toList();
     }
 
     private static List<String> checked(ProceduralObjectCatalog recipes, String key) {

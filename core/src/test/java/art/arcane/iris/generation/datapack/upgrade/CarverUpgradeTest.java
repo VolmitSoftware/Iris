@@ -50,6 +50,18 @@ public final class CarverUpgradeTest {
     }
 
     @Test
+    public void minecraft1201FloatProvidersKeepTheirBounds() {
+        String nested = """
+                {"type":"minecraft:trapezoid","value":{"min":0.0,"max":6.0,"plateau":2.0}}""";
+        Json canyon = FormatSteps.upgrade(PackFormat.of(15), "worldgen/carver", "minecraft:canyon",
+                Json.parse(CANYON.replace("2.5", nested)), notes::add);
+        Json thickness = canyon.need("shape").need("thickness");
+        assertEquals("minecraft:trapezoid", thickness.need("type").asString());
+        assertEquals(6F, thickness.need("max").asFloat(), 0F);
+        assertEquals(2F, thickness.need("plateau").asFloat(), 0F);
+    }
+
+    @Test
     public void canyonsKeepTheirShape() {
         Json canyon = upgrade("worldgen/carver", CANYON);
         assertEquals(0.1F, canyon.need("vertical_rotation").asFloat(), 0F);

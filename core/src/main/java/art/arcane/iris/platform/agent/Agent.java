@@ -76,7 +76,8 @@ public class Agent {
                 IrisLogging.info("The server folder path has non-ASCII characters; loading the Java agent from " + attachJar.getPath());
             }
             IrisLogging.info("Installing the Java agent. JVM attach warnings are expected.");
-            ByteBuddyAgent.attach(attachJar, ByteBuddyAgent.ProcessProvider.ForCurrentVm.INSTANCE);
+            // A JDK process ID keeps Byte Buddy out of class verification on the standalone engine.
+            ByteBuddyAgent.attach(attachJar, Long.toString(ProcessHandle.current().pid()));
         } catch (Throwable e) {
             IrisLogging.error("Couldn't install the Java agent. " + e.getMessage());
             IrisLogging.reportError(e);

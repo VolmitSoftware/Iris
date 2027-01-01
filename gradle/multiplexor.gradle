@@ -48,6 +48,7 @@ gradle.projectsEvaluated {
     ])
     modTargets.each { String minecraft, Map<String, Object> target ->
         loaderLabels.each { String loader, String label ->
+            if (!target.containsKey(loaderPins[loader])) return
             String pin = minecraft == selectedVersion
                 ? providers.gradleProperty(loaderProperties[loader]).getOrElse(target[loaderPins[loader]].toString())
                 : target[loaderPins[loader]].toString()

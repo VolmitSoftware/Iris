@@ -23,6 +23,7 @@ import java.util.Map;
 public final class LegacyBlockRenames {
     private static final Map<String, String> NAMES = Map.of(
             "minecraft:grass", "minecraft:short_grass",
+            "minecraft:short_grass", "minecraft:grass",
             "minecraft:chain", "minecraft:iron_chain",
             "minecraft:iron_chain", "minecraft:chain");
 

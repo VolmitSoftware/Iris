@@ -29,9 +29,9 @@ final class CarverUpgrade {
             case "minecraft:nether_cave" -> cave(config, NETHER_CAVES, thickness(6F, 2F)).with("start_vertical_radius_multiplier", Json.of(5F));
             case "minecraft:canyon" -> {
                 Json shape = Json.object();
-                config.need("shape").members().forEach(shape::with);
-                yield begin(type, config).with("vertical_rotation", config.need("vertical_rotation"))
-                        .with("shape", shape.with("y_scale", config.need("yScale")));
+                config.need("shape").members().forEach((field, value) -> shape.with(field, provider(value)));
+                yield begin(type, config).with("vertical_rotation", provider(config.need("vertical_rotation")))
+                        .with("shape", shape.with("y_scale", provider(config.need("yScale"))));
             }
             default -> throw new IllegalArgumentException("unknown carver " + type);
         };
@@ -55,9 +55,19 @@ final class CarverUpgrade {
     private static Json cave(Json config, int most, Json thickness) {
         return begin("minecraft:cave", config)
                 .with("count", Json.typed("minecraft:very_biased_to_bottom").with("min_inclusive", Json.of(0)).with("max_inclusive", Json.of(most)))
-                .with("thickness", thickness).with("room_vertical_radius_multiplier", config.need("yScale"))
-                .with("horizontal_radius_multiplier", config.need("horizontal_radius_multiplier"))
-                .with("vertical_radius_multiplier", config.need("vertical_radius_multiplier")).with("floor_level", config.need("floor_level"));
+                .with("thickness", thickness).with("room_vertical_radius_multiplier", provider(config.need("yScale")))
+                .with("horizontal_radius_multiplier", provider(config.need("horizontal_radius_multiplier")))
+                .with("vertical_radius_multiplier", provider(config.need("vertical_radius_multiplier"))).with("floor_level", provider(config.need("floor_level")));
+    }
+
+    /** In 1.20.1 a float provider keeps its fields inside value. Constants already have a numeric value. */
+    private static Json provider(Json source) {
+        if (!source.isObject() || !source.has("value") || !source.need("value").isObject()) {
+            return source;
+        }
+        Json flat = Json.typed(source.need("type").asString());
+        source.need("value").members().forEach(flat::with);
+        return flat;
     }
 
     private static Json thickness(float max, float plateau) {

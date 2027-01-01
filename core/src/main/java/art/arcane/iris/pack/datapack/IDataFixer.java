@@ -11,6 +11,15 @@ public interface IDataFixer {
         return json;
     }
 
+    /** The fallback for readers that only understand pack_format. */
+    default int packFormat() {
+        return DataVersion.getLatest().getPackFormat();
+    }
+
+    default String lootFolder() {
+        return "loot_table";
+    }
+
     /** A loot table in the form of 26.3 as this version reads it. */
     default JsonObject fixLootTable(JsonObject table) {
         return OlderLootTables.renamed(table);

@@ -40,7 +40,6 @@ import art.arcane.iris.platform.bukkit.plugin.IrisService;
 import art.arcane.iris.platform.bukkit.plugin.VolmitSender;
 import art.arcane.iris.world.task.J;
 import art.arcane.volmlib.util.scheduling.SR;
-import art.arcane.iris.world.task.jobs.Job;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -62,6 +61,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 
 
 public class WandSVC implements IrisService {
@@ -100,58 +100,41 @@ public class WandSVC implements IrisService {
             int total = c.getSizeX() * c.getSizeY() * c.getSizeZ();
             var latch = new CountDownLatch(1);
             HeldChunk held = new HeldChunk(IrisRuntime.require().tickets().getHolder(p.getWorld()));
-            new Job() {
-                private volatile int i;
+            AtomicInteger scanned = new AtomicInteger();
+            new VolmitSender(p).runWithProgress(true,
+                    () -> IrisLanguage.text(RuntimeUiMessages.JOB_SCANNING_SELECTION),
+                    () -> scanned.get() / (double) total, () -> {
+                new SR() {
+                    @Override
+                    public void run() {
+                        var time = M.ms() + MS_PER_TICK;
+                        while (time > M.ms()) {
+                            if (!it.hasNext()) {
+                                held.close();
+                                cancel();
+                                latch.countDown();
+                                return;
+                            }
 
-                @Override
-                public String getName() {
-                    return IrisLanguage.text(RuntimeUiMessages.JOB_SCANNING_SELECTION);
-                }
+                            try {
+                                var b = it.next();
+                                held.moveTo(b.getX() >> 4, b.getZ() >> 4);
 
-                @Override
-                public void execute() {
-                    new SR() {
-                        @Override
-                        public void run() {
-                            var time = M.ms() + MS_PER_TICK;
-                            while (time > M.ms()) {
-                                if (!it.hasNext()) {
-                                    held.close();
-                                    cancel();
-                                    latch.countDown();
-                                    return;
-                                }
+                                if (b.getType().equals(Material.AIR))
+                                    continue;
 
-                                try {
-                                    var b = it.next();
-                                    held.moveTo(b.getX() >> 4, b.getZ() >> 4);
-
-                                    if (b.getType().equals(Material.AIR))
-                                        continue;
-
-                                    BlockVector bv = b.getLocation().subtract(c.getLowerNE().toVector()).toVector().toBlockVector();
-                                    s.captureUnsigned(bv.getBlockX(), bv.getBlockY(), bv.getBlockZ(), b);
-                                } finally {
-                                    i++;
-                                }
+                                BlockVector bv = b.getLocation().subtract(c.getLowerNE().toVector()).toVector().toBlockVector();
+                                s.captureUnsigned(bv.getBlockX(), bv.getBlockY(), bv.getBlockZ(), b);
+                            } finally {
+                                scanned.incrementAndGet();
                             }
                         }
-                    };
-                    try {
-                        latch.await();
-                    } catch (InterruptedException ignored) {}
-                }
-
-                @Override
-                public int getTotalWork() {
-                    return total;
-                }
-
-                @Override
-                public int getWorkCompleted() {
-                    return i;
-                }
-            }.execute(new VolmitSender(p), true, () -> {});
+                    }
+                };
+                try {
+                    latch.await();
+                } catch (InterruptedException ignored) {}
+            });
             try {
                 latch.await();
             } catch (InterruptedException ignored) {}

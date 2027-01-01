@@ -18,6 +18,7 @@
 
 package art.arcane.iris.pack;
 
+import art.arcane.iris.generation.concurrent.IrisClassLoader;
 import art.arcane.volmlib.util.json.JSONArray;
 import art.arcane.volmlib.util.json.JSONException;
 import art.arcane.volmlib.util.json.JSONObject;
@@ -76,7 +77,7 @@ public final class PackValidationIo {
             ValidationRunReads outer = ACTIVE_RUN.get();
             ACTIVE_RUN.set(run);
             try {
-                return StepResult.of(run, step, subject);
+                return IrisClassLoader.call(() -> StepResult.of(run, step, subject));
             } finally {
                 ACTIVE_RUN.set(outer);
             }

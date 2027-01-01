@@ -37,6 +37,18 @@ public class IrisBiomeLoadTest {
         assertEquals(Color.getHSBColor(0.41F, 0.5F, 1F), meadow.getColor(engine, RenderType.DECORATOR_LOAD));
     }
 
+    @Test
+    public void loadColourFollowsTheCurrentEngineEvenWhenTheBiomeIsReused() {
+        IrisBiome biome = new IrisBiome().setObjects(new KList<>(placement(2, 1D)));
+        Engine first = mock(Engine.class);
+        Engine second = mock(Engine.class);
+        when(first.getMaxBiomeObjectDensity()).thenReturn(2D);
+        when(second.getMaxBiomeObjectDensity()).thenReturn(4D);
+
+        assertEquals(Color.getHSBColor(0.225F, 1F, 1F), biome.getColor(first, RenderType.OBJECT_LOAD));
+        assertEquals(Color.getHSBColor(0.225F, 0.5F, 1F), biome.getColor(second, RenderType.OBJECT_LOAD));
+    }
+
     private static IrisObjectPlacement placement(int density, double chance) {
         return new IrisObjectPlacement().setDensity(density).setChance(chance);
     }

@@ -51,19 +51,23 @@ public final class FakeHydrology implements AutoCloseable {
     private volatile CountDownLatch gate;
 
     public FakeHydrology(BooleanSupplier mainThread, IntBinaryOperator naturalHeight, int seaLevel, int pondLevel) {
-        this(mainThread, naturalHeight, seaLevel, pondLevel, List.of(), null, List.of());
+        this(mainThread, naturalHeight, settings(seaLevel), pondLevel, List.of(), null, List.of());
     }
 
     public FakeHydrology(BooleanSupplier mainThread, IntBinaryOperator naturalHeight, int seaLevel, List<Reach> reaches, List<Pond> ponds) {
-        this(mainThread, naturalHeight, seaLevel, 0, reaches, ponds, List.of());
+        this(mainThread, naturalHeight, settings(seaLevel), reaches, ponds);
+    }
+
+    public FakeHydrology(BooleanSupplier mainThread, IntBinaryOperator naturalHeight, HydrologySettings settings, List<Reach> reaches, List<Pond> ponds) {
+        this(mainThread, naturalHeight, settings, 0, reaches, ponds, List.of());
     }
 
     public FakeHydrology(BooleanSupplier mainThread, IntBinaryOperator naturalHeight, int seaLevel, List<Reach> reaches, List<Pond> ponds,
                          List<Pond> lakes) {
-        this(mainThread, naturalHeight, seaLevel, 0, reaches, ponds, lakes);
+        this(mainThread, naturalHeight, settings(seaLevel), 0, reaches, ponds, lakes);
     }
 
-    private FakeHydrology(BooleanSupplier mainThread, IntBinaryOperator naturalHeight, int seaLevel, int pondLevel, List<Reach> reaches,
+    private FakeHydrology(BooleanSupplier mainThread, IntBinaryOperator naturalHeight, HydrologySettings settings, int pondLevel, List<Reach> reaches,
                           List<Pond> ponds, List<Pond> lakes) {
         this.pondLevel = pondLevel;
         this.reaches = List.copyOf(reaches);
@@ -75,7 +79,6 @@ public final class FakeHydrology implements AutoCloseable {
             thread.setDaemon(true);
             return thread;
         });
-        HydrologySettings settings = settings(seaLevel);
         HydrologyPlanCache cache = new HydrologyPlanCache(settings, this::region, this::window, pool, mainThread, TestBudgets.unbounded());
         this.runtime = new HydrologyRuntime(settings, cache, FakeHydrology::outline, naturalHeight::applyAsInt, mainThread, System::nanoTime, TestBudgets.unbounded());
     }

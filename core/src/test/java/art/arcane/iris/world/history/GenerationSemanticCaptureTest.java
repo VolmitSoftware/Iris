@@ -25,6 +25,7 @@ import art.arcane.iris.structure.placement.IrisStructurePlacement;
 import art.arcane.iris.structure.placement.IrisStructureLocator;
 import art.arcane.iris.generation.hydrology.cave.HydrologyCaveAction;
 import art.arcane.iris.generation.hydrology.cave.HydrologyCaveCell;
+import art.arcane.iris.generation.hydrology.config.IrisHydrology;
 import art.arcane.iris.generation.hydrology.engine.HydrologyRuntime;
 import art.arcane.iris.generation.hydrology.plan.HydrologySettings;
 import art.arcane.iris.generation.hydrology.query.HydrologyFeatureType;
@@ -499,6 +500,35 @@ public final class GenerationSemanticCaptureTest {
                 assertEquals(occurrence.type().name(), "water", occurrence.profileKey());
             }
             assertEquals(Set.of("water"), captured.riverProfileKeys());
+        }
+    }
+
+    @Test
+    public void raisedTidalWaterKeepsItsInletFeatureAndProfile() {
+        IrisHydrology config = new IrisHydrology().setEnabled(true).setPersist(false).setPrefetchRings(0);
+        config.getTiers().forEach(tier -> tier.setStepHeight(1));
+        HydrologySettings settings = HydrologySettings.compile(config, FakeHydrology.SEED, WATER_SEA_LEVEL, 0, 384);
+        Reach inlet = WaterScene.line(41L, settings.tidalTier(), 2, 2, 46, 46, (x, z) -> WATER_SEA_LEVEL);
+        Arrays.fill(inlet.style(), ReachStyle.TIDAL);
+        Arrays.fill(inlet.halfWidth(), 3f);
+        Reach river = WaterScene.line(42L, settings.majorTier(), 1, 24, 47, 24, (x, z) -> WATER_SEA_LEVEL + 1);
+        try (FakeHydrology hydrology = new FakeHydrology(() -> false, (x, z) -> 90, settings, List.of(inlet, river), List.of())) {
+            Fixture fixture = new Fixture();
+            fixture.water(hydrology.runtime);
+
+            // The higher river raises the inlet at the first column visited by capture.
+            ChunkWaterRaster raster = hydrology.runtime.raster(1, 1);
+            assertEquals(WATER_SEA_LEVEL + 1, raster.waterHead(0, 0));
+            assertEquals(WaterRole.CHANNEL, raster.role(0, 0));
+            assertEquals(settings.tidalTier(), raster.tier(0, 0));
+            assertEquals(inlet.id(), raster.featureId(0, 0));
+
+            ChunkGenerationSemantics captured = GenerationSemanticCapture.capture(fixture.engine, 1, 1, 5L);
+            assertEquals(2, captured.riverFeatures().size());
+            assertTrue(captured.riverFeatures().stream().anyMatch(feature -> feature.featureId() == inlet.id()
+                    && feature.type() == HydrologyFeatureType.SEA_INLET && feature.profileKey().equals(HydrologyFeatureType.SEA_INLET.key())));
+            assertTrue(captured.riverFeatures().stream().anyMatch(feature -> feature.featureId() == river.id()
+                    && feature.type() == HydrologyFeatureType.MAJOR_RIVER));
         }
     }
 

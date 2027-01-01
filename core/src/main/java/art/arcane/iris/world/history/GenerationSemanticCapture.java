@@ -172,10 +172,15 @@ public final class GenerationSemanticCapture {
                     continue;
                 }
                 long id = raster.featureId(localX, localZ);
+                HydrologyTier tier = raster.tier(localX, localZ);
+                // A neighbouring river can raise an inlet into a flowing column. Its reach still belongs to the inlet.
+                if (role.flowing() && runtime.settings().tidalTier().equals(tier)) {
+                    role = WaterRole.INLET;
+                }
                 Set<HydrologyFeatureType> types = switch (role) {
                     case POND -> standing.computeIfAbsent(id, feature -> runtime.standingWaterTypes(chunkX, chunkZ, feature));
                     case INLET -> INLET_TYPES;
-                    default -> flowingTypes(runtime, role, raster.tier(localX, localZ));
+                    default -> flowingTypes(runtime, role, tier);
                 };
                 String fluid = role == WaterRole.INLET ? INLET_PROFILE : role == WaterRole.MOUTH
                         ? reachFluids.computeIfAbsent(id, reach -> runtime.channelFluid(chunkX, chunkZ, reach))

@@ -18,11 +18,15 @@
 
 package art.arcane.iris.structure.object;
 
+import art.arcane.iris.generation.cache.HeapBytes;
 import art.arcane.iris.generation.geometry.IrisBlockVector;
 
+import java.util.AbstractList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.RandomAccess;
 
 /**
  * What a baked object carries besides its blocks, all in the positions its blocks use.
@@ -37,8 +41,60 @@ public record ObjectDetails(IrisBlockVector origin, Map<IrisBlockVector, ObjectF
                             List<IrisBlockVector> cleared, List<ObjectAnchor> anchors, boolean shaped) {
     public ObjectDetails {
         fixtures = Map.copyOf(fixtures);
-        cleared = List.copyOf(cleared);
+        if (!(cleared instanceof ClearedCells)) {
+            cleared = List.copyOf(cleared);
+        }
         anchors = List.copyOf(anchors);
+    }
+
+    /** Baked shapes own their cleared cells. Store their offsets together without keeping one vector per cell. */
+    public static ObjectDetails baked(IrisBlockVector origin, Map<IrisBlockVector, ObjectFixture> fixtures,
+                                      List<IrisBlockVector> cleared, List<ObjectAnchor> anchors, boolean shaped) {
+        return new ObjectDetails(origin, fixtures, ClearedCells.pack(cleared), anchors, shaped);
+    }
+
+    long clearedBytes() {
+        return cleared instanceof ClearedCells cells
+                ? HeapBytes.object(HeapBytes.REFERENCE + Integer.BYTES) + HeapBytes.array(cells.xyz.length, Short.BYTES)
+                : cleared.size() * 48L;
+    }
+
+    /** Readers can retain or transform individual vectors without changing the baked coordinates. */
+    private static final class ClearedCells extends AbstractList<IrisBlockVector> implements RandomAccess {
+        private final short[] xyz;
+
+        private ClearedCells(short[] xyz) {
+            this.xyz = xyz;
+        }
+
+        private static List<IrisBlockVector> pack(List<IrisBlockVector> cells) {
+            if (cells instanceof ClearedCells || cells.size() < 2 || cells.size() > Integer.MAX_VALUE / 3) {
+                return cells;
+            }
+            short[] xyz = new short[cells.size() * 3];
+            int offset = 0;
+            for (IrisBlockVector cell : cells) {
+                double x = cell.getX(), y = cell.getY(), z = cell.getZ();
+                if (Double.compare(x, (short) x) != 0 || Double.compare(y, (short) y) != 0 || Double.compare(z, (short) z) != 0) {
+                    return cells;
+                }
+                xyz[offset++] = (short) x;
+                xyz[offset++] = (short) y;
+                xyz[offset++] = (short) z;
+            }
+            return new ClearedCells(xyz);
+        }
+
+        @Override
+        public IrisBlockVector get(int index) {
+            int offset = Objects.checkIndex(index, size()) * 3;
+            return new IrisBlockVector(xyz[offset], xyz[offset + 1], xyz[offset + 2]);
+        }
+
+        @Override
+        public int size() {
+            return xyz.length / 3;
+        }
     }
 
     public ObjectAnchor anchor(String name) {
@@ -54,7 +110,7 @@ public record ObjectDetails(IrisBlockVector origin, Map<IrisBlockVector, ObjectF
     ObjectDetails moved(IrisBlockVector offset) {
         Map<IrisBlockVector, ObjectFixture> held = new HashMap<>();
         fixtures.forEach((position, fixture) -> held.put(moved(position, offset), fixture));
-        return new ObjectDetails(origin == null ? null : moved(origin, offset), held,
+        return baked(origin == null ? null : moved(origin, offset), held,
                 cleared.stream().map(position -> moved(position, offset)).toList(),
                 anchors.stream().map(anchor -> new ObjectAnchor(anchor.name(), moved(anchor.position(), offset), anchor.facing())).toList(), shaped);
     }

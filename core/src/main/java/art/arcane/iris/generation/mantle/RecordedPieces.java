@@ -44,6 +44,7 @@ final class RecordedPieces {
     static final int EMPTIED = 1 << 11;
     private static final int Y_SHIFT = 12;
     private static final int MAXIMUM_Y = (1 << 31 - Y_SHIFT) - 1;
+    private static final int COLUMN_AND_FLAGS = (1 << Y_SHIFT) - 1;
 
     private final Long2ObjectOpenHashMap<Part> parts = new Long2ObjectOpenHashMap<>();
     private final ObjectSourcePlan.ValueTable values = new ObjectSourcePlan.ValueTable();
@@ -54,16 +55,12 @@ final class RecordedPieces {
             return;
         }
         Part part = parts.computeIfAbsent(CacheKey.key(x >> 4, z >> 4), ignored -> new Part());
-        part.lowest = Math.min(part.lowest, y);
-        part.highest = Math.max(part.highest, y);
-        part.cells.add(y << Y_SHIFT | flags | (z & 15) << 4 | x & 15);
-        part.values.add(values.indexOf(value));
+        part.add(y, flags | (z & 15) << 4 | x & 15, values.indexOf(value));
     }
 
     RecordedPieces trimmed() {
         for (Part part : parts.values()) {
-            part.cells.trim();
-            part.values.trim();
+            part.trim(values.size());
         }
         parts.trim();
         return this;
@@ -84,9 +81,9 @@ final class RecordedPieces {
         for (int index = 0; index < part.cells.size(); index++) {
             int cell = part.cells.getInt(index);
             int x = chunkX << 4 | cell & 15;
-            int y = cell >>> Y_SHIFT;
+            int y = part.y(cell);
             int z = chunkZ << 4 | cell >> 4 & 15;
-            Object value = values.get(part.values.getInt(index));
+            Object value = values.get(part.value(index));
             if (!(value instanceof NativeBlockState state)) {
                 if (stands) {
                     writer.setData(x, y, z, value);
@@ -112,7 +109,7 @@ final class RecordedPieces {
     long heapBytes() {
         long bytes = values.payloadBytes() + HeapBytes.list(values.size());
         for (Part part : parts.values()) {
-            bytes += 2L * (HeapBytes.object(HeapBytes.REFERENCE + Integer.BYTES) + HeapBytes.ints(part.cells.size()))
+            bytes += (part.values == null ? 1L : 2L) * (HeapBytes.object(HeapBytes.REFERENCE + Integer.BYTES) + HeapBytes.ints(part.cells.size()))
                     + 32L * (part.highest - part.lowest + 1);
         }
         return bytes;
@@ -125,11 +122,66 @@ final class RecordedPieces {
     }
 
     private static final class Part {
+        /** From the lowest bit: column, flags, height. Without {@link #values}, the height counts from {@link #lowest} and the value follows it. */
         private final IntArrayList cells = new IntArrayList();
-        private final IntArrayList values = new IntArrayList();
+        /** Null while the cells hold the values. */
+        private IntArrayList values = new IntArrayList();
         private int lowest = Integer.MAX_VALUE;
         private int highest = Integer.MIN_VALUE;
         private volatile BitSet solid;
+
+        private void add(int y, int columnAndFlags, int value) {
+            if (values == null) {
+                unpack();
+            }
+            lowest = Math.min(lowest, y);
+            highest = Math.max(highest, y);
+            cells.add(y << Y_SHIFT | columnAndFlags);
+            values.add(value);
+        }
+
+        private int y(int cell) {
+            return values == null ? lowest + (cell >>> Y_SHIFT & (1 << heightBits()) - 1) : cell >>> Y_SHIFT;
+        }
+
+        private int value(int index) {
+            return values == null ? cells.getInt(index) >>> Y_SHIFT + heightBits() : values.getInt(index);
+        }
+
+        private int heightBits() {
+            return Integer.SIZE - Integer.numberOfLeadingZeros(highest - lowest);
+        }
+
+        /** @param valueCount how many values the table has */
+        private void trim(int valueCount) {
+            if (values != null) {
+                if (valueCount - 1 <= -1 >>> Y_SHIFT + heightBits()) {
+                    pack();
+                } else {
+                    values.trim();
+                }
+            }
+            cells.trim();
+        }
+
+        private void pack() {
+            int valueShift = Y_SHIFT + heightBits();
+            for (int index = 0; index < cells.size(); index++) {
+                int cell = cells.getInt(index);
+                cells.set(index, values.getInt(index) << valueShift | (cell >>> Y_SHIFT) - lowest << Y_SHIFT | cell & COLUMN_AND_FLAGS);
+            }
+            values = null;
+        }
+
+        private void unpack() {
+            IntArrayList unpacked = new IntArrayList(cells.size() + 1);
+            for (int index = 0; index < cells.size(); index++) {
+                int cell = cells.getInt(index);
+                unpacked.add(value(index));
+                cells.set(index, y(cell) << Y_SHIFT | cell & COLUMN_AND_FLAGS);
+            }
+            values = unpacked;
+        }
 
         private BitSet solid(ObjectSourcePlan.ValueTable table) {
             BitSet known = solid;
@@ -137,8 +189,8 @@ final class RecordedPieces {
                 known = new BitSet();
                 for (int index = 0; index < cells.size(); index++) {
                     int cell = cells.getInt(index);
-                    if (table.get(values.getInt(index)) instanceof NativeBlockState state && !B.isAir(state)) {
-                        known.set((cell >>> Y_SHIFT) - lowest << 8 | cell & 255);
+                    if (table.get(value(index)) instanceof NativeBlockState state && !B.isAir(state)) {
+                        known.set(y(cell) - lowest << 8 | cell & 255);
                     }
                 }
                 solid = known;

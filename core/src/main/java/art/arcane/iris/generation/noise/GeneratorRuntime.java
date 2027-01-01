@@ -28,7 +28,7 @@ import art.arcane.volmlib.util.noise.CellGenerator;
 public final class GeneratorRuntime {
     private static final int CELL_SEED_CAPACITY = 8;
 
-    private final IrisGenerator.SurfaceCacheStripe[] surfaceStripes = IrisGenerator.createSurfaceStripes();
+    private volatile IrisGenerator.SurfaceCacheStripe[] surfaceStripes;
     private final SeedTable<CellGenerator> cellGenerators;
 
     public GeneratorRuntime(IrisGenerator generator) {
@@ -36,7 +36,16 @@ public final class GeneratorRuntime {
     }
 
     IrisGenerator.SurfaceCacheStripe[] surfaceStripes() {
-        return surfaceStripes;
+        IrisGenerator.SurfaceCacheStripe[] stripes = surfaceStripes;
+        if (stripes == null) {
+            synchronized (this) {
+                stripes = surfaceStripes;
+                if (stripes == null) {
+                    surfaceStripes = stripes = IrisGenerator.createSurfaceStripes();
+                }
+            }
+        }
+        return stripes;
     }
 
     public CellGenerator cellGenerator(long seed) {

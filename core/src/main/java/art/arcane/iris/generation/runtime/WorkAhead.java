@@ -24,6 +24,7 @@ import art.arcane.iris.generation.context.IrisContext;
 
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BooleanSupplier;
 
 /** Lets other threads help with answers one is about to ask for one after the other. */
 public final class WorkAhead {
@@ -37,18 +38,28 @@ public final class WorkAhead {
     public static void find(Engine engine, List<Runnable> answers) {
         IrisComplex complex = engine.getComplex();
         if (answers.size() >= 2 && (complex == null || !complex.isPlatformMainThread())) {
-            run(engine, answers, answers.size());
+            run(engine, answers, answers.size(), () -> true);
         }
     }
 
     /** Like {@link #find}, for a thread that does not ask for the answers itself and is not the server's. */
     static void findAll(Engine engine, List<Runnable> answers, boolean pregenerating) {
+        findAll(engine, answers, pregenerating, false, () -> true);
+    }
+
+    static void findAll(Engine engine, List<Runnable> answers, boolean pregenerating, boolean nearby, BooleanSupplier wanted) {
+        if (answers.isEmpty() || !wanted.getAsBoolean()) {
+            return;
+        }
         // Limit speculative requests in flight. A waiting request can let the pool
         // start a replacement worker, even if it is waiting for a neighbouring site.
         int parallelism = Runtime.getRuntime().availableProcessors();
         int workers = pregenerating ? regionWorkers(parallelism) : Math.min(128, 4 * parallelism);
-        int tasks = Math.min(answers.size(), workers);
-        run(engine, answers, tasks);
+        if (nearby) {
+            // At most two such areas compete with foreground chunk requests.
+            workers = Math.max(1, parallelism / 4);
+        }
+        run(engine, answers, Math.min(answers.size(), workers), wanted);
     }
 
     // Pregeneration prepares several regions at once on the same pool.
@@ -56,7 +67,7 @@ public final class WorkAhead {
         return Math.clamp(processors / 4, Math.min(8, processors), 32);
     }
 
-    private static void run(Engine engine, List<Runnable> answers, int tasks) {
+    private static void run(Engine engine, List<Runnable> answers, int tasks, BooleanSupplier wanted) {
         IrisEngine scoped = engine instanceof IrisEngine iris && iris.hasGenerationRuntimeScope() ? iris : null;
         IrisEngine.GenerationRuntimeBinding runtime = scoped == null ? null : scoped.captureGenerationRuntimeBinding();
         IrisContext context = IrisContext.get();
@@ -68,9 +79,14 @@ public final class WorkAhead {
             burst.queue(GenerationMeter.carried(() -> {
                 int index = first;
                 do {
+                    if (!wanted.getAsBoolean()) {
+                        return;
+                    }
                     try (IrisEngine.GenerationRuntimeScope runtimeScope = scoped == null ? null : scoped.openGenerationRuntimeScope(runtime);
                          IrisContext.Scope contextScope = context == null ? null : IrisContext.open(context.getEngine(), context.getGenerationSessionId(), null)) {
-                        answers.get(index).run();
+                        if (wanted.getAsBoolean()) {
+                            answers.get(index).run();
+                        }
                     } catch (Throwable ignored) {
                         // It fails again where it is asked for.
                     }

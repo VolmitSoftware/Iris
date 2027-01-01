@@ -2,6 +2,9 @@ package art.arcane.iris.generation.noise;
 
 import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.volmlib.util.collection.KList;
+import art.arcane.volmlib.util.math.RNG;
+import art.arcane.volmlib.util.noise.CNG;
+import art.arcane.volmlib.util.noise.program.NoiseProgram;
 import org.junit.Test;
 
 import java.util.SplittableRandom;
@@ -11,11 +14,52 @@ import static org.junit.Assert.assertEquals;
 public class GeneratorProgramParityTest {
     private final PackRuntime runtime = PackRuntime.standalone(null);
 
-    private static final NoiseStyle[] STYLES = {
-            NoiseStyle.SIMPLEX, NoiseStyle.CLOUDS, NoiseStyle.IRIS, NoiseStyle.FRACTAL_SMOKE, NoiseStyle.FRACTAL_WATER,
-            NoiseStyle.CLOVER, NoiseStyle.CELLULAR, NoiseStyle.NOWHERE, NoiseStyle.CELLULAR_IRIS, NoiseStyle.SIMPLEX_VASCULAR,
-            NoiseStyle.FLAT, NoiseStyle.STATIC, NoiseStyle.GLOB, NoiseStyle.BILLOWS, NoiseStyle.PLATEAU, NoiseStyle.ERODED
-    };
+    private static final NoiseStyle[] STYLES = NoiseStyle.values();
+
+    @Test
+    public void allStylesMatchForUnwarpedLayersFractureAxesAndSignedVolumes() {
+        SplittableRandom random = new SplittableRandom(7331);
+        TerrainBatchScratch scratch = new TerrainBatchScratch();
+        int count = 257;
+        double[] xs = new double[count];
+        double[] ys = new double[count];
+        double[] zs = new double[count];
+        double[] first = new double[count];
+        double[] second = new double[count];
+        fillCoordinates(random, xs, zs, count);
+        xs[0] = -0D;
+        zs[0] = 0D;
+        for (int i = 0; i < count; i++) {
+            ys[i] = random.nextDouble(-256, 512);
+        }
+        for (NoiseStyle style : STYLES) {
+            long seed = random.nextLong();
+            IrisGenerator generator = new IrisGenerator();
+            generator.getComposite().add(new IrisNoiseGenerator().setStyle(style.style()));
+            GeneratorProgram program = generator.compileProgram(runtime, seed);
+            program.heights(scratch, xs, zs, count, first);
+            for (int i = 0; i < count; i++) {
+                long expected = Double.doubleToRawLongBits(generator.getHeight(runtime, xs[i], zs[i], seed));
+                assertEquals(style.name(), expected, Double.doubleToRawLongBits(first[i]));
+                assertEquals(style.name(), expected, Double.doubleToRawLongBits(program.height(scratch, xs[i], zs[i])));
+            }
+
+            CNG noise = style.create(new RNG(seed));
+            CNG other = noise.reseededForAxis(1);
+            NoiseProgram axes = NoiseProgram.compileAxes2D(noise);
+            axes.fillAxes2D(axes.newScratch(), xs, zs, count, first, second);
+            for (int i = 0; i < count; i++) {
+                assertEquals(style.name(), Double.doubleToRawLongBits(noise.noiseFast2D(xs[i], zs[i])), Double.doubleToRawLongBits(first[i]));
+                assertEquals(style.name(), Double.doubleToRawLongBits(other.noiseFast2D(xs[i], zs[i])), Double.doubleToRawLongBits(second[i]));
+            }
+            NoiseProgram volume = NoiseProgram.compileSigned3D(noise);
+            volume.fillPoints3D(volume.newScratch(), xs, ys, zs, count, first);
+            for (int i = 0; i < count; i++) {
+                assertEquals(style.name(), Double.doubleToRawLongBits(noise.noiseFastSigned3D(xs[i], ys[i], zs[i])),
+                        Double.doubleToRawLongBits(first[i]));
+            }
+        }
+    }
 
     @Test
     public void programHeightsMatchScalarHeightsBitForBit() {

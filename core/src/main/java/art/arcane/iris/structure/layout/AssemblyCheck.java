@@ -80,7 +80,7 @@ public final class AssemblyCheck {
                 String key = place.get(object);
                 String path = list + "[" + index + "].place[" + object + "] '" + key;
                 if (ProceduralObjectCatalog.isProceduralKey(key)) {
-                    problems.add(path + "' is a recipe. Only saved objects can stand here.");
+                    problems.add(path + "' is a procedural object. Only saved objects can stand here.");
                     all = false;
                     continue;
                 }

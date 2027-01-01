@@ -402,7 +402,11 @@ public class IrisEngine implements Engine {
         if (processors <= 2 || isPreview() || isPregeneratorActiveForThisWorld() || closing.get()) {
             return;
         }
-        int revision = getCacheID();
+        EngineRuntime active = runtime;
+        if (active == null || active.generation().cacheId() != getCacheID()) {
+            return;
+        }
+        int revision = active.generation().cacheId();
         synchronized (structureLookAheads) {
             if (nearbyRevision != revision) {
                 nearbyRevision = revision;
@@ -414,28 +418,33 @@ public class IrisEngine implements Engine {
                 }
             }
             structureLookAheads.removeIf(task -> task.completion().isDone());
-            if (structureLookAheads.size() >= Math.clamp(processors / 3, 1, 6) || closing.get()) {
+            if (structureLookAheads.size() >= Math.clamp(processors / 3, 1, 2) || closing.get()) {
                 return;
             }
             if (nearbyPlans.size() == 16) {
                 nearbyPlans.removeFirst();
             }
             // Adjacent requests share the same footprint, even west or north of zero.
-            // On larger machines include an eight-chunk margin for approaching sites.
             ChunkArea area = new ChunkArea(chunkX & ~15, chunkZ & ~15, chunkX | 15, chunkZ | 15);
             nearbyPlans.add(area);
-            prepareStructures(area.grown(Math.min(8, processors)), () -> true);
+            // planStructures already extends the search by the reach of nearby sites.
+            scheduleStructures(area, () -> runtime == active && !isPregeneratorActiveForThisWorld(), true);
         }
     }
 
     @Override
     public CompletableFuture<Void> prepareStructures(ChunkArea chunks, BooleanSupplier wanted) {
+        return scheduleStructures(chunks, wanted, false);
+    }
+
+    private CompletableFuture<Void> scheduleStructures(ChunkArea chunks, BooleanSupplier wanted, boolean nearby) {
         synchronized (structureLookAheads) {
             if (closing.get()) {
                 return CompletableFuture.completedFuture(null);
             }
             GenerationRuntimeBinding binding = getActiveGenerationRuntimeBinding();
-            EngineBackgroundTasks.ClaimableTask task = backgroundTasks.scheduleClaimableTask(() -> planStructures(binding, chunks, wanted));
+            EngineBackgroundTasks.ClaimableTask task = backgroundTasks.scheduleClaimableTask(
+                    () -> planStructures(binding, chunks, wanted, nearby));
             if (task == null) {
                 return CompletableFuture.completedFuture(null);
             }
@@ -463,23 +472,27 @@ public class IrisEngine implements Engine {
         return getMantle().getRegisteredComponents().get(ReservedFlag.JIGSAW) instanceof IrisStructureComponent component ? component : null;
     }
 
-    private void planStructures(GenerationRuntimeBinding binding, ChunkArea chunks, BooleanSupplier asked) {
-        BooleanSupplier wanted = () -> !closing.get() && generationSessions.isAccepting() && asked.getAsBoolean();
+    private void planStructures(GenerationRuntimeBinding binding, ChunkArea chunks, BooleanSupplier asked, boolean nearby) {
+        // getCacheID() inside the worker refers to its bound snapshot. Compare the published runtime instead.
+        BooleanSupplier wanted = () -> {
+            EngineRuntime published = runtime;
+            return !closing.get() && generationSessions.isAccepting()
+                    && published != null && published.generation() == binding.runtime && asked.getAsBoolean();
+        };
         if (!wanted.getAsBoolean()) {
             return;
         }
         awaitGenerationCacheWarm();
+        if (!wanted.getAsBoolean()) {
+            return;
+        }
         try (GenerationSessionLease lease = acquireGenerationLease("structure_look_ahead");
              GenerationRuntimeScope runtimeScope = threadState.open(binding);
              IrisContext.Scope context = IrisContext.open(this, lease.sessionId(), null)) {
             IrisStructureComponent structures = structureComponent();
             ChunkArea around = chunks.grown(getMantle().getStructureQueryRadius());
             List<Runnable> unknown = new ArrayList<>();
-            Consumer<Runnable> found = answer -> unknown.add(() -> {
-                if (wanted.getAsBoolean()) {
-                    answer.run();
-                }
-            });
+            Consumer<Runnable> found = unknown::add;
             // Deep carving can fan out into several windows. Begin before the
             // outer structure search so neighbouring chunks share one answer.
             if (Runtime.getRuntime().availableProcessors() > 2
@@ -487,11 +500,14 @@ public class IrisEngine implements Engine {
                     instanceof MantleHydrologyComponent water && water.isEnabled()) {
                 water.prepareLava(chunks, found);
             }
-            if (nativeStructureVolumeQueriesEnabled.get()) {
+            if (nativeStructureVolumeQueriesEnabled.get() && wanted.getAsBoolean()) {
                 NativeStructureVolumeIndex.plan(this, around, wanted, found);
             }
-            if (structures != null) {
+            if (structures != null && wanted.getAsBoolean()) {
                 structures.plan(around, found);
+            }
+            if (!wanted.getAsBoolean()) {
+                return;
             }
             boolean pregenerating = platformHooks != null && isPregeneratorActiveForThisWorld();
             // Both the desktop preview and the pregenerator announce a 32 by 32 chunk area.
@@ -499,7 +515,7 @@ public class IrisEngine implements Engine {
                     && (isPreview() || pregenerating)) {
                 prepareRegion(chunks, wanted, found);
             }
-            WorkAhead.findAll(this, unknown, pregenerating);
+            WorkAhead.findAll(this, unknown, pregenerating, nearby, wanted);
         } catch (GenerationSessionException closed) {
             // The chunks find out for themselves, or are not asked for any more.
         }
@@ -1223,9 +1239,10 @@ public class IrisEngine implements Engine {
     ) {
         try {
             GenerationHistoryRuntimeRouter router = generationHistoryRuntimeRouter;
-            return router == null
-                    ? openGenerationHistoryCoordinateScope(blockX, blockZ)
-                    : router.openReadScope(blockX, blockZ);
+            if (router == null) {
+                return openGenerationHistoryCoordinateScope(blockX, blockZ);
+            }
+            return router.canBorrowReadScope(blockX, blockZ) ? null : router.openReadScope(blockX, blockZ);
         } catch (IOException failure) {
             throw new IllegalStateException("Unable to " + operation + " through Iris generation history at "
                     + blockX + "," + blockZ + ".", failure);

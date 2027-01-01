@@ -104,6 +104,9 @@ public class IrisNoiseGenerator {
             return offsetY;
         }
         CNG generator = getGenerator(superSeed, runtime);
+        if (fracture.isEmpty()) {
+            return shape(generator.noiseFast2D(xv / zoom + offsetX, zv / zoom + offsetZ));
+        }
         double[] point = AXES.get();
         bend(superSeed, xv, zv, runtime, point);
         return shape(generator.noiseFast2D(point[0], point[1]));

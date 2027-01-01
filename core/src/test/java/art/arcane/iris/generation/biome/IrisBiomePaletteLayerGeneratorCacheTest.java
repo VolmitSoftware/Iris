@@ -10,6 +10,7 @@ import art.arcane.iris.generation.noise.NoiseStyle;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.loading.ResourceLoader;
 import art.arcane.iris.generation.runtime.Engine;
+import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.noise.CNG;
 import art.arcane.volmlib.util.math.RNG;
@@ -31,11 +32,60 @@ import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 public final class IrisBiomePaletteLayerGeneratorCacheTest {
     private static final int SIGNATURE = 7;
     private static final long LAYER_SIGNATURE = 2L;
+
+    @Test
+    public void weightedPaletteMatchesListSamplingForFlatAndZoomedStyles() {
+        PackRuntime runtime = MockPackData.create().standalonePackRuntime();
+        NativeBlockState middle = mock(NativeBlockState.class);
+        KList<NativeBlockState> blocks = new KList<>(mock(NativeBlockState.class), middle, middle,
+                mock(NativeBlockState.class));
+        for (IrisGeneratorStyle style : List.of(
+                new IrisGeneratorStyle(NoiseStyle.SIMPLEX),
+                new IrisGeneratorStyle(NoiseStyle.SIMPLEX).setSeed(-79L),
+                new IrisGeneratorStyle(NoiseStyle.CELLULAR).setSeed(33L)
+                        .setFracture(new IrisGeneratorStyle(NoiseStyle.IRIS)))) {
+            IrisBiomePaletteLayer layer = new IrisBiomePaletteLayer().setStyle(style).setZoom(2.75D).setMaxHeight(64);
+            layer.getBlockData().aquire(() -> blocks);
+            PaletteLayerRuntime linked = runtime.paletteLayer(layer);
+            for (long seed : new long[]{-991L, Long.MAX_VALUE}) {
+                RNG parent = new RNG(seed);
+                for (int depth = 0; depth < 64; depth++) {
+                    int signature = SIGNATURE + depth;
+                    double x = depth * 3.25D - 107D;
+                    double z = 68.5D - depth * 5D;
+                    CNG generator = layer.getLayerGenerator(parent, signature, runtime);
+                    NativeBlockState expected = style.isSeeded()
+                            ? generator.fit(blocks, x, z)
+                            : generator.fit(blocks, x / 2.75D, depth / 2.75D, z / 2.75D);
+                    assertSame(expected, layer.get(parent, signature, x, depth, z, runtime));
+                    assertSame(expected, layer.get(parent, signature, x, depth, z, linked));
+                }
+            }
+        }
+    }
+
+    @Test
+    public void invalidThreeDimensionalNoiseFallsBackToTheFirstBlock() {
+        PackRuntime runtime = MockPackData.create().standalonePackRuntime();
+        IrisGeneratorStyle style = mock(IrisGeneratorStyle.class);
+        CNG generator = mock(CNG.class);
+        when(style.createNoCache(any(RNG.class), any())).thenReturn(generator);
+        when(generator.fit(0, 1, 3D, 1D, -2D)).thenReturn(2).thenThrow(new IllegalStateException("Bad noise"));
+        IrisBiomePaletteLayer layer = new IrisBiomePaletteLayer().setStyle(style).setZoom(2D);
+        NativeBlockState first = mock(NativeBlockState.class);
+        layer.getBlockData().aquire(() -> new KList<>(first, mock(NativeBlockState.class)));
+        RNG parent = new RNG(11L);
+        assertSame(first, layer.get(parent, SIGNATURE, 6D, 2D, -4D, runtime));
+        assertSame(first, layer.get(parent, SIGNATURE, 6D, 2D, -4D, runtime));
+        verify(generator, times(2)).fit(0, 1, 3D, 1D, -2D);
+    }
 
     @Test
     public void coordinateOnlyLayerSharesOneGeneratorWithoutChangingItsSamples() {

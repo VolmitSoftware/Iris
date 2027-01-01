@@ -172,6 +172,8 @@ configurations.named('compileClasspath').configure {
 tasks.named('test').configure {
     timeout = java.time.Duration.ofMinutes(60)
     maxHeapSize = '2g'
+    // Release mock call histories between groups of tests to keep long runs within 2 GiB.
+    forkEvery = 96
     jvmArgs('-XX:+ExitOnOutOfMemoryError')
     systemProperty('iris.generation.counters', 'true')
 }

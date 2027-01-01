@@ -416,6 +416,17 @@ public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
     }
 
     /**
+     * Engine reads that need no coordinate metadata can skip a scope if it would have no stage to close.
+     * The calling thread keeps its enclosing route and runtime binding for the duration of the read.
+     */
+    public boolean canBorrowReadScope(int blockX, int blockZ) {
+        RuntimeRoute current = scopedRoute.get();
+        return current == null
+                ? engine.hasGenerationRuntimeScope()
+                : current.containsBlock(blockX, blockZ) || current.binding == engine.captureGenerationRuntimeBinding();
+    }
+
+    /**
      * A coordinate scope for engine reads. Inside another chunk's route whose runtime the thread is bound to, it borrows
      * that runtime instead of opening a stage: every generation stage binds the active activation, which cannot change
      * while the route holds its transition participation.
@@ -423,8 +434,7 @@ public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
     public CoordinateScope openReadScope(int blockX, int blockZ) throws IOException {
         RuntimeRoute current = scopedRoute.get();
         if (current != null) {
-            if (current.chunkX() == Math.floorDiv(blockX, GenerationBoundary.CHUNK_SIZE)
-                    && current.chunkZ() == Math.floorDiv(blockZ, GenerationBoundary.CHUNK_SIZE)) {
+            if (current.containsBlock(blockX, blockZ)) {
                 return new CoordinateScope(blockX, blockZ, current, null);
             }
             if (current.binding == engine.captureGenerationRuntimeBinding()) {
@@ -1517,6 +1527,11 @@ public final class GenerationHistoryRuntimeRouter implements AutoCloseable {
 
         public int chunkZ() {
             return stage.chunkZ();
+        }
+
+        private boolean containsBlock(int blockX, int blockZ) {
+            return chunkX() == Math.floorDiv(blockX, GenerationBoundary.CHUNK_SIZE)
+                    && chunkZ() == Math.floorDiv(blockZ, GenerationBoundary.CHUNK_SIZE);
         }
 
         public GenerationActivation activation() {

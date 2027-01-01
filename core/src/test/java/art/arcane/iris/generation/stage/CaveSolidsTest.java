@@ -2,14 +2,22 @@ package art.arcane.iris.generation.stage;
 
 import art.arcane.iris.generation.chunk.ColumnExtentListeningHunk;
 import art.arcane.iris.generation.chunk.SectionBuffer;
+import art.arcane.iris.generation.decoration.WallSide;
+import art.arcane.iris.generation.mantle.CaveTerrainSnapshot;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import org.junit.Test;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Random;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 
 public class CaveSolidsTest {
     @Test
@@ -25,7 +33,10 @@ public class CaveSolidsTest {
                 sections[s][i] = (short) (random.nextBoolean() ? -1 : 0);
             }
         }
-        CaveSolids solids = new CaveSolids(CaveSolids.scan(codes, sections));
+        int[] rows = new int[sections.length * 256];
+        Arrays.fill(rows, -1);
+        CaveSolids.scan(codes, sections, rows);
+        CaveSolids solids = new CaveSolids(rows);
         for (int trial = 0; trial < 20000; trial++) {
             int column = random.nextInt(256);
             int from = random.nextInt(192);
@@ -62,6 +73,94 @@ public class CaveSolidsTest {
         column.begin(12, 4, 156, null);
         assertEquals(139, column.nextOpening(1));
         assertEquals(140, column.nextSolid(140));
+    }
+
+    @Test
+    public void rowsOfAnEarlierChunkNeverShowInALaterOne() {
+        NativeBlockState rock = mock(NativeBlockState.class);
+        doReturn(true).when(rock).isSolid();
+        SectionBuffer full = new SectionBuffer(160);
+        for (int column = 0; column < 256; column++) {
+            full.fillColumnRun(column & 15, column >> 4, 0, 159, rock);
+        }
+        CaveSolids first = CaveSolids.capture(full);
+        CaveSolids beside = CaveSolids.capture(new SectionBuffer(160));
+        assertEquals(-1L, first.read(7, 9, 32, 95));
+        assertEquals(0L, beside.read(7, 9, 32, 95));
+
+        first.release();
+        first.release();
+        CaveSolids second = CaveSolids.capture(new SectionBuffer(160));
+        CaveSolids third = CaveSolids.capture(new SectionBuffer(160));
+        second.onWrite(7, 40, 9, rock);
+
+        assertEquals(1L << 8, second.read(7, 9, 32, 95));
+        assertEquals(0L, third.read(7, 9, 32, 95));
+    }
+
+    @Test
+    public void aLowChunkAfterATallOneStillRefusesWritesAboveItsSections() {
+        NativeBlockState rock = mock(NativeBlockState.class);
+        doReturn(true).when(rock).isSolid();
+        CaveSolids.capture(new SectionBuffer(320)).release();
+        CaveSolids low = CaveSolids.capture(new SectionBuffer(64));
+
+        low.onWrite(3, 63, 5, rock);
+
+        assertThrows(ArrayIndexOutOfBoundsException.class, () -> low.onWrite(3, 64, 5, rock));
+    }
+
+    @Test
+    public void columnsComeBackInOrderWithTheirPlaceAndHeights() {
+        Random random = new Random(5_119);
+        CaveWalls walls = new CaveWalls(null, null, null, null, 0, 0);
+        List<String> added = new ArrayList<>();
+        for (int x = 0; x < 16; x++) {
+            for (int z = 0; z < 16; z++) {
+                int floor = 1;
+                for (int cave = 0; cave < 20; cave++) {
+                    int ceiling = floor + 2 + random.nextInt(200);
+                    walls.addColumn(x, z, floor, ceiling);
+                    added.add(x + ":" + z + ":" + floor + ":" + ceiling);
+                    floor = ceiling + 2 + random.nextInt(4);
+                }
+            }
+        }
+        List<String> visited = new ArrayList<>();
+
+        walls.forEachColumn((x, z, floor, ceiling) -> visited.add(x + ":" + z + ":" + floor + ":" + ceiling));
+
+        assertEquals(added, visited);
+    }
+
+    @Test
+    public void wallsOfAnEarlierChunkNeverShowInALaterOne() {
+        BorderWalls border = mock(BorderWalls.class);
+        CaveTerrainSnapshot terrain = mock(CaveTerrainSnapshot.class);
+        CaveWalls first = new CaveWalls(null, terrain, null, border, -32, 48);
+        for (int column = 0; column < 256; column++) {
+            first.solid(column >> 4, column & 15).add(700);
+            first.addColumn(column >> 4, column & 15, 30, 40);
+        }
+        first.block(0, 35, 4, WallSide.WEST);
+        verify(border).block(WallSide.WEST, -33, 35, 52, 30, null);
+
+        first.release();
+        first.release();
+        CaveWalls second = new CaveWalls(null, terrain, null, border, -32, 48);
+        CaveWalls third = new CaveWalls(null, terrain, null, border, -32, 48);
+        List<String> left = new ArrayList<>();
+        second.forEachColumn((x, z, floor, ceiling) -> left.add(x + ":" + z));
+        for (int column = 0; column < 256; column++) {
+            assertTrue(second.solid(column >> 4, column & 15).isEmpty());
+        }
+        second.addColumn(0, 4, 50, 60);
+        second.solid(4, 4).add(9);
+        second.block(0, 55, 4, WallSide.WEST);
+
+        assertEquals(List.of(), left);
+        assertTrue(third.solid(4, 4).isEmpty());
+        verify(border).block(WallSide.WEST, -33, 55, 52, 50, null);
     }
 
     @Test

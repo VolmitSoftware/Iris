@@ -57,8 +57,9 @@ public final class ReachIndex {
         this.originZ = empty ? 0 : bounds[1];
         this.width = empty ? 0 : Math.addExact(Math.subtractExact(bounds[2], bounds[0]), 1);
         this.depth = empty ? 0 : Math.addExact(Math.subtractExact(bounds[3], bounds[1]), 1);
-        this.reachBuckets = buckets(corridors.length, this::visitReach);
-        this.pondBuckets = buckets(footprints.length, this::visitPond);
+        int[] last = new int[Math.multiplyExact(width, depth)];
+        this.reachBuckets = buckets(corridors.length, this::visitReach, last);
+        this.pondBuckets = buckets(footprints.length, this::visitPond, last);
         this.feeders = feeders(this.reaches);
         this.byId = byId(window, this.reaches);
         this.outlets = outlets(this.ponds);
@@ -238,8 +239,23 @@ public final class ReachIndex {
 
     private void visitReach(int index, Area area) {
         float[] boxes = corridors[index];
+        int left = 0;
+        int top = 0;
+        int right = 0;
+        int bottom = 0;
         for (int box = 0; box < boxes.length; box += 4) {
-            area.accept(index, bucket(boxes[box]), bucket(boxes[box + 1]), bucket(boxes[box + 2]), bucket(boxes[box + 3]));
+            int minX = bucket(boxes[box]);
+            int minZ = bucket(boxes[box + 1]);
+            int maxX = bucket(boxes[box + 2]);
+            int maxZ = bucket(boxes[box + 3]);
+            // Short adjacent segments often occupy exactly the same buckets.
+            if (box == 0 || minX < left || minZ < top || maxX > right || maxZ > bottom) {
+                area.accept(index, minX, minZ, maxX, maxZ);
+                left = minX;
+                top = minZ;
+                right = maxX;
+                bottom = maxZ;
+            }
         }
     }
 
@@ -265,10 +281,12 @@ public final class ReachIndex {
         bounds[3] = Math.max(bounds[3], maxZ);
     }
 
-    private Buckets buckets(int items, Visitor visitor) {
-        int cells = Math.multiplyExact(width, depth);
+    private Buckets buckets(int items, Visitor visitor, int[] last) {
+        if (items == 0) {
+            return new Buckets(new int[1], new int[0]);
+        }
+        int cells = last.length;
         int[] counts = new int[cells + 1];
-        int[] last = new int[cells];
         Arrays.fill(last, -1);
         for (int item = 0; item < items; item++) {
             visitor.visit(item, (index, minX, minZ, maxX, maxZ) -> {
@@ -287,7 +305,7 @@ public final class ReachIndex {
             counts[cell + 1] = Math.addExact(counts[cell + 1], counts[cell]);
         }
         int[] entries = new int[counts[cells]];
-        int[] cursor = Arrays.copyOf(counts, cells);
+        // Advance each bucket's start as we write it, saving a second grid of write positions.
         Arrays.fill(last, -1);
         for (int item = 0; item < items; item++) {
             visitor.visit(item, (index, minX, minZ, maxX, maxZ) -> {
@@ -296,18 +314,21 @@ public final class ReachIndex {
                         int cell = (z - originZ) * width + (x - originX);
                         if (last[cell] != index) {
                             last[cell] = index;
-                            entries[cursor[cell]++] = index;
+                            entries[counts[cell]++] = index;
                         }
                     }
                 }
             });
         }
+        // Each position now holds its bucket's end, which starts the next bucket.
+        System.arraycopy(counts, 0, counts, 1, cells);
+        counts[0] = 0;
         return new Buckets(counts, entries);
     }
 
     private BitSet gather(Buckets buckets, int minBlockX, int minBlockZ, int maxBlockX, int maxBlockZ, int size) {
         BitSet found = new BitSet(size);
-        if (width == 0) {
+        if (buckets.entries().length == 0) {
             return found;
         }
         int minX = Math.max(bucket(minBlockX) - originX, 0);

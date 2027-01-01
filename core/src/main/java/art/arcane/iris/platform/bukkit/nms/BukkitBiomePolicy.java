@@ -12,6 +12,7 @@ import art.arcane.iris.generation.runtime.DimensionTerrainContext;
 import art.arcane.iris.generation.runtime.IrisComplex;
 import art.arcane.iris.generation.runtime.IrisEngine;
 import art.arcane.iris.generation.runtime.Engine;
+import art.arcane.iris.generation.runtime.GenerationCounter;
 import art.arcane.iris.generation.stream.ProvisionalSampling;
 import art.arcane.iris.generation.runtime.GenerationSessionException;
 import art.arcane.iris.generation.runtime.GenerationSessionLease;
@@ -26,6 +27,8 @@ import art.arcane.iris.generation.land.LandRuntime;
 import art.arcane.iris.structure.nativegen.LandBiomeHolders;
 import art.arcane.iris.structure.nativegen.NativeStructureGround;
 import art.arcane.volmlib.util.collection.KMap;
+import art.arcane.volmlib.util.cache.CacheKey;
+import com.github.benmanes.caffeine.cache.Caffeine;
 import art.arcane.volmlib.util.math.RNG;
 import org.bukkit.block.Biome;
 
@@ -37,6 +40,7 @@ import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
@@ -58,11 +62,28 @@ public final class BukkitBiomePolicy<H, V> implements NativeBiomeSourcePolicy<H>
     private final Supplier<NativeBiomeRegistry<H, V>> possibleBiomeRegistry;
     private final H fallbackBiome;
     private final LandBiomeHolders<H> landBiomes;
-    private final ConcurrentHashMap<RuntimeNoiseKey, H> noiseBiomeCache = new ConcurrentHashMap<>();
-    private final ConcurrentHashMap<RuntimeNoiseKey, H> structureBiomeCache = new ConcurrentHashMap<>();
-    private final ConcurrentHashMap<RuntimeColumnKey, H> surfaceStructureBiomeCache = new ConcurrentHashMap<>();
-    private final ConcurrentHashMap<RuntimeColumnKey, H> naturalSurfaceStructureBiomeCache = new ConcurrentHashMap<>();
+    private final ConcurrentMap<RuntimeNoiseKey, H> noiseBiomeCache = biomeCache();
+    private final ConcurrentMap<RuntimeNoiseKey, H> structureBiomeCache = biomeCache();
+    private final ConcurrentMap<RuntimeColumnKey, H> surfaceStructureBiomeCache = biomeCache();
+    private final ConcurrentMap<RuntimeColumnKey, H> naturalSurfaceStructureBiomeCache = biomeCache();
     private final ConcurrentHashMap<Integer, RuntimeBiomeState<H, V>> runtimeBiomeStates = new ConcurrentHashMap<>();
+
+    private static <K, V> ConcurrentMap<K, V> biomeCache() {
+        var builder = Caffeine.newBuilder().maximumSize(NOISE_BIOME_CACHE_MAX);
+        if (GenerationCounter.ENABLED) {
+            builder.evictionListener((key, value, cause) -> GenerationCounter.BIOME_CACHE_EVICTIONS.increment());
+        }
+        return builder.<K, V>build().asMap();
+    }
+
+    private static <K, V> V cached(ConcurrentMap<K, V> cache, K key) {
+        V value = cache.get(key);
+        if (GenerationCounter.ENABLED) {
+            if (value == null) GenerationCounter.BIOME_CACHE_MISSES.increment();
+            else GenerationCounter.BIOME_CACHE_HITS.increment();
+        }
+        return value;
+    }
 
     public BukkitBiomePolicy(RuntimeOptions<H, V> options, NativeBiomeRegistry<H, V> registry) {
         Engine engine = options.engine();
@@ -345,7 +366,7 @@ public final class BukkitBiomePolicy<H, V> implements NativeBiomeSourcePolicy<H>
         RuntimeNoiseKey cacheKey = new RuntimeNoiseKey(
                 engine.getCacheID(), packNoiseKey(x, y, z));
         if (cacheable) {
-            H cachedHolder = structureBiomeCache.get(cacheKey);
+            H cachedHolder = cached(structureBiomeCache, cacheKey);
             if (cachedHolder != null) {
                 return cachedHolder;
             }
@@ -363,10 +384,6 @@ public final class BukkitBiomePolicy<H, V> implements NativeBiomeSourcePolicy<H>
         H existingHolder = structureBiomeCache.putIfAbsent(cacheKey, resolvedHolder);
         if (existingHolder != null) {
             return existingHolder;
-        }
-
-        if (structureBiomeCache.size() > NOISE_BIOME_CACHE_MAX) {
-            structureBiomeCache.clear();
         }
 
         return resolvedHolder;
@@ -510,7 +527,7 @@ public final class BukkitBiomePolicy<H, V> implements NativeBiomeSourcePolicy<H>
                      openHistoryCoordinateScope(blockX, blockZ, "bukkit_surface_structure_biome")) {
             RuntimeColumnKey columnKey = new RuntimeColumnKey(
                     engine.getCacheID(), packColumnKey(x, z));
-            H surfaceHolder = surfaceStructureBiomeCache.get(columnKey);
+            H surfaceHolder = cached(surfaceStructureBiomeCache, columnKey);
             if (surfaceHolder != null) {
                 return surfaceHolder;
             }
@@ -524,9 +541,6 @@ public final class BukkitBiomePolicy<H, V> implements NativeBiomeSourcePolicy<H>
                     columnKey, resolvedSurfaceHolder);
             if (existingSurfaceHolder != null) {
                 return existingSurfaceHolder;
-            }
-            if (surfaceStructureBiomeCache.size() > NOISE_BIOME_CACHE_MAX) {
-                surfaceStructureBiomeCache.clear();
             }
             return resolvedSurfaceHolder;
         }
@@ -572,7 +586,7 @@ public final class BukkitBiomePolicy<H, V> implements NativeBiomeSourcePolicy<H>
                      openHistoryCoordinateScope(blockX, blockZ, "bukkit_natural_structure_biome")) {
             RuntimeColumnKey columnKey = new RuntimeColumnKey(
                     engine.getCacheID(), packColumnKey(x, z));
-            H cachedHolder = naturalSurfaceStructureBiomeCache.get(columnKey);
+            H cachedHolder = cached(naturalSurfaceStructureBiomeCache, columnKey);
             if (cachedHolder != null) {
                 return cachedHolder;
             }
@@ -586,9 +600,6 @@ public final class BukkitBiomePolicy<H, V> implements NativeBiomeSourcePolicy<H>
                     columnKey, resolvedHolder);
             if (existingHolder != null) {
                 return existingHolder;
-            }
-            if (naturalSurfaceStructureBiomeCache.size() > NOISE_BIOME_CACHE_MAX) {
-                naturalSurfaceStructureBiomeCache.clear();
             }
             return resolvedHolder;
         }
@@ -698,7 +709,7 @@ public final class BukkitBiomePolicy<H, V> implements NativeBiomeSourcePolicy<H>
         RuntimeNoiseKey cacheKey = new RuntimeNoiseKey(
                 engine.getCacheID(), packNoiseKey(x, y, z));
         if (cacheable) {
-            H cachedHolder = noiseBiomeCache.get(cacheKey);
+            H cachedHolder = cached(noiseBiomeCache, cacheKey);
             if (cachedHolder != null) {
                 return cachedHolder;
             }
@@ -716,10 +727,6 @@ public final class BukkitBiomePolicy<H, V> implements NativeBiomeSourcePolicy<H>
         H existingHolder = noiseBiomeCache.putIfAbsent(cacheKey, resolvedHolder);
         if (existingHolder != null) {
             return existingHolder;
-        }
-
-        if ((y & 63) == 0 && noiseBiomeCache.size() > NOISE_BIOME_CACHE_MAX) {
-            noiseBiomeCache.clear();
         }
 
         return resolvedHolder;
@@ -1268,10 +1275,20 @@ public final class BukkitBiomePolicy<H, V> implements NativeBiomeSourcePolicy<H>
     private record OwnedBiome(IrisDimension dimension, IrisBiome biome) {
     }
 
-    private record RuntimeNoiseKey(int runtimeId, long coordinateKey) {
+    // Long.hashCode folds the high and low halves together. On a 512 x 512 grid of
+    // columns that gives only 512 hashes. Mix the coordinates before folding them.
+    record RuntimeNoiseKey(int runtimeId, long coordinateKey) {
+        @Override
+        public int hashCode() {
+            return 31 * runtimeId + (int) CacheKey.mix(coordinateKey);
+        }
     }
 
-    private record RuntimeColumnKey(int runtimeId, long coordinateKey) {
+    record RuntimeColumnKey(int runtimeId, long coordinateKey) {
+        @Override
+        public int hashCode() {
+            return 31 * runtimeId + (int) CacheKey.mix(coordinateKey);
+        }
     }
 
     private record RuntimeBiomeState<H, V>(

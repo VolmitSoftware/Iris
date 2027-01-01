@@ -54,7 +54,7 @@ final class SizeBound {
         this.recipe = recipe;
         this.parts = canvas.reached();
         this.scattered = recipe.decay() > 0;
-        this.joints = recipe.definition().joinsAnything() ? JOINT_REACH : 0;
+        this.joints = recipe.outline().joinsAnything() ? JOINT_REACH : 0;
         this.whole = parts.between(IntSets.emptySet(), Integer.MIN_VALUE, Integer.MAX_VALUE);
         this.deepest = ObjectBaker.sinkDepth(whole.height(), recipe.definition().sink().sample(new RNG(variantSeed + ObjectBaker.SINK_SEED_SALT), 0));
         all.add(whole);
@@ -75,7 +75,7 @@ final class SizeBound {
     static Optional<VariantSize> of(VariantRecipe recipe, EmbeddedObjects.Drawn objects, RNG rng) {
         long variantSeed = rng.nextLong();
         // Built parts, objects and copies on a surface look at the blocks that are there already.
-        PartCanvas canvas = recipe.definition().looksAtBlocks() ? new PartCanvas() : new MeasuringCanvas();
+        PartCanvas canvas = recipe.outline().looksAtBlocks() ? new PartCanvas() : new MeasuringCanvas();
         new PartGrower(canvas, recipe, objects).growRoots(variantSeed);
         SizeBound bound = new SizeBound(canvas, recipe, variantSeed);
         if (bound.all.isEmpty()) {

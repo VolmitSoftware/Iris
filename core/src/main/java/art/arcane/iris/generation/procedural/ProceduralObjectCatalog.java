@@ -63,12 +63,18 @@ public final class ProceduralObjectCatalog {
     /** The key of the variant {@link #object(String, RNG)} gives for the same random, found without baking it; empty when none. */
     public Optional<String> drawnKey(String key, RNG rng) {
         ObjectKey parsed = ObjectKey.parse(key);
-        return variants(key).map(variants -> variants.variantKey(parsed.isPinned() ? parsed.variantIndex() : rng.i(variants.variantCount())));
+        return variants(parsed).map(variants -> variants.variantKey(parsed.isPinned() ? parsed.variantIndex() : rng.i(variants.variantCount())));
     }
 
     /** Whether {@code keys} holds {@code key}, a variant of the recipe it names or the recipe it is a variant of. */
     public static boolean contains(Collection<String> keys, String key) {
-        return keys.contains(key) || isProceduralKey(key) && keys.stream().anyMatch(other -> mayBeSame(other, key));
+        if (keys.contains(key)) return true;
+        if (!isProceduralKey(key)) return false;
+        ObjectKey parsed = ObjectKey.parse(key);
+        for (String other : keys) {
+            if (parsed.matches(ObjectKey.parse(other))) return true;
+        }
+        return false;
     }
 
     /** Whether two keys may name the same object: equal ones, or a recipe and one of its variants. */
@@ -76,10 +82,7 @@ public final class ProceduralObjectCatalog {
         if (key.equals(other)) {
             return true;
         }
-        ObjectKey first = ObjectKey.parse(key);
-        ObjectKey second = ObjectKey.parse(other);
-        return !first.path().isEmpty() && first.path().equals(second.path())
-                && (!first.isPinned() || !second.isPinned() || first.variantIndex() == second.variantIndex());
+        return ObjectKey.parse(key).matches(ObjectKey.parse(other));
     }
 
     /**
@@ -102,7 +105,7 @@ public final class ProceduralObjectCatalog {
             return object(key, new RNG(spotSeed));
         }
         ObjectKey parsed = ObjectKey.parse(key);
-        return variants(key).flatMap(variants -> parsed.isPinned() ? variants.variant(parsed.variantIndex(), inputs) : variants.bake(inputs, spotSeed));
+        return variants(parsed).flatMap(variants -> parsed.isPinned() ? variants.variant(parsed.variantIndex(), inputs) : variants.bake(inputs, spotSeed));
     }
 
     /** Whether {@code key} names a recipe with a {@code room} param, which is grown for the cave it stands in. */
@@ -123,13 +126,16 @@ public final class ProceduralObjectCatalog {
     /** Everything {@link #objectForRoom} may give for the room heights a placement allows, baked or not. */
     public List<PooledVariant> pooledInRooms(String key, IntPredicate allowed) {
         ObjectKey parsed = ObjectKey.parse(key);
-        return variants(key).filter(variants -> variants.takes(ProceduralInputs.ROOM)).map(variants -> variants.roomVariants(allowed,
+        return variants(parsed).filter(variants -> variants.takes(ProceduralInputs.ROOM)).map(variants -> variants.roomVariants(allowed,
                 parsed.isPinned() ? IntStream.of(parsed.variantIndex()) : IntStream.range(0, variants.variantCount()))).orElse(List.of());
     }
 
     /** The variants {@code key} names, pinned to one or not; empty when the pack has no such object or the server lacks its blocks. */
     public Optional<ProceduralVariants> variants(String key) {
-        ObjectKey parsed = ObjectKey.parse(key);
+        return variants(ObjectKey.parse(key));
+    }
+
+    private Optional<ProceduralVariants> variants(ObjectKey parsed) {
         return variantsNamedBy(parsed).filter(pool -> parsed.variantIndex() < pool.variantCount());
     }
 
@@ -141,7 +147,7 @@ public final class ProceduralObjectCatalog {
     /** Every variant {@code key} may place, baked or not. */
     public List<PooledVariant> pooled(String key) {
         ObjectKey parsed = ObjectKey.parse(key);
-        return variants(key).map(variants -> parsed.isPinned() ? List.of(variants.pool().get(parsed.variantIndex())) : variants.pool())
+        return variants(parsed).map(variants -> parsed.isPinned() ? List.of(variants.pool().get(parsed.variantIndex())) : variants.pool())
                 .orElse(List.of());
     }
 
@@ -198,18 +204,28 @@ public final class ProceduralObjectCatalog {
     private record ObjectKey(String path, int variantIndex) {
         private static final int UNPINNED = -1;
 
+        private static final ObjectKey INVALID = new ObjectKey("", UNPINNED);
+
+        boolean matches(ObjectKey other) {
+            return !path.isEmpty() && path.equals(other.path)
+                    && (!isPinned() || !other.isPinned() || variantIndex == other.variantIndex);
+        }
+
         static ObjectKey parse(String key) {
-            ObjectKey invalid = new ObjectKey("", UNPINNED);
-            if (!isProceduralKey(key)) return invalid;
-            String name = key.substring(KEY_PREFIX.length());
-            int separator = name.indexOf(VARIANT_SEPARATOR);
-            String path = separator < 0 ? name : name.substring(0, separator);
+            if (!isProceduralKey(key)) return INVALID;
+            int separator = key.indexOf(VARIANT_SEPARATOR, KEY_PREFIX.length());
+            String path = key.substring(KEY_PREFIX.length(), separator < 0 ? key.length() : separator);
             if (path.isBlank() || path.startsWith("/") || path.contains("..") || path.contains("\\")
-                    || path.contains("//") || path.endsWith("/")) return invalid;
+                    || path.contains("//") || path.endsWith("/")) return INVALID;
             if (separator < 0) return new ObjectKey(path, UNPINNED);
-            String suffix = name.substring(separator + 1);
-            if (!suffix.matches("0|[1-9][0-9]?")) return invalid;
-            return new ObjectKey(path, Integer.parseInt(suffix));
+            int digits = key.length() - separator - 1;
+            if (digits < 1 || digits > 2) return INVALID;
+            int first = key.charAt(separator + 1) - '0';
+            if (first < 0 || first > 9) return INVALID;
+            if (digits == 1) return new ObjectKey(path, first);
+            int second = key.charAt(separator + 2) - '0';
+            if (first == 0 || second < 0 || second > 9) return INVALID;
+            return new ObjectKey(path, first * 10 + second);
         }
 
         boolean isPinned() {

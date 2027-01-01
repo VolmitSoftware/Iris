@@ -24,11 +24,13 @@ import org.junit.BeforeClass;
 import org.junit.Test;
 
 import java.lang.reflect.Field;
+import java.util.HashSet;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 import static org.mockito.Answers.CALLS_REAL_METHODS;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -39,6 +41,20 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 public class BukkitBiomeLocateTest {
+    @Test
+    public void neighbouringColumnsAndQuartCellsSpreadAcrossCacheBuckets() {
+        var columns = new HashSet<Integer>();
+        var cells = new HashSet<Integer>();
+        for (long x = 0; x < 128; x++) {
+            for (long z = 0; z < 128; z++) {
+                columns.add(new BukkitBiomePolicy.RuntimeColumnKey(3, x << 32 | z).hashCode());
+                cells.add(new BukkitBiomePolicy.RuntimeNoiseKey(3, x << 38 | z << 12 | 20).hashCode());
+            }
+        }
+        assertTrue(columns.size() > 16000);
+        assertTrue(cells.size() > 16000);
+    }
+
     @BeforeClass
     public static void initializeBukkit() {
         BukkitTestServer.initializeRegistries();

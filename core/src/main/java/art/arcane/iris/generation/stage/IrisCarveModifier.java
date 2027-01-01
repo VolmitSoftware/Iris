@@ -1209,6 +1209,10 @@ public class IrisCarveModifier extends EngineAssignedModifier<NativeBlockState> 
         if (walls != null) {
             decorateWalls(output, walls, terrain, blockX, blockZ, resolver, caveBiomes, customBiomes);
             border.release();
+            walls.release();
+        }
+        if (solids != null) {
+            solids.release();
         }
         CaveTerrainSnapshot cells = terrain;
         restoreSubterrainSolids(output, blockX >> 4, blockZ >> 4, true, (worldX, y, worldZ) -> cells.hydrology(worldX & 15, y, worldZ & 15));
@@ -1217,28 +1221,28 @@ public class IrisCarveModifier extends EngineAssignedModifier<NativeBlockState> 
 
     private void decorateWalls(Hunk<NativeBlockState> output, CaveWalls walls, CaveTerrainSnapshot terrain, int blockX, int blockZ, CaveInputs resolver,
                                Long2ObjectOpenHashMap<IrisBiome> caveBiomes, Map<String, IrisBiome> customBiomes) {
-        for (CaveWalls.Column column : walls.columns()) {
-            int worldX = blockX + column.x();
-            int worldZ = blockZ + column.z();
+        walls.forEachColumn((x, z, floor, ceiling) -> {
+            int worldX = blockX + x;
+            int worldZ = blockZ + z;
             // Keep the original top-down order so a hanging stack can occupy lower candidates.
-            int first = column.floor() >> 6;
-            int last = column.ceiling() >> 6;
+            int first = floor >> 6;
+            int last = ceiling >> 6;
             for (int word = last; word >= first; word--) {
-                long rows = walls.candidates(column.x(), column.z(), word);
-                if (word == last) rows &= -1L >>> (63 - (column.ceiling() & 63));
-                if (word == first) rows &= -1L << (column.floor() & 63);
+                long rows = walls.candidates(x, z, word);
+                if (word == last) rows &= -1L >>> (63 - (ceiling & 63));
+                if (word == first) rows &= -1L << (floor & 63);
                 while (rows != 0L) {
                     int bit = 63 - Long.numberOfLeadingZeros(rows);
                     rows ^= 1L << bit;
                     int y = (word << 6) + bit;
-                    if (!walls.allows(column.x(), y, column.z())) continue;
-                    IrisBiome biome = resolveCaveBoundaryBiome(terrain, column.x(), y, column.z(), worldX, worldZ, resolver, caveBiomes, customBiomes);
+                    if (!walls.allows(x, y, z)) continue;
+                    IrisBiome biome = resolveCaveBoundaryBiome(terrain, x, y, z, worldX, worldZ, resolver, caveBiomes, customBiomes);
                     if (biome != null) {
-                        decorant.getWallDecorator().decorate(output, walls, biome, column.x(), y, column.z(), worldX, worldZ, column.floor(), column.ceiling());
+                        decorant.getWallDecorator().decorate(output, walls, biome, x, y, z, worldX, worldZ, floor, ceiling);
                     }
                 }
             }
-        }
+        });
     }
 
     private BorderWalls borderWalls(CaveInputs inputs, Long2ObjectOpenHashMap<IrisBiome> caveBiomes, Map<String, IrisBiome> customBiomes,

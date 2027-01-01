@@ -18,6 +18,7 @@
 
 package art.arcane.iris.generation.noise;
 
+import art.arcane.iris.generation.runtime.GenerationCounter;
 import art.arcane.iris.pack.loading.IrisRegistrant;
 import art.arcane.iris.pack.schema.annotation.ArrayType;
 import art.arcane.volmlib.util.documentation.Description;
@@ -28,7 +29,7 @@ import art.arcane.volmlib.util.collection.KList;
 import art.arcane.volmlib.util.interpolation.IrisInterpolation;
 import art.arcane.volmlib.util.math.RNG;
 import art.arcane.volmlib.util.noise.CellGenerator;
-import java.util.concurrent.atomic.AtomicReferenceArray;
+import java.util.concurrent.atomic.AtomicLongArray;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -218,12 +219,12 @@ public class IrisGenerator extends IrisRegistrant {
     static boolean cachedSurface(SurfaceCacheStripe[] stripes, double x, double z, long superSeed, double[] target, int index) {
         long key = ((long) (int) x << 32) | ((int) z & 0xffffffffL);
         long mixed = surfaceMix(key);
-        SurfaceSample cached = stripes[(int) mixed & (SURFACE_CACHE_STRIPES - 1)]
+        double cached = stripes[(int) mixed & (SURFACE_CACHE_STRIPES - 1)]
                 .get(key, superSeed, (int) (mixed >>> 4) & (SURFACE_CACHE_STRIPE_SIZE - 1));
-        if (cached == null) {
+        if (Double.isNaN(cached)) {
             return false;
         }
-        target[index] = cached.height();
+        target[index] = cached;
         return true;
     }
 
@@ -231,7 +232,7 @@ public class IrisGenerator extends IrisRegistrant {
         long key = ((long) (int) x << 32) | ((int) z & 0xffffffffL);
         long mixed = surfaceMix(key);
         stripes[(int) mixed & (SURFACE_CACHE_STRIPES - 1)]
-                .put((int) (mixed >>> 4) & (SURFACE_CACHE_STRIPE_SIZE - 1), new SurfaceSample(key, superSeed, height));
+                .put((int) (mixed >>> 4) & (SURFACE_CACHE_STRIPE_SIZE - 1), key, superSeed, height);
     }
 
     private static long surfaceMix(long key) {
@@ -335,12 +336,12 @@ public class IrisGenerator extends IrisRegistrant {
         long mixed = surfaceMix(key);
         SurfaceCacheStripe stripe = stripes[(int) mixed & (SURFACE_CACHE_STRIPES - 1)];
         int slot = (int) (mixed >>> 4) & (SURFACE_CACHE_STRIPE_SIZE - 1);
-        SurfaceSample cached = stripe.get(key, superSeed, slot);
-        if (cached != null) {
-            return cached.height();
+        double cached = stripe.get(key, superSeed, slot);
+        if (!Double.isNaN(cached)) {
+            return cached;
         }
         double height = sampleHeight(x, z, superSeed, runtime);
-        stripe.put(slot, new SurfaceSample(key, superSeed, height));
+        stripe.put(slot, key, superSeed, height);
         return height;
     }
 
@@ -385,19 +386,39 @@ public class IrisGenerator extends IrisRegistrant {
         return "Generator";
     }
 
-    private record SurfaceSample(long key, long seed, double height) {
-    }
-
     static final class SurfaceCacheStripe {
-        private final AtomicReferenceArray<SurfaceSample> entries = new AtomicReferenceArray<>(SURFACE_CACHE_STRIPE_SIZE);
+        // Each slot holds a version, coordinate, seed and the raw height bits. An odd
+        // version belongs to a writer. Races are misses, never waits on another chunk.
+        private final AtomicLongArray entries = new AtomicLongArray(SURFACE_CACHE_STRIPE_SIZE * 4);
 
-        private SurfaceSample get(long key, long seed, int slot) {
-            SurfaceSample sample = entries.get(slot);
-            return sample != null && sample.key() == key && sample.seed() == seed ? sample : null;
+        private double get(long key, long seed, int slot) {
+            int at = slot * 4;
+            long version = entries.get(at);
+            if (version != 0 && (version & 1) == 0 && entries.get(at + 1) == key && entries.get(at + 2) == seed) {
+                long bits = entries.get(at + 3);
+                // The atomic reads must all fall between the same two even versions.
+                if (version == entries.get(at)) {
+                    if (GenerationCounter.ENABLED) GenerationCounter.SURFACE_CACHE_HITS.increment();
+                    return Double.longBitsToDouble(bits);
+                }
+            }
+            if (GenerationCounter.ENABLED) GenerationCounter.SURFACE_CACHE_MISSES.increment();
+            return Double.NaN;
         }
 
-        private void put(int slot, SurfaceSample sample) {
-            entries.set(slot, sample);
+        private void put(int slot, long key, long seed, double height) {
+            int at = slot * 4;
+            long version = entries.get(at);
+            if ((version & 1) != 0 || Double.isNaN(height) || !entries.compareAndSet(at, version, version + 1)) {
+                return;
+            }
+            boolean evicted = GenerationCounter.ENABLED && version != 0
+                    && (entries.get(at + 1) != key || entries.get(at + 2) != seed);
+            entries.lazySet(at + 1, key);
+            entries.lazySet(at + 2, seed);
+            entries.lazySet(at + 3, Double.doubleToRawLongBits(height));
+            entries.lazySet(at, version + 2);
+            if (evicted) GenerationCounter.SURFACE_CACHE_EVICTIONS.increment();
         }
     }
 }

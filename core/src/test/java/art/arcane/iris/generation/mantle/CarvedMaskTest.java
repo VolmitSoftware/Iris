@@ -51,6 +51,17 @@ public class CarvedMaskTest {
     }
 
     @Test
+    public void reusedStorageDropsAllPreviousCavernsAndAdaptsToWorldHeight() {
+        CarvedMask mask = CarvedMask.of(noise(150, new Random(7)), 150);
+        CarvedMask fresh = CarvedMask.snapshot(chunk(150), 150, mask);
+        org.junit.Assert.assertSame(mask, fresh);
+        for (int column = 0; column < 256; column++) {
+            assertEquals(150, fresh.carvedFrom(column >> 4, 0, column & 15));
+        }
+        assertEquals(96, CarvedMask.snapshot(chunk(96), 96, fresh).carvedFrom(0, 0, 0));
+    }
+
+    @Test
     public void anUntouchedChunkIsAllRock() {
         CarvedMask mask = CarvedMask.of(chunk(96), 96);
 

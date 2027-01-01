@@ -144,6 +144,7 @@ public class IrisObject extends IrisRegistrant {
     @Setter
     protected transient volatile boolean smartBored = false;
     transient volatile IrisObjectShaping.SmartBoreVariant smartBoreVariant;
+    transient volatile MirrorImages.CachedImage mirror;
     @Setter
     protected transient AtomicCache<AxisAlignedBB> aabb = new AtomicCache<>();
     transient final AtomicCache<KList<IrisBlockVector>> surfaceSupportOffsets = new AtomicCache<>();
@@ -223,7 +224,7 @@ public class IrisObject extends IrisRegistrant {
                 + (currentBlocks == null ? 0L : currentBlocks.retainedBytes())
                 + (currentStates == null ? 0L : currentStates.retainedBytes())
                 + (attachmentSupports == null ? 0L : attachmentSupports.size() * 128L)
-                + (details == null ? 0L : details.cleared().size() * 48L + details.fixtures().size() * 160L);
+                + (details == null ? 0L : details.clearedBytes() + details.fixtures().size() * 160L);
     }
 
     public static IrisBlockVector sampleSize(File file) throws IOException {
@@ -308,6 +309,11 @@ public class IrisObject extends IrisRegistrant {
             blocks.put(v, block);
         }
 
+        resetShapeCaches();
+    }
+
+    void resetShapeCaches() {
+        mirror = null;
         surfaceSupportOffsets.reset();
         standingParts.reset();
         floatingFootprint.reset();
@@ -322,6 +328,7 @@ public class IrisObject extends IrisRegistrant {
         } else {
             states.put(v, tile);
         }
+        mirror = null;
     }
 
     public void captureUnsigned(int x, int y, int z, Block block) {
@@ -344,10 +351,7 @@ public class IrisObject extends IrisRegistrant {
             }
         }
 
-        surfaceSupportOffsets.reset();
-        standingParts.reset();
-        floatingFootprint.reset();
-        footprintOffsets.reset();
+        resetShapeCaches();
     }
 
     public int place(int x, int z, IObjectPlacer placer, IrisObjectPlacement config, RNG rng, IrisData rdata) {

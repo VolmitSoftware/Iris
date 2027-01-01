@@ -19,11 +19,13 @@
 package art.arcane.iris.structure.layout;
 
 import art.arcane.iris.generation.block.VectorMap;
+import art.arcane.iris.generation.concurrent.GenerationWait;
 import art.arcane.iris.generation.geometry.IrisBlockVector;
 import art.arcane.iris.generation.procedural.ProceduralInputs;
 import art.arcane.iris.generation.procedural.ProceduralObjectCatalog;
 import art.arcane.iris.generation.procedural.part.ProceduralObject;
 import art.arcane.iris.generation.procedural.part.ProceduralParam;
+import art.arcane.iris.generation.runtime.GenerationCounter;
 import art.arcane.iris.generation.runtime.GenerationMeter;
 import art.arcane.iris.pack.loading.IrisData;
 import art.arcane.iris.pack.loading.ObjectResourceLoader;
@@ -33,7 +35,8 @@ import art.arcane.iris.structure.placement.IrisStructure;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -42,7 +45,7 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class PackPieceCatalog implements PieceCatalog {
     private final IrisData data;
-    private final Map<String, Optional<PieceSize>> sizes = new ConcurrentHashMap<>();
+    private final Map<String, CompletableFuture<PieceSize>> sizes = new ConcurrentHashMap<>();
     private final Map<String, List<PieceDoor>> doors = new ConcurrentHashMap<>();
 
     public PackPieceCatalog(IrisData data) {
@@ -54,19 +57,53 @@ public final class PackPieceCatalog implements PieceCatalog {
         if (key == null || key.isBlank()) {
             return null;
         }
-        Optional<PieceSize> known = sizes.get(key);
+        return size(key, false);
+    }
+
+    private PieceSize size(String key, boolean ahead) {
+        CompletableFuture<PieceSize> known = sizes.get(key);
         if (known == null) {
-            known = Optional.ofNullable(GenerationMeter.loading(() -> measure(key)));
-            sizes.put(key, known);
+            CompletableFuture<PieceSize> claim = new CompletableFuture<>();
+            known = sizes.putIfAbsent(key, claim);
+            if (known == null) {
+                // A bake may load other resources. Never hold a map lock while doing it.
+                try {
+                    if (GenerationCounter.ENABLED) GenerationCounter.PIECE_SIZE_MISSES.increment();
+                    PieceSize measured = GenerationMeter.loading(() -> measure(key));
+                    claim.complete(measured);
+                    return measured;
+                } catch (Throwable failure) {
+                    sizes.remove(key, claim);
+                    claim.completeExceptionally(failure);
+                    throw failure;
+                }
+            }
         }
-        return known.orElse(null);
+        if (GenerationCounter.ENABLED) GenerationCounter.PIECE_SIZE_HITS.increment();
+        // Another planner already owns this piece. Only a layout that needs it now must wait.
+        if (ahead) return null;
+        if (!known.isDone()) {
+            long started = GenerationCounter.ENABLED ? System.nanoTime() : 0L;
+            GenerationWait.beforeJoin(known);
+            if (GenerationCounter.ENABLED) {
+                GenerationCounter.PIECE_SIZE_WAITS.increment();
+                GenerationCounter.PIECE_SIZE_WAIT_NANOS.add(System.nanoTime() - started);
+            }
+        }
+        try {
+            return known.join();
+        } catch (CompletionException failure) {
+            if (failure.getCause() instanceof RuntimeException cause) throw cause;
+            if (failure.getCause() instanceof Error cause) throw cause;
+            throw failure;
+        }
     }
 
     /** What is left to measure of a structure before all its objects are known; independent of each other. */
     public List<Runnable> unmeasured(IrisStructure structure) {
         return structure.requireLayout().planners().stream().flatMap(planner -> planner.pieces().stream())
-                .flatMap(piece -> piece.getPlace().stream()).filter(key -> key != null && !sizes.containsKey(key)).distinct()
-                .<Runnable>map(key -> () -> size(key)).toList();
+                .flatMap(piece -> piece.getPlace().stream()).filter(key -> key != null && !key.isBlank() && !sizes.containsKey(key)).distinct()
+                .<Runnable>map(key -> () -> size(key, true)).toList();
     }
 
     @Override

@@ -198,6 +198,7 @@ public class PregenRegionsAheadTest {
         assertTrue(hydrology.isPrepared(-2, 3));
         hydrology.prepare(region);
         hydrology.prepare(region);
+        verify(epoch, times(1)).prepare(region);
         verify(engine, never()).prepareStructures(any(), any());
         assertFalse(hydrology.isPrepared(-2, 3));
         rivers.complete(null);
@@ -267,6 +268,26 @@ public class PregenRegionsAheadTest {
         calls.verify(epoch).prepare(second);
         calls.verify(epoch).close();
         verify(epoch, times(2)).prepare(anyList());
+    }
+
+    @Test
+    public void delayedRiversCannotScheduleStructuresAfterAnEpochChange() {
+        Engine engine = mock(Engine.class);
+        IrisComplex before = mock(IrisComplex.class);
+        IrisComplex after = mock(IrisComplex.class);
+        HydrologyRuntime runtime = mock(HydrologyRuntime.class);
+        HydrologyPregeneration old = mock(HydrologyPregeneration.class);
+        CompletableFuture<Void> rivers = new CompletableFuture<>();
+        when(engine.getComplex()).thenReturn(before, after);
+        when(before.getHydrologyRuntime()).thenReturn(runtime);
+        when(runtime.openPregeneration()).thenReturn(old);
+        when(old.prepare(anyList())).thenReturn(List.of(rivers));
+        try (PregenHydrology hydrology = new PregenHydrology(() -> engine)) {
+            hydrology.prepare(regions(1));
+            hydrology.prepare(List.of());
+            rivers.complete(null);
+            verify(engine, never()).prepareStructures(any(), any());
+        }
     }
 
     @Test

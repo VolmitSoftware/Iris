@@ -74,6 +74,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.withSettings;
 
 /** Pieces that are taken down once and written chunk by chunk leave what they leave when they are placed in one go. */
 public class RecordedPiecesTest {
@@ -84,7 +85,7 @@ public class RecordedPiecesTest {
     private static final int REACH = 24;
     private static final List<Class<?>> KEPT = List.of(NativeBlockState.class, String.class, MatterMarker.class, TileWrapper.class, MatterCavern.class);
 
-    private final EngineMantle engineMantle = mock(EngineMantle.class);
+    private final EngineMantle engineMantle = mock(EngineMantle.class, withSettings().stubOnly());
     private NativeBlockState rock;
     private IrisData data;
     private MantleChunks chunks;
@@ -92,11 +93,11 @@ public class RecordedPiecesTest {
     @Before
     public void setUp() {
         new GameLikeBlocks().bind();
-        rock = mock(NativeBlockState.class);
+        rock = mock(NativeBlockState.class, withSettings().stubOnly());
         when(rock.key()).thenReturn("minecraft:tuff");
         when(rock.isSolid()).thenReturn(true);
-        data = MockPackData.create();
-        EngineMode mode = mock(EngineMode.class);
+        data = MockPackData.stubOnly();
+        EngineMode mode = mock(EngineMode.class, withSettings().stubOnly());
         doAnswer(call -> {
             Hunk<NativeBlockState> column = call.getArgument(3);
             boolean river = call.<Integer>getArgument(0) >= SHORE_X;
@@ -105,9 +106,9 @@ public class RecordedPiecesTest {
             }
             return null;
         }).when(mode).paintTerrainColumn(anyInt(), anyInt(), anyInt(), any());
-        SeedManager seeds = mock(SeedManager.class);
-        IrisComplex complex = mock(IrisComplex.class);
-        Engine engine = mock(Engine.class);
+        SeedManager seeds = mock(SeedManager.class, withSettings().stubOnly());
+        IrisComplex complex = mock(IrisComplex.class, withSettings().stubOnly());
+        Engine engine = mock(Engine.class, withSettings().stubOnly());
         when(engine.getHeight()).thenReturn(HEIGHT);
         when(engine.getComplex()).thenReturn(complex);
         when(engine.getDimension()).thenReturn(new IrisDimension());

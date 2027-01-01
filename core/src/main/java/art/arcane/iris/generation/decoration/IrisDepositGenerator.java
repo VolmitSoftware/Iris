@@ -64,6 +64,7 @@ public class IrisDepositGenerator {
     private static final double[][] NODE_SINES = nodeSines();
     private static final long FNV_OFFSET_BASIS = 0xcbf29ce484222325L;
     private static final long FNV_PRIME = 0x100000001b3L;
+    private static final String VANILLA_NAMESPACE = "minecraft:";
 
     private final transient AtomicCache<KList<NativeBlockState>> blockData = new AtomicCache<>();
     private final transient AtomicCache<Boolean> ore = new AtomicCache<>();
@@ -659,15 +660,29 @@ public class IrisDepositGenerator {
         if (biome == null) {
             return false;
         }
-        for (String configured : configuredBiomes) {
-            String namespaced = configured.contains(":") ? configured : "minecraft:" + configured;
-            if (configured.equals(biome.getLoadKey())
-                    || namespaced.equals(biome.getDerivativeKey())
-                    || namespaced.equals(biome.getVanillaDerivativeKey())) {
+        String loadKey = biome.getLoadKey();
+        String derivative = biome.getDerivativeKey();
+        String vanillaDerivative = biome.getVanillaDerivativeKey();
+        for (int index = 0; index < configuredBiomes.size(); index++) {
+            String configured = configuredBiomes.get(index);
+            boolean namespaced = configured.indexOf(':') >= 0;
+            if (configured.equals(loadKey)
+                    || namesDerivative(configured, namespaced, derivative)
+                    || namesDerivative(configured, namespaced, vanillaDerivative)) {
                 return true;
             }
         }
         return false;
+    }
+
+    /** A key without a namespace names a biome of Minecraft. Compared in place, as every clump asks for the whole list. */
+    private static boolean namesDerivative(String configured, boolean namespaced, String derivative) {
+        if (derivative == null || namespaced) {
+            return configured.equals(derivative);
+        }
+        return derivative.length() == VANILLA_NAMESPACE.length() + configured.length()
+                && derivative.startsWith(VANILLA_NAMESPACE)
+                && derivative.endsWith(configured);
     }
 
     @FunctionalInterface

@@ -5,22 +5,44 @@ import art.arcane.iris.generation.cache.HeapBytes;
 import java.util.Arrays;
 import java.util.function.IntPredicate;
 
-public final class Terrain3DColumn {
+public final class Terrain3DColumn implements Terrain3DFragmentFilter.Density {
+    /** Marks an unshaped column with a single span from 0. A shaped one has no array at all. */
+    private static final int[] UNSHAPED = new int[0];
+
     private final double baseHeight;
     private final int minY;
-    private final boolean shaped;
+    // The top of a single span from 0. Beside an array of boundaries, 1 for a shaped column and 0 for an unshaped one.
+    private final int top;
     private final int[] boundaries;
 
     Terrain3DColumn(double baseHeight, int minY, boolean shaped, int[] boundaries) {
+        this(baseHeight, minY, shaped, boundaries, boundaries.length);
+    }
+
+    /** Copies the first {@code count} boundaries. */
+    Terrain3DColumn(double baseHeight, int minY, boolean shaped, int[] boundaries, int count) {
         this.baseHeight = baseHeight;
         this.minY = minY;
-        this.shaped = shaped;
-        this.boundaries = boundaries.clone();
+        if (count == 2 && boundaries[0] == 0) {
+            this.top = boundaries[1];
+            this.boundaries = shaped ? null : UNSHAPED;
+        } else {
+            this.top = shaped ? 1 : 0;
+            this.boundaries = Arrays.copyOf(boundaries, count);
+        }
+    }
+
+    /** A single span from 0 to {@code top}. */
+    Terrain3DColumn(double baseHeight, int minY, boolean shaped, int top) {
+        this.baseHeight = baseHeight;
+        this.minY = minY;
+        this.top = top;
+        this.boundaries = shaped ? null : UNSHAPED;
     }
 
     public static Terrain3DColumn unshaped(double baseHeight, int height) {
         int top = Math.clamp(Math.round(baseHeight), 0, height - 1);
-        return new Terrain3DColumn(baseHeight, top + 1, false, new int[]{0, top});
+        return new Terrain3DColumn(baseHeight, top + 1, false, top);
     }
 
     public static Terrain3DColumn fromOccupancy(double baseHeight, int height, IntPredicate solid) {
@@ -42,12 +64,28 @@ public final class Terrain3DColumn {
         if (occupied) {
             spans[count++] = height - 1;
         }
-        return new Terrain3DColumn(baseHeight, 0, true,
-                count == 0 ? new int[]{0, -1} : Arrays.copyOf(spans, count));
+        return count == 0 ? new Terrain3DColumn(baseHeight, 0, true, -1)
+                : new Terrain3DColumn(baseHeight, 0, true, spans, count);
     }
 
     public long retainedBytes() {
-        return HeapBytes.object(Double.BYTES + Integer.BYTES + 1L + HeapBytes.REFERENCE) + HeapBytes.of(boundaries);
+        long bytes = HeapBytes.object(Double.BYTES + 2L * Integer.BYTES + HeapBytes.REFERENCE);
+        return single() ? bytes : bytes + HeapBytes.of(boundaries);
+    }
+
+    private boolean single() {
+        return boundaries == null || boundaries == UNSHAPED;
+    }
+
+    private int boundary(int index) {
+        if (!single()) {
+            return boundaries[index];
+        }
+        return switch (index) {
+            case 0 -> 0;
+            case 1 -> top;
+            default -> throw new ArrayIndexOutOfBoundsException("Index " + index + " out of bounds for length 2");
+        };
     }
 
     public double baseHeight() {
@@ -55,7 +93,7 @@ public final class Terrain3DColumn {
     }
 
     public int topY() {
-        return boundaries[boundaries.length - 1];
+        return single() ? top : boundaries[boundaries.length - 1];
     }
 
     public int minY() {
@@ -63,19 +101,19 @@ public final class Terrain3DColumn {
     }
 
     public boolean shaped() {
-        return shaped;
+        return boundaries == null || boundaries != UNSHAPED && top != 0;
     }
 
     public int spanCount() {
-        return boundaries.length / 2;
+        return single() ? 1 : boundaries.length / 2;
     }
 
     public int floor(int span) {
-        return boundaries[span * 2 + 1];
+        return boundary(span * 2 + 1);
     }
 
     public int ceiling(int span) {
-        return boundaries[span * 2];
+        return boundary(span * 2);
     }
 
     public boolean isSolid(int y) {
@@ -83,6 +121,9 @@ public final class Terrain3DColumn {
     }
 
     public int highestSolidY(int maximumY) {
+        if (single()) {
+            return maximumY < 0 ? -1 : Math.min(maximumY, top);
+        }
         for (int index = boundaries.length - 2; index >= 0; index -= 2) {
             if (maximumY >= boundaries[index]) {
                 return Math.min(maximumY, boundaries[index + 1]);
@@ -92,6 +133,9 @@ public final class Terrain3DColumn {
     }
 
     public int surfaceY(int y) {
+        if (single()) {
+            return y < 0 || y > top ? -1 : top;
+        }
         for (int index = 0; index < boundaries.length; index += 2) {
             if (y < boundaries[index]) {
                 return -1;
@@ -118,6 +162,9 @@ public final class Terrain3DColumn {
     }
 
     public int nearestSurfaceY(int y) {
+        if (single()) {
+            return top;
+        }
         int nearest = boundaries[1];
         long distance = Math.abs((long) nearest - y);
         for (int index = 3; index < boundaries.length; index += 2) {
@@ -138,6 +185,12 @@ public final class Terrain3DColumn {
             return this;
         }
         double displacedBase = Math.clamp(baseHeight + offset, 0D, height - 1D);
+        int displacedMinY = Math.clamp((long) minY + offset, 0, height);
+        if (single()) {
+            long displacedTop = (long) top + offset;
+            return displacedTop < 0L ? unshaped(displacedBase, height)
+                    : new Terrain3DColumn(displacedBase, displacedMinY, shaped(), (int) Math.min(height - 1L, displacedTop));
+        }
         int[] displaced = new int[boundaries.length];
         int count = 0;
         for (int index = 0; index < boundaries.length; index += 2) {
@@ -150,15 +203,14 @@ public final class Terrain3DColumn {
             displaced[count++] = (int) Math.min(height - 1L, maximum);
         }
         return count == 0 ? unshaped(displacedBase, height)
-                : new Terrain3DColumn(displacedBase, Math.clamp((long) minY + offset, 0, height),
-                shaped, Arrays.copyOf(displaced, count));
+                : new Terrain3DColumn(displacedBase, displacedMinY, shaped(), displaced, count);
     }
 
     @Override
     public boolean equals(Object value) {
         return this == value || value instanceof Terrain3DColumn other
                 && Double.compare(baseHeight, other.baseHeight) == 0
-                && minY == other.minY && shaped == other.shaped
+                && minY == other.minY && top == other.top && single() == other.single()
                 && Arrays.equals(boundaries, other.boundaries);
     }
 
@@ -166,7 +218,7 @@ public final class Terrain3DColumn {
     public int hashCode() {
         int result = Double.hashCode(baseHeight);
         result = 31 * result + minY;
-        result = 31 * result + Boolean.hashCode(shaped);
-        return 31 * result + Arrays.hashCode(boundaries);
+        result = 31 * result + Boolean.hashCode(shaped());
+        return 31 * result + (single() ? 961 + top : Arrays.hashCode(boundaries));
     }
 }

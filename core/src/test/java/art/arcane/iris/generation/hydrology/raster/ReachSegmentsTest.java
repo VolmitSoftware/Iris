@@ -21,7 +21,7 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 public class ReachSegmentsTest {
-    private static final HydrologyTier TIER = new HydrologyTier("test", 0f, 1f, 4f, 1f, 0.4f, 1, true, 6, 2, 4, IrisBankStyle.SMOOTH,
+    static final HydrologyTier TIER = new HydrologyTier("test", 0f, 1f, 4f, 1f, 0.4f, 1, true, 6, 2, 4, IrisBankStyle.SMOOTH,
             new HydrologyTier.Estuary(48, 2.5f), new HydrologyTier.Delta(0, 35f, 64), new IrisHydrologyMaterials(), "water", List.of());
     private static final int SEGMENTS_PER_STRETCH = 32;
 
@@ -44,6 +44,23 @@ public class ReachSegmentsTest {
         assertEquals(1, cursor.channel.segment);
         assertEquals(0.5D, cursor.channel.t, 0D);
         assertEquals(2.5D, cursor.channel.halfWidth(), 0D);
+    }
+
+    @Test
+    public void addingAnotherReachAfterAQueryRebuildsGeometry() {
+        ReachSegments segments = new ReachSegments(1, true);
+        ReachCursor cursor = new ReachCursor();
+        Reach north = reach(1, TIER, new float[]{-4, 0, 4}, new float[]{-8, -8, -8}, new float[]{1, 1, 1});
+        Reach south = reach(2, TIER, new float[]{-4, 0, 4}, new float[]{8, 8, 8}, new float[]{1, 2, 3});
+        segments.addAll(north);
+        segments.nearest(1, 8, ReachSegments.Scope.NEAREST, cursor);
+        assertSame(north, cursor.nearest.reach);
+        segments.addAll(south);
+        segments.nearest(1, 8, ReachSegments.Scope.NEAREST, cursor);
+        assertSame(south, cursor.nearest.reach);
+        assertEquals(2.25D, cursor.nearest.halfWidth(), 0D);
+        segments.nearest(1, -8, ReachSegments.Scope.NEAREST, cursor);
+        assertSame(north, cursor.nearest.reach);
     }
 
     @Test
@@ -368,7 +385,7 @@ public class ReachSegmentsTest {
         }
     }
 
-    private static HydrologyTier contourTier(boolean valley) {
+    static HydrologyTier contourTier(boolean valley) {
         HydrologyTier.Form form = TierForms.contoured(HydrologyTier.Contour.DEFAULT, HydrologyTier.Bed.DEFAULT, true, HydrologyTier.Bars.DEFAULT,
                 HydrologyTier.Rocks.DEFAULT, HydrologyTier.Riverbed.DEFAULT,
                 valley ? new HydrologyTier.Valley(true, 4f, 1.2f, 0.24f, 0.5f, 0.22f, 30f, 4f) : HydrologyTier.Valley.DEFAULT, false);
@@ -414,7 +431,7 @@ public class ReachSegmentsTest {
         return segments;
     }
 
-    private static Reach randomWalk(long id, int centerX, int centerZ, SplittableRandom random) {
+    static Reach randomWalk(long id, int centerX, int centerZ, SplittableRandom random) {
         int points = 2 + random.nextInt(30);
         float[] xs = new float[points];
         float[] zs = new float[points];
@@ -430,7 +447,7 @@ public class ReachSegmentsTest {
         return reach(id, TIER, xs, zs, halfWidth);
     }
 
-    private static Reach reach(long id, HydrologyTier tier, float[] xs, float[] zs, float[] halfWidth) {
+    static Reach reach(long id, HydrologyTier tier, float[] xs, float[] zs, float[] halfWidth) {
         int points = xs.length;
         int[] grade = new int[points];
         float[] depth = new float[points];

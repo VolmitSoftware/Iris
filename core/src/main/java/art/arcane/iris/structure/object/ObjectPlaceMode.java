@@ -25,7 +25,7 @@ import java.util.function.Supplier;
 
 @Description("Object Place modes are useful for positioning objects just right. The default value is CENTER_HEIGHT.")
 public enum ObjectPlaceMode {
-    @Description("The default place mode. This mode picks a center point (where the center of the object will be) and takes the height. That height is used for the whole object. An object of a recipe rests on the ground under its own lowest blocks instead, and copies of a cluster that stand on the ground each rest on their own, so nothing hangs over a slope.")
+    @Description("The default place mode. This mode picks a center point (where the center of the object will be) and takes the height. That height is used for the whole object. A procedural object rests on the ground under its own lowest blocks instead, and copies of a cluster that stand on the ground each rest on their own, so nothing hangs over a slope.")
 
     CENTER_HEIGHT(PlacementModuleCenterHeight::new),
 

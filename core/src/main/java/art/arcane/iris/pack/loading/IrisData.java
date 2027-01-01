@@ -113,6 +113,7 @@ import java.util.IdentityHashMap;
 import java.util.Set;
 import java.util.HashSet;
 import java.util.concurrent.ConcurrentHashMap;
+import com.github.benmanes.caffeine.cache.Caffeine;
 import java.util.function.IntPredicate;
 
 @Data
@@ -309,7 +310,8 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
         Object owner = resolver == null ? gate : resolver;
         CustomBiomeKeyCache cache = customBiomeKeyCache;
         if (cache == null || cache.owner() != owner) {
-            cache = new CustomBiomeKeyCache(owner, new ConcurrentHashMap<>());
+            cache = new CustomBiomeKeyCache(owner, Caffeine.newBuilder().maximumSize(CUSTOM_BIOME_KEY_CACHE_LIMIT)
+                    .<CustomBiomeKey, String>build().asMap());
             customBiomeKeyCache = cache;
         }
         CustomBiomeKey key = new CustomBiomeKey(requiredDimension.getLoadKey(), requiredBiome);
@@ -318,9 +320,6 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
             return cached;
         }
         String resolved = resolveCustomBiomeResourceKey(requiredDimension, requiredBiome, resolver, gate);
-        if (cache.keys().size() >= CUSTOM_BIOME_KEY_CACHE_LIMIT) {
-            cache.keys().clear();
-        }
         cache.keys().put(key, resolved);
         return resolved;
     }
@@ -433,6 +432,7 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
                 required,
                 PlatformGenerationRegistry::contentAddressedCustomBiomeResourceKey
         );
+        customBiomeKeyCache = null;
         synchronized (dimensionCustomBiomeResourceKeys) {
             dimensionCustomBiomeResourceKeys.clear();
         }
@@ -765,10 +765,12 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
         // Studio hotload reopens or rebuilds the pack through here without ever calling clearLists().
         IrisLogging.forgetOnceKeys(onceKeyPrefix());
         blockDropMaterials = null;
+        standalonePackRuntime = null;
         IrisObjectScale.invalidate(this);
         contentGate = null;
         generationPackFingerprint = null;
         generationPackFingerprintVerifiedByCaller = false;
+        customBiomeKeyCache = null;
         synchronized (dimensionCustomBiomeResourceKeys) {
             dimensionCustomBiomeResourceKeys.clear();
         }
@@ -848,6 +850,7 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
     public void dump() {
         blockDropMaterials = null;
         standalonePackRuntime = null;
+        customBiomeKeyCache = null;
         IrisObjectScale.invalidate(this);
         for (ResourceLoader<?> i : loaders.values()) {
             i.clearCache();
@@ -1235,7 +1238,7 @@ public class IrisData implements ExclusionStrategy, TypeAdapterFactory {
         }
     }
 
-    private record CustomBiomeKeyCache(Object owner, ConcurrentHashMap<CustomBiomeKey, String> keys) {
+    private record CustomBiomeKeyCache(Object owner, Map<CustomBiomeKey, String> keys) {
     }
 
     private static final class CustomBiomeKey {

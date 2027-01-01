@@ -23,7 +23,11 @@ final class Terrain3DFragmentFilter {
     }
 
     double height(int x, int z) {
-        DensityColumn density = source.column(x, z);
+        Density found = source.column(x, z);
+        if (found instanceof Terrain3DColumn column) {
+            return column.shaped() ? column.topY() : column.baseHeight();
+        }
+        DensityColumn density = (DensityColumn) found;
         Terrain3DColumn raw = density.raw;
         if (!raw.shaped()) {
             return raw.baseHeight();
@@ -44,7 +48,11 @@ final class Terrain3DFragmentFilter {
     }
 
     Terrain3DColumn column(int x, int z) {
-        DensityColumn density = source.column(x, z);
+        Density found = source.column(x, z);
+        if (found instanceof Terrain3DColumn column) {
+            return column;
+        }
+        DensityColumn density = (DensityColumn) found;
         Terrain3DColumn resolved = density.resolved;
         if (resolved != null) {
             return resolved;
@@ -86,28 +94,45 @@ final class Terrain3DFragmentFilter {
         return new Terrain3DColumn(raw.baseHeight(), raw.minY(), raw.shaped(), boundaries);
     }
 
-    @FunctionalInterface
-    interface ColumnSource {
-        DensityColumn column(int x, int z);
+    /** Starts without decisions. Classifying writes them, so two filters must not share the result. */
+    static Density density(Terrain3DColumn raw) {
+        Objects.requireNonNull(raw, "Raw density column");
+        return raw.spanCount() == 1 ? raw : new DensityColumn(raw);
     }
 
-    static final class DensityColumn {
+    static long retainedBytes(Density density) {
+        return density instanceof Terrain3DColumn column ? column.retainedBytes() : ((DensityColumn) density).retainedBytes();
+    }
+
+    private static Terrain3DColumn raw(Density density) {
+        return density instanceof Terrain3DColumn column ? column : ((DensityColumn) density).raw;
+    }
+
+    @FunctionalInterface
+    interface ColumnSource {
+        Density column(int x, int z);
+    }
+
+    /**
+     * Either a column with one span, which has nothing to classify and stands for itself, or a {@link DensityColumn}.
+     */
+    interface Density {
+    }
+
+    private static final class DensityColumn implements Density {
         private final Terrain3DColumn raw;
         private final AtomicIntegerArray states;
         private volatile Terrain3DColumn resolved;
 
-        DensityColumn(Terrain3DColumn raw) {
-            this.raw = Objects.requireNonNull(raw, "Raw density column");
-            states = raw.spanCount() == 1 ? null : new AtomicIntegerArray(raw.spanCount() - 1);
-            resolved = states == null ? raw : null;
+        private DensityColumn(Terrain3DColumn raw) {
+            this.raw = raw;
+            states = new AtomicIntegerArray(raw.spanCount() - 1);
         }
 
-        long retainedBytes() {
+        private long retainedBytes() {
             Terrain3DColumn current = resolved;
-            long bytes = HeapBytes.object(HeapBytes.references(3L)) + raw.retainedBytes();
-            if (states != null) {
-                bytes += HeapBytes.object(HeapBytes.REFERENCE) + HeapBytes.array(states.length(), Integer.BYTES);
-            }
+            long bytes = HeapBytes.object(HeapBytes.references(3L)) + raw.retainedBytes()
+                    + HeapBytes.object(HeapBytes.REFERENCE) + HeapBytes.ints(states.length());
             return current == null || current == raw ? bytes : bytes + current.retainedBytes();
         }
 
@@ -163,8 +188,8 @@ final class Terrain3DFragmentFilter {
                 decision = KEEP;
                 return;
             }
-            DensityColumn density = filter.source.column((int) x, (int) z);
-            Terrain3DColumn raw = density.raw;
+            Density density = filter.source.column((int) x, (int) z);
+            Terrain3DColumn raw = raw(density);
             for (int span = 0; span < raw.spanCount(); span++) {
                 if (raw.ceiling(span) > top || decision != UNKNOWN) {
                     return;
@@ -175,7 +200,13 @@ final class Terrain3DFragmentFilter {
             }
         }
 
-        private void visit(int x, int z, DensityColumn density, int span) {
+        private void visit(int x, int z, Density found, int span) {
+            // The lowest span is ground, so a column with one span ends the search here.
+            if (span == 0) {
+                decision = KEEP;
+                return;
+            }
+            DensityColumn density = (DensityColumn) found;
             int state = density.state(span);
             if (state != UNKNOWN) {
                 decision = state;

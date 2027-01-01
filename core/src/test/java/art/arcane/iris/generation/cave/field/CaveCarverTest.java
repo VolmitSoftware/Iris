@@ -18,6 +18,8 @@ import java.util.List;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertNotSame;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 public class CaveCarverTest {
@@ -425,6 +427,90 @@ public class CaveCarverTest {
         assertEquals(wholeInsideBand, banded.get(index(0, lowestY, 0), index(0, highestY + 1, 0)));
         assertEquals(lowestY, banded.nextSetBit(0) / (SIZE * SIZE));
         assertEquals(highestY, highestCarvedY(banded));
+    }
+
+    @Test
+    public void onlyABandThatMissesTheDepthRangeHasNothingToCarve() {
+        CaveCarver carver = tunnelsBetween("40", "90");
+        CaveCarver.ChunkColumns columns = columnsWithin(null, null);
+
+        assertSame(CaveCarver.Plan.EMPTY, carver.prepare(-32, 48, columns, new HeightBand(0, 39), false));
+        assertSame(CaveCarver.Plan.EMPTY, carver.prepare(-32, 48, columns, new HeightBand(91, 255), false));
+        assertNotSame(CaveCarver.Plan.EMPTY, carver.prepare(-32, 48, columns, new HeightBand(0, 40), false));
+        assertNotSame(CaveCarver.Plan.EMPTY, carver.prepare(-32, 48, columns, new HeightBand(90, 255), false));
+    }
+
+    @Test
+    public void theFloorAndRoofOfABandNarrowTheDepthRangeForThatBandAlone() {
+        CaveCarver carver = tunnelsBetween("20", "120");
+        BitSet whole = carveWithin(carver, null, null);
+        BitSet narrowed = carveWithin(tunnelsBetween("40", "90"), null, null);
+        BitSet raised = carveWithin(tunnelsBetween("40", "120"), null, null);
+
+        assertFalse("the range carves below the floor", whole.get(0, index(0, 40, 0)).isEmpty());
+        assertFalse("the narrowed range still carves", narrowed.isEmpty());
+        assertNotEquals(whole, narrowed);
+        assertEquals(narrowed, carveWithin(carver, everywhere(40), everywhere(90)));
+        assertEquals("a band wider than the range changes nothing", whole, carveWithin(carver, everywhere(10), everywhere(200)));
+
+        int[] uneven = new int[256];
+        for (int column = 0; column < uneven.length; column++) {
+            uneven[column] = (column & 1) == 0 ? 10 : 40;
+        }
+        BitSet partly = carveWithin(carver, uneven, null);
+        for (int block = 0; block < SIZE * SIZE * LAYERS; block++) {
+            BitSet expected = (block / SIZE % SIZE & 1) == 0 ? whole : raised;
+            assertEquals(expected.get(block), partly.get(block));
+        }
+
+        assertEquals("an earlier band leaves the range as it was", whole, carveWithin(carver, null, null));
+    }
+
+    @Test
+    public void aBandFloorAlsoRaisesADepthRangeThatVaries() {
+        CaveCarver carver = tunnelsBetween("{\"min\": 20, \"max\": 30}", "120");
+        BitSet whole = carveWithin(carver, null, null);
+
+        BitSet raised = carveWithin(carver, everywhere(60), null);
+
+        int floor = index(0, 60, 0);
+        assertFalse("the range carves below the floor", whole.get(0, floor).isEmpty());
+        assertTrue("the floor keeps the rock below it", raised.get(0, floor).isEmpty());
+        assertFalse("the cave goes on above the floor", raised.isEmpty());
+        assertEquals(carveWithin(tunnelsBetween("60", "120"), null, null), raised);
+        assertEquals(whole, carveWithin(carver, everywhere(10), null));
+        assertEquals(whole, carveWithin(carver, null, null));
+    }
+
+    private CaveCarver tunnelsBetween(String depthMin, String depthMax) {
+        String cave = "{\"depth\": {\"min\": " + depthMin + ", \"max\": " + depthMax + "}, " + TUNNELS.substring(1);
+        return new CaveCarver(TestSettings.of(IrisCave.class, cave), noise, SEED, WORLD_BOTTOM_Y, WORLD_HEIGHT);
+    }
+
+    private static int[] everywhere(int y) {
+        int[] heights = new int[256];
+        Arrays.fill(heights, y);
+        return heights;
+    }
+
+    private static CaveCarver.ChunkColumns columnsWithin(int[] bandFloorY, int[] bandRoofY) {
+        double[] weight = new double[256];
+        Arrays.fill(weight, 1D);
+        return new CaveCarver.ChunkColumns(everywhere(SURFACE_Y), weight, new boolean[256], null, bandFloorY, bandRoofY, WaterCaveCorridor.NONE);
+    }
+
+    private BitSet carveWithin(CaveCarver carver, int[] bandFloorY, int[] bandRoofY) {
+        CaveCarver.ChunkColumns columns = columnsWithin(bandFloorY, bandRoofY);
+        BitSet carved = new BitSet(SIZE * SIZE * LAYERS);
+        for (int chunkX = 0; chunkX < CHUNKS; chunkX++) {
+            for (int chunkZ = 0; chunkZ < CHUNKS; chunkZ++) {
+                int originX = chunkX * 16;
+                int originZ = chunkZ * 16;
+                carver.carve(originX, originZ, columns, HeightBand.UNLIMITED,
+                        (localX, y, localZ) -> carved.set(index(originX + localX, y, originZ + localZ)));
+            }
+        }
+        return carved;
     }
 
     @Test

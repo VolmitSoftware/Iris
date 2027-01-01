@@ -5,12 +5,16 @@ import art.arcane.iris.testsupport.KeyedBlockState;
 import art.arcane.volmlib.nativelib.terrain.NativeBlockState;
 import org.junit.Test;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertSame;
@@ -173,6 +177,156 @@ public class ObjectPlacementBakeTest {
             SpinKernel spin = new SpinKernel(IrisObjectRotation.of(0D, degrees, 0D), 0, 0, 0);
             assertTransformed(object, spin, false, null, ObjectPlacementBake.of(object, spin, false, null));
         }
+    }
+
+    @Test
+    public void clearedCellsTurnAroundXThenZThenY() {
+        IrisObject object = clearing(new IrisBlockVector(1, 2, 3), new IrisBlockVector(-4, 5, -6));
+
+        assertCells(new int[]{2, -3, -1, 5, 6, 4}, ObjectPlacementBake.of(object, kernel(90D, 90D, 0D), false, null).cleared());
+        assertCells(new int[]{2, 1, -3, 5, -4, 6}, ObjectPlacementBake.of(object, kernel(90D, 90D, 90D), false, null).cleared());
+    }
+
+    @Test
+    public void halfBlockOffsetsRoundCellsAndFloorLayers() {
+        IrisObject object = clearing(new IrisBlockVector(1, 2, 3), new IrisBlockVector(-1, -2, -3));
+        IrisBlockVector half = new IrisBlockVector(0.5D, 0.5D, -0.5D);
+        ObjectPlacementBake standing = ObjectPlacementBake.of(object, kernel(0D, 0D, 0D), false, half);
+
+        assertCells(new int[]{2, 3, 3, 0, -1, -3}, standing.cleared());
+        assertCells(new int[]{2, -1, 3, 0, 3, -3}, ObjectPlacementBake.of(object, kernel(0D, 0D, 0D), true, half).cleared());
+        assertEquals(-1, standing.offsetY(0));
+        assertEquals(-2, standing.layerY(0));
+        assertArrayEquals(new double[]{0.5D, -1.5D, -0.5D}, standing.exact(object, kernel(0D, 0D, 0D)), 0D);
+    }
+
+    @Test
+    public void anyAngleClearsAndHoldsWhatTheExporterReads() {
+        IrisObject object = new IrisObject(7, 3, 7);
+        IrisBlockVector chest = new IrisBlockVector(2, 0, 1);
+        List<IrisBlockVector> cleared = new ArrayList<>();
+        for (int x = -3; x <= 3; x++) {
+            for (int z = -3; z <= 3; z++) {
+                object.getBlocks().put(new IrisBlockVector(x, -1, z), new KeyedBlockState("minecraft:stone"));
+                for (int y = 0; y <= 1; y++) {
+                    IrisBlockVector cell = new IrisBlockVector(x, y, z);
+                    if (Math.max(Math.abs(x), Math.abs(z)) == 3 || cell.equals(chest)) {
+                        object.getBlocks().put(cell, new KeyedBlockState("minecraft:oak_planks"));
+                    } else {
+                        cleared.add(cell);
+                    }
+                }
+            }
+        }
+        ObjectFixture fixture = new ObjectFixture(List.of("minecraft:chests/simple_dungeon"), null, "keeper", List.of());
+        object.setDetails(ObjectDetails.baked(null, Map.of(chest, fixture), cleared, List.of(), false));
+        List<IrisBlockVector> blocks = new ArrayList<>();
+        object.getBlocks().keys().forEach(blocks::add);
+        Map<Integer, PlacementContents.Source> held = Map.of(blocks.indexOf(chest), new PlacementContents.Source(chest, null, fixture));
+
+        for (double[] angle : new double[][]{{0D, 45D, 0D}, {0D, 30D, 0D}, {20D, 45D, 0D}, {0D, 60D, 15D}}) {
+            PlacementContents exported = PlacementContents.resampled(object.getDetails(), held, resampler(blocks), resampler(cleared),
+                    angle[0], angle[1], angle[2]).contents();
+            ObjectPlacementBake bake = ObjectPlacementBake.of(object, kernel(angle[0], angle[1], angle[2]), false, null);
+
+            assertTrue(exported.cleared().length > 0);
+            assertCells(exported.cleared(), bake.cleared());
+            assertEquals(exported.fixtures(), bake.fixtures());
+        }
+    }
+
+    @Test
+    public void laterChangesToTheObjectDoNotReachAFinishedBake() {
+        IrisBlockVector cell = new IrisBlockVector(1, 0, 0);
+        IrisObject object = clearing();
+        object.setDetails(new ObjectDetails(null, Map.of(), List.of(cell), List.of(), false));
+        ObjectPlacementBake quarter = ObjectPlacementBake.of(object, kernel(0D, 90D, 0D), false, null);
+        ObjectPlacementBake half = ObjectPlacementBake.of(object, kernel(0D, 180D, 0D), false, null);
+
+        cell.setX(40D);
+        assertSame(quarter, ObjectPlacementBake.of(object, kernel(0D, 90D, 0D), false, null));
+        assertCells(new int[]{0, 0, -1}, quarter.cleared());
+        assertCells(new int[]{-1, 0, 0}, half.cleared());
+
+        object.getBlocks().put(new IrisBlockVector(3, 0, 0), new KeyedBlockState("minecraft:dirt"));
+        object.setDetails(new ObjectDetails(null, Map.of(), List.of(new IrisBlockVector(2, 0, 0)), List.of(), false));
+        ObjectPlacementBake changed = ObjectPlacementBake.of(object, kernel(0D, 90D, 0D), false, null);
+        assertNotSame(quarter, changed);
+        assertCells(new int[]{0, 0, -2}, changed.cleared());
+        assertCells(new int[]{0, 0, -1}, quarter.cleared());
+        assertEquals(1, quarter.count());
+        assertEquals(2, changed.count());
+    }
+
+    @Test
+    public void longObjectsKeepEveryOffset() {
+        Map<Integer, Class<?>> storageBySpan = Map.of(255, byte[].class, 256, char[].class, 65_535, char[].class, 65_536, int[].class);
+        storageBySpan.forEach((span, storage) -> {
+            int start = -span / 2;
+            IrisBlockVector first = new IrisBlockVector(start, 0, 0);
+            IrisBlockVector last = new IrisBlockVector(start + span, 1, -2);
+            IrisObject object = new IrisObject(span + 1, 2, 3);
+            object.getBlocks().put(first, new KeyedBlockState("minecraft:stone"));
+            object.getBlocks().put(last, new KeyedBlockState("minecraft:stone"));
+            object.setDetails(ObjectDetails.baked(null, Map.of(), List.of(first, last), List.of(), false));
+            ObjectPlacementBake bake = ObjectPlacementBake.of(object, kernel(0D, 90D, 0D), false, null);
+
+            int[] expected = {0, 0, -start, -2, 1, -start - span};
+            assertCells(expected, bake.cleared());
+            assertEquals(storage, PackedOffsetsTest.storage(bake.cleared()));
+            for (int index = 0; index < 2; index++) {
+                assertEquals(expected[index * 3], bake.offsetX(index));
+                assertEquals(expected[index * 3 + 1], bake.offsetY(index));
+                assertEquals(expected[index * 3 + 2], bake.offsetZ(index));
+            }
+        });
+    }
+
+    @Test
+    public void equalAttachmentsShareOneInstanceInTheOrderOfTheirSupports() {
+        IrisObject object = new IrisObject(3, 3, 3);
+        Map<IrisBlockVector, IrisBlockVector> supports = new LinkedHashMap<>();
+        for (int x = 1; x >= 0; x--) {
+            IrisBlockVector stone = new IrisBlockVector(x, 0, 0);
+            IrisBlockVector flower = new IrisBlockVector(x, 1, 0);
+            object.getBlocks().put(stone, new KeyedBlockState("minecraft:stone"));
+            object.getBlocks().put(flower, new KeyedBlockState("minecraft:poppy"));
+            supports.put(flower, stone);
+        }
+        object.setAttachmentSupports(supports);
+        Map<Integer, ObjectPlacementBake.Attachment> attachments = ObjectPlacementBake.of(object, kernel(0D, 90D, 0D), false, null).attachments();
+
+        assertEquals(List.of(3, 1), List.copyOf(attachments.keySet()));
+        assertEquals(new ObjectPlacementBake.Attachment(0, -1, 0, false), attachments.get(1));
+        assertSame(attachments.get(1), attachments.get(3));
+    }
+
+    /** One block at 0, -2, 0 and the cells to empty. */
+    private static IrisObject clearing(IrisBlockVector... cells) {
+        IrisObject object = new IrisObject(5, 5, 5);
+        object.getBlocks().put(new IrisBlockVector(0, -2, 0), new KeyedBlockState("minecraft:stone"));
+        object.setDetails(ObjectDetails.baked(null, Map.of(), List.of(cells), List.of(), false));
+        return object;
+    }
+
+    private static SpinKernel kernel(double x, double y, double z) {
+        return new SpinKernel(IrisObjectRotation.of(x, y, z), 0, 0, 0);
+    }
+
+    private static RotationResampler resampler(List<IrisBlockVector> cells) {
+        return RotationResampler.of("test", cells.stream().mapToInt(IrisBlockVector::getBlockX).toArray(),
+                cells.stream().mapToInt(IrisBlockVector::getBlockY).toArray(),
+                cells.stream().mapToInt(IrisBlockVector::getBlockZ).toArray());
+    }
+
+    private static void assertCells(int[] expected, PackedOffsets actual) {
+        int[] cells = new int[actual.count() * 3];
+        for (int cell = 0; cell < actual.count(); cell++) {
+            cells[cell * 3] = actual.x(cell);
+            cells[cell * 3 + 1] = actual.y(cell);
+            cells[cell * 3 + 2] = actual.z(cell);
+        }
+        assertArrayEquals(expected, cells);
     }
 
     private static void assertResampled(IrisObject object, SpinKernel spin, IrisBlockVector translate, ObjectPlacementBake bake) {

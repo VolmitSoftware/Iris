@@ -26,6 +26,8 @@ import java.io.DataOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.List;
 
 import static org.junit.Assert.assertEquals;
@@ -60,6 +62,16 @@ public class IrisObjectPaletteScanTest {
     @Test
     public void readPaletteKeysReturnsEmptyForMissingFile() {
         assertTrue(IrisObjectIO.readPaletteKeys(new File(folder.getRoot(), "absent.iob")).isEmpty());
+    }
+
+    @Test
+    public void cachedPaletteTracksReplacementAtTheSamePath() throws IOException {
+        File original = writeObject("old.iob", true, "minecraft:stone");
+        assertEquals(List.of("minecraft:stone"), IrisObjectIO.readPaletteKeysCached(original));
+        File replacement = writeObject("new.iob", true, "minecraft:water");
+        Files.setLastModifiedTime(replacement.toPath(), Files.getLastModifiedTime(original.toPath()));
+        Files.move(replacement.toPath(), original.toPath(), StandardCopyOption.REPLACE_EXISTING);
+        assertEquals(List.of("minecraft:water"), IrisObjectIO.readPaletteKeysCached(original));
     }
 
     private File writeObject(String name, boolean v2Header, String... palette) throws IOException {

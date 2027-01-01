@@ -61,7 +61,7 @@ public class AssemblyCheckTest {
     public void onlySavedObjectsWithDoorsJoin() {
         assertProblem("start[0].place[1] 'shed' has no doors. List them in doors/shed.json.",
                 "{\"count\":[1,3],\"start\":[{\"place\":[\"cross\",\"shed\"]}],\"pieces\":[{\"place\":[\"hall\"]}]}");
-        assertProblem("caps[0].place[0] 'procedural/tomb' is a recipe. Only saved objects can stand here.",
+        assertProblem("caps[0].place[0] 'procedural/tomb' is a procedural object. Only saved objects can stand here.",
                 "{\"count\":1,\"start\":[{\"place\":[\"cross\"]}],\"caps\":[{\"place\":[\"procedural/tomb\"]}]}");
     }
 
@@ -69,7 +69,7 @@ public class AssemblyCheckTest {
     public void aStartAloneNeedsNoDoors() {
         assertEquals(List.of(), problems("{\"count\":1,\"buried\":true,\"start\":[{\"place\":[\"shed\",\"cross\"]}]}"));
         assertEquals("a missing object is reported elsewhere", List.of(), problems("{\"count\":1,\"start\":[{\"place\":[\"gone\"]}]}"));
-        assertProblem("start[0].place[0] 'procedural/tomb' is a recipe. Only saved objects can stand here.", "{\"count\":1,\"start\":[{\"place\":[\"procedural/tomb\"]}]}");
+        assertProblem("start[0].place[0] 'procedural/tomb' is a procedural object. Only saved objects can stand here.", "{\"count\":1,\"start\":[{\"place\":[\"procedural/tomb\"]}]}");
         assertProblem("count asks for at least 2 pieces, but nothing goes on from the doors of the start.", "{\"count\":2,\"start\":[{\"place\":[\"shed\"]}]}");
     }
 

@@ -31,11 +31,16 @@ import art.arcane.volmlib.util.collection.KList;
 import org.junit.Test;
 
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotSame;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.eq;
@@ -45,6 +50,47 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 public class PackPieceCatalogTest {
+    @Test(timeout = 10000)
+    public void overlappingPlansShareOneMeasurementAndSkipRedundantWorkAhead() throws Exception {
+        IrisData data = mock(IrisData.class);
+        CountDownLatch started = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        when(data.load(IrisObject.class, "hall", false)).thenAnswer(call -> {
+            started.countDown();
+            release.await();
+            return object(7);
+        });
+        PackPieceCatalog catalog = new PackPieceCatalog(data);
+        IrisStructure structure = new IrisStructure().setLayout(new IrisStructureLayout()
+                .setSite(new IrisSiteLayout().setCenter(pieces("hall"))));
+        Runnable ahead = catalog.unmeasured(structure).getFirst();
+        try (var workers = Executors.newFixedThreadPool(3)) {
+            var first = workers.submit(() -> catalog.size("hall"));
+            try {
+                assertTrue(started.await(5, TimeUnit.SECONDS));
+                assertTrue(catalog.unmeasured(structure).isEmpty());
+                workers.submit(ahead).get(3, TimeUnit.SECONDS);
+                var second = workers.submit(() -> catalog.size("hall"));
+                release.countDown();
+                assertSame(first.get(), second.get());
+                verify(data, times(1)).load(IrisObject.class, "hall", false);
+            } finally {
+                release.countDown();
+            }
+        }
+    }
+
+    @Test
+    public void failedMeasurementsCanRetryAndAbsentPiecesAreRemembered() {
+        IrisData data = mock(IrisData.class);
+        when(data.load(IrisObject.class, "missing", false)).thenThrow(new IllegalArgumentException("bad pack")).thenReturn(null);
+        PackPieceCatalog catalog = new PackPieceCatalog(data);
+        assertThrows(IllegalArgumentException.class, () -> catalog.size("missing"));
+        assertNull(catalog.size("missing"));
+        assertNull(catalog.size("missing"));
+        verify(data, times(2)).load(IrisObject.class, "missing", false);
+    }
+
     @Test
     public void aStructureIsMeasuredAheadOnceForEachObjectItMayPlace() {
         IrisData data = mock(IrisData.class);

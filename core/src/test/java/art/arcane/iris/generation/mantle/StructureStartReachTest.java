@@ -336,6 +336,9 @@ public class StructureStartReachTest {
         first.start();
         assertTrue(atTheFirst.await(30, TimeUnit.SECONDS));
 
+        List<Runnable> during = new ArrayList<>();
+        reach.plan(everywhere, during::add);
+        assertEquals("omit only the claimed start", one.size() - 1, during.size());
         other.forEach(Runnable::run);
         assertEquals(other.size(), looked.size());
         othersDone.countDown();

@@ -6,6 +6,7 @@ import art.arcane.iris.generation.hydrology.grid.HydrologyTerrainSource;
 import art.arcane.iris.generation.hydrology.plan.HydrologySettings;
 import art.arcane.iris.generation.hydrology.water.HydrologyTier;
 import art.arcane.iris.generation.land.LandPlan;
+import com.github.benmanes.caffeine.cache.Caffeine;
 
 import java.util.ArrayDeque;
 import java.util.BitSet;
@@ -14,7 +15,6 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.LongFunction;
 
 /**
@@ -35,8 +35,12 @@ public final class LandWall implements ClosedGround {
     private final LandPlan plan;
     private final HydrologyTerrainSource ground;
     private final int margin;
-    private final Map<Long, BitSet> nearLand = new ConcurrentHashMap<>();
-    private final Map<Long, BitSet> closed = new ConcurrentHashMap<>();
+    private final Map<Long, BitSet> nearLand = sheets();
+    private final Map<Long, BitSet> closed = sheets();
+
+    private static Map<Long, BitSet> sheets() {
+        return Caffeine.newBuilder().maximumSize(CAPACITY).<Long, BitSet>build().asMap();
+    }
 
     /** @param widestRiver blocks from the middle of the widest river to the end of its water */
     public LandWall(LandPlan plan, HydrologyTerrainSource ground, float widestRiver) {
@@ -65,9 +69,6 @@ public final class LandWall implements ClosedGround {
         BitSet sheet = sheets.get(key);
         if (sheet != null) {
             return sheet;
-        }
-        if (sheets.size() >= CAPACITY) {
-            sheets.clear();
         }
         return sheets.computeIfAbsent(key, maker::apply);
     }

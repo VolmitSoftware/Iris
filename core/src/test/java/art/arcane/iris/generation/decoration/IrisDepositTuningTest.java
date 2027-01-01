@@ -426,6 +426,74 @@ public class IrisDepositTuningTest {
         assertTrue(generator.usesCaveBiomeFilter());
     }
 
+    @Test
+    public void biomeFiltersCompareKeysExactlyAndAddOnlyTheVanillaNamespace() {
+        String[] loadKeys = {null, "", "plains", " plains", "custom/plains", "minecraft:plains"};
+        String[] derivatives = {null, "", " ", "plains", "minecraft:plains", " minecraft:plains ", "minecraft: plains",
+                "minecraft:minecraft:plains", "minecraft:", "other:plains", "custom/plains", ":"};
+        String[] configuredKeys = {"", " ", ":", "plains", " plains", "plains ", "Plains", "lains", "custom/plains",
+                "minecraft:", "minecraft:plains", " minecraft:plains", "minecraft:plains ", "minecraft: plains",
+                "minecraft:custom/plains", "minecraft:minecraft:plains", "other:plains"};
+        int matches = 0;
+        for (String loadKey : loadKeys) {
+            for (String derivative : derivatives) {
+                for (String vanillaDerivative : derivatives) {
+                    IrisBiome biome = new IrisBiome();
+                    biome.setLoadKey(loadKey);
+                    biome.setDerivative(derivative);
+                    biome.setVanillaDerivative(vanillaDerivative);
+                    for (String configured : configuredKeys) {
+                        String namespaced = configured.contains(":") ? configured : "minecraft:" + configured;
+                        boolean expected = configured.equals(loadKey) || namespaced.equals(biome.getDerivativeKey())
+                                || namespaced.equals(biome.getVanillaDerivativeKey());
+                        String message = "'" + configured + "' for '" + loadKey + "', '" + derivative + "', '" + vanillaDerivative + "'";
+                        IrisDepositGenerator included = surfaceFilter();
+                        included.getIncludedBiomes().add("missing/first");
+                        included.getIncludedBiomes().add(configured);
+                        assertEquals(message, expected, included.matchesBiome(biome, null));
+                        IrisDepositGenerator excluded = surfaceFilter();
+                        excluded.getExcludedBiomes().add("missing/first");
+                        excluded.getExcludedBiomes().add(configured);
+                        assertEquals(message, !expected, excluded.matchesBiome(biome, null));
+                        matches += expected ? 1 : 0;
+                    }
+                }
+            }
+        }
+        assertTrue(matches > 0);
+    }
+
+    @Test
+    public void biomeFiltersWithoutABiomeIncludeAndExcludeNothing() {
+        IrisDepositGenerator included = surfaceFilter();
+        included.getIncludedBiomes().add("plains");
+        assertFalse(included.matchesBiome(null, new IrisBiome()));
+        IrisDepositGenerator excluded = surfaceFilter();
+        excluded.getExcludedBiomes().add("plains");
+        assertTrue(excluded.matchesBiome(null, new IrisBiome()));
+    }
+
+    @Test
+    public void biomeFiltersReadWholeListsOfKeysWithoutANamespace() {
+        IrisBiome biome = new IrisBiome();
+        biome.setLoadKey("custom/plains");
+        biome.setDerivative("minecraft:plains");
+        biome.setVanillaDerivative("minecraft:meadow");
+        IrisDepositGenerator generator = surfaceFilter();
+        generator.getIncludedBiomes().add("custom/mountain");
+        generator.getIncludedBiomes().add("custom/plains");
+        generator.getExcludedBiomes().add("custom/river");
+        generator.getExcludedBiomes().add("custom/beach");
+
+        assertTrue(generator.matchesBiome(biome, null));
+        generator.getExcludedBiomes().add("custom/plains");
+        assertFalse(generator.matchesBiome(biome, null));
+    }
+
+    private static IrisDepositGenerator surfaceFilter() {
+        return new IrisDepositGenerator().setBiomeScope(IrisDepositBiomeScope.SURFACE);
+    }
+
     private IrisDepositGenerator generatorWithState(IrisData data, boolean ore) {
         return generatorWithState(data, ore, ore ? "minecraft:iron_ore" : "minecraft:stone");
     }

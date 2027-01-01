@@ -51,12 +51,13 @@ public record PlacementContents(Map<Integer, ObjectFixture> fixtures, int[] clea
         Map<Integer, ObjectFixture> fixtures = new HashMap<>();
         held.forEach((index, source) -> fixtures.put(index, source.fixture()));
         int[] cleared = new int[details.cleared().size() * 3];
+        IrisBlockVector target = new IrisBlockVector(0, 0, 0);
         int next = 0;
         for (IrisBlockVector position : details.cleared()) {
-            IrisBlockVector target = turn.apply(position);
-            cleared[next++] = target.getBlockX();
-            cleared[next++] = target.getBlockY();
-            cleared[next++] = target.getBlockZ();
+            RotationResampler.transform(position, target, turn.spin(), turn.ceilingHang(), turn.translate());
+            cleared[next++] = (int) Math.round(target.getX());
+            cleared[next++] = (int) Math.round(target.getY());
+            cleared[next++] = (int) Math.round(target.getZ());
         }
         return new PlacementContents(fixtures, cleared);
     }

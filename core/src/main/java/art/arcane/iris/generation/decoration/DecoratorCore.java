@@ -97,6 +97,18 @@ final class DecoratorCore {
 
     static IrisDecorator pickDecorator(IrisBiome biome, IrisDecorationPart part, RNG gRNG,
                                        RNG colRng, PackRuntime runtime, double realX, double realZ, int headroom) {
+        return pickDecorator(biome, part, gRNG, colRng, null, runtime, realX, realZ, headroom);
+    }
+
+    /** @param colRng from {@link IrisEngineDecorator#columnRNG}; a deferred one is made once a second decorator passes */
+    static IrisDecorator pickDecorator(IrisBiome biome, IrisEngineDecorator owner, RNG gRNG,
+                                       RNG colRng, PackRuntime runtime, int realX, int realZ, int headroom) {
+        return pickDecorator(biome, owner.getPart(), gRNG, colRng, owner.defersRNG() ? owner : null, runtime, realX, realZ, headroom);
+    }
+
+    private static IrisDecorator pickDecorator(IrisBiome biome, IrisDecorationPart part, RNG gRNG, RNG colRng,
+                                               IrisEngineDecorator deferred, PackRuntime runtime,
+                                               double realX, double realZ, int headroom) {
         IrisDecorator[] bucket = biome.getDecoratorBucket(part);
         if (bucket.length == 0) {
             return null;
@@ -104,19 +116,29 @@ final class DecoratorCore {
 
         DecoratorRuntime[] decoratorRuntimes = runtime.biome(biome).decorators(part);
         IrisDecorator picked = null;
+        RNG columnRng = colRng;
         int count = 0;
 
         for (int index = 0; index < bucket.length; index++) {
             IrisDecorator d = bucket[index];
             try {
-                if (headroom != NO_CEILING && !d.getHeadroom().allows(headroom)) {
+                if (headroom != NO_CEILING && !d.getHeadroom().allows(headroom)
+                        || !d.passesChanceGate(gRNG, realX, realZ, decoratorRuntimes[index])) {
                     continue;
                 }
-                if (d.passesChanceGate(gRNG, realX, realZ, decoratorRuntimes[index])) {
-                    count++;
-                    if (count == 1 || colRng.nextInt(count) == 0) {
-                        picked = d;
-                    }
+            } catch (Throwable e) {
+                skip(e, d, runtime.data(), (int) realX, -1, (int) realZ, biome);
+                continue;
+            }
+
+            count++;
+            // A failure here is the column's and not the decorator's, so nothing skips it.
+            if (count > 1 && columnRng == null && deferred != null) {
+                columnRng = deferred.getRNG((int) realX, (int) realZ);
+            }
+            try {
+                if (count == 1 || columnRng.nextInt(count) == 0) {
+                    picked = d;
                 }
             } catch (Throwable e) {
                 skip(e, d, runtime.data(), (int) realX, -1, (int) realZ, biome);

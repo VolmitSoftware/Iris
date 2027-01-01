@@ -185,8 +185,8 @@ public final class TectonicPlateParticipant implements MemoryBudget.Participant 
 
     /**
      * Palette slices pack ids into longs; VolmLib does not expose the id width, so a non-empty palette slice is weighed
-     * at one byte per voxel, the width that holds up to 256 distinct states. Mapped slices hold one hash node and boxed
-     * index per present voxel.
+     * at one byte per voxel, the width that holds up to 256 distinct states. Mapped slices are weighed at one hash node
+     * and boxed index per present voxel. PreObjectMatter shares its indexes but owns cells, which are not counted.
      */
     private static long sliceBytes(MatterSlice<?> slice, long volume) {
         if (slice instanceof PaletteOrHunk<?> storage && storage.isPalette()) {

@@ -1,6 +1,7 @@
 package art.arcane.iris.generation.terrain;
 
 import art.arcane.iris.generation.biome.IrisBiome;
+import art.arcane.iris.generation.cache.HeapBytes;
 import art.arcane.iris.generation.memory.MemoryBudget;
 import org.junit.Test;
 
@@ -193,6 +194,24 @@ public class Terrain3DRuntimeTest {
     }
 
     @Test
+    public void unshapedAnchorsNeedNoHeightOrNoiseSamples() {
+        AtomicInteger heights = new AtomicInteger();
+        IrisBiome plain = new IrisBiome();
+        Terrain3DRuntime runtime = new Terrain3DRuntime(new Terrain3DRuntime.Sources(
+                (x, z) -> {
+                    heights.incrementAndGet();
+                    return 64D;
+                }, (x, z) -> plain), options(true), (style, seed) -> {
+            throw new AssertionError("An unshaped anchor requested noise");
+        });
+        runtime.prepare(new int[]{-1, 1}, new int[]{-1, 1}, 0, 2);
+        assertEquals(0, heights.get());
+        assertEquals(64D, runtime.column(-1, -1).baseHeight(), 0D);
+        assertEquals(64D, runtime.column(81, 81).baseHeight(), 0D);
+        assertEquals(2, heights.get());
+    }
+
+    @Test
     public void preparedColumnsMatchColumnsBuiltOneByOne() {
         IrisBiome shaped = new IrisBiome().setTerrain3D(profile().setMinimumSlope(0.25D).setSlopeFade(0.5D).setFluidClearance(2).setFluidFade(16));
         IrisBiome unchanged = new IrisBiome();
@@ -338,6 +357,37 @@ public class Terrain3DRuntimeTest {
         assertEquals(72, runtime.column(2, 0).topY());
         assertEquals(96, runtime.column(0, 0).topY());
         assertEquals(96, runtime.column(4, 0).topY());
+    }
+
+    @Test
+    public void oneShapedCornerBlendsWithCornersThatShareAnAnchor() {
+        IrisBiome shaped = new IrisBiome().setTerrain3D(profile());
+        IrisBiome withoutStrength = new IrisBiome().setTerrain3D(profile().setFluidClearance(128));
+        for (IrisBiome other : new IrisBiome[]{null, withoutStrength}) {
+            for (int corner = 0; corner < 4; corner++) {
+                int cornerX = (corner & 1) * 4;
+                int cornerZ = (corner >> 1) * 4;
+                Terrain3DRuntime runtime = new Terrain3DRuntime(
+                        new Terrain3DRuntime.Sources((x, z) -> 96D, (x, z) -> x == cornerX && z == cornerZ ? shaped : other),
+                        options(true), (style, seed) -> (x, y, z) -> 1D);
+                for (int x = 0; x <= 4; x++) {
+                    for (int z = 0; z <= 4; z++) {
+                        int rise = 2 * (4 - Math.abs(x - cornerX)) * (4 - Math.abs(z - cornerZ));
+                        Terrain3DColumn column = runtime.column(x, z);
+                        assertEquals(x + "," + z, 96 + rise, column.topY());
+                        assertEquals(x + "," + z, rise > 0, column.shaped());
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    public void anchorsWithoutStrengthAddNoBytesOfTheirOwn() {
+        long omitted = anchorBytes(null);
+        assertEquals(omitted, anchorBytes(profile().setFluidClearance(128)));
+        long anchor = HeapBytes.object(2L * Integer.BYTES + 2L * Double.BYTES + HeapBytes.references(3L));
+        assertTrue(anchorBytes(profile()) > omitted + 25L * anchor);
     }
 
     @Test
@@ -518,6 +568,31 @@ public class Terrain3DRuntimeTest {
     }
 
     @Test
+    public void sparseBlocksRetainTheirFirstColumnWhenNeighboursArrive() throws Exception {
+        Terrain3DRuntime runtime = runtime(profile(), (x, y, z) -> 0.25);
+        Terrain3DColumn original = runtime.column(-10, -13);
+        assertEquals(1, runtime.cachedColumnCount());
+        try (var workers = Executors.newFixedThreadPool(6)) {
+            var ready = new CountDownLatch(1);
+            List<Future<Terrain3DColumn>> pending = new ArrayList<>();
+            for (int i = 0; i < 256; i++) {
+                int x = (i & 15) - 16;
+                int z = (i >> 4) - 16;
+                pending.add(workers.submit(() -> {
+                    ready.await();
+                    return runtime.column(x, z);
+                }));
+            }
+            ready.countDown();
+            for (int i = 0; i < pending.size(); i++) {
+                assertSame(pending.get(i).get(10, TimeUnit.SECONDS), runtime.column((i & 15) - 16, (i >> 4) - 16));
+            }
+        }
+        assertEquals(256, runtime.cachedColumnCount());
+        assertSame(original, runtime.column(-10, -13));
+    }
+
+    @Test
     public void concurrentAndEvictedColumnsRemainReproducible() throws Exception {
         Terrain3DRuntime.NoiseSource noise = (x, y, z) -> StrictMath.sin((x + y + z) * StrictMath.PI / 16D);
         IrisBiome biome = new IrisBiome().setTerrain3D(profile());
@@ -612,6 +687,20 @@ public class Terrain3DRuntimeTest {
                 () -> runtime(profile().setVerticalScale(Double.NaN), (x, y, z) -> 0D).column(0, 0));
         assertThrows(IllegalStateException.class,
                 () -> runtime(profile(), (x, y, z) -> Double.NaN).column(0, 0));
+    }
+
+    /** What the cache weighs after one chunk, whose columns need 25 anchors in four blocks. */
+    private static long anchorBytes(IrisTerrain3D profile) {
+        IrisBiome biome = profile == null ? null : new IrisBiome().setTerrain3D(profile);
+        Terrain3DRuntime runtime = new Terrain3DRuntime(
+                new Terrain3DRuntime.Sources((x, z) -> 96D, (x, z) -> biome),
+                options(true), (style, seed) -> (x, y, z) -> 0D, budget(64L * 1024L * 1024L));
+        for (int x = 0; x < 16; x++) {
+            for (int z = 0; z < 16; z++) {
+                runtime.column(x, z);
+            }
+        }
+        return runtime.anchorParticipant().weightBytes();
     }
 
     private static Terrain3DRuntime runtime(IrisTerrain3D profile, Terrain3DRuntime.NoiseSource noise) {

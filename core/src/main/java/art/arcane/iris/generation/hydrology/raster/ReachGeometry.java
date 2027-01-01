@@ -236,6 +236,10 @@ final class ReachGeometry {
             return lastShapes;
         }
 
+        boolean unlinked(Reach reach) {
+            return plans.get(reach) == reach;
+        }
+
         ReachGeometry of(Reach reach) {
             Shapes shapes = shapes(reach);
             if (shapes.geometry == null) {

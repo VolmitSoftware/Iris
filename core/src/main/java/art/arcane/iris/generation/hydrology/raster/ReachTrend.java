@@ -22,7 +22,7 @@ final class ReachTrend {
     private final double[] bends;
     private final double[] levels;
     private final double[] falls;
-    private final double[] narrowest;
+    private double[] narrowest;
     private final double[] valleyWidths;
 
     ReachTrend(Reach reach) {
@@ -32,7 +32,6 @@ final class ReachTrend {
         this.bends = unknown(along.length);
         this.levels = unknown(along.length);
         this.falls = unknown(along.length);
-        this.narrowest = unknown(along.length);
         this.valleyWidths = unknown(along.length);
     }
 
@@ -66,10 +65,13 @@ final class ReachTrend {
         if (Double.isNaN(valleyWidths[point])) {
             double total = 0D;
             double weights = 0D;
+            if (narrowest == null) {
+                narrowest = narrowestWidths();
+            }
             int last = last(point, VALLEY_WIDTH_AVERAGE);
             for (int near = first(point, VALLEY_WIDTH_AVERAGE); near <= last; near++) {
                 double weight = 1D - Math.abs(along[near] - along[point]) / (VALLEY_WIDTH_AVERAGE + 1D);
-                total += weight * narrowest(near);
+                total += weight * narrowest[near];
                 weights += weight;
             }
             valleyWidths[point] = total / weights;
@@ -77,16 +79,28 @@ final class ReachTrend {
         return valleyWidths[point];
     }
 
-    private double narrowest(int point) {
-        if (Double.isNaN(narrowest[point])) {
-            double width = reach.halfWidth()[point];
-            int last = last(point, VALLEY_WIDTH_AVERAGE);
-            for (int near = first(point, VALLEY_WIDTH_AVERAGE); near <= last; near++) {
-                width = Math.min(width, reach.halfWidth()[near]);
+    // The ends of the averaging window only move forward. Keep its candidate minima
+    // in increasing width order, each point entering and leaving the queue once.
+    private double[] narrowestWidths() {
+        float[] widths = reach.halfWidth();
+        double[] minima = new double[along.length];
+        int[] queue = new int[along.length];
+        int head = 0;
+        int tail = 0;
+        int next = 0;
+        for (int point = 0; point < along.length; point++) {
+            while (head < tail && along[point] - along[queue[head]] > VALLEY_WIDTH_AVERAGE) {
+                head++;
             }
-            narrowest[point] = width;
+            while (next < along.length && along[next] - along[point] <= VALLEY_WIDTH_AVERAGE) {
+                while (head < tail && Float.compare(widths[queue[tail - 1]], widths[next]) >= 0) {
+                    tail--;
+                }
+                queue[tail++] = next++;
+            }
+            minima[point] = widths[queue[head]];
         }
-        return narrowest[point];
+        return minima;
     }
 
     /** Taken from the smoothed level: a planned step entering the span would change the slope, and the valley with it, within one block. */

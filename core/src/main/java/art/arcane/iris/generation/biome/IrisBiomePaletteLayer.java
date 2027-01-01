@@ -25,6 +25,7 @@ import art.arcane.iris.generation.noise.NoiseStyle;
 import art.arcane.iris.generation.terrain.IrisSlopeClip;
 
 import art.arcane.iris.pack.loading.IrisData;
+import art.arcane.volmlib.util.VolmLog;
 import art.arcane.volmlib.util.cache.AtomicCache;
 import art.arcane.iris.pack.schema.annotation.ArrayType;
 import art.arcane.iris.pack.schema.annotation.DependsOn;
@@ -114,10 +115,18 @@ public class IrisBiomePaletteLayer {
                                  RNG parent, int signature, double x, double y, double z) {
         CNG generator = layerRuntime.layerGenerator(layerGeneratorSeed(parent, signature, localBlockData.size()));
         if (style.isSeeded()) {
-            return generator.fit(localBlockData, x, z);
+            return generator.fit2D(localBlockData, x, z);
         }
+        // CNG's 3D list overload allocates a coordinate array per block. Use its fixed-arity
+        // index sampler and keep the same first-entry fallback for invalid noise.
         double localZoom = zoom;
-        return generator.fit(localBlockData, x / localZoom, y / localZoom, z / localZoom);
+        try {
+            int index = generator.fit(0, localBlockData.size() - 1, x / localZoom, y / localZoom, z / localZoom);
+            return localBlockData.get(index);
+        } catch (Throwable failure) {
+            VolmLog.severe("Noise", "Failed to select a noise value", failure);
+            return localBlockData.get(0);
+        }
     }
 
     /** How many blocks one step of the layer's block noise spans: its zoom, or 1 for a seeded style, which is read flat. */

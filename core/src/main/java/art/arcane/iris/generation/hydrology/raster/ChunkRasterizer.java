@@ -16,6 +16,7 @@ public final class ChunkRasterizer {
     private final HydrologySettings settings;
     private final ChannelFluids channelFluids;
     private final int halo;
+    private final ChannelTiles channels = new ChannelTiles();
 
     public ChunkRasterizer(HydrologySettings settings, ChannelFluids channelFluids) {
         this.settings = Objects.requireNonNull(settings, "settings");
@@ -41,6 +42,6 @@ public final class ChunkRasterizer {
         if (features.inert()) {
             return ChunkWaterRaster.EMPTY;
         }
-        return new RasterComposer(settings, features, channelFluids, chunkX, chunkZ).compose(naturalHeight);
+        return new RasterComposer(settings, features, channelFluids, chunkX, chunkZ).compose(naturalHeight, channels);
     }
 }

@@ -301,6 +301,42 @@ public class IrisNaturalCaveScanTest {
                 fixture.calls);
     }
 
+    @Test
+    public void aChunkThatFailsPartwayLeavesNothingForTheNext() throws Exception {
+        List<String> expected = List.of("floor:1:1:3:2:4", "ceiling:1:1:7:2:4", "floor:2:1:3:2:4", "ceiling:2:1:7:2:4",
+                "wall:1:7:1:NORTH,SOUTH,WEST", "wall:1:6:1:NORTH,SOUTH,WEST", "wall:1:5:1:NORTH,SOUTH,WEST", "wall:1:4:1:NORTH,SOUTH,WEST",
+                "wall:2:7:1:NORTH,EAST,SOUTH", "wall:2:6:1:NORTH,EAST,SOUTH", "wall:2:5:1:NORTH,EAST,SOUTH", "wall:2:4:1:NORTH,EAST,SOUTH");
+        IrisPlatforms.bind(mock(IrisPlatform.class));
+        try {
+            assertEquals(expected, decorateTwoColumns(Integer.MAX_VALUE));
+            // The second column fails at its ceiling, when the first one is already recorded.
+            assertThrows(IllegalStateException.class, () -> decorateTwoColumns(3));
+            assertEquals(expected, decorateTwoColumns(Integer.MAX_VALUE));
+            assertEquals(expected, decorateTwoColumns(Integer.MAX_VALUE));
+        } finally {
+            IrisPlatforms.unbind();
+        }
+    }
+
+    /** Decorates two open columns side by side in solid stone and fails after {@code writes} blocks. */
+    private static List<String> decorateTwoColumns(int writes) throws Exception {
+        Fixture fixture = new Fixture();
+        doReturn(true).when(fixture.dimension).hasWallDecorators(any());
+        SectionBuffer blocks = new SectionBuffer(32);
+        for (int column = 0; column < 256; column++) {
+            blocks.fillColumnRun(column & 15, column >> 4, 0, 31, fixture.stone);
+        }
+        blocks.fillColumnRun(1, 1, 4, 7, fixture.air);
+        blocks.fillColumnRun(2, 1, 4, 7, fixture.air);
+        int[] written = new int[1];
+        fixture.modifier.decorateNaturalCaves(-32, 48, new ColumnExtentListeningHunk<>(blocks, (x, y, z, state) -> {
+            if (written[0]++ == writes) {
+                throw new IllegalStateException("write refused");
+            }
+        }), null);
+        return fixture.calls;
+    }
+
     private static void verifyScan(int width, int depth, boolean caveSpawners) throws Exception {
         Fixture fixture = new Fixture(false, caveSpawners);
         Hunk<NativeBlockState> output = fixture.output(width, depth);

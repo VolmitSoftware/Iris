@@ -36,11 +36,11 @@ import java.util.Objects;
 @Accessors(chain = true)
 @NoArgsConstructor
 @AllArgsConstructor
-@Description("Recipes that a biome or region scatters after the objects in its objects list")
+@Description("Procedural objects that a biome or region scatters after the objects in its objects list")
 @Data
 public class IrisProceduralObjects {
     @ArrayType(min = 1, type = IrisObjectPlacement.class)
-    @Description("The placements, each with a recipe from the procedural folder in place, like procedural/rocks/boulder. In a cave, a recipe with a param named room gets the free height there.")
+    @Description("The placements, each with a procedural object in place, like procedural/rocks/boulder. In a cave, one with a param named room gets the free height there.")
     private KList<IrisObjectPlacement> recipes = new KList<>();
     private final transient AtomicCache<List<IrisObjectPlacement>> surfaceCache = new AtomicCache<>();
     private final transient AtomicCache<List<IrisObjectPlacement>> carvingCache = new AtomicCache<>();

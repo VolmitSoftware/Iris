@@ -164,7 +164,7 @@ final class JoinedObject {
         if (!filled.isEmpty()) {
             LongOpenHashSet gone = new LongOpenHashSet();
             filled.forEach(position -> gone.add(placed(position)));
-            object.setDetails(new ObjectDetails(details.origin(), details.fixtures(), details.cleared().stream().filter(position -> !gone.contains(placed(position))).toList(),
+            object.setDetails(ObjectDetails.baked(details.origin(), details.fixtures(), details.cleared().stream().filter(position -> !gone.contains(placed(position))).toList(),
                     details.anchors(), details.shaped()));
         }
         return new PlacedStructurePiece(object, stands.getX(), stands.getY(), stands.getZ(), stands.getRotation(), stands.getMinX(), stands.getMinY(), stands.getMinZ(),

@@ -126,14 +126,14 @@ public class DatapackVariantParityTest {
             for (int index = 0; index < bake.count(); index++) {
                 TemplateCell cell = new TemplateCell(bake.offsetX(index), bake.offsetY(index) + lift, bake.offsetZ(index));
                 placed.add(cell);
-                if (bake.contents().fixtures().containsKey(index)) {
+                if (bake.fixtures().containsKey(index)) {
                     held.add(cell + bake.palette()[bake.paletteIndex(index)].key());
                 }
             }
             Set<TemplateCell> open = new HashSet<>();
-            int[] cells = bake.contents().cleared();
-            for (int index = 0; index < cells.length; index += 3) {
-                open.add(new TemplateCell(cells[index], cells[index + 1] + lift, cells[index + 2]));
+            PackedOffsets cells = bake.cleared();
+            for (int cell = 0; cell < cells.count(); cell++) {
+                open.add(new TemplateCell(cells.x(cell), cells.y(cell) + lift, cells.z(cell)));
             }
             open.removeAll(placed);
 

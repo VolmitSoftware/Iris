@@ -13,7 +13,7 @@ final class ReachSegments {
     private static final int MIN_TILE_SEGMENTS = System.getProperty("os.name", "").startsWith("Mac") ? 1024 : 384;
     /** A stretch is 32 segments; reach points lie about a block apart. */
     private static final int STRETCH_SHIFT = 5;
-    private static final int COVER_SHIFT = 2;
+    private static final int COVER_SHIFT = ChannelTiles.SHIFT;
     private static final float COVER_MARGIN = 1f;
     /** Far above the rounding of a measured distance. */
     private static final double ROUNDING = 1E-6D;
@@ -60,6 +60,10 @@ final class ReachSegments {
     private int[] groupNearest;
     /** The segment of each reach that was nearest to the last wet column. */
     private int[] waterNearest;
+    /** The distance from the line of each reach past which it covers no column with water. */
+    private double[] waterReach;
+    /** A little more than the length of the longest segment of each reach. */
+    private double[] longest;
     private boolean sealed;
     private boolean covered;
     private int coverX;
@@ -69,6 +73,10 @@ final class ReachSegments {
     private int[] coverStarts;
     private int[] coverEntries;
     private int[] channelChoices;
+    private ChannelTiles.Tile[] shared;
+    private ChannelTiles channels;
+    private ReachGeometry.Lookup brinks;
+    private WaterLevels.Water river;
     private int channelWords = 1;
     // A projected mask accounts for every kind of contender. Older devices
     // may supply only coarse distance bounds, which still need scanBanks.
@@ -86,37 +94,39 @@ final class ReachSegments {
         this.initial = Math.max(1, capacity);
     }
 
-    // A dry chunk or a pond without adjacent rivers needs none of the segment tables.
-    private void allocate() {
+    // Collect only the reach and segment number while filtering. The geometry tables
+    // are much larger and need one slot per selected segment when the first query arrives.
+    private void prepareGeometry() {
         runEnds = new int[8];
         runBoxes = new float[32];
         runRadius = new float[8];
         runWidths = new float[8];
         runBands = new int[8];
         runGroups = new int[8];
-        reaches = new Reach[initial];
-        segments = new int[initial];
-        startX = new float[initial];
-        startZ = new float[initial];
-        minX = new float[initial];
-        minZ = new float[initial];
-        maxX = new float[initial];
-        maxZ = new float[initial];
-        deltaX = new double[initial];
-        deltaZ = new double[initial];
-        lengthSquared = new double[initial];
-        startWidth = new float[initial];
-        widthDelta = new float[initial];
-        widths = new float[initial];
-        startWet = new float[initial];
-        wetDelta = new float[initial];
-        radius = new float[initial];
-        surelyWet = new double[initial];
-        bands = new int[initial];
-        contours = new boolean[initial];
-        valleys = new boolean[initial];
-        reachNumbers = new int[initial];
-        stretchNumbers = new int[initial];
+        startX = new float[size];
+        startZ = new float[size];
+        minX = new float[size];
+        minZ = new float[size];
+        maxX = new float[size];
+        maxZ = new float[size];
+        deltaX = new double[size];
+        deltaZ = new double[size];
+        lengthSquared = new double[size];
+        startWidth = new float[size];
+        widthDelta = new float[size];
+        widths = new float[size];
+        startWet = new float[size];
+        wetDelta = new float[size];
+        radius = new float[size];
+        surelyWet = new double[size];
+        bands = new int[size];
+        contours = new boolean[size];
+        valleys = new boolean[size];
+        reachNumbers = new int[size];
+        stretchNumbers = new int[size];
+        for (int index = 0; index < size; index++) {
+            project(index, reaches[index], segments[index]);
+        }
     }
 
     void addAll(Reach reach) {
@@ -297,7 +307,7 @@ final class ReachSegments {
                     first = runEnds[run];
                 }
             } else {
-                scanBanks(x, z, cursor, masks, row * runs);
+                scanBanks(x, z, cursor, masks, row * runs, channelHint, bankHint, edgeHint);
             }
         } else {
             int first = 0;
@@ -374,6 +384,51 @@ final class ReachSegments {
         return channelChoices != null;
     }
 
+    void shareChannels(ChannelTiles channels, ReachGeometry.Lookup brinks, WaterLevels.Water river) {
+        this.channels = channels;
+        this.brinks = brinks;
+        this.river = river;
+        shared = new ChannelTiles.Tile[coverWidth * coverDepth];
+    }
+
+    boolean readChannel(int x, int z, WaterLevels.Column column) {
+        if (shared == null) {
+            return false;
+        }
+        int cell = coveredCell(x, z);
+        if (cell < 0) {
+            return false;
+        }
+        ChannelTiles.Tile tile = shared[cell];
+        if (tile == null) {
+            tile = channelTile(cell, x, z);
+            shared[cell] = tile;
+        }
+        return tile != ChannelTiles.LOCAL && tile.read(x, z, column);
+    }
+
+    // Only share identical sets of contenders. A confluence or a gap in the segment
+    // numbers needs the full local search, as does a course adjusted at a window seam.
+    private ChannelTiles.Tile channelTile(int cell, int x, int z) {
+        int start = coverStarts[cell];
+        int end = coverStarts[cell + 1];
+        if (start == end) {
+            return ChannelTiles.LOCAL;
+        }
+        int first = coverEntries[start];
+        Reach reach = reaches[first];
+        if (!brinks.unlinked(reach)) {
+            return ChannelTiles.LOCAL;
+        }
+        for (int entry = start + 1; entry < end; entry++) {
+            int part = coverEntries[entry];
+            if (reaches[part] != reach || segments[part] != segments[first] + (entry - start)) {
+                return ChannelTiles.LOCAL;
+            }
+        }
+        return channels.tile(x, z, reach, segments[first], end - start, river);
+    }
+
     /** Only the water halo can skip the cursor entirely for dry cells. */
     boolean dry(int x, int z) {
         int cell = coveredCell(x, z);
@@ -427,12 +482,15 @@ final class ReachSegments {
         while (entry < end) {
             int number = reachNumbers[coverEntries[entry]];
             double held = waterDistance(waterNearest[number], x, z) + ROUNDING;
+            // A segment that starts past the limit by more than its own length cannot come back inside it.
+            double far = squared(Math.min(held, waterReach[number]) + longest[number]);
             int best = -1;
             double nearest = Double.POSITIVE_INFINITY;
             double along = 0D;
             do {
                 int index = coverEntries[entry++];
-                if (beyond(x, z, minX[index], minZ[index], maxX[index], maxZ[index], Math.min(radius[index], held))) {
+                if (squared(x - startX[index]) + squared(z - startZ[index]) > far
+                        || beyond(x, z, minX[index], minZ[index], maxX[index], maxZ[index], Math.min(radius[index], held))) {
                     continue;
                 }
                 double t = along(index, x, z);
@@ -443,6 +501,7 @@ final class ReachSegments {
                     nearest = distance;
                     along = t;
                     held = nearest + ROUNDING;
+                    far = squared(held + longest[number]);
                 }
             } while (entry < end && reachNumbers[coverEntries[entry]] == number);
             if (best >= 0) {
@@ -467,10 +526,13 @@ final class ReachSegments {
     private double along(int index, double x, double z) {
         double ax = startX[index];
         double az = startZ[index];
-        double dx = deltaX[index];
-        double dz = deltaZ[index];
+        double dot = (x - ax) * deltaX[index] + (z - az) * deltaZ[index];
+        // Most columns lie past one of the ends, where the share is known without the division.
+        if (dot <= 0D) {
+            return 0D;
+        }
         double length = lengthSquared[index];
-        return length == 0D ? 0D : Math.clamp(((x - ax) * dx + (z - az) * dz) / length, 0D, 1D);
+        return dot >= length ? 1D : dot / length;
     }
 
     private double distance(int index, double t, double x, double z) {
@@ -491,11 +553,13 @@ final class ReachSegments {
 
     /**
      * Offers every segment that can still change what the cursor holds. A valley takes in hundreds of segments, but a column needs only the
-     * nearest of each stretch, and that is close to the one the last column needed.
+     * nearest of each stretch, and that is close to the one the last column needed. The cursor already holds the three hints.
      */
-    private void scanBanks(double x, double z, ReachCursor cursor, int[] masks, int offset) {
+    private void scanBanks(double x, double z, ReachCursor cursor, int[] masks, int offset, int channelHint, int bankHint, int edgeHint) {
         int group = -1;
+        int last = -1;
         int first = 0;
+        double shore = Math.min(ChunkWaterRaster.MAX_SHORE_DISTANCE, cursor.edge.distance);
         for (int run = 0; run < runs; run++) {
             int end = runEnds[run];
             if (masks != null && masks[offset + run] == 0) {
@@ -506,54 +570,74 @@ final class ReachSegments {
             // the last nearby segment has been offered to the cursor.
             int box = 4 * run;
             double squared = boxDistanceSquared(x, z, runBoxes[box], runBoxes[box + 1], runBoxes[box + 2], runBoxes[box + 3]);
-            double outer = limit(runRadius[run], runBands[run], Scope.SHORE, cursor);
-            if (squared <= outer * outer) {
+            if (squared <= squared(runRadius[run] + Math.max(runBands[run], shore))) {
                 if (group != runGroups[run]) {
                     group = runGroups[run];
-                    int last = groupNearest[group];
-                    if (last >= 0 && !beyondSegment(last, x, z, Scope.SHORE, cursor)) {
+                    last = groupNearest[group];
+                    if (last >= 0 && last != channelHint && last != bankHint && last != edgeHint && !beyondSegment(last, x, z, Scope.SHORE, cursor)) {
                         evaluate(last, x, z, false, cursor);
                     }
                 }
-                double reach = runWidths[run] + runBands[run];
-                double useful = Math.max(Math.max(heldWater(run, first, cursor), cursor.edge.distance + runWidths[run]),
-                        Math.min(reach, Math.max(heldBank(first, cursor), cursor.bank.distance))) + ROUNDING;
-                if (squared <= useful * useful) {
-                    int all = (1 << (end - first)) - 1;
-                    int candidates = masks == null ? all : masks[offset + run] & all;
-                    scan(first, candidates, run, x, z, cursor);
+                double useful = useful(run, first, cursor);
+                if (squared <= squared(useful)) {
+                    int candidates = (1 << (end - first)) - 1;
+                    if (masks != null) {
+                        candidates &= masks[offset + run];
+                    }
+                    candidates = without(candidates, channelHint - first);
+                    candidates = without(candidates, bankHint - first);
+                    candidates = without(candidates, edgeHint - first);
+                    candidates = without(candidates, last - first);
+                    scan(first, candidates, run, useful, x, z, cursor);
                     ReachCursor.Choice nearest = groupChoice(first, cursor);
                     if (nearest != null) {
                         groupNearest[group] = nearest.index;
                     }
                 }
+                shore = Math.min(ChunkWaterRaster.MAX_SHORE_DISTANCE, cursor.edge.distance);
             }
             first = end;
         }
     }
 
-    private void scan(int first, int candidates, int run, double x, double z, ReachCursor cursor) {
-        double water = heldWater(run, first, cursor);
-        double bank = heldBank(first, cursor);
+    /**
+     * Drops a segment that needs no second look. The cursor keeps what it holds when the same place is offered again, and a segment past
+     * its limit stays past it, because limits only tighten while a column is searched.
+     */
+    private static int without(int candidates, int seen) {
+        return seen >= 0 && seen < RUN ? candidates & ~(1 << seen) : candidates;
+    }
+
+    private void scan(int first, int candidates, int run, double useful, double x, double z, ReachCursor cursor) {
+        double furthest = squared(useful);
         for (; candidates != 0; candidates &= candidates - 1) {
             int index = first + Integer.numberOfTrailingZeros(candidates);
-            double reach = widths[index] + bands[index];
-            double wet = Math.max(Math.max(water, cursor.edge.distance + widths[index]), Math.min(reach, bank)) + ROUNDING;
-            double dry = Math.max(wet, Math.min(reach, cursor.bank.distance) + ROUNDING);
-            if (beyond(x, z, minX[index], minZ[index], maxX[index], maxZ[index],
-                    Math.min(dry, limit(radius[index], bands[index], Scope.SHORE, cursor)))) {
-                continue;
-            }
             // Reuse the projection for all contenders. Do the division in the same order
             // as the final hit, including at endpoints where two segments meet.
             double t = along(index, x, z);
             double squared = squaredDistance(index, t, x, z);
-            if (squared <= dry * dry && (squared <= wet * wet || squared >= surelyWet[index])) {
+            if (squared <= furthest && matters(index, run, first, squared, x, z, cursor)) {
                 offer(index, x, z, t, Math.sqrt(squared), false, cursor);
-                water = heldWater(run, first, cursor);
-                bank = heldBank(first, cursor);
+                furthest = squared(useful(run, first, cursor));
             }
         }
+    }
+
+    /** The distance past which no segment of the run can change the cursor. It is never below the limits that {@link #matters} sets for one segment. */
+    private double useful(int run, int first, ReachCursor cursor) {
+        double reach = runWidths[run] + runBands[run];
+        return Math.max(Math.max(heldWater(run, first, cursor), cursor.edge.distance + runWidths[run]),
+                Math.min(reach, Math.max(heldBank(first, cursor), cursor.bank.distance))) + ROUNDING;
+    }
+
+    private boolean matters(int index, int run, int first, double squared, double x, double z, ReachCursor cursor) {
+        double reach = widths[index] + bands[index];
+        double wet = Math.max(Math.max(heldWater(run, first, cursor), cursor.edge.distance + widths[index]),
+                Math.min(reach, heldBank(first, cursor))) + ROUNDING;
+        double dry = Math.max(wet, Math.min(reach, cursor.bank.distance) + ROUNDING);
+        return squared <= squared(dry) && (squared <= squared(wet) || squared >= surelyWet[index])
+                && !beyond(x, z, minX[index], minZ[index], maxX[index], maxZ[index],
+                Math.min(dry, limit(radius[index], bands[index], Scope.SHORE, cursor)));
     }
 
     /** The distance past which no segment of the run can be the nearest water of its reach. */
@@ -652,6 +736,10 @@ final class ReachSegments {
         return limit != Double.POSITIVE_INFINITY && boxDistanceSquared(x, z, minX, minZ, maxX, maxZ) > limit * limit;
     }
 
+    private static double squared(double value) {
+        return value * value;
+    }
+
     private static double boxDistanceSquared(double x, double z, double minX, double minZ, double maxX, double maxZ) {
         double dx = Math.max(0D, Math.max(minX - x, x - maxX));
         double dz = Math.max(0D, Math.max(minZ - z, z - maxZ));
@@ -685,6 +773,10 @@ final class ReachSegments {
     }
 
     private void seal() {
+        if (size > 0 && (startX == null || startX.length != size)) {
+            prepareGeometry();
+        }
+        shared = null;
         projected = null;
         channelChoices = null;
         runs = 0;
@@ -709,6 +801,7 @@ final class ReachSegments {
         Arrays.fill(waterNearest, -1);
         if (covered) {
             cover();
+            measureWaters();
         }
         sealed = true;
     }
@@ -773,6 +866,17 @@ final class ReachSegments {
         coverEntries = entries;
     }
 
+    private void measureWaters() {
+        waterReach = new double[reachCount];
+        longest = new double[reachCount];
+        for (int index = 0; index < size; index++) {
+            int number = reachNumbers[index];
+            // The stored delta is rounded, so its sum can end up past the radius.
+            waterReach[number] = Math.max(waterReach[number], Math.max(wet(index, 0D), wet(index, 1D)));
+            longest[number] = Math.max(longest[number], Math.sqrt(lengthSquared[index]) + ROUNDING);
+        }
+    }
+
     private boolean coverRange(int index, int[] range) {
         float reach = radius[index] + COVER_MARGIN;
         range[0] = Math.max(0, coverCell(minX[index] - reach, coverX));
@@ -833,66 +937,44 @@ final class ReachSegments {
 
     private void add(Reach reach, int segment) {
         if (size == 0) {
-            allocate();
+            reaches = new Reach[initial];
+            segments = new int[initial];
         } else if (size == reaches.length) {
-            grow();
+            reaches = Arrays.copyOf(reaches, 2 * size);
+            segments = Arrays.copyOf(segments, 2 * size);
         }
         reaches[size] = reach;
         segments[size] = segment;
-        startX[size] = reach.xs()[segment];
-        startZ[size] = reach.zs()[segment];
-        float endX = reach.xs()[segment + 1];
-        float endZ = reach.zs()[segment + 1];
-        minX[size] = Math.min(startX[size], endX);
-        minZ[size] = Math.min(startZ[size], endZ);
-        maxX[size] = Math.max(startX[size], endX);
-        maxZ[size] = Math.max(startZ[size], endZ);
-        deltaX[size] = (double) endX - startX[size];
-        deltaZ[size] = (double) endZ - startZ[size];
-        lengthSquared[size] = deltaX[size] * deltaX[size] + deltaZ[size] * deltaZ[size];
-        startWidth[size] = reach.halfWidth()[segment];
-        float endWidth = reach.halfWidth()[segment + 1];
-        widthDelta[size] = endWidth - startWidth[size];
-        widths[size] = Math.max(startWidth[size], endWidth);
-        startWet[size] = wetReach(reach, startWidth[size]);
-        float endWet = wetReach(reach, endWidth);
-        wetDelta[size] = endWet - startWet[size];
-        radius[size] = Math.max(startWet[size], endWet);
-        double narrow = Math.max(0D, Math.min(startWet[size], endWet) - ROUNDING);
-        surelyWet[size] = narrow * narrow;
-        bands[size] = reach.tier().bankReach(widths[size]);
-        contours[size] = reach.tier().form().contoured();
-        valleys[size] = reach.tier().form().hasValley();
-        contoured |= spreading && contours[size];
+        contoured |= spreading && reach.tier().form().contoured();
         size++;
         sealed = false;
     }
 
-    private void grow() {
-        int capacity = 2 * reaches.length;
-        reaches = Arrays.copyOf(reaches, capacity);
-        segments = Arrays.copyOf(segments, capacity);
-        startX = Arrays.copyOf(startX, capacity);
-        startZ = Arrays.copyOf(startZ, capacity);
-        minX = Arrays.copyOf(minX, capacity);
-        minZ = Arrays.copyOf(minZ, capacity);
-        maxX = Arrays.copyOf(maxX, capacity);
-        maxZ = Arrays.copyOf(maxZ, capacity);
-        deltaX = Arrays.copyOf(deltaX, capacity);
-        deltaZ = Arrays.copyOf(deltaZ, capacity);
-        lengthSquared = Arrays.copyOf(lengthSquared, capacity);
-        startWidth = Arrays.copyOf(startWidth, capacity);
-        widthDelta = Arrays.copyOf(widthDelta, capacity);
-        widths = Arrays.copyOf(widths, capacity);
-        startWet = Arrays.copyOf(startWet, capacity);
-        wetDelta = Arrays.copyOf(wetDelta, capacity);
-        radius = Arrays.copyOf(radius, capacity);
-        surelyWet = Arrays.copyOf(surelyWet, capacity);
-        bands = Arrays.copyOf(bands, capacity);
-        contours = Arrays.copyOf(contours, capacity);
-        valleys = Arrays.copyOf(valleys, capacity);
-        reachNumbers = Arrays.copyOf(reachNumbers, capacity);
-        stretchNumbers = Arrays.copyOf(stretchNumbers, capacity);
+    private void project(int index, Reach reach, int segment) {
+        startX[index] = reach.xs()[segment];
+        startZ[index] = reach.zs()[segment];
+        float endX = reach.xs()[segment + 1];
+        float endZ = reach.zs()[segment + 1];
+        minX[index] = Math.min(startX[index], endX);
+        minZ[index] = Math.min(startZ[index], endZ);
+        maxX[index] = Math.max(startX[index], endX);
+        maxZ[index] = Math.max(startZ[index], endZ);
+        deltaX[index] = (double) endX - startX[index];
+        deltaZ[index] = (double) endZ - startZ[index];
+        lengthSquared[index] = deltaX[index] * deltaX[index] + deltaZ[index] * deltaZ[index];
+        startWidth[index] = reach.halfWidth()[segment];
+        float endWidth = reach.halfWidth()[segment + 1];
+        widthDelta[index] = endWidth - startWidth[index];
+        widths[index] = Math.max(startWidth[index], endWidth);
+        startWet[index] = wetReach(reach, startWidth[index]);
+        float endWet = wetReach(reach, endWidth);
+        wetDelta[index] = endWet - startWet[index];
+        radius[index] = Math.max(startWet[index], endWet);
+        double narrow = Math.max(0D, Math.min(startWet[index], endWet) - ROUNDING);
+        surelyWet[index] = narrow * narrow;
+        bands[index] = reach.tier().bankReach(widths[index]);
+        contours[index] = reach.tier().form().contoured();
+        valleys[index] = reach.tier().form().hasValley();
     }
 
     private record Part(long reach, int stretch) {

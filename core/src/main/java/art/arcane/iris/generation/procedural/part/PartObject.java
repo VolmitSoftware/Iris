@@ -42,7 +42,7 @@ public final class PartObject {
     private List<String> place = List.of();
 
     @ArrayType(type = InstanceInput.class)
-    @Description("Set named params of the linked recipe for this instance. Unlisted params keep their own rolls.")
+    @Description("Set named params of the linked procedural object for this instance. Unlisted params keep their own rolls.")
     private List<InstanceInput> inputs = List.of();
 
     public List<InstanceInput> inputs() { return inputs == null ? List.of() : Collections.unmodifiableList(inputs); }

@@ -2331,25 +2331,28 @@ public class IrisComplex implements DataProvider {
     /**
      * Bounded biome memo keyed on the packed coordinate bits, replacing a linear scan that was
      * quadratic in the number of columns a wide starcast touches. Single threaded by contract.
+     * The arrays wait for the first put, because a round blend on the grid stores nothing here.
      */
     private static final class CoordinateBiomeCache {
-        private final long[] xBits;
-        private final long[] zBits;
-        private final Object[] values;
         private final int mask;
+        private long[] xBits;
+        private long[] zBits;
+        private Object[] values;
 
         private CoordinateBiomeCache(int capacity) {
-            xBits = new long[capacity];
-            zBits = new long[capacity];
-            values = new Object[capacity];
             mask = capacity - 1;
         }
 
         private void clear() {
-            Arrays.fill(values, null);
+            if (values != null) {
+                Arrays.fill(values, null);
+            }
         }
 
         private Object get(double x, double z) {
+            if (values == null) {
+                return null;
+            }
             long xb = Double.doubleToLongBits(x);
             long zb = Double.doubleToLongBits(z);
             int slot = mix(xb, zb) & mask;
@@ -2357,6 +2360,11 @@ public class IrisComplex implements DataProvider {
         }
 
         private void put(double x, double z, Object sample) {
+            if (values == null) {
+                xBits = new long[mask + 1];
+                zBits = new long[mask + 1];
+                values = new Object[mask + 1];
+            }
             long xb = Double.doubleToLongBits(x);
             long zb = Double.doubleToLongBits(z);
             int slot = mix(xb, zb) & mask;

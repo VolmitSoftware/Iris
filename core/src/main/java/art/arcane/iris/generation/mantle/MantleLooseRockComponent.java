@@ -5,6 +5,7 @@ import art.arcane.iris.generation.hydrology.underground.WaterCave;
 import art.arcane.iris.generation.hydrology.underground.WaterCaveCorridor;
 import art.arcane.iris.generation.runtime.GenerationMeter;
 import art.arcane.iris.generation.runtime.IrisComplex;
+import art.arcane.iris.generation.runtime.ScratchPool;
 import art.arcane.iris.generation.subterrain.SubterrainCell;
 import art.arcane.iris.generation.subterrain.SubterrainPlan;
 import art.arcane.iris.generation.subterrain.SubterrainPlanner;
@@ -23,6 +24,8 @@ import java.util.List;
 public final class MantleLooseRockComponent extends IrisMantleComponent {
     /** Blocks around a chunk within which a water cave may hold rock of a piece that reaches into the chunk. */
     static final int WATER_CAVE_REACH = LooseRock.WIDTH + WaterCaveCorridor.REACH;
+
+    private static final ScratchPool<CarvedMask[]> MASKS = new ScratchPool<>(() -> new CarvedMask[9]);
 
     public MantleLooseRockComponent(EngineMantle engineMantle) {
         super(engineMantle, ReservedFlag.LOOSE_ROCK, 1);
@@ -71,8 +74,14 @@ public final class MantleLooseRockComponent extends IrisMantleComponent {
             return;
         }
         CaveCellSink sink = new MantleCaveCellSink(chunk, height);
-        new LooseRock(height, x << 4, z << 4, new Carved(chunks, minY, height, complex, waterCaves, x, z)).sweep(
-                (int blockX, int y, int blockZ, MatterCavern cavern) -> sink.set(blockX & 15, y, blockZ & 15, cavern));
+        CarvedMask[] masks = MASKS.borrow();
+        try {
+            Carved carved = new Carved(chunks, minY, height, complex, waterCaves, x, z, masks);
+            new LooseRock(height, x << 4, z << 4, carved).sweep(
+                    (int blockX, int y, int blockZ, MatterCavern cavern) -> sink.set(blockX & 15, y, blockZ & 15, cavern));
+        } finally {
+            MASKS.release(masks);
+        }
     }
 
     private static boolean isCarved(MantleChunk<Matter> chunk) {
@@ -100,9 +109,12 @@ public final class MantleLooseRockComponent extends IrisMantleComponent {
         private final WaterCaveCorridor[] corridors = new WaterCaveCorridor[9];
         @SuppressWarnings("unchecked")
         private final MantleChunk<Matter>[] chunks = new MantleChunk[9];
-        private final CarvedMask[] masks = new CarvedMask[9];
+        private final CarvedMask[] masks;
+        private int snapshots;
 
-        private Carved(Chunks source, int minY, int height, IrisComplex complex, List<WaterCave> waterCaves, int chunkX, int chunkZ) {
+        private Carved(Chunks source, int minY, int height, IrisComplex complex, List<WaterCave> waterCaves, int chunkX, int chunkZ,
+                       CarvedMask[] masks) {
+            this.masks = masks;
             this.source = source;
             this.complex = complex;
             this.chunkX = chunkX;
@@ -163,8 +175,9 @@ public final class MantleLooseRockComponent extends IrisMantleComponent {
 
         private CarvedMask mask(int x, int z) {
             int slot = slot(x, z);
-            if (masks[slot] == null) {
-                masks[slot] = CarvedMask.of(chunk(x, z), height);
+            if ((snapshots & (1 << slot)) == 0) {
+                masks[slot] = CarvedMask.snapshot(chunk(x, z), height, masks[slot]);
+                snapshots |= 1 << slot;
             }
             return masks[slot];
         }

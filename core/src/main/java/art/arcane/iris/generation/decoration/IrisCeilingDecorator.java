@@ -47,9 +47,9 @@ public class IrisCeilingDecorator extends IrisEngineDecorator {
     public void decorate(int x, int z, int realX, int realX1, int realX_1, int realZ, int realZ1, int realZ_1,
                          Hunk<NativeBlockState> data, IrisBiome biome, InferredType inferredType, int height, int max, int headroom) {
         boolean caveSkipFluid = IrisSurfaceDecorator.skipsFluid(inferredType);
-        RNG rng = getRNG(realX, realZ);
+        RNG rng = columnRNG(realX, realZ);
         PackRuntime runtime = PackRuntime.of(getEngine(), getData());
-        IrisDecorator decorator = DecoratorCore.pickDecorator(biome, getPart(), partRNG, rng, runtime, realX, realZ, headroom);
+        IrisDecorator decorator = DecoratorCore.pickDecorator(biome, this, partRNG, rng, runtime, realX, realZ, headroom);
 
         if (decorator == null) {
             return;

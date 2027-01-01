@@ -20,6 +20,7 @@ package art.arcane.iris.generation.biome;
 
 import art.arcane.iris.generation.runtime.PackRuntime;
 import art.arcane.iris.generation.terrain.IrisDimension;
+import art.arcane.iris.generation.terrain.IrisDimensionType;
 import art.arcane.iris.generation.terrain.IrisSlopeClip;
 
 import art.arcane.iris.generation.runtime.GenerationFailures;
@@ -57,7 +58,7 @@ final class IrisBiomeLayerGenerator {
             return data;
         }
 
-        KList<NativeBlockState> data = new KList<>();
+        KList<NativeBlockState> data = new KList<>(0);
 
         if (maxDepth <= 0) {
             return data;
@@ -132,7 +133,7 @@ final class IrisBiomeLayerGenerator {
     }
 
     static KList<NativeBlockState> generateCeilingLayers(IrisBiome biome, IrisDimension dim, double wx, double wz, RNG random, int maxDepth, int height, PackRuntime runtime, IrisComplex complex) {
-        KList<NativeBlockState> data = new KList<>();
+        KList<NativeBlockState> data = new KList<>(0);
 
         if (maxDepth <= 0) {
             return data;
@@ -183,12 +184,11 @@ final class IrisBiomeLayerGenerator {
     }
 
     private static KList<NativeBlockState> generateLockedLayers(IrisBiome biome, double wx, double wz, RNG random, int maxDepthf, int height, PackRuntime runtime, IrisComplex complex, ProceduralStream<Double> slopeStream) {
-        KList<NativeBlockState> data = new KList<>();
         int maxDepth = Math.min(maxDepthf, biome.getLockLayersMax());
         KList<IrisBiomePaletteLayer> layers = biome.getLayers();
         int layerCount = layers.size();
         if (maxDepth <= 0 || layerCount == 0) {
-            return data;
+            return new KList<>(0);
         }
 
         BiomeRuntime biomeRuntime = runtime.biome(biome);
@@ -218,9 +218,10 @@ final class IrisBiomeLayerGenerator {
 
         int cycleLength = boundaries[layerCount];
         if (cycleLength == 0) {
-            return data;
+            return new KList<>(0);
         }
 
+        KList<NativeBlockState> data = new KList<>(Math.min(maxDepth, IrisDimensionType.MAX_HEIGHT));
         int sampledDepth = Math.min(maxDepth, cycleLength);
         for (int depth = 0; depth < sampledDepth; depth++) {
             int position = Math.floorMod(512L - height + depth, cycleLength);
@@ -275,7 +276,7 @@ final class IrisBiomeLayerGenerator {
     }
 
     static KList<NativeBlockState> generateSeaLayers(IrisBiome biome, double wx, double wz, RNG random, int maxDepth, PackRuntime runtime) {
-        KList<NativeBlockState> data = new KList<>();
+        KList<NativeBlockState> data = new KList<>(0);
 
         KList<IrisBiomePaletteLayer> seaLayers = biome.getSeaLayers();
         int layerCount = seaLayers.size();
@@ -310,7 +311,7 @@ final class IrisBiomeLayerGenerator {
     static KList<CNG> createHeightGenerators(KList<IrisBiomePaletteLayer> layers, int seedOffset, long seed,
                                              PackRuntime runtime) {
         RNG rng = new RNG(seed);
-        KList<CNG> result = new KList<>();
+        KList<CNG> result = new KList<>(layers.size());
         int offset = seedOffset;
         for (IrisBiomePaletteLayer layer : layers) {
             result.add(layer.getHeightGenerator(rng.nextParallelRNG((offset++) * offset * offset * offset), runtime));
@@ -322,6 +323,13 @@ final class IrisBiomeLayerGenerator {
                                     PaletteLayerRuntime layerRuntime, int layerIndex, int thickness, double x, double z,
                                     RNG random, int maxDepth) {
         double blocksPerSample = layer.blocksPerSample();
+        if (thickness <= 0 || blocks.size() >= maxDepth) {
+            return;
+        }
+        // Starting at capacity zero lets one- and three-block cave queries reserve just those
+        // slots. For deeper columns keep the usual ten-slot start or fit the sampled layer.
+        int expectedDepth = Math.clamp((long) blocks.size() + thickness, 10, IrisDimensionType.MAX_HEIGHT);
+        blocks.ensureCapacity(Math.min(maxDepth, expectedDepth));
         for (int offset = 0; offset < thickness && blocks.size() < maxDepth; offset++) {
             try {
                 blocks.add(layer.get(random, layerIndex + offset,

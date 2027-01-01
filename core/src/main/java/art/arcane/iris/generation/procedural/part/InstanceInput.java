@@ -8,7 +8,7 @@ import art.arcane.volmlib.util.documentation.Description;
 public final class InstanceInput {
     @Required
     @FreeText
-    @Description("Name declared by the linked recipe.")
+    @Description("Name declared by the linked procedural object.")
     private String name;
 
     @Required

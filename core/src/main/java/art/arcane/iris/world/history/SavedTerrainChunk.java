@@ -45,6 +45,16 @@ public final class SavedTerrainChunk {
         return SavedTerrainChunkReader.readStatus(dimensionRoot, chunkX, chunkZ);
     }
 
+    /** One serial scan owns its region handle, decompressor and scratch arrays. */
+    public static StatusScan scanStatuses(Path dimensionRoot) {
+        return new SavedTerrainChunkReader.StatusReader(dimensionRoot);
+    }
+
+    public interface StatusScan extends java.io.Closeable {
+        /** Missing regions and empty slots are unfinished. Malformed allocations still fail. */
+        boolean isFull(int chunkX, int chunkZ) throws IOException;
+    }
+
     public static SavedTerrainChunk capture(int chunkX, int chunkZ, int minimumY, int height,
                                             String nativeStatus, VoxelSource source) throws IOException {
         return capture(chunkX, chunkZ, minimumY, height, nativeStatus, source, false);

@@ -221,6 +221,7 @@ public final class HeightLattice {
         private Tile[] claimedTile = NO_TILES;
         private int[] claimedLocal = NO_NODES;
         private int claimed;
+        private CompletableFuture<Void> batch;
         private int[] waitingIndex = NO_NODES;
         private Tile[] waitingTile = NO_TILES;
         private int[] waitingLocal = NO_NODES;
@@ -238,17 +239,18 @@ public final class HeightLattice {
         private int[] run(int[] open, int remaining) {
             claimed = 0;
             waiting = 0;
-            CompletableFuture<Void> batch = new CompletableFuture<>();
+            batch = null;
             for (int position = 0; position < remaining; position++) {
-                visit(open == null ? position : open[position], batch);
+                visit(open == null ? position : open[position]);
             }
+            meter.hits(remaining - claimed - waiting);
             if (claimed > 0) {
                 sample(batch);
             }
             return awaitWaiting();
         }
 
-        private void visit(int index, CompletableFuture<Void> batch) {
+        private void visit(int index) {
             int cellX = nodes.cellX(index);
             int cellZ = nodes.cellZ(index);
             Tile tile = tileOf(cellX >> tileShift, cellZ >> tileShift);
@@ -257,12 +259,14 @@ public final class HeightLattice {
                 CompletableFuture<Void> mark = tile.marks.get(local);
                 if (mark == READY) {
                     tile.copy(local, out, index);
-                    meter.hit();
                     return;
                 }
                 if (mark != null) {
                     addWaiting(index, tile, local);
                     return;
+                }
+                if (batch == null) {
+                    batch = new CompletableFuture<>();
                 }
                 if (tile.marks.compareAndSet(local, null, batch)) {
                     tile.pending.incrementAndGet();

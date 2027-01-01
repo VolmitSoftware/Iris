@@ -120,6 +120,30 @@ public class CavePoolFillerTest {
     }
 
     @Test
+    public void deepestPoolRevisitsEveryCellAndWallAtEachWaterLevel() {
+        VoxelWorld world = room(0, 15, 0, 15, FLOOR, FLOOR + 18);
+        HydrologySettings settings = settings(pools -> pools.setMaxDepth(16).setFreeboard(new KList<>(0, 0)));
+        Map<Long, HydrologyCaveCell> filled = fill(settings, world, 0, 0);
+        assertEquals(roomCells(FLOOR, FLOOR + 15), wetCells(filled, "water"));
+        for (int y = FLOOR; y < FLOOR + 16; y++) {
+            assertGuard(filled, 16, y, 8);
+        }
+    }
+
+    @Test
+    public void visitMarkersStartFreshWhenADeepSearchWraps() {
+        VoxelWorld shaft = room(0, 0, 0, 0, FLOOR, FLOOR + 256);
+        shaft.surface(FLOOR + 300);
+        var pools = new CavePolicy.Pools(1F, 0D, 1, 1, 256, new HydrologySettings.IntRange(1, 1),
+                new HydrologySettings.IntRange(0, 0), 0, 1, null, null, 1, null, 1D, CavePolicy.Plants.NONE);
+        CavePool pool = new CavePoolSearch(shaft, pools, (terrain, x, y, z) -> "water", "water",
+                0, 0, 1, 0, FLOOR, 0, SEED).pool();
+        assertEquals(FLOOR + 255, pool.level());
+        assertEquals(256, pool.wet().length);
+        assertEquals(256 * 4 + 1, pool.walls().length);
+    }
+
+    @Test
     public void leakingDepressionGetsNoPool() {
         VoxelWorld spill = room(0, 15, 0, 15, FLOOR, 57);
         spill.carve(16, 40, 8, 8, FLOOR, 57);

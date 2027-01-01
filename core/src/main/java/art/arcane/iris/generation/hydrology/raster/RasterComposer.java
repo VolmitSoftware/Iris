@@ -80,7 +80,7 @@ final class RasterComposer {
         Arrays.fill(pastValleyFloor, Double.POSITIVE_INFINITY);
     }
 
-    ChunkWaterRaster compose(NaturalHeights naturalHeight) {
+    ChunkWaterRaster compose(NaturalHeights naturalHeight, ChannelTiles channels) {
         this.naturalHeight = naturalHeight;
         var banks = features.segments().beginBanks(originX + 1, originZ + 1);
         this.contourBanks = new ContourBanks(settings, brinks, contour, new SmoothGround(naturalHeight, originX - SAMPLED_HALO, originZ - SAMPLED_HALO,
@@ -99,7 +99,7 @@ final class RasterComposer {
                 column(cell, masks);
             }
         }
-        settleWater();
+        settleWater(channels);
         raiseDams();
         bermEdges();
         dryLoneColumns();
@@ -568,7 +568,7 @@ final class RasterComposer {
         return true;
     }
 
-    private void settleWater() {
+    private void settleWater(ChannelTiles channels) {
         int surface = Integer.MIN_VALUE;
         boolean land = false;
         for (int cell = 0; cell < CELLS; cell++) {
@@ -584,6 +584,7 @@ final class RasterComposer {
         }
         if (steps) {
             features.segments().prepareChannels();
+            features.segments().shareChannels(channels, brinks, this::river);
         }
         WaterLevels levels = new WaterLevels((originX + 1) >> 4, (originZ + 1) >> 4, steps, this::sample);
         for (int flood = 0; flood < WaterLevels.FLOODS; flood++) {
@@ -680,6 +681,12 @@ final class RasterComposer {
         if (features.segments().dry(x, z)) {
             return;
         }
+        if (!features.segments().readChannel(x, z, column)) {
+            river(x, z, column);
+        }
+    }
+
+    private void river(int x, int z, WaterLevels.Column column) {
         features.segments().nearest(x, z, ReachSegments.Scope.WATERS, cursor);
         contourBanks.keepWet(cursor);
         ReachCursor.Choice hit = cursor.channel;
@@ -833,8 +840,8 @@ final class RasterComposer {
         if (!affected) {
             return ChunkWaterRaster.EMPTY;
         }
-        int[] terrainOut = new int[columns];
-        int[] headOut = new int[columns];
+        ChunkWaterRaster.Heights terrainOut = new ChunkWaterRaster.Heights();
+        ChunkWaterRaster.Heads headOut = new ChunkWaterRaster.Heads();
         byte[] roleOut = new byte[columns];
         ChunkWaterRaster.Palette<HydrologyTier> tierOut = new ChunkWaterRaster.Palette<>(new HydrologyTier[columns]);
         ChunkWaterRaster.LongPalette featureOut = new ChunkWaterRaster.LongPalette();
@@ -845,8 +852,8 @@ final class RasterComposer {
             for (int lx = 0; lx < CHUNK; lx++) {
                 int cell = (lz + 1) * GRID + lx + 1;
                 int index = lz << 4 | lx;
-                terrainOut[index] = terrain[cell];
-                headOut[index] = head[cell];
+                terrainOut.set(index, terrain[cell]);
+                headOut.set(index, head[cell]);
                 roleOut[index] = (byte) role[cell].ordinal();
                 tierOut.set(index, tier[cell]);
                 featureOut.set(index, feature[cell]);

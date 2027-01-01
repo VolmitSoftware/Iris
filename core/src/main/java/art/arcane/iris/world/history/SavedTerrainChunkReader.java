@@ -19,12 +19,16 @@ import com.fulcrumgenomics.jlibdeflate.LibdeflateDecompressor;
 import com.fulcrumgenomics.jlibdeflate.LibdeflateException;
 
 import java.io.ByteArrayInputStream;
+import java.io.EOFException;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.RandomAccessFile;
+import java.nio.ByteBuffer;
+import java.nio.channels.FileChannel;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -307,7 +311,7 @@ final class SavedTerrainChunkReader {
         return value.asInt();
     }
 
-    static final class StatusReader implements AutoCloseable {
+    static final class StatusReader implements SavedTerrainChunk.StatusScan {
         private static final boolean NATIVE_AVAILABLE = nativeAvailable();
 
         private final Path regionDirectory;
@@ -316,7 +320,9 @@ final class SavedTerrainChunkReader {
         private byte[] compressed = new byte[65536];
         private byte[] decoded = new byte[65536];
         private Path region;
-        private RandomAccessFile input;
+        private FileChannel input;
+        private final ByteBuffer header = ByteBuffer.allocate(5);
+        private ByteBuffer payloadBuffer = ByteBuffer.wrap(compressed);
         private Object regionFileKey;
         private int regionX;
         private int regionZ;
@@ -328,6 +334,18 @@ final class SavedTerrainChunkReader {
 
         SavedTerrainChunk readChunk(int chunkX, int chunkZ, int minimumY, int height) throws IOException {
             return SavedTerrainChunkReader.readRoot(readRoot(chunkX, chunkZ), chunkX, chunkZ, minimumY, height);
+        }
+
+        @Override
+        public boolean isFull(int chunkX, int chunkZ) throws IOException {
+            try {
+                openRegion(chunkX, chunkZ);
+            } catch (NoSuchFileException missingRegion) {
+                return false;
+            }
+            Payload payload = readAllocation(chunkX, chunkZ, true);
+            return payload != null && SavedTerrainChunk.isComplete(SavedTerrainStatusNbt.read(
+                    payload.bytes(), payload.offset(), payload.length(), chunkX, chunkZ));
         }
 
         String readStatus(int chunkX, int chunkZ) throws IOException {
@@ -394,17 +412,24 @@ final class SavedTerrainChunkReader {
 
         private Payload readPayload(int chunkX, int chunkZ) throws IOException {
             openRegion(chunkX, chunkZ);
+            return readAllocation(chunkX, chunkZ, false);
+        }
+
+        private Payload readAllocation(int chunkX, int chunkZ, boolean allowMissing) throws IOException {
             int slot = Math.floorMod(chunkZ, 32) * 32 + Math.floorMod(chunkX, 32);
-            input.seek((long) slot * 4);
-            int allocation = input.readInt();
+            long location = (long) slot * Integer.BYTES;
+            int allocation = readAt(location, header, Integer.BYTES).getInt();
+            if (allowMissing && allocation == 0) {
+                return null;
+            }
             long offset = (long) (allocation >>> 8) * SECTOR_BYTES;
             int sectors = allocation & 255;
-            if (offset < 2L * SECTOR_BYTES || sectors == 0 || offset + 5 > input.length()) {
+            if (offset < 2L * SECTOR_BYTES || sectors == 0 || offset + 5 > input.size()) {
                 throw new IOException("Saved chunk allocation is unavailable: " + chunkX + "," + chunkZ);
             }
-            input.seek(offset);
-            int length = input.readInt();
-            int compression = input.readUnsignedByte();
+            readAt(offset, header, 5);
+            int length = header.getInt();
+            int compression = Byte.toUnsignedInt(header.get());
             int compressedLength;
             if ((compression & 128) != 0) {
                 if (length != 1) {
@@ -414,18 +439,27 @@ final class SavedTerrainChunkReader {
                 compression &= 127;
             } else {
                 if (length < 1 || length > MAX_CHUNK_BYTES || (long) length + 4 > (long) sectors * SECTOR_BYTES
-                        || offset + 4L + length > input.length()) {
+                        || offset + 4L + length > input.size()) {
                     throw new IOException("Saved chunk payload is truncated or too large: " + chunkX + "," + chunkZ);
                 }
                 compressedLength = length - 1;
                 ensureCompressedCapacity(compressedLength);
-                input.readFully(compressed, 0, compressedLength);
+                readAt(offset + 5, payloadBuffer, compressedLength);
             }
-            input.seek((long) slot * 4);
-            if (input.readInt() != allocation) {
+            if (readAt(location, header, Integer.BYTES).getInt() != allocation) {
                 throw new IOException("Saved chunk allocation changed during boundary capture: " + chunkX + "," + chunkZ);
             }
             return decode(compression, compressed, 0, compressedLength);
+        }
+
+        private ByteBuffer readAt(long offset, ByteBuffer target, int length) throws IOException {
+            target.clear().limit(length);
+            while (target.hasRemaining()) {
+                if (input.read(target, offset + target.position()) < 0) {
+                    throw new EOFException("Truncated saved region " + region);
+                }
+            }
+            return target.flip();
         }
 
         private void openRegion(int chunkX, int chunkZ) throws IOException {
@@ -434,7 +468,7 @@ final class SavedTerrainChunkReader {
             }
             int nextRegionX = Math.floorDiv(chunkX, 32);
             int nextRegionZ = Math.floorDiv(chunkZ, 32);
-            boolean sameRegion = input != null && regionX == nextRegionX && regionZ == nextRegionZ;
+            boolean sameRegion = input != null && input.isOpen() && regionX == nextRegionX && regionZ == nextRegionZ;
             Path nextRegion = sameRegion ? region
                     : regionDirectory.resolve("r." + nextRegionX + "." + nextRegionZ + ".mca");
             BasicFileAttributes attributes = Files.readAttributes(nextRegion, BasicFileAttributes.class,
@@ -450,7 +484,9 @@ final class SavedTerrainChunkReader {
                 input.close();
                 input = null;
             }
-            input = new RandomAccessFile(nextRegion.toFile(), "r");
+            // A cached reader must permit a region replacement on Windows. The NIO
+            // channel shares delete access, and the file key above detects the new file.
+            input = FileChannel.open(nextRegion, StandardOpenOption.READ, LinkOption.NOFOLLOW_LINKS);
             region = nextRegion;
             regionFileKey = nextFileKey;
             regionX = nextRegionX;
@@ -479,6 +515,7 @@ final class SavedTerrainChunkReader {
         private void ensureCompressedCapacity(int size) {
             if (size > compressed.length) {
                 compressed = new byte[Math.max(size, Math.min(MAX_CHUNK_BYTES, compressed.length * 2))];
+                payloadBuffer = ByteBuffer.wrap(compressed);
             }
         }
 

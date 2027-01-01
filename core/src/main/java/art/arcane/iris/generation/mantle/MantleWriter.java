@@ -270,7 +270,7 @@ public class MantleWriter implements ObjectPassPlacer, AutoCloseable {
             }
             Class<?> sliceType = t instanceof NativeBlockState ? NativeBlockState.class : matter.getClass(t);
             capturePreObjectOriginal(matter, x, y, z, sliceType);
-            matter.slice(sliceType).set(x & 15, y & 15, z & 15, t);
+            sliceOf(matter, sliceType).set(x & 15, y & 15, z & 15, t);
         }
     }
 
@@ -471,14 +471,15 @@ public class MantleWriter implements ObjectPassPlacer, AutoCloseable {
     }
 
     public boolean isPrerequisiteCarved(int x, int y, int z) {
-        return CarveOwnership.carved(
-                engineMantle.getComplex().transformedColumn(x, z),
-                y,
-                getPrerequisiteDataIfPresent(x, y, z, HydrologyCaveCell.class),
-                getEngine().getSubterrainCell(x, y, z),
-                () -> engineMantle.getComplex().isTerrain3DOpening(x, y, z),
-                () -> getPrerequisiteDataIfPresent(x, y, z, MatterCavern.class) != null
-        );
+        IrisComplex complex = engineMantle.getComplex();
+        Terrain3DColumn transformed = complex.transformedColumn(x, z);
+        HydrologyCaveCell hydrology = getPrerequisiteDataIfPresent(x, y, z, HydrologyCaveCell.class);
+        SubterrainCell subterrain = getEngine().getSubterrainCell(x, y, z);
+        // Cave placement asks this for each height of a column, too often to allocate a supplier per answer.
+        if (transformed == null && hydrology == null && !CarveOwnership.subterrainClaims(subterrain)) {
+            return complex.isTerrain3DOpening(x, y, z) || getPrerequisiteDataIfPresent(x, y, z, MatterCavern.class) != null;
+        }
+        return CarveOwnership.carved(transformed, y, hydrology, subterrain, NEVER, NEVER);
     }
 
     public byte[] getPrerequisiteCarvedColumn(int x, int z, int height) {
@@ -655,8 +656,8 @@ public class MantleWriter implements ObjectPassPlacer, AutoCloseable {
             clearTile(matter, x, y, z);
             clearTreeMaterial(matter, x, y, z);
             disown(matter, x, y, z);
-            MatterSlice<NativeBlockState> blockSlice = matter.slice(NativeBlockState.class);
-            MatterSlice<Identifier> identifierSlice = matter.slice(Identifier.class);
+            MatterSlice<NativeBlockState> blockSlice = sliceOf(matter, NativeBlockState.class);
+            MatterSlice<Identifier> identifierSlice = sliceOf(matter, Identifier.class);
             capturePreObjectOriginal(matter, x, y, z, NativeBlockState.class);
             blockSlice.set(x & 15, y & 15, z & 15, baseState);
             identifierSlice.set(x & 15, y & 15, z & 15, identifier);
@@ -672,7 +673,7 @@ public class MantleWriter implements ObjectPassPlacer, AutoCloseable {
         int localX = x & 15;
         int localY = y & 15;
         int localZ = z & 15;
-        MatterSlice<PreObjectMatterCell> journal = matter.slice(PreObjectMatterCell.class);
+        MatterSlice<PreObjectMatterCell> journal = sliceOf(matter, PreObjectMatterCell.class);
         PreObjectMatterCell current = journal.get(localX, localY, localZ);
         if (current != null && current.captures(type)) {
             return;
@@ -693,6 +694,13 @@ public class MantleWriter implements ObjectPassPlacer, AutoCloseable {
                     : current.captureCavern((MatterCavern) original);
         }
         journal.set(localX, localY, localZ, updated);
+    }
+
+    /** The slice of the type, created when missing. Matter.slice allocates its factory even for one that exists. */
+    @SuppressWarnings("unchecked")
+    static <T> MatterSlice<T> sliceOf(Matter matter, Class<?> type) {
+        MatterSlice<T> existing = (MatterSlice<T>) matter.getSlice(type);
+        return existing == null ? matter.slice(type) : existing;
     }
 
     private static boolean isPreObjectType(Class<?> type) {

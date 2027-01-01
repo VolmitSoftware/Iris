@@ -20,9 +20,7 @@ final class ObjectPlacementBake {
 
     private final Layout layout;
     private final Key key;
-    private final int[] offsetX;
-    private final int[] offsetY;
-    private final int[] offsetZ;
+    private final PackedOffsets offsets;
     private final int[] layerY;
     private final short[] paletteIndexes;
     private final long[] canopy;
@@ -30,7 +28,8 @@ final class ObjectPlacementBake {
     private final TileData[] tileValues;
     private final int[] sources;
     private final Map<Integer, Attachment> attachments;
-    private final PlacementContents contents;
+    private final Map<Integer, ObjectFixture> fixtures;
+    private final PackedOffsets cleared;
 
     record Attachment(int dx, int dy, int dz, boolean ground) {
         boolean adjacent() {
@@ -51,9 +50,7 @@ final class ObjectPlacementBake {
                                 PlacementContents contents) {
         this.layout = layout;
         this.key = key;
-        this.offsetX = cells.offsetX();
-        this.offsetY = cells.offsetY();
-        this.offsetZ = cells.offsetZ();
+        this.offsets = PackedOffsets.of(cells.offsetX(), cells.offsetY(), cells.offsetZ());
         this.layerY = cells.layerY();
         this.paletteIndexes = cells.paletteIndexes();
         this.canopy = cells.canopy();
@@ -61,7 +58,8 @@ final class ObjectPlacementBake {
         this.tileValues = cells.tileValues();
         this.sources = cells.sources();
         this.attachments = attachments;
-        this.contents = contents;
+        this.fixtures = contents.fixtures().isEmpty() ? Map.of() : contents.fixtures();
+        this.cleared = PackedOffsets.ofTriples(contents.cleared());
     }
 
     static ObjectPlacementBake of(IrisObject object, SpinKernel spin, boolean ceilingHang, IrisBlockVector translateOffset) {
@@ -123,13 +121,15 @@ final class ObjectPlacementBake {
             if (original != null) targets.computeIfAbsent(original, ignored -> new ArrayList<>()).add(i);
         }
         Map<Integer, Attachment> result = new java.util.LinkedHashMap<>();
+        Map<Attachment, Attachment> shared = new HashMap<>();
         IrisBlockVector transformed = new IrisBlockVector(0, 0, 0);
         supports.forEach((key, support) -> {
             RotationResampler.transform(support, transformed, spin, ceilingHang, translate);
             for (int i : targets.getOrDefault(key, List.of())) {
-                result.put(i, new Attachment((int) Math.round(transformed.getX()) - cells.offsetX()[i],
+                Attachment attachment = new Attachment((int) Math.round(transformed.getX()) - cells.offsetX()[i],
                         (int) Math.round(transformed.getY()) - cells.offsetY()[i],
-                        (int) Math.round(transformed.getZ()) - cells.offsetZ()[i], !object.blocks.containsKey(support)));
+                        (int) Math.round(transformed.getZ()) - cells.offsetZ()[i], !object.blocks.containsKey(support));
+                result.put(i, shared.computeIfAbsent(attachment, same -> same));
             }
         });
         return result;
@@ -190,7 +190,7 @@ final class ObjectPlacementBake {
     }
 
     int count() {
-        return offsetX.length;
+        return offsets.count();
     }
 
     int sourceCount() {
@@ -198,19 +198,19 @@ final class ObjectPlacementBake {
     }
 
     int offsetX(int index) {
-        return offsetX[index];
+        return offsets.x(index);
     }
 
     int offsetY(int index) {
-        return offsetY[index];
+        return offsets.y(index);
     }
 
     int offsetZ(int index) {
-        return offsetZ[index];
+        return offsets.z(index);
     }
 
     int layerY(int index) {
-        return layerY == null ? offsetY[index] : layerY[index];
+        return layerY == null ? offsets.y(index) : layerY[index];
     }
 
     int paletteIndex(int index) {
@@ -226,8 +226,14 @@ final class ObjectPlacementBake {
         return slot < 0 ? null : tileValues[slot];
     }
 
-    PlacementContents contents() {
-        return contents;
+    /** What blocks hold, by their index here. */
+    Map<Integer, ObjectFixture> fixtures() {
+        return fixtures;
+    }
+
+    /** Every cell to empty before the blocks are placed. */
+    PackedOffsets cleared() {
+        return cleared;
     }
 
     boolean canopy(int index) {
@@ -288,11 +294,11 @@ final class ObjectPlacementBake {
     }
 
     private double[] targetExact() {
-        double[] resolved = new double[offsetX.length * 3];
-        for (int index = 0; index < offsetX.length; index++) {
-            resolved[index * 3] = offsetX[index];
-            resolved[index * 3 + 1] = offsetY[index];
-            resolved[index * 3 + 2] = offsetZ[index];
+        double[] resolved = new double[count() * 3];
+        for (int index = 0; index < count(); index++) {
+            resolved[index * 3] = offsetX(index);
+            resolved[index * 3 + 1] = offsetY(index);
+            resolved[index * 3 + 2] = offsetZ(index);
         }
         return resolved;
     }
@@ -433,10 +439,16 @@ final class ObjectPlacementBake {
             RotationResampler resolved = clearedResampler;
             if (resolved == null) {
                 List<IrisBlockVector> cleared = details.cleared();
-                resolved = RotationResampler.of("Object " + object.getLoadKey(),
-                        cleared.stream().mapToInt(IrisBlockVector::getBlockX).toArray(),
-                        cleared.stream().mapToInt(IrisBlockVector::getBlockY).toArray(),
-                        cleared.stream().mapToInt(IrisBlockVector::getBlockZ).toArray());
+                int[] x = new int[cleared.size()];
+                int[] y = new int[cleared.size()];
+                int[] z = new int[cleared.size()];
+                int index = 0;
+                for (IrisBlockVector cell : cleared) {
+                    x[index] = cell.getBlockX();
+                    y[index] = cell.getBlockY();
+                    z[index++] = cell.getBlockZ();
+                }
+                resolved = RotationResampler.of("Object " + object.getLoadKey(), x, y, z);
                 clearedResampler = resolved;
             }
             return resolved;

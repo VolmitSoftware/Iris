@@ -1,5 +1,6 @@
 package art.arcane.iris.generation.terrain;
 
+import art.arcane.iris.generation.cache.HeapBytes;
 import org.junit.Test;
 
 import java.lang.ref.WeakReference;
@@ -20,6 +21,8 @@ import java.util.concurrent.TimeUnit;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 public class Terrain3DFragmentFilterTest {
@@ -126,19 +129,74 @@ public class Terrain3DFragmentFilterTest {
         }
     }
 
+    @Test
+    public void columnsWithOneSpanStandForThemselves() {
+        for (boolean shaped : new boolean[]{true, false}) {
+            Terrain3DColumn raw = new Terrain3DColumn(10.25D, 11, shaped, new int[]{0, 10});
+            Terrain3DFragmentFilter.Density density = Terrain3DFragmentFilter.density(raw);
+            Terrain3DFragmentFilter filter = new Terrain3DFragmentFilter((x, z) -> density);
+
+            assertSame(raw, density);
+            assertSame(raw, filter.column(3, 4));
+            assertEquals(shaped ? 10D : 10.25D, filter.height(3, 4), 0D);
+            assertEquals(raw.retainedBytes(), Terrain3DFragmentFilter.retainedBytes(density));
+        }
+    }
+
+    @Test
+    public void filtersThatShareARawColumnDecideOnTheirOwn() {
+        int[] boundaries = {0, 10, 20, 20};
+        Terrain3DColumn ledge = new Terrain3DColumn(10D, 11, true, boundaries);
+        Terrain3DColumn low = new Terrain3DColumn(10D, 11, true, new int[]{0, 10});
+        Terrain3DColumn high = new Terrain3DColumn(30D, 31, true, new int[]{0, 30});
+        Fixture alone = new Fixture((x, z) -> x == 0 && z == 0 ? ledge : low);
+        Fixture beside = new Fixture((x, z) -> x == 0 && z == 0 ? ledge : high);
+
+        assertEquals(low, alone.filter.column(0, 0));
+        assertSame(ledge, beside.filter.column(0, 0));
+        assertEquals(10D, alone.filter.height(0, 0), 0D);
+        assertEquals(20D, beside.filter.height(0, 0), 0D);
+        assertEquals(new Terrain3DColumn(10D, 11, true, boundaries), ledge);
+    }
+
+    @Test
+    public void retainedBytesCountTheStatesAndAColumnOfItsOwn() {
+        Terrain3DColumn ledge = new Terrain3DColumn(10D, 11, true, new int[]{0, 10, 20, 20});
+        Terrain3DColumn low = new Terrain3DColumn(10D, 11, true, new int[]{0, 10});
+        Terrain3DColumn high = new Terrain3DColumn(30D, 31, true, new int[]{0, 30});
+        long fresh = HeapBytes.object(HeapBytes.references(3L)) + ledge.retainedBytes()
+                + HeapBytes.object(HeapBytes.REFERENCE) + HeapBytes.ints(1L);
+        Terrain3DFragmentFilter.Density removed = Terrain3DFragmentFilter.density(ledge);
+        Terrain3DFragmentFilter.Density kept = Terrain3DFragmentFilter.density(ledge);
+        assertEquals(fresh, Terrain3DFragmentFilter.retainedBytes(removed));
+
+        new Terrain3DFragmentFilter((x, z) -> x == 0 && z == 0 ? removed : low).column(0, 0);
+        new Terrain3DFragmentFilter((x, z) -> x == 0 && z == 0 ? kept : high).column(0, 0);
+
+        assertEquals(fresh + low.retainedBytes(), Terrain3DFragmentFilter.retainedBytes(removed));
+        assertEquals(fresh, Terrain3DFragmentFilter.retainedBytes(kept));
+    }
+
+    @Test
+    public void missingColumnsFail() {
+        assertThrows(NullPointerException.class, () -> Terrain3DFragmentFilter.density(null));
+        assertThrows(NullPointerException.class, () -> new Terrain3DFragmentFilter((x, z) -> null).column(0, 0));
+        assertThrows(NullPointerException.class, () -> new Terrain3DFragmentFilter((x, z) -> null).height(0, 0));
+    }
+
     private static long pack(int x, int z) {
         return (long) x << 32 | z & 0xffffffffL;
     }
 
     private static final class Fixture {
         private final AtomicInteger reads = new AtomicInteger();
-        private final ConcurrentHashMap<Long, Terrain3DFragmentFilter.DensityColumn> columns = new ConcurrentHashMap<>();
+        private final ConcurrentHashMap<Long, Terrain3DFragmentFilter.Density> columns = new ConcurrentHashMap<>();
         private final Terrain3DFragmentFilter filter;
 
         private Fixture(BiFunction<Integer, Integer, Terrain3DColumn> source) {
             filter = new Terrain3DFragmentFilter((x, z) -> {
                 reads.incrementAndGet();
-                return columns.computeIfAbsent(pack(x, z), ignored -> new Terrain3DFragmentFilter.DensityColumn(source.apply(x, z)));
+                return columns.computeIfAbsent(pack(x, z), ignored -> Terrain3DFragmentFilter.density(source.apply(x, z)));
             });
         }
     }
@@ -167,7 +225,7 @@ public class Terrain3DFragmentFilterTest {
 
     private WeakReference<Terrain3DFragmentFilter> classifyAndDrop() {
         Terrain3DColumn raw = new Terrain3DColumn(64D, 0, false, new int[]{0, 40, 50, 60});
-        Terrain3DFragmentFilter.DensityColumn density = new Terrain3DFragmentFilter.DensityColumn(raw);
+        Terrain3DFragmentFilter.Density density = Terrain3DFragmentFilter.density(raw);
         Terrain3DFragmentFilter filter = new Terrain3DFragmentFilter((x, z) -> density);
         assertNotNull(filter.column(0, 0));
         return new WeakReference<>(filter);

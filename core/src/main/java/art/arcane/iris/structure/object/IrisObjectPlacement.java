@@ -100,7 +100,7 @@ public class IrisObjectPlacement {
     @ArrayType(min = 1, type = String.class)
     @Description("List of objects to place")
     private KList<String> place = new KList<>();
-    @Description("Rotate this objects placement. A recipe with stairs, slabs, buds, vines or other blocks that have a shape or a side only turns by quarters: its angle around y goes to the nearest multiple of 90, and an x or z axis that allows any other angle is ignored.")
+    @Description("Rotate this objects placement. A procedural object with stairs, slabs, buds, vines or other blocks that have a shape or a side only turns by quarters: its angle around y goes to the nearest multiple of 90, and an x or z axis that allows any other angle is ignored.")
     private IrisObjectRotation rotation = new IrisObjectRotation();
     @Description("Whether the object may be flipped left to right before it is rotated.")
     private ObjectMirror mirror = ObjectMirror.NONE;

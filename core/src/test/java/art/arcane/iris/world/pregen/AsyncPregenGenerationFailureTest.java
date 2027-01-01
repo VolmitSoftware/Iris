@@ -69,6 +69,26 @@ public class AsyncPregenGenerationFailureTest {
         verify(harness.listener).onChunkFailed(11, 0);
     }
 
+    @Test
+    public void throwingListenerStillReleasesSlotAndQueuesLoadedCoordinatesExactlyOnce() throws Exception {
+        Harness harness = Harness.withOutstanding(1);
+        var pending = new ConcurrentHashMap<Long, AtomicInteger>();
+        pending.put(0L, new AtomicInteger(2));
+        var positions = new ConcurrentHashMap<Long, it.unimi.dsi.fastutil.longs.LongArrayList>();
+        Harness.set(harness.method, "regionPending", pending);
+        Harness.set(harness.method, "regionChunks", positions);
+        Chunk chunk = mock(Chunk.class);
+        when(chunk.getX()).thenReturn(10);
+        org.mockito.Mockito.doThrow(new IllegalStateException("callback failed")).when(harness.listener).onChunkGenerated(10, 0);
+        harness.completeChunk(10, 0, chunk, null);
+        harness.completeChunk(10, 0, chunk, null);
+        assertEquals(1, pending.get(0L).get());
+        assertEquals(1, positions.get(0L).size());
+        assertEquals(PregenInFlightRequests.key(10, 0), positions.get(0L).getLong(0));
+        assertEquals(1, harness.failed.get());
+        assertEquals(1, harness.admission.availablePermits());
+    }
+
     private static final class Harness {
         private final AsyncPregenMethod method;
         private final PregenAdmissionGate admission;

@@ -44,8 +44,8 @@ final class HydrologyFixture implements AutoCloseable {
     static final int POND_LEVEL = 156;
     static final int SEA_LEVEL = 127;
 
-    final Engine engine = mock(Engine.class, CALLS_REAL_METHODS);
-    final EnginePlatformHooks hooks = mock(EnginePlatformHooks.class);
+    final Engine engine = mock(Engine.class, withSettings().stubOnly().defaultAnswer(CALLS_REAL_METHODS));
+    final EnginePlatformHooks hooks = mock(EnginePlatformHooks.class, withSettings().stubOnly());
     final AtomicBoolean mainThread = new AtomicBoolean();
     final IrisData data;
     final IrisComplex complex;
@@ -69,7 +69,7 @@ final class HydrologyFixture implements AutoCloseable {
         when(block.isFluid()).thenReturn(true);
         blocks.when(() -> B.getState(anyString())).thenReturn(block);
         blocks.when(() -> B.getStateOrNull(anyString(), eq(false))).thenReturn(block);
-        IrisImageMapRuntime images = mock(IrisImageMapRuntime.class);
+        IrisImageMapRuntime images = mock(IrisImageMapRuntime.class, withSettings().stubOnly());
         when(images.has(IrisImageMapApplication.BIOME)).thenReturn(false);
         when(images.sampleTerrainHeight(anyDouble(), anyDouble(), anyDouble())).thenAnswer(invocation -> invocation.<Double>getArgument(2));
         imageRuntimes.when(() -> IrisImageMapRuntime.compile(engine)).thenReturn(images);

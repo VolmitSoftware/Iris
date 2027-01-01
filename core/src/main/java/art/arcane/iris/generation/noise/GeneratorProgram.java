@@ -29,7 +29,6 @@ public final class GeneratorProgram {
                      NoiseLayerProgram cliffs, NoiseRuntime runtime) {
         this.generator = generator;
         this.runtime = runtime;
-        this.surfaceStripes = runtime.generator(generator).surfaceStripes();
         this.superSeed = superSeed;
         this.layers = layers;
         this.totalOpacity = totalOpacity;
@@ -41,6 +40,8 @@ public final class GeneratorProgram {
         this.offsetZ = generator.getOffsetZ();
         this.zoom = generator.getZoom();
         this.surfaceDetail = generator.getSurfaceDetail();
+        this.surfaceStripes = surfaceDetail == 1D || layers.length == 0
+                ? null : runtime.generator(generator).surfaceStripes();
         this.cliffHeightMin = generator.getCliffHeightMin();
         this.cliffHeightMax = generator.getCliffHeightMax();
         this.cellCracks = generator.getCellFractureHeight() != 0;
@@ -281,14 +282,14 @@ public final class GeneratorProgram {
     private void sampleBatch(TerrainBatchScratch scratch, double[] xs, double[] zs, int count, double[] out) {
         double[] sampleX = scratch.buffer(count);
         double[] sampleZ = scratch.buffer(count);
-        double[] noise = scratch.buffer(count);
+        double[] noise = layers.length > 1 || cliffs != null ? scratch.buffer(count) : null;
         for (int index = 0; index < count; index++) {
             sampleX[index] = (xs[index] + offsetX) / zoom;
             sampleZ[index] = (zs[index] + offsetZ) / zoom;
         }
-        Arrays.fill(out, 0, count, multiplicitive ? 1D : 0D);
-        for (NoiseLayerProgram layer : layers) {
-            layer.evaluate(scratch, sampleX, sampleZ, count, noise);
+        layers[0].evaluate(scratch, sampleX, sampleZ, count, out);
+        for (int layer = 1; layer < layers.length; layer++) {
+            layers[layer].evaluate(scratch, sampleX, sampleZ, count, noise);
             if (multiplicitive) {
                 for (int index = 0; index < count; index++) {
                     out[index] *= noise[index];
@@ -300,7 +301,8 @@ public final class GeneratorProgram {
             }
         }
         for (int index = 0; index < count; index++) {
-            double combined = multiplicitive ? out[index] : out[index] / totalOpacity;
+            // Match the scalar accumulator's initial +0 even when every layer returned -0.
+            double combined = multiplicitive ? out[index] : (0D + out[index]) / totalOpacity;
             double value = IrisGenerator.applyExponent(combined, exponent) * opacity;
             out[index] = Double.isNaN(value) ? 0D : value;
         }

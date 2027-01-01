@@ -50,6 +50,43 @@ public class ReachTrendTest {
         assertEquals("the wide end", POOL, before, 1e-6D);
     }
 
+    @Test
+    public void irregularlySpacedValleyWidthsMatchTheFullWindowScan() {
+        java.util.SplittableRandom random = new java.util.SplittableRandom(123);
+        float[] widths = new float[POINTS];
+        Reach reach = reach(widths);
+        for (int i = 0; i < POINTS; i++) {
+            widths[i] = (float) random.nextDouble(1, 20);
+            if (i > 0) {
+                reach.xs()[i] = reach.xs()[i - 1] + random.nextInt(6);
+            }
+        }
+        ReachTrend trend = new ReachTrend(reach);
+        double[] along = ReachTrend.along(reach);
+        double[] minima = new double[POINTS];
+        Arrays.fill(minima, Double.POSITIVE_INFINITY);
+        for (int i = 0; i < POINTS; i++) {
+            for (int j = 0; j < POINTS; j++) {
+                if (Math.abs(along[i] - along[j]) <= 45) {
+                    minima[i] = Math.min(minima[i], widths[j]);
+                }
+            }
+        }
+        for (int i = POINTS - 2; i >= 0; i--) {
+            double sum = 0;
+            double weights = 0;
+            for (int j = 0; j < POINTS; j++) {
+                double distance = Math.abs(along[i] - along[j]);
+                if (distance <= 45) {
+                    double weight = 1 - distance / 46;
+                    sum += weight * minima[j];
+                    weights += weight;
+                }
+            }
+            assertEquals(sum / weights, trend.valleyWidth(at(widths, i)), 0D);
+        }
+    }
+
     private static ReachCursor.Choice at(float[] widths, int point) {
         ReachCursor.Choice choice = new ReachCursor.Choice();
         choice.offer(reach(widths), point, 0, 0D, 0D, point, 0D);

@@ -78,7 +78,7 @@ public final class ObjectContinuationPersistence {
             if (existing != null && existing.isSolid()) {
                 return false;
             }
-            payload.slice(TreeCanopy.class).set(x, y, z, TreeCanopy.INSTANCE);
+            MantleWriter.sliceOf(payload, TreeCanopy.class).set(x, y, z, TreeCanopy.INSTANCE);
         } else {
             MatterSlice<TreeCanopy> conditions = payload.getSlice(TreeCanopy.class);
             if (conditions != null) {

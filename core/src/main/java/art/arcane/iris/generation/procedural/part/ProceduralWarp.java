@@ -69,7 +69,7 @@ public final class ProceduralWarp {
     @Description("Limit this operation to particular variants, themes or ages.")
     private ProceduralCondition when;
 
-    @Description("Changes the noise and range rolls for this stage without changing the recipe seed.")
+    @Description("Changes the noise and range rolls for this stage without changing the seed of the object.")
     private int salt = 0;
 
     public WarpMode mode() { return mode; }
